@@ -29,6 +29,7 @@ import com.my.kizzy.ui.common.BackButton
 import com.my.kizzy.ui.common.SwitchBar
 import com.my.kizzy.ui.screen.custom.IntentRpcData
 import com.my.kizzy.utils.AppUtils
+import com.my.kizzy.utils.GameItem
 import com.skydoves.landscapist.glide.GlideImage
 
 
