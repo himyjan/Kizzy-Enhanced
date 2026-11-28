@@ -32,7 +32,7 @@ data class Release(
     @SerialName("discussion_url")
     val discussionUrl: String? = null,
     @SerialName("id")
-    val id: Int? = null,
+    val id: Long? = null,
     @SerialName("node_id")
     val nodeId: String? = null,
     @SerialName("tag_name")

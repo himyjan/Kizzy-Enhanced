@@ -80,6 +80,9 @@ class ApiService @Inject constructor(
     suspend fun checkForUpdate() = runCatching {
         client.get {
             url("$githubBaseUrl/repos/himyjan/Kizzy-Enhanced/releases/latest")
+            header("Accept", "application/vnd.github+json")
+            header("User-Agent", "Kizzy-Enhanced")
+            header("X-GitHub-Api-Version", "2022-11-28")
         }
     }
 }
