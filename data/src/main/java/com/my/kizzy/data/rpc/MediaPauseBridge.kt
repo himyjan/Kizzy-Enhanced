@@ -2,6 +2,7 @@ package com.my.kizzy.enhanced.rpc.pause
 
 import android.content.Context
 import android.media.session.PlaybackState
+import com.my.kizzy.preference.RpcPauseSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -9,10 +10,9 @@ import kotlinx.coroutines.launch
 
 class MediaPauseBridge(
     context: Context,
-    host: RpcTargetHost,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
-    private val coordinator = PauseRpcCoordinator.getInstance(context, host)
+    private val coordinator = PauseRpcCoordinator.get(context)
 
     fun onPlaybackStateChanged(playbackState: PlaybackState?) {
         val isPausedOrStopped = when (playbackState?.state) {
