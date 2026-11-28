@@ -23,6 +23,8 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -54,11 +56,17 @@ object YouTubeResolver {
 
     private const val OEMBED_URL = "https://www.youtube.com/oembed"
     private const val SEARCH_URL_PREFIX = "https://www.youtube.com/results?search_query="
-    private const val VIDEO_ID_LENGTH_RANGE = 10..12
+    private const val MIN_VIDEO_ID_LENGTH = 10
+    private const val MAX_VIDEO_ID_LENGTH = 12
     private const val CHANNEL_ID_PREFIX = "UC"
     private const val CHANNEL_ID_LENGTH = 24
-    private const val HANDLE_LENGTH_RANGE = 3..30
+    private const val MIN_HANDLE_LENGTH = 3
+    private const val MAX_HANDLE_LENGTH = 30
     private const val MIN_PLAYLIST_ID_LENGTH = 10
+
+    // IntRange cannot be `const val` in Kotlin; use `val` for range checks.
+    private val VIDEO_ID_LENGTH_RANGE: IntRange = MIN_VIDEO_ID_LENGTH..MAX_VIDEO_ID_LENGTH
+    private val HANDLE_LENGTH_RANGE: IntRange = MIN_HANDLE_LENGTH..MAX_HANDLE_LENGTH
 
     // Matches "videoId":"ID" and escaped variants (\"videoId\":\"ID\") inside ytInitialData payloads.
     private val VIDEO_ID_PATTERN = Regex("""\\?"videoId\\?":\\?"([A-Za-z0-9_-]{11})\\?"""")
@@ -70,7 +78,7 @@ object YouTubeResolver {
     // Desktop User-Agent avoids stripped mobile/consent HTML responses that omit ytInitialData.
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/120.0.0.0 Safari/537.36"
+                "Chrome/120.0.0.0 Safari/537.36"
 
     private val client by lazy {
         HttpClient(OkHttp) {
@@ -92,7 +100,7 @@ object YouTubeResolver {
         """avatar[\s\S]{0,300}?(https://yt3[^"]+)""",
     )
 
-    private val YMUSIC_HOST = Regex("(?i)^(?:https?://)?(?:www\\.)?ymusicapp\\.com")
+    private val ymusicHostRegex = Regex("(?i)^(?:https?://)?(?:www\\.)?ymusicapp\\.com")
     private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{10,12}$")
     private val HANDLE_REGEX = Regex("^[A-Za-z0-9._-]+$")
     private val COLLAB_SEPARATOR_REGEX = Regex("""\b(feat\.?|ft\.?|x|vs\.?)\b|[&,]""", RegexOption.IGNORE_CASE)
@@ -124,7 +132,7 @@ object YouTubeResolver {
      * Normalizes YMusic wrapper URLs to canonical `https://www.youtube.com` URLs.
      */
     fun unwrapYmusicUrl(url: String): String =
-        url.replace(YMUSIC_HOST, "https://www.youtube.com")
+        url.replace(ymusicHostRegex, "https://www.youtube.com")
 
     /**
      * Converts a YouTube/YMusic URL into its canonical RPC link:
@@ -157,7 +165,7 @@ object YouTubeResolver {
     fun sanitizeHttpsUrl(url: String?): String? =
         url?.trim()?.takeIf {
             it.startsWith("https://", ignoreCase = true) ||
-                it.startsWith("http://", ignoreCase = true)
+                    it.startsWith("http://", ignoreCase = true)
         }
 
     /**
@@ -188,8 +196,8 @@ object YouTubeResolver {
 
     private fun isBareChannelId(value: String): Boolean =
         value.length == CHANNEL_ID_LENGTH &&
-            value.startsWith(CHANNEL_ID_PREFIX) &&
-            value.substring(2).all { it.isLetterOrDigit() || it == '_' || it == '-' }
+                value.startsWith(CHANNEL_ID_PREFIX) &&
+                value.substring(2).all { it.isLetterOrDigit() || it == '_' || it == '-' }
 
     /**
      * Returns the highest-priority direct media URL across [mediaUrl], [albumUrl], and [channelUrl].
@@ -361,7 +369,9 @@ object YouTubeResolver {
     }
 
     private suspend fun scrapeFirstVideoId(query: String): String? {
-        val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+        val encoded = withContext(Dispatchers.IO) {
+            URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+        }
         val body = client.get("$SEARCH_URL_PREFIX$encoded") {
             headers.append("User-Agent", USER_AGENT)
             headers.append("Accept-Language", "en-US,en;q=0.9")
@@ -498,6 +508,7 @@ object YouTubeResolver {
     /**
      * Builds a URL-encoded YouTube search URL for [query].
      */
+    @Suppress("unused")
     fun searchUrl(query: String): String {
         val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         return "$SEARCH_URL_PREFIX$encoded"
@@ -516,6 +527,7 @@ object YouTubeResolver {
     /**
      * Normalizes raw title, artist, channel, and uploader fields into [NormalizedYouTubeMeta].
      */
+    @Suppress("unused")
     fun normalizeYouTubeMetadata(
         rawTitle: String?,
         rawArtist: String?,

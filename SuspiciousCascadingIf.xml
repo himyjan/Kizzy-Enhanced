@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/utils/Ext.kt</file>
+  <line>85</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.utils</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.utils.ExtKt java.lang.Object toExternalAsset(io.ktor.client.statement.HttpResponse $this$toExternalAsset, kotlin.coroutines.Continuation&lt;? super java.lang.String&gt; $completion)" />
+  <problem_class id="SuspiciousCascadingIf" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Suspicious cascading 'if' expression</problem_class>
+  <description>Suspicious cascading 'if' expression</description>
+  <highlighted_element>if</highlighted_element>
+  <language>kotlin</language>
+  <offset>19</offset>
+  <length>2</length>
+</problem>
+</problems>

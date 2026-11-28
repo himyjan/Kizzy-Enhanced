@@ -1,0 +1,3266 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/androidTest/java/com/my/kizzy/StartupBaselineProfileTest.kt</file>
+  <line>18</line>
+  <module>Kizzy.app.androidTest</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.StartupBaselineProfileTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>10</length>
+  <highlighted_element>@LargeTest</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/androidTest/java/com/my/kizzy/StartupBaselineProfileTest.kt</file>
+  <line>25</line>
+  <module>Kizzy.app.androidTest</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.StartupBaselineProfileTest void startupBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/androidTest/java/com/my/kizzy/StartupBaselineProfileTest.kt</file>
+  <line>84</line>
+  <module>Kizzy.app.androidTest</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.StartupBaselineProfileTest.Companion" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>18</length>
+  <highlighted_element>companion object {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/App.kt</file>
+  <line>32</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.App" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>15</length>
+  <highlighted_element>@HiltAndroidApp</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/App.kt</file>
+  <line>35</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.App workerFactory" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/App.kt</file>
+  <line>38</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.App dynamicActivityDetectionEngine" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/CrashReportActivity.kt</file>
+  <line>59</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.CrashReportActivity" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>49</length>
+  <highlighted_element>class CrashReportActivity : ComponentActivity() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/MainActivity.kt</file>
+  <line>35</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.MainActivity" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>18</length>
+  <highlighted_element>@AndroidEntryPoint</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/AndroidApplicationPlugin.kt</file>
+  <line>7</line>
+  <module>build-logic.convention.main</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="class" FQNAME="AndroidApplicationPlugin" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>50</length>
+  <highlighted_element>class AndroidApplicationPlugin : Plugin&lt;Project&gt; {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/AndroidFeaturePlugin.kt</file>
+  <line>19</line>
+  <module>build-logic.convention.main</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="class" FQNAME="AndroidFeaturePlugin" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>46</length>
+  <highlighted_element>class AndroidFeaturePlugin : Plugin&lt;Project&gt; {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/AndroidHiltPlugin.kt</file>
+  <line>7</line>
+  <module>build-logic.convention.main</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="class" FQNAME="AndroidHiltPlugin" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>43</length>
+  <highlighted_element>class AndroidHiltPlugin : Plugin&lt;Project&gt; {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/AndroidLibraryComposePlugin.kt</file>
+  <line>7</line>
+  <module>build-logic.convention.main</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="class" FQNAME="AndroidLibraryComposePlugin" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>53</length>
+  <highlighted_element>class AndroidLibraryComposePlugin : Plugin&lt;Project&gt; {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/AndroidLibraryPlugin.kt</file>
+  <line>7</line>
+  <module>build-logic.convention.main</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="class" FQNAME="AndroidLibraryPlugin" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>46</length>
+  <highlighted_element>class AndroidLibraryPlugin : Plugin&lt;Project&gt; {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/KSwitch.kt</file>
+  <line>78</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.KSwitchKt void KSwitchPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/KTextField.kt</file>
+  <line>32</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.KTextFieldKt void KTextField(boolean readOnly, java.lang.String value, kotlin.jvm.functions.Function1&lt;? super java.lang.String,kotlin.Unit&gt; onValueChange, java.lang.String placeholder, java.lang.String errorMessage, androidx.compose.foundation.text.KeyboardOptions keyboardOptions, androidx.compose.foundation.text.input.KeyboardActionHandler onKeyboardAction)" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>39</length>
+  <highlighted_element>@OptIn(ExperimentalMaterial3Api::class)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/SearchBar.kt</file>
+  <line>197</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.SearchBarKt void Search()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/SwitchBar.kt</file>
+  <line>70</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.SwitchBarKt void PreviewSwitchBar()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/UpdateDialog.kt</file>
+  <line>351</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.UpdateDialogKt void UpdateDialogPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/shimmer/GamesScreen.kt</file>
+  <line>80</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components.shimmer</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.shimmer.GamesScreenKt void PreviewShimmerGamesScreen()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>11</length>
+  <highlighted_element>@Composable</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/shimmer/ProfileCard.kt</file>
+  <line>253</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components.shimmer</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.ui.components.shimmer.ProfileCardKt void PreviewShimmerProfileCard()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>11</length>
+  <highlighted_element>@Composable</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/build.gradle.kts</file>
+  <line>38</line>
+  <module>Kizzy.common.resources</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="method" FQNAME="Build_gradle.NormalizeStringsTask org.gradle.api.file.ConfigurableFileCollection getInputFiles()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>15</length>
+  <highlighted_element>@get:InputFiles</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is not reachable from the entry points.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/build.gradle.kts</file>
+  <line>42</line>
+  <module>Kizzy.common.resources</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="method" FQNAME="Build_gradle.NormalizeStringsTask org.gradle.api.provider.Property&lt;java.io.File&gt; getResRootDir()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>10</length>
+  <highlighted_element>@get:Input</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is not reachable from the entry points.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/build.gradle.kts</file>
+  <line>45</line>
+  <module>Kizzy.common.resources</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="method" FQNAME="Build_gradle.NormalizeStringsTask org.gradle.api.file.DirectoryProperty getOutputDir()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>20</length>
+  <highlighted_element>@get:OutputDirectory</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is not reachable from the entry points.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/build.gradle.kts</file>
+  <line>58</line>
+  <module>Kizzy.common.resources</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="method" FQNAME="Build_gradle.NormalizeStringsTask void normalize()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>11</length>
+  <highlighted_element>@TaskAction</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>39</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.di.AppModule" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>46</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule java.lang.String provideBaseUrl()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>51</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule java.lang.String provideGamesApiUrl()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>56</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule java.lang.String provideDiscordBaseUrl()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>61</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule java.lang.String provideGithubBaseUrl()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>66</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule java.lang.String provideImgurBaseUrl()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>71</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule kotlinx.serialization.json.Json provideJson()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>78</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule com.my.kizzy.domain.repository.KizzyRepository provideKizzyRepository(com.my.kizzy.data.repository.KizzyRepositoryImpl impl)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>84</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule com.my.kizzy.domain.repository.RpcConfigRepository provideRpcConfigRepository(com.my.kizzy.data.repository.RpcConfigRepositoryImpl impl)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/AppModule.kt</file>
+  <line>90</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.AppModule io.ktor.client.HttpClient provideHttpClient(kotlinx.serialization.json.Json json, com.my.kizzy.domain.interfaces.Logger kLogger)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/GatewayModule.kt</file>
+  <line>29</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.di.GatewayModule" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/GatewayModule.kt</file>
+  <line>38</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.GatewayModule kizzy.gateway.DiscordWebSocket providesDiscordWebsocket(com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/GatewayModule.kt</file>
+  <line>57</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.GatewayModule com.my.kizzy.data.rpc.KizzyRPC provideKizzyRpc(com.my.kizzy.domain.repository.KizzyRepository kizzyRepository, kizzy.gateway.DiscordWebSocket discordWebSocket, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/GatewayModule.kt</file>
+  <line>70</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.GatewayModule com.my.kizzy.data.rpc.MultiRpcManager provideMultiRpcManager(com.my.kizzy.domain.repository.KizzyRepository kizzyRepository, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/ServiceModule.kt</file>
+  <line>26</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.di.ServiceModule" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/di/ServiceModule.kt</file>
+  <line>33</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.di.ServiceModule kotlinx.coroutines.CoroutineScope providesCoroutineScope()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/AppTracker.kt</file>
+  <line>33</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.AppTracker AppTracker(com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp getCurrentlyRunningApp, com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia getCurrentPlayingMedia)" />
+  <language>kotlin</language>
+  <offset>17</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/app/GetCurrentlyRunningApp.kt</file>
+  <line>31</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.app</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp GetCurrentlyRunningApp(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>29</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/app/GetForegroundPackage.kt</file>
+  <line>19</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.app</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.app.GetForegroundPackage GetForegroundPackage(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>27</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/media/GetCurrentPlayingMediaAll.kt</file>
+  <line>26</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.media</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/media/GetCurrentPlayingMediaAll.kt</file>
+  <line>30</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.media</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll GetCurrentPlayingMediaAll(com.my.kizzy.data.get_current_data.media.MetadataResolver metadataResolver, android.content.ComponentName componentName, android.content.Context context, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>32</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/media/GetCurrentlyPlayingMedia.kt</file>
+  <line>26</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.media</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/media/GetCurrentlyPlayingMedia.kt</file>
+  <line>30</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.media</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia GetCurrentPlayingMedia(com.my.kizzy.data.get_current_data.media.MetadataResolver metadataResolver, android.content.ComponentName componentName, android.content.Context context, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>29</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/get_current_data/media/MetadataResolver.kt</file>
+  <line>18</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.get_current_data.media</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.get_current_data.media.MetadataResolver MetadataResolver(com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>23</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/repository/RpcConfigRepositoryImpl.kt</file>
+  <line>13</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.repository</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.repository.RpcConfigRepositoryImpl RpcConfigRepositoryImpl()" />
+  <language>kotlin</language>
+  <offset>30</offset>
+  <length>21</length>
+  <highlighted_element>@Inject constructor()</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/DynamicActivityDetectionEngine.kt</file>
+  <line>61</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.rpc.ApiGamePresetProvider ApiGamePresetProvider(io.ktor.client.HttpClient httpClient, java.lang.String gamesApiUrl)" />
+  <language>kotlin</language>
+  <offset>28</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/DynamicActivityDetectionEngine.kt</file>
+  <line>106</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.rpc.DynamicActivityDetectionEngine DynamicActivityDetectionEngine(com.my.kizzy.data.rpc.GamePresetProvider gamePresetProvider)" />
+  <language>kotlin</language>
+  <offset>37</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/KizzyRPC.kt</file>
+  <line>522</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.rpc.KizzyRPC com.my.kizzy.data.rpc.KizzyRPC setButton1URL(java.lang.String url)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>49</length>
+  <highlighted_element>@Deprecated(&quot;Use setButton1(label, url) instead&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/KizzyRPC.kt</file>
+  <line>525</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.rpc.KizzyRPC com.my.kizzy.data.rpc.KizzyRPC setButton2URL(java.lang.String url)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>48</length>
+  <highlighted_element>@Deprecated(&quot;Use setButton2(text, url) instead&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt</file>
+  <line>28</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.work</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.work.RpcSyncHiltWorker RpcSyncHiltWorker(android.content.Context appContext, androidx.work.WorkerParameters workerParams, com.my.kizzy.domain.repository.KizzyRepository kizzyRepository, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>24</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt</file>
+  <line>53</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.work</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.work.CleanupHiltWorker CleanupHiltWorker(android.content.Context appContext, androidx.work.WorkerParameters workerParams)" />
+  <language>kotlin</language>
+  <offset>24</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt</file>
+  <line>97</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.work</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.work.AppDetectionHiltWorker AppDetectionHiltWorker(android.content.Context appContext, androidx.work.WorkerParameters workerParams, com.my.kizzy.domain.repository.KizzyRepository kizzyRepository, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>29</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt</file>
+  <line>121</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.work</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.work.RpcRecoveryHiltWorker RpcRecoveryHiltWorker(android.content.Context appContext, androidx.work.WorkerParameters workerParams, com.my.kizzy.data.rpc.KizzyRPC kizzyRPC, com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia getCurrentPlayingMedia, com.my.kizzy.domain.interfaces.Logger logger)" />
+  <language>kotlin</language>
+  <offset>28</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>15</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.ConsoleAppsTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>23</length>
+  <highlighted_element>class ConsoleAppsTest {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>17</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void standard builds are always resolved()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>32</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void spoofed builds are only resolved when enabled()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>45</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void unknown package is not a console()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>51</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void notification parser extracts the game title()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>82</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void notification parser ignores launcher-only notifications()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>102</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void tracker is scoped to the console package()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/ConsoleAppsTest.kt</file>
+  <line>115</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.ConsoleAppsTest void catalog matches a shortened notification title()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>35</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.KizzyRepositoryTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>27</length>
+  <highlighted_element>class KizzyRepositoryTest {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>39</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void setup()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Before</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>78</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Upload an Image Through Api()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>88</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Get an Image Through Api()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>94</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Get Games Through Api()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>100</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Get a User Through Api()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>107</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Get Contributors Through Api()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/KizzyRepositoryTest.kt</file>
+  <line>113</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.KizzyRepositoryTest void Check for Update()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/YouTubeResolverTest.kt</file>
+  <line>8</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.data.YouTubeResolverTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>27</length>
+  <highlighted_element>class YouTubeResolverTest {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/YouTubeResolverTest.kt</file>
+  <line>10</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.YouTubeResolverTest void YMusic video URLs become YouTube short links()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/test/kotlin/com/my/kizzy/data/YouTubeResolverTest.kt</file>
+  <line>22</line>
+  <module>Kizzy.data.unitTest</module>
+  <package>com.my.kizzy.data</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.YouTubeResolverTest void lookalike host is not treated as a YouTube URL()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_about/src/main/java/com/my/kizzy/feature_about/about/About.kt</file>
+  <line>161</line>
+  <module>Kizzy.feature_about.main</module>
+  <package>com.my.kizzy.feature_about.about</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_about.about.AboutKt void AboutScreen()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_about/src/main/java/com/my/kizzy/feature_about/about/Credits.kt</file>
+  <line>240</line>
+  <module>Kizzy.feature_about.main</module>
+  <package>com.my.kizzy.feature_about.about</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_about.about.CreditsKt void CreditsPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_about/src/main/java/com/my/kizzy/feature_about/about/Credits.kt</file>
+  <line>249</line>
+  <module>Kizzy.feature_about.main</module>
+  <package>com.my.kizzy.feature_about.about</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_about.about.CreditsKt void CreditsPreview2()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_about/src/main/java/com/my/kizzy/feature_about/about/Credits.kt</file>
+  <line>258</line>
+  <module>Kizzy.feature_about.main</module>
+  <package>com.my.kizzy.feature_about.about</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_about.about.CreditsKt void CreditsPreview3()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_about/src/main/java/com/my/kizzy/feature_about/about/CreditsScreenViewModel.kt</file>
+  <line>28</line>
+  <module>Kizzy.feature_about.main</module>
+  <package>com.my.kizzy.feature_about.about</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_about.about.CreditsScreenViewModel CreditsScreenViewModel(com.my.kizzy.domain.use_case.get_contributors.GetContributorsUseCase getContributorsUseCase)" />
+  <language>kotlin</language>
+  <offset>29</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_apps_rpc/src/main/java/com/my/kizzy/feature_apps_rpc/AppsScreenViewModel.kt</file>
+  <line>30</line>
+  <module>Kizzy.feature_apps_rpc.main</module>
+  <package>com.my.kizzy.feature_apps_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_apps_rpc.AppsScreenViewModel AppsScreenViewModel(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>26</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_console_rpc/src/main/java/com/my/kizzy/feature_console_rpc/GamesViewModel.kt</file>
+  <line>51</line>
+  <module>Kizzy.feature_console_rpc.main</module>
+  <package>com.my.kizzy.feature_console_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_console_rpc.GamesViewModel GamesViewModel(com.my.kizzy.domain.use_case.get_games.GetGamesUseCase getGamesUseCase, com.my.kizzy.data.get_current_data.app.GetForegroundPackage foregroundPackage, android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>21</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_crash_handler/src/main/java/com/my/kizzy/feature_crash_handler/CrashHandler.kt</file>
+  <line>18</line>
+  <module>Kizzy.feature_crash_handler.main</module>
+  <package>com.my.kizzy.feature_crash_handler</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_crash_handler.CrashHandler" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>42</length>
+  <highlighted_element>class CrashHandler : ComponentActivity() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_crash_handler/src/main/java/com/my/kizzy/feature_crash_handler/CrashHandlerConfig.kt</file>
+  <line>15</line>
+  <module>Kizzy.feature_crash_handler.main</module>
+  <package>com.my.kizzy.feature_crash_handler</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_crash_handler.CrashHandlerConfig" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>27</length>
+  <highlighted_element>object CrashHandlerConfig {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_crash_handler/src/main/java/com/my/kizzy/feature_crash_handler/CrashHandlerConfig.kt</file>
+  <line>16</line>
+  <module>Kizzy.feature_crash_handler.main</module>
+  <package>com.my.kizzy.feature_crash_handler</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_crash_handler.CrashHandlerConfig void apply()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>13</length>
+  <highlighted_element>fun apply() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_crash_handler/src/main/java/com/my/kizzy/feature_crash_handler/CrashScreen.kt</file>
+  <line>124</line>
+  <module>Kizzy.feature_crash_handler.main</module>
+  <package>com.my.kizzy.feature_crash_handler</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_crash_handler.CrashScreenKt void PreviewCrashScreen()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_custom_rpc/src/main/java/com/my/kizzy/feature_custom_rpc/CustomRpc.kt</file>
+  <line>1468</line>
+  <module>Kizzy.feature_custom_rpc.main</module>
+  <package>com.my.kizzy.feature_custom_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_custom_rpc.CustomRpcKt void CustomRpcPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_custom_rpc/src/main/java/com/my/kizzy/feature_custom_rpc/CustomScreenViewModel.kt</file>
+  <line>49</line>
+  <module>Kizzy.feature_custom_rpc.main</module>
+  <package>com.my.kizzy.feature_custom_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_custom_rpc.CustomScreenViewModel CustomScreenViewModel(android.content.Context context, com.my.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase uploadGalleryImageUseCase, com.my.kizzy.domain.use_case.get_games.GetGamesUseCase getGamesUseCase, java.lang.String instanceId)" />
+  <language>kotlin</language>
+  <offset>28</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_custom_rpc/src/main/java/com/my/kizzy/feature_custom_rpc/components/BottomSheet.kt</file>
+  <line>128</line>
+  <module>Kizzy.feature_custom_rpc.main</module>
+  <package>com.my.kizzy.feature_custom_rpc.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_custom_rpc.components.BottomSheetKt void BottomSheetPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_custom_rpc/src/main/java/com/my/kizzy/feature_custom_rpc/components/DateTimePicker.kt</file>
+  <line>209</line>
+  <module>Kizzy.feature_custom_rpc.main</module>
+  <package>com.my.kizzy.feature_custom_rpc.components</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_custom_rpc.components.DateTimePickerKt void DateTimePickerPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_home/src/main/java/com/my/kizzy/feature_home/Home.kt</file>
+  <line>931</line>
+  <module>Kizzy.feature_home.main</module>
+  <package>com.my.kizzy.feature_home</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_home.HomeKt void HomeScreenPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_home/src/main/java/com/my/kizzy/feature_home/HomeScreenViewModel.kt</file>
+  <line>27</line>
+  <module>Kizzy.feature_home.main</module>
+  <package>com.my.kizzy.feature_home</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_home.HomeScreenViewModel" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_home/src/main/java/com/my/kizzy/feature_home/HomeScreenViewModel.kt</file>
+  <line>31</line>
+  <module>Kizzy.feature_home.main</module>
+  <package>com.my.kizzy.feature_home</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_home.HomeScreenViewModel HomeScreenViewModel(com.my.kizzy.domain.use_case.check_for_update.CheckForUpdateUseCase checkForUpdateUseCase)" />
+  <language>kotlin</language>
+  <offset>26</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt</file>
+  <line>56</line>
+  <module>Kizzy.feature_logs.main</module>
+  <package>com.my.kizzy.feature_logs</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_logs.LogsViewModel LogsViewModel(android.content.Context context, com.my.kizzy.feature_logs.KLogger kLogger)" />
+  <language>kotlin</language>
+  <offset>20</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt</file>
+  <line>75</line>
+  <module>Kizzy.feature_logs.main</module>
+  <package>com.my.kizzy.feature_logs</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_logs.LogsViewModel visibleLogs$delegate" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>51</length>
+  <highlighted_element>val visibleLogs: List&lt;LogEvent&gt; by derivedStateOf {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_manual_rpc/src/main/java/xyz/dead8309/feature_manual_rpc/ManualRpcPreview.kt</file>
+  <line>144</line>
+  <module>Kizzy.feature_manual_rpc.main</module>
+  <package>xyz.dead8309.feature_manual_rpc</package>
+  <entry_point TYPE="method" FQNAME="xyz.dead8309.feature_manual_rpc.ManualRpcPreviewKt void ManualRpcPreviewPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>35</length>
+  <highlighted_element>@Preview(name = &quot;ManualRpcPreview&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_manual_rpc/src/main/java/xyz/dead8309/feature_manual_rpc/ManualRpcScreen.kt</file>
+  <line>1090</line>
+  <module>Kizzy.feature_manual_rpc.main</module>
+  <package>xyz.dead8309.feature_manual_rpc</package>
+  <entry_point TYPE="method" FQNAME="xyz.dead8309.feature_manual_rpc.ManualRpcScreenKt void ManualRpcScreenLightPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>42</length>
+  <highlighted_element>@Preview(name = &quot;ManualRpcScreen (Light)&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_manual_rpc/src/main/java/xyz/dead8309/feature_manual_rpc/ManualRpcScreen.kt</file>
+  <line>1103</line>
+  <module>Kizzy.feature_manual_rpc.main</module>
+  <package>xyz.dead8309.feature_manual_rpc</package>
+  <entry_point TYPE="method" FQNAME="xyz.dead8309.feature_manual_rpc.ManualRpcScreenKt void ManualRpcScreenDarkPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>41</length>
+  <highlighted_element>@Preview(name = &quot;ManualRpcScreen (Dark)&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_manual_rpc/src/main/java/xyz/dead8309/feature_manual_rpc/ManualRpcViewmodel.kt</file>
+  <line>74</line>
+  <module>Kizzy.feature_manual_rpc.main</module>
+  <package>xyz.dead8309.feature_manual_rpc</package>
+  <entry_point TYPE="method" FQNAME="xyz.dead8309.feature_manual_rpc.ManualRpcViewmodel ManualRpcViewmodel(android.content.Context context, com.my.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase uploadGalleryImageUseCase, java.lang.String instanceId)" />
+  <language>kotlin</language>
+  <offset>25</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_media_rpc/src/main/java/com/my/kizzy/feature_media_rpc/MediaRpc.kt</file>
+  <line>624</line>
+  <module>Kizzy.feature_media_rpc.main</module>
+  <package>com.my.kizzy.feature_media_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_media_rpc.MediaRpcKt void MediaRPCLightPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>33</length>
+  <highlighted_element>@Preview(name = &quot;MediaRPC Light&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_media_rpc/src/main/java/com/my/kizzy/feature_media_rpc/MediaRpc.kt</file>
+  <line>684</line>
+  <module>Kizzy.feature_media_rpc.main</module>
+  <package>com.my.kizzy.feature_media_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_media_rpc.MediaRpcKt void MediaRPCDarkPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>32</length>
+  <highlighted_element>@Preview(name = &quot;MediaRPC Dark&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_media_rpc/src/main/java/com/my/kizzy/feature_media_rpc/MediaScreenViewModel.kt</file>
+  <line>32</line>
+  <module>Kizzy.feature_media_rpc.main</module>
+  <package>com.my.kizzy.feature_media_rpc</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_media_rpc.MediaScreenViewModel MediaScreenViewModel(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>27</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/ProfileCard.kt</file>
+  <line>488</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.ProfileCardKt void PreviewProfileCard()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/ProfileNetworkError.kt</file>
+  <line>164</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.ProfileNetworkErrorKt void Preview_Profile_Network_Error()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/RpcPreviewScreen.kt</file>
+  <line>211</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.RpcPreviewScreenKt void PreviewRpcPreviewScreen()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/RpcPreviewScreen.kt</file>
+  <line>233</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.RpcPreviewScreenKt void PreviewRpcPreviewScreenNoRpc()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/RpcPreviewScreen.kt</file>
+  <line>244</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.RpcPreviewScreenKt void PreviewRpcPreviewScreenNoAvatar()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/component/RpcPreviewViewModel.kt</file>
+  <line>25</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.component</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.component.RpcPreviewViewModel RpcPreviewViewModel(com.my.kizzy.feature_rpc_base.security.KizzyStateRepository stateRepository, com.my.kizzy.feature_rpc_base.RpcManager rpcManager, java.lang.String instanceId)" />
+  <language>kotlin</language>
+  <offset>26</offset>
+  <length>28</length>
+  <highlighted_element>@AssistedInject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>456</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserScreenKt void UserScreenPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>466</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserScreenKt void UserScreenPreview2()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>495</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserScreenKt void UserScreenPreview3()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserViewModel.kt</file>
+  <line>46</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_profile.ui.user.UserViewModel" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>40</length>
+  <highlighted_element>@OptIn(ExperimentalCoroutinesApi::class)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserViewModel.kt</file>
+  <line>48</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserViewModel UserViewModel(com.my.kizzy.domain.use_case.get_user.GetUserUseCase getUserUseCase, com.my.kizzy.feature_rpc_base.security.KizzyStateRepository stateRepository, com.my.kizzy.feature_rpc_base.RpcManager rpcManager)" />
+  <language>kotlin</language>
+  <offset>20</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/Constants.kt</file>
+  <line>44</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.Constants NOTIFICATION_ID" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>98</length>
+  <highlighted_element>@Deprecated(&quot;Use per-service NOTIFICATION_ID_* instead&quot;, ReplaceWith(&quot;NOTIFICATION_ID_MEDIA_RPC&quot;))</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/Ext.kt</file>
+  <line>71</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.ExtKt android.app.Notification.Builder setLargeIcon(android.app.Notification.Builder $this$setLargeIcon, android.graphics.Bitmap bitmap)" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/di/RpcBaseModule.kt</file>
+  <line>29</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.di</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.di.RpcBaseModule" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>7</length>
+  <highlighted_element>@Module</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/di/RpcBaseModule.kt</file>
+  <line>33</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.di.RpcBaseModule android.content.ComponentName providesComponentName(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/di/RpcBaseModule.kt</file>
+  <line>38</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.di.RpcBaseModule android.app.NotificationManager providesNotificationManager(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/di/RpcBaseModule.kt</file>
+  <line>43</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.di</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.di.RpcBaseModule android.app.Notification.Builder providesNotificationBuilder(android.content.Context context, android.app.NotificationManager notificationManager)" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>9</length>
+  <highlighted_element>@Provides</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/security/KizzyStateRepository.kt</file>
+  <line>11</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.security</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.security.KizzyStateRepository KizzyStateRepository()" />
+  <language>kotlin</language>
+  <offset>27</offset>
+  <length>21</length>
+  <highlighted_element>@Inject constructor()</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/security/KizzyStateRepository.kt</file>
+  <line>17</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.security</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.security.KizzyStateRepository isConnected" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>64</length>
+  <highlighted_element>val isConnected: StateFlow&lt;Boolean&gt; = _isConnected.asStateFlow()</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>70</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>18</length>
+  <highlighted_element>@AndroidEntryPoint</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>76</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService multiRpc" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>79</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService rpcManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>82</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService notificationBuilder" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>85</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService notificationManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/AppDetectionService.kt</file>
+  <line>88</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.AppDetectionService dynamicActivityDetectionEngine" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>61</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>18</length>
+  <highlighted_element>@AndroidEntryPoint</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>96</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService multiRpc" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>99</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService rpcManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>102</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService foregroundPackage" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>105</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService boardManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/CustomRpcService.kt</file>
+  <line>108</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.CustomRpcService notificationManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DialogActivity.kt</file>
+  <line>23</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.DialogActivity" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>35</length>
+  <highlighted_element>class DialogActivity : Activity() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DiscordOAuth2RpcService.kt</file>
+  <line>32</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DiscordOAuth2RpcService.kt</file>
+  <line>43</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService multiRpc" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DiscordOAuth2RpcService.kt</file>
+  <line>46</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService scope" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DynamicActivityDetectionEngine.kt</file>
+  <line>15</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.services.DynamicActivityDetectionEngine DynamicActivityDetectionEngine(android.content.Context context)" />
+  <language>kotlin</language>
+  <offset>37</offset>
+  <length>20</length>
+  <highlighted_element>@Inject constructor(</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Constructor is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/KizzyTileService.kt</file>
+  <line>31</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.KizzyTileService" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>40</length>
+  <highlighted_element>class KizzyTileService : TileService() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>80</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>24</length>
+  <highlighted_element>@Suppress(&quot;DEPRECATION&quot;)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>93</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc multiRpc" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>46</length>
+  <highlighted_element>@Inject lateinit var multiRpc: MultiRpcManager</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>94</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc getCurrentPlayingMediaAll" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>73</length>
+  <highlighted_element>@Inject lateinit var getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>95</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc metadataResolver" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>55</length>
+  <highlighted_element>@Inject lateinit var metadataResolver: MetadataResolver</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>96</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc getCurrentlyRunningApp" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>67</length>
+  <highlighted_element>@Inject lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>97</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc dynamicActivityDetectionEngine" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>83</length>
+  <highlighted_element>@Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>98</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc logger" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>35</length>
+  <highlighted_element>@Inject lateinit var logger: Logger</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>99</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc notificationManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>61</length>
+  <highlighted_element>@Inject lateinit var notificationManager: NotificationManager</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>100</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc notificationBuilder" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>62</length>
+  <highlighted_element>@Inject lateinit var notificationBuilder: Notification.Builder</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>101</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.ManualRpc rpcManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>43</length>
+  <highlighted_element>@Inject lateinit var rpcManager: RpcManager</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>88</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>18</length>
+  <highlighted_element>@AndroidEntryPoint</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>98</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService multiRpc" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>101</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService getCurrentPlayingMedia" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>104</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService logger" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>107</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService stateRepository" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>110</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService metadataResolver" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>113</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService kizzyRepository" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>116</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService getCurrentlyRunningApp" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>119</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService dynamicActivityDetectionEngine" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>122</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService rpcManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/MediaRpcService.kt</file>
+  <line>125</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="field" FQNAME="com.my.kizzy.feature_rpc_base.services.MediaRpcService notificationManager" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>7</length>
+  <highlighted_element>@Inject</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Field is never assigned.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/NotificationListener.kt</file>
+  <line>17</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.NotificationListener" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>60</length>
+  <highlighted_element>class NotificationListener : NotificationListenerService() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ShortcutsActivity.kt</file>
+  <line>22</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>38</length>
+  <highlighted_element>class ShortcutsActivity : Activity() {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/test/kotlin/com/my/kizzy/feature_rpc_base/services/lastfm/LastFmResponseTest.kt</file>
+  <line>7</line>
+  <module>Kizzy.feature_rpc_base.unitTest</module>
+  <package>com.my.kizzy.feature_rpc_base.services.lastfm</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.feature_rpc_base.services.lastfm.LastFmResponseTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>26</length>
+  <highlighted_element>class LastFmResponseTest {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/test/kotlin/com/my/kizzy/feature_rpc_base/services/lastfm/LastFmResponseTest.kt</file>
+  <line>9</line>
+  <module>Kizzy.feature_rpc_base.unitTest</module>
+  <package>com.my.kizzy.feature_rpc_base.services.lastfm</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.services.lastfm.LastFmResponseTest void decodes session from Last fm response envelope()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/test/kotlin/com/my/kizzy/feature_rpc_base/services/lastfm/LastFmResponseTest.kt</file>
+  <line>20</line>
+  <module>Kizzy.feature_rpc_base.unitTest</module>
+  <package>com.my.kizzy.feature_rpc_base.services.lastfm</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.services.lastfm.LastFmResponseTest void reports Last fm API errors in successful HTTP response()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/test/kotlin/com/my/kizzy/feature_rpc_base/services/lastfm/LastFmResponseTest.kt</file>
+  <line>31</line>
+  <module>Kizzy.feature_rpc_base.unitTest</module>
+  <package>com.my.kizzy.feature_rpc_base.services.lastfm</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_rpc_base.services.lastfm.LastFmResponseTest void uses independent Last fm compatible sessions and API endpoints()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_settings/src/main/java/com/my/kizzy/feature_settings/Settings.kt</file>
+  <line>269</line>
+  <module>Kizzy.feature_settings.main</module>
+  <package>com.my.kizzy.feature_settings</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_settings.SettingsKt void SettingsDrawerPreview()" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>8</length>
+  <highlighted_element>@Preview</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/DiscordGatewayTest.kt</file>
+  <line>23</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="class" FQNAME="kizzy.gateway.test.DiscordGatewayTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>26</length>
+  <highlighted_element>class DiscordGatewayTest {</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/DiscordGatewayTest.kt</file>
+  <line>24</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.DiscordGatewayTest void Check Gateway Connection()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>9</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="class" FQNAME="kizzy.gateway.test.SessionsReplaceTest" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>3</length>
+  <highlighted_element>/**</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>27</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.SessionsReplaceTest void activity in the aggregated session counts as present()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>41</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.SessionsReplaceTest void activity only on a mobile session counts as present()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>54</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.SessionsReplaceTest void session list without our activity means it was dropped()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>71</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.SessionsReplaceTest void custom status with the same name is not our rich presence()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gateway/src/test/kotlin/kizzy/gateway/test/SessionsReplaceTest.kt</file>
+  <line>82</line>
+  <module>Kizzy.gateway.test</module>
+  <package>kizzy.gateway.test</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gateway.test.SessionsReplaceTest void cleared presence never reports itself as present()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/BaselineProfileGenerator.kt</file>
+  <line>12</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.macrobenchmark.BaselineProfileGenerator" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>30</length>
+  <highlighted_element>@RunWith(AndroidJUnit4::class)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/BaselineProfileGenerator.kt</file>
+  <line>18</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.BaselineProfileGenerator void baselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>17</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="class" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark" />
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>30</length>
+  <highlighted_element>@RunWith(AndroidJUnit4::class)</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Class is not instantiated.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>27</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void coldStartBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>30</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void coldStartNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>33</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void warmStartBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>36</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void warmStartNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>39</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void hotStartBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>42</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void hotStartNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>45</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openMediaRpcBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>48</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openMediaRpcNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>51</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openManualRpcBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>54</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openManualRpcNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>57</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openCustomRpcBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>60</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void openCustomRpcNone()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/macrobenchmark/src/main/java/com/my/kizzy/macrobenchmark/StartupBenchmark.kt</file>
+  <line>63</line>
+  <module>Kizzy.macrobenchmark.main</module>
+  <package>com.my.kizzy.macrobenchmark</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.macrobenchmark.StartupBenchmark void homeScrollFrameTimingBaselineProfile()" />
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>5</length>
+  <highlighted_element>@Test</highlighted_element>
+  <problem_class id="" severity="WARNING" attribute_key="NOT_USED_ELEMENT_ATTRIBUTES">unused declaration</problem_class>
+  <hints>
+    <hint value="comment" />
+    <hint value="delete" />
+  </hints>
+  <description>Method is never used.</description>
+</problem>
+</problems>

@@ -37,9 +37,14 @@ class MultiRpcManager @Inject constructor(
         val instances: MutableMap<String, KizzyRPC> = LinkedHashMap(),
     )
 
+    private data class BuiltSession(
+        val rpc: KizzyRPC,
+        val socket: DiscordWebSocketImpl,
+    )
+
     private val lock = Any()
     private val groups = LinkedHashMap<String, RpcGroup>()
-    private val customSessions = LinkedHashMap<String, KizzyRPC>()
+    private val customSessions = LinkedHashMap<String, BuiltSession>()
     private val appIdAssignments = LinkedHashMap<String, String>()
 
     /**
@@ -63,7 +68,7 @@ class MultiRpcManager @Inject constructor(
     fun customSession(instanceId: String): KizzyRPC? {
         if (instanceId.isBlank()) return null
         synchronized(lock) {
-            customSessions[instanceId]?.let { return it }
+            customSessions[instanceId]?.let { return it.rpc }
         }
 
         val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId } ?: return null
@@ -76,7 +81,7 @@ class MultiRpcManager @Inject constructor(
 
         synchronized(lock) {
             groups[slotId]?.instances?.get(instanceId)?.let { return it }
-            customSessions[instanceId]?.let { return it }
+            customSessions[instanceId]?.let { return it.rpc }
         }
 
         val credential = instance.oauthIndex.takeIf { it > 0 }
@@ -90,17 +95,19 @@ class MultiRpcManager @Inject constructor(
             credential = credential,
             explicitAppId = null,
         )
-        val winner = synchronized(lock) {
-            customSessions[instanceId]?.let { existing ->
-                return@synchronized existing to candidate
+        val existing = synchronized(lock) {
+            val current = customSessions[instanceId]
+            if (current != null) {
+                current
+            } else {
+                customSessions[instanceId] = candidate
+                null
             }
-            customSessions[instanceId] = candidate
-            candidate to null
         }
 
-        winner.second?.let { duplicate ->
-            launch { closeRpcSafely(duplicate) }
-            return winner.first
+        if (existing != null) {
+            launch { closeRpcSafely(candidate) }
+            return existing.rpc
         }
 
         launch { connectSocketSafely(candidate.socket, instanceId) }
@@ -111,11 +118,11 @@ class MultiRpcManager @Inject constructor(
      * Closes and removes a custom session for [instanceId].
      */
     fun closeCustomSession(instanceId: String) {
-        val rpc = synchronized(lock) {
+        val removed = synchronized(lock) {
             appIdAssignments.remove(instanceId)
             customSessions.remove(instanceId)
         } ?: return
-        launch { closeRpcSafely(rpc) }
+        launch { closeRpcSafely(removed) }
     }
 
     /**
@@ -239,11 +246,6 @@ class MultiRpcManager @Inject constructor(
         }
     }
 
-    private data class BuiltSession(
-        val rpc: KizzyRPC,
-        val socket: DiscordWebSocketImpl,
-    )
-
     private fun buildRpcInstance(
         instanceId: String,
         credential: OAuthAppCredential,
@@ -305,23 +307,25 @@ class MultiRpcManager @Inject constructor(
             credential = credential,
             explicitAppId = credential.appId,
         )
-        val createdGroup = synchronized(lock) {
-            groups[slotId]?.let { existing ->
-                return@synchronized existing to candidate
+        val created = synchronized(lock) {
+            val existing = groups[slotId]
+            if (existing != null) {
+                existing to false
+            } else {
+                RpcGroup(
+                    slotId = slotId,
+                    instances = linkedMapOf(builtInId to candidate.rpc),
+                ).also { groups[slotId] = it } to true
             }
-            RpcGroup(
-                slotId = slotId,
-                instances = linkedMapOf(builtInId to candidate.rpc),
-            ).also { groups[slotId] = it } to null
         }
 
-        createdGroup.second?.let { duplicate ->
-            launch { closeRpcSafely(duplicate) }
-            return createdGroup.first
+        if (!created.second) {
+            launch { closeRpcSafely(candidate) }
+            return created.first
         }
 
         launch { connectSocketSafely(candidate.socket, builtInId) }
-        return createdGroup.first
+        return created.first
     }
 
     private fun credentialForSlot(slotId: String): OAuthAppCredential? {
@@ -345,13 +349,13 @@ class MultiRpcManager @Inject constructor(
     }
 
     private fun appIdPool(): List<String> = (
-        Prefs.getConfiguredOAuthApps().map { it.appId } +
-            listOf(
-                DEFAULT_OAUTH_APP_ID_1,
-                DEFAULT_OAUTH_APP_ID_2,
-                DEFAULT_OAUTH_APP_ID_3,
-            )
-        ).filter { it.isNotBlank() }.distinct()
+            Prefs.getConfiguredOAuthApps().map { it.appId } +
+                    listOf(
+                        DEFAULT_OAUTH_APP_ID_1,
+                        DEFAULT_OAUTH_APP_ID_2,
+                        DEFAULT_OAUTH_APP_ID_3,
+                    )
+            ).filter { it.isNotBlank() }.distinct()
 
     private fun assignAppIdLocked(instanceId: String): String {
         appIdAssignments[instanceId]?.let { return it }

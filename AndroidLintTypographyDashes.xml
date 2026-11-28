@@ -1,0 +1,1055 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values/strings.xml</file>
+  <line>610</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Enter a valid activity type (0-5, excluding 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-af/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-af/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>&quot;Voer 'n geldige aktiwiteitstipe in (0-5, uitgesluit 4)&quot;</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-am/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-am/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ትክክለኛ የእንቅስቃሴ አይነት ያስገቡ (0-5፣ 4ን ሳይጨምር)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>39</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ar/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ar/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>أدخل نوع نشاط صالحاً (0-5، باستثناء 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>38</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-az/strings.xml</file>
+  <line>579</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-az/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Etibarlı fəaliyyət növü daxil edin (0-5, 4 xaric)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-be/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-be/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Увядзіце дапушчальны тып актыўнасці (0-5, акрамя 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-bg/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-bg/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Въведете валиден тип активност (0-5, без 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>43</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-bn/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-bn/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>একটি বৈধ কার্যকলাপের ধরন লিখুন (0-5, 4 বাদে)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-bo/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-bo/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>བྱེད་སྒོའི་རྣམ་གྲངས་ཚད་ལྡན་ཞིག་འཇུག་རོགས། (0-5, 4་དོར་ནས།)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>58</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-bs/strings.xml</file>
+  <line>574</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-bs/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Unesite važeću vrstu aktivnosti (0-5, bez 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ca/strings.xml</file>
+  <line>574</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ca/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>&quot;\&quot;Introdueix un tipus d\'activitat vàlid (0-5, exclòs el 4)\&quot;&quot;</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>63</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-cs/strings.xml</file>
+  <line>569</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-cs/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Zadejte platný typ aktivity (0-5, kromě 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>42</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-cy/strings.xml</file>
+  <line>575</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-cy/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Nodwch fath gweithgaredd dilys (0-5, ac eithrio 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-da/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-da/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Indtast en gyldig aktivitetstype (0-5, undtagen 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-de/strings.xml</file>
+  <line>569</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-de/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Gültigen Aktivitätstyp eingeben (0-5, außer 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-el/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-el/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Εισαγάγετε έγκυρο τύπο δραστηριότητας (0-5, εκτός του 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-eo/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-eo/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Enigu validan agadtipon (0-5, ekskludante 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-es/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-es/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Introduce un tipo de actividad válido (0-5, excepto el 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>57</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-et/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-et/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Sisesta kehtiv tegevuse tüüp (0-5, välja arvatud 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-eu/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-eu/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Sartu jarduera-mota baliozkoa (0-5, 4 izan ezik)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-fa/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-fa/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>یک نوع فعالیت معتبر وارد کنید (0-5، به استثنای 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-fi/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-fi/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Syötä kelvollinen toiminnan tyyppi (0-5, pois lukien 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>55</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-fil/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-fil/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Maglagay ng wastong uri ng aktibidad (0-5, maliban sa 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-fr/strings.xml</file>
+  <line>567</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-fr/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>&quot;\&quot;Saisissez un type d\'activité valide (0-5, sauf 4)\&quot;&quot;</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-gl/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-gl/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Introduce un tipo de actividade válido (0-5, excepto o 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>57</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-gu/strings.xml</file>
+  <line>568</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-gu/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>માન્ય પ્રવૃત્તિ પ્રકાર દાખલ કરો (0-5, 4 સિવાય)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-he/strings.xml</file>
+  <line>563</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-he/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>הזן סוג פעילות תקין (0-5, למעט 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>33</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-hi/strings.xml</file>
+  <line>567</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-hi/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>एक मान्य गतिविधि प्रकार दर्ज करें (0-5, 4 को छोड़कर)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>52</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-hy/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-hy/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Մուտքագրել վավեր գործունեության տեսակ (0-5, 4-ը բացառելով)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>58</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-id/strings.xml</file>
+  <line>566</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-id/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Masukkan jenis aktivitas yang sah (0-5, kecuali 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-in/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-in/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Masukkan jenis aktivitas yang sah (0-5, kecuali 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-is/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-is/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Sláðu inn gilda tegund athafnar (0-5, utan 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>45</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-it/strings.xml</file>
+  <line>565</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-it/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Inserisci un tipo di attività valido (0-5, escluso 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>53</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-jv/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-jv/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Ketik jinis aktivitas sing bener (0-5, kajaba 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ka/strings.xml</file>
+  <line>565</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ka/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>შეიყვანეთ სწორი აქტივობის ტიპი (0-5, 4-ის გარდა)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-kk/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-kk/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Жарамды әрекет түрін енгізіңіз (0-5, 4-тен басқа)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-km/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-km/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>បញ្ចូលប្រភេទសកម្មភាពដែលត្រឹមត្រូវ (0-5 លើកលែង 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-kr/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-kr/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ಮಾನ್ಯವಾದ ಚಟುವಟಿಕೆ ಪ್ರಕಾರವನ್ನು ನಮೂದಿಸಿ (0-5, 4 ಹೊರತುಪಡಿಸಿ)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>57</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ku/strings.xml</file>
+  <line>579</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ku/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Cureyek çalakiyê ya derbasdar binivîse (0-5, ji bilî 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>55</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ky/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ky/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Жарактуу аракет түрүн киргизиңиз (0-5, 4 кошпогондо)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>52</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-lb/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-lb/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Gitt e gültegen Aktivitéitstyp an (0-5, ausser 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-lo/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-lo/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ໃສ່ປະເພດກິດຈະກຳທີ່ຖືກຕ້ອງ (0-5, ຍົກເວັ້ນ 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>43</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-lt/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-lt/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Įveskite galiojantį veiklos tipą (0-5, išskyrus 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-lv/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-lv/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Ievadiet derīgu aktivitātes tipu (0-5, izņemot 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-mi/strings.xml</file>
+  <line>571</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-mi/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Whakauruhia he momo mahi whai mana (0-5, kaua ko te 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>54</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-mk/strings.xml</file>
+  <line>569</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-mk/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Внесете валиден тип на активност (0-5, без 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>45</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ml/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ml/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>സാധുവായ ഒരു പ്രവർത്തന തരം നൽകുക (0-5, 4 ഒഴികെ)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-mm/strings.xml</file>
+  <line>567</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-mm/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>မှန်ကန်တဲ့ လှုပ်ရှားမှုအမျိုးအစား ထည့်ပါ (0-5, 4 မှအပ)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>54</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-mn/strings.xml</file>
+  <line>561</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-mn/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Зөв үйл ажиллагааны төрөл оруулна уу (0-5, 4-ээс бусад)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>55</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-mr/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-mr/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>वैध उपक्रम प्रकार भरा (0-5, 4 वगळून)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>36</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ms/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ms/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Masukkan jenis aktiviti yang sah (0-5, tidak termasuk 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-nb/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-nb/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Skriv inn en gyldig aktivitetstype (0-5, unntatt 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ne/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ne/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>मान्य गतिविधि प्रकार भर्नुहोस् (0-5, 4 बाहेक)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>45</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-nl/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-nl/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Voer een geldig activiteitstype in (0-5, met uitzondering van 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>64</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-or/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-or/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ଏକ ବୈଧ ଗତିବିଧି ପ୍ରକାର ପ୍ରବେଶ କରନ୍ତୁ (0-5, 4 ବ୍ୟତୀତ)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-pa/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-pa/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ਇੱਕ ਵੈਧ ਗਤੀਵਿਧੀ ਕਿਸਮ ਦਰਜ ਕਰੋ (0-5, 4 ਨੂੰ ਛੱਡ ਕੇ)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-pl/strings.xml</file>
+  <line>570</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-pl/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Wprowadź prawidłowy typ aktywności (0-5, z wyłączeniem 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>57</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ps/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ps/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>یوه معتبره فعالیت ډول داخل کړئ (0-5، پرته له 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>47</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-pt/strings.xml</file>
+  <line>564</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-pt/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Insira um tipo de atividade válido (0-5, exceto 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ro/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ro/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Introdu un tip de activitate valid (0-5, excluzând 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>53</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sa/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sa/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>वैधं गतिविधि-प्रकारं प्रवेशयतु (0-5, 4 वर्जयित्वा)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-si/strings.xml</file>
+  <line>581</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-si/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>වලංගු ක්‍රියාකාරකම් වර්ගයක් ඇතුළත් කරන්න (0-5, 4 හැර)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>53</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sk/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sk/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Zadajte platný typ aktivity (0-5, okrem 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>42</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sl/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sl/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Vnesite veljavno vrsto dejavnosti (0-5, razen 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>48</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-so/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-so/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Gali nooc firfircoon oo sax ah (0-5, 4 laga reebayo)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>52</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sq/strings.xml</file>
+  <line>560</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sq/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Shkruani një lloj aktiviteti të vlefshëm (0-5, përveç 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>56</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sr/strings.xml</file>
+  <line>561</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sr/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Унесите важећу врсту активности (0-5, осим 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>45</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sv/strings.xml</file>
+  <line>561</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sv/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Ange en giltig aktivitetstyp (0-5, exklusive 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>47</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-sw/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-sw/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Ingiza aina halali ya shughuli (0-5, isipokuwa 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>49</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ta/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ta/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>செல்லுபடியாகும் செயல்பாட்டு வகையை உள்ளிடவும் (0-5, 4 தவிர)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>58</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-te/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-te/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>చెల్లుబాటు అయ్యే కార్యకలాప రకం నమోదు చేయండి (0-5, 4 మినహా)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>58</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-tg/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-tg/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Навъи фаъолияти ҷориро ворид кунед (0-5, ба ҷуз 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>50</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-th/strings.xml</file>
+  <line>580</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-th/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ป้อนประเภทกิจกรรมที่ถูกต้อง (0-5 ยกเว้น 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>42</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-tk/strings.xml</file>
+  <line>574</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-tk/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Görnüşli faýlyýat görnüşini giriz (0-5, 4-dan gysga)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>52</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-tr/strings.xml</file>
+  <line>562</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-tr/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Geçerli bir etkinlik türü girin (4 hariç, 0-5)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ug/strings.xml</file>
+  <line>562</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ug/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ئېنىق پائالىيەت تىپى كىرگۈزۈڭ (0-5، 4 نى ھېسابلماي)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-ur/strings.xml</file>
+  <line>561</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-ur/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>ایک درست سرگرمی کی قسم درج کریں (0-5، 4 کو چھوڑ کر)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>51</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-uz/strings.xml</file>
+  <line>563</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-uz/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Yaroqli faoliyat turini kiriting (0-5, 4 dan tashqari)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>54</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-vi/strings.xml</file>
+  <line>569</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-vi/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>Nhập loại hoạt động hợp lệ (0-5, loại trừ 4)</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-zh-rCN/strings.xml</file>
+  <line>562</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-zh-rCN/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>输入有效的活动类型（0-5，不包括 4）</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>20</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/values-zh-rTW/strings.xml</file>
+  <line>559</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/values-zh-rTW/strings.xml" />
+  <problem_class id="AndroidLintTypographyDashes" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Hyphen can be replaced with dash</problem_class>
+  <hints />
+  <description>&lt;html&gt;Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;amp;#8211;) ?&lt;/html&gt;</description>
+  <highlighted_element>輸入有效的活動類型（0-5，不含 4）</highlighted_element>
+  <language>XML</language>
+  <offset>58</offset>
+  <length>19</length>
+</problem>
+</problems>

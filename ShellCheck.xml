@@ -1,0 +1,674 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>30</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`ls -ld &quot;$PRG&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>7</offset>
+  <length>15</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>31</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`expr &quot;$ls&quot; : '.*-&gt; \(.*\)$'`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>9</offset>
+  <length>29</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>35</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`dirname &quot;$PRG&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>12</offset>
+  <length>16</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>38</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`pwd`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>7</offset>
+  <length>5</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>39</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use 'cd ... || exit' or 'cd ... || return' in case cd fails.</description>
+  <highlighted_element>cd &quot;`dirname \&quot;$PRG\&quot;`/&quot; &gt;/dev/null</highlighted_element>
+  <language>Shell Script</language>
+  <offset>0</offset>
+  <length>35</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>39</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`dirname \&quot;$PRG\&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>4</offset>
+  <length>18</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>40</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`pwd -P`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>10</offset>
+  <length>8</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>41</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use 'cd ... || exit' or 'cd ... || return' in case cd fails.</description>
+  <highlighted_element>cd &quot;$SAVED&quot; &gt;/dev/null</highlighted_element>
+  <language>Shell Script</language>
+  <offset>0</offset>
+  <length>22</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>44</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`basename &quot;$0&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>14</offset>
+  <length>15</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>68</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`uname`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>6</offset>
+  <length>7</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>109</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Prefer [ p ] &amp;&amp; [ q ] as [ p -a q ] is not well defined.</description>
+  <highlighted_element>-a</highlighted_element>
+  <language>Shell Script</language>
+  <offset>25</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>109</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Prefer [ p ] &amp;&amp; [ q ] as [ p -a q ] is not well defined.</description>
+  <highlighted_element>-a</highlighted_element>
+  <language>Shell Script</language>
+  <offset>48</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>110</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`ulimit -H -n`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>14</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>110</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>In POSIX sh, ulimit -H is undefined.</description>
+  <highlighted_element>-H</highlighted_element>
+  <language>Shell Script</language>
+  <offset>25</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>111</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Check exit code directly with e.g. 'if mycmd;', not indirectly with $?.</description>
+  <highlighted_element>$?</highlighted_element>
+  <language>Shell Script</language>
+  <offset>9</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>112</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Prefer [ p ] || [ q ] as [ p -o q ] is not well defined.</description>
+  <highlighted_element>-o</highlighted_element>
+  <language>Shell Script</language>
+  <offset>35</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>115</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>In POSIX sh, ulimit -n is undefined.</description>
+  <highlighted_element>-n</highlighted_element>
+  <language>Shell Script</language>
+  <offset>15</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>115</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$MAX_FD</highlighted_element>
+  <language>Shell Script</language>
+  <offset>18</offset>
+  <length>7</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>116</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Check exit code directly with e.g. 'if ! mycmd;', not indirectly with $?.</description>
+  <highlighted_element>$?</highlighted_element>
+  <language>Shell Script</language>
+  <offset>13</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>130</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Prefer [ p ] || [ q ] as [ p -o q ] is not well defined.</description>
+  <highlighted_element>-o</highlighted_element>
+  <language>Shell Script</language>
+  <offset>24</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>131</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`cygpath --path --mixed &quot;$APP_HOME&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>13</offset>
+  <length>36</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>132</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`cygpath --path --mixed &quot;$CLASSPATH&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>14</offset>
+  <length>37</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>134</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`cygpath --unix &quot;$JAVACMD&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>12</offset>
+  <length>27</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>137</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`find -L / -maxdepth 1 -mindepth 1 -type d 2&gt;/dev/null`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>16</offset>
+  <length>55</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>151</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`echo &quot;$arg&quot;|egrep -c &quot;$OURCYGPATTERN&quot; -`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>14</offset>
+  <length>41</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>151</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>egrep is non-standard and deprecated. Use grep -E instead.</description>
+  <highlighted_element>egrep</highlighted_element>
+  <language>Shell Script</language>
+  <offset>27</offset>
+  <length>5</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>152</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`echo &quot;$arg&quot;|egrep -c &quot;^-&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>15</offset>
+  <length>27</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>152</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>egrep is non-standard and deprecated. Use grep -E instead.</description>
+  <highlighted_element>egrep</highlighted_element>
+  <language>Shell Script</language>
+  <offset>28</offset>
+  <length>5</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>154</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$CHECK</highlighted_element>
+  <language>Shell Script</language>
+  <offset>13</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>154</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$CHECK2</highlighted_element>
+  <language>Shell Script</language>
+  <offset>33</offset>
+  <length>7</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Quote this to prevent word splitting.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$i</highlighted_element>
+  <language>Shell Script</language>
+  <offset>27</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Quote this to prevent word splitting.</description>
+  <highlighted_element>`cygpath --path --ignore --mixed &quot;$arg&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>31</offset>
+  <length>40</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>155</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`cygpath --path --ignore --mixed &quot;$arg&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>31</offset>
+  <length>40</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>157</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Quote this to prevent word splitting.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>157</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>157</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.</description>
+  <highlighted_element>`echo args$i`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>17</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>157</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$i</highlighted_element>
+  <language>Shell Script</language>
+  <offset>27</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>159</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`expr $i + 1`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>10</offset>
+  <length>13</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>159</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>expr is antiquated. Consider rewriting this using $((..)), ${} or [[ ]].</description>
+  <highlighted_element>expr</highlighted_element>
+  <language>Shell Script</language>
+  <offset>11</offset>
+  <length>4</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>159</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$i</highlighted_element>
+  <language>Shell Script</language>
+  <offset>16</offset>
+  <length>2</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>163</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args0 is referenced but not assigned.</description>
+  <highlighted_element>$args0</highlighted_element>
+  <language>Shell Script</language>
+  <offset>19</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>164</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args1 is referenced but not assigned.</description>
+  <highlighted_element>$args1</highlighted_element>
+  <language>Shell Script</language>
+  <offset>28</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>165</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args2 is referenced but not assigned.</description>
+  <highlighted_element>$args2</highlighted_element>
+  <language>Shell Script</language>
+  <offset>37</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>166</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args3 is referenced but not assigned.</description>
+  <highlighted_element>$args3</highlighted_element>
+  <language>Shell Script</language>
+  <offset>46</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>167</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args4 is referenced but not assigned.</description>
+  <highlighted_element>$args4</highlighted_element>
+  <language>Shell Script</language>
+  <offset>55</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>168</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args5 is referenced but not assigned.</description>
+  <highlighted_element>$args5</highlighted_element>
+  <language>Shell Script</language>
+  <offset>64</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>169</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args6 is referenced but not assigned.</description>
+  <highlighted_element>$args6</highlighted_element>
+  <language>Shell Script</language>
+  <offset>73</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>170</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args7 is referenced but not assigned.</description>
+  <highlighted_element>$args7</highlighted_element>
+  <language>Shell Script</language>
+  <offset>82</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>171</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">ShellCheck</problem_class>
+  <description>args8 is referenced but not assigned.</description>
+  <highlighted_element>$args8</highlighted_element>
+  <language>Shell Script</language>
+  <offset>91</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>180</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Use $(...) notation instead of legacy backticks `...`.</description>
+  <highlighted_element>`save &quot;$@&quot;`</highlighted_element>
+  <language>Shell Script</language>
+  <offset>9</offset>
+  <length>11</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>183</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$DEFAULT_JVM_OPTS</highlighted_element>
+  <language>Shell Script</language>
+  <offset>12</offset>
+  <length>17</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>183</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$JAVA_OPTS</highlighted_element>
+  <language>Shell Script</language>
+  <offset>30</offset>
+  <length>10</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/gradlew</file>
+  <line>183</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/gradlew" />
+  <problem_class id="ShellCheck" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">ShellCheck</problem_class>
+  <description>Double quote to prevent globbing and word splitting.</description>
+  <highlighted_element>$GRADLE_OPTS</highlighted_element>
+  <language>Shell Script</language>
+  <offset>41</offset>
+  <length>12</length>
+</problem>
+</problems>

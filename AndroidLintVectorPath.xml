@@ -1,0 +1,41 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_crash_handler/src/main/res/drawable/ic_share.xml</file>
+  <line>8</line>
+  <module>Kizzy.feature_crash_handler.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_crash_handler/src/main/res/drawable/ic_share.xml" />
+  <problem_class id="AndroidLintVectorPath" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Long vector paths</problem_class>
+  <hints />
+  <description>&lt;html&gt;Very long vector path (3046 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector.&lt;/html&gt;</description>
+  <highlighted_element>M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8...</highlighted_element>
+  <language>XML</language>
+  <offset>24</offset>
+  <length>3046</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_custom_rpc/src/main/res/drawable/ic_share.xml</file>
+  <line>8</line>
+  <module>Kizzy.feature_custom_rpc.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_custom_rpc/src/main/res/drawable/ic_share.xml" />
+  <problem_class id="AndroidLintVectorPath" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Long vector paths</problem_class>
+  <hints />
+  <description>&lt;html&gt;Very long vector path (3046 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector.&lt;/html&gt;</description>
+  <highlighted_element>M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8...</highlighted_element>
+  <language>XML</language>
+  <offset>24</offset>
+  <length>3046</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_manual_rpc/src/main/res/drawable/ic_share.xml</file>
+  <line>8</line>
+  <module>Kizzy.feature_manual_rpc.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_manual_rpc/src/main/res/drawable/ic_share.xml" />
+  <problem_class id="AndroidLintVectorPath" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Long vector paths</problem_class>
+  <hints />
+  <description>&lt;html&gt;Very long vector path (3046 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector.&lt;/html&gt;</description>
+  <highlighted_element>M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8...</highlighted_element>
+  <language>XML</language>
+  <offset>24</offset>
+  <length>3046</length>
+</problem>
+</problems>

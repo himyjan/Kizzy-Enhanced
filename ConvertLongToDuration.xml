@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/UserInfo.kt</file>
+  <line>42</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.UserInfoKt java.lang.Object fetchUserInfo(java.lang.String token, long timeoutMs, kotlin.coroutines.Continuation&lt;? super com.my.kizzy.domain.model.user.User&gt; $completion)" />
+  <problem_class id="ConvertLongToDuration" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Long overload to Duration conversion</problem_class>
+  <description>Legacy Long overload can be converted to Duration</description>
+  <highlighted_element>withTimeoutOrNull</highlighted_element>
+  <language>kotlin</language>
+  <offset>4</offset>
+  <length>17</length>
+</problem>
+</problems>

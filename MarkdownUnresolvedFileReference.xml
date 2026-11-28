@@ -1,0 +1,182 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/README.md</file>
+  <line>111</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>80</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_AR.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_AR.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>91</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_DE.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_DE.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>88</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_FR.md</file>
+  <line>95</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_FR.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>99</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_HI.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_HI.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>30</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_ID.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_ID.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>93</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_IT.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_IT.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>91</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_JP.md</file>
+  <line>101</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_JP.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>30</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_KR.md</file>
+  <line>101</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_KR.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>30</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_PT.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_PT.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>93</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_RU.md</file>
+  <line>96</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_RU.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>92</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_TH.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_TH.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>88</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_TR.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_TR.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>76</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_VI.md</file>
+  <line>99</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_VI.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>80</offset>
+  <length>6</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/README_ZH-HANT.md</file>
+  <line>101</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/README_ZH-HANT.md" />
+  <problem_class id="MarkdownUnresolvedFileReference" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unresolved file references</problem_class>
+  <description>Cannot resolve file 'latest'</description>
+  <highlighted_element>latest</highlighted_element>
+  <language>Markdown</language>
+  <offset>32</offset>
+  <length>6</length>
+</problem>
+</problems>

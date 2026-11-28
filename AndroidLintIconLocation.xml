@@ -1,0 +1,24 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/drawable/editing_rpc_pencil.png</file>
+  <line>1</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/drawable/editing_rpc_pencil.png" />
+  <problem_class id="AndroidLintIconLocation" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Image defined in density-independent drawable folder</problem_class>
+  <hints />
+  <description>&lt;html&gt;Found bitmap drawable &lt;code&gt;res/drawable/editing_rpc_pencil.png&lt;/code&gt; in densityless folder&lt;/html&gt;</description>
+  <highlighted_element />
+  <language />
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/resources/src/main/res/drawable/error_avatar.png</file>
+  <line>1</line>
+  <module>Kizzy.common.resources.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/resources/src/main/res/drawable/error_avatar.png" />
+  <problem_class id="AndroidLintIconLocation" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Image defined in density-independent drawable folder</problem_class>
+  <hints />
+  <description>&lt;html&gt;Found bitmap drawable &lt;code&gt;res/drawable/error_avatar.png&lt;/code&gt; in densityless folder&lt;/html&gt;</description>
+  <highlighted_element />
+  <language />
+</problem>
+</problems>

@@ -53,39 +53,40 @@ class TemplateProcessor(
     fun process(template: String?): String? {
         if (template.isNullOrBlank()) return null
 
-        var result = template
+        // Explicitly typed as non-null String after the null/blank guard above.
+        var result: String = template
+        val metadata = mediaMetadata
+        val appName = mediaPlayerAppName
 
-        if (mediaMetadata != null && mediaPlayerAppName != null && mediaPlayerPackageName != null) {
+        if (metadata != null && appName != null && !mediaPlayerPackageName.isNullOrEmpty()) {
             result = result
-                .replace(TemplateKeys.MEDIA_TITLE, mediaMetadata.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty())
-                .replace(TemplateKeys.MEDIA_ARTIST, mediaMetadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
-                .replace(TemplateKeys.MEDIA_AUTHOR, mediaMetadata.getString(MediaMetadata.METADATA_KEY_AUTHOR).orEmpty())
-                .replace(TemplateKeys.MEDIA_ALBUM, mediaMetadata.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
+                .replace(TemplateKeys.MEDIA_TITLE, metadata.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty())
+                .replace(TemplateKeys.MEDIA_ARTIST, metadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
+                .replace(TemplateKeys.MEDIA_AUTHOR, metadata.getString(MediaMetadata.METADATA_KEY_AUTHOR).orEmpty())
+                .replace(TemplateKeys.MEDIA_ALBUM, metadata.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
                 .replace(
                     TemplateKeys.MEDIA_ALBUM_ARTIST,
-                    mediaMetadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
+                    metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
                 )
-                .replace(TemplateKeys.MEDIA_WRITER, mediaMetadata.getString(MediaMetadata.METADATA_KEY_WRITER).orEmpty())
+                .replace(TemplateKeys.MEDIA_WRITER, metadata.getString(MediaMetadata.METADATA_KEY_WRITER).orEmpty())
                 .replace(
                     TemplateKeys.MEDIA_COMPOSER,
-                    mediaMetadata.getString(MediaMetadata.METADATA_KEY_COMPOSER).orEmpty(),
+                    metadata.getString(MediaMetadata.METADATA_KEY_COMPOSER).orEmpty(),
                 )
                 .replace(
                     TemplateKeys.MEDIA_DURATION,
-                    formatDuration(mediaMetadata.getLong(MediaMetadata.METADATA_KEY_DURATION)),
+                    formatDuration(metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)),
                 )
-                .replace(TemplateKeys.APP_NAME, mediaPlayerAppName)
+                .replace(TemplateKeys.APP_NAME, appName)
         } else if (detectedAppInfo != null) {
             result = result.replace(TemplateKeys.APP_NAME, detectedAppInfo.name)
         }
 
-        // Global placeholders apply regardless of whether active media or app context is present.
         batteryLevel?.let { level ->
             result = result.replace(TemplateKeys.BATTERY, "$level%")
         }
         result = result.replace(TemplateKeys.PLAYBACK, playbackSymbol())
 
-        // Remove any unexpanded media/app placeholders and any leftover battery token when unknown.
         result = result.replace(unresolvedMediaOrAppTokenRegex, "")
         result = result.replace(TemplateKeys.BATTERY, "")
 
@@ -97,7 +98,6 @@ class TemplateProcessor(
         val totalSeconds = durationMs / 1000L
         val minutes = totalSeconds / 60L
         val seconds = totalSeconds % 60L
-        // Use Locale.ROOT so digits stay standard ASCII across all system locales.
         return String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
     }
 

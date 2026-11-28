@@ -1,0 +1,50 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md</file>
+  <line>28</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md" />
+  <problem_class id="MarkdownUnresolvedLinkLabel" severity="WARNING" attribute_key="INFO_ATTRIBUTES">Unresolved link label</problem_class>
+  <description>Cannot resolve link label e.g. Samsung Tab s9 fe</description>
+  <highlighted_element>e.g. Samsung Tab s9 fe</highlighted_element>
+  <language>Markdown</language>
+  <offset>12</offset>
+  <length>22</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md</file>
+  <line>29</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md" />
+  <problem_class id="MarkdownUnresolvedLinkLabel" severity="WARNING" attribute_key="INFO_ATTRIBUTES">Unresolved link label</problem_class>
+  <description>Cannot resolve link label e.g. android 17 OneUI 8.5</description>
+  <highlighted_element>e.g. android 17 OneUI 8.5</highlighted_element>
+  <language>Markdown</language>
+  <offset>8</offset>
+  <length>25</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md</file>
+  <line>30</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/bug_report.md" />
+  <problem_class id="MarkdownUnresolvedLinkLabel" severity="WARNING" attribute_key="INFO_ATTRIBUTES">Unresolved link label</problem_class>
+  <description>Cannot resolve link label 6.2</description>
+  <highlighted_element>6.2</highlighted_element>
+  <language>Markdown</language>
+  <offset>26</offset>
+  <length>3</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/feature_request.md</file>
+  <line>11</line>
+  <module>Kizzy</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/.github/ISSUE_TEMPLATE/feature_request.md" />
+  <problem_class id="MarkdownUnresolvedLinkLabel" severity="WARNING" attribute_key="INFO_ATTRIBUTES">Unresolved link label</problem_class>
+  <description>Cannot resolve link label ...</description>
+  <highlighted_element>...</highlighted_element>
+  <language>Markdown</language>
+  <offset>88</offset>
+  <length>3</length>
+</problem>
+</problems>

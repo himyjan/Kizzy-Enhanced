@@ -1,0 +1,128 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/UpdateDialog.kt</file>
+  <line>365</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/UpdateDialog.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>8</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/UpdateDialog.kt</file>
+  <line>382</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/UpdateDialog.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.N</highlighted_element>
+  <language>kotlin</language>
+  <offset>23</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DialogActivity.kt</file>
+  <line>37</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DialogActivity.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DynamicActivityDetectionEngine.kt</file>
+  <line>90</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DynamicActivityDetectionEngine.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>37</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DynamicActivityDetectionEngine.kt</file>
+  <line>95</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/DynamicActivityDetectionEngine.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>33</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/KizzyTileService.kt</file>
+  <line>35</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/KizzyTileService.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt</file>
+  <line>226</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ManualRpc.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/NotificationListener.kt</file>
+  <line>67</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/NotificationListener.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>46</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ShortcutsActivity.kt</file>
+  <line>34</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/ShortcutsActivity.kt" />
+  <problem_class id="AndroidLintObsoleteSdkInt" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Obsolete SDK_INT Version Check</problem_class>
+  <hints />
+  <description>&lt;html&gt;Unnecessary; &lt;code&gt;SDK_INT&lt;/code&gt; is always &gt;= 26&lt;/html&gt;</description>
+  <highlighted_element>Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>46</length>
+</problem>
+</problems>

@@ -578,7 +578,10 @@ class KizzyRPC @Inject constructor(
         val buttonsCopy = try {
             if (buttons.isEmpty()) null else buttons.toList()
         } finally {
-            if (rawButtonsSnapshot is Unit) {
+            buttonsLock.lock()
+            val buttonsCopy = try {
+                if (buttons.isEmpty()) null else buttons.toList()
+            } finally {
                 buttonsLock.unlock()
             }
         }
