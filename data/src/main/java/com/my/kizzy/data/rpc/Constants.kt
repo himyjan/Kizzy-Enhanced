@@ -14,6 +14,10 @@ package com.my.kizzy.data.rpc
 
 import com.my.kizzy.resources.R
 
+/**
+ * Shared constants, platform/activity mappings, and gateway `IDENTIFY` spoofing rules
+ * used across Discord Rich Presence components.
+ */
 object Constants {
     const val NINTENDO_LINK =
         "https://media.discordapp.net/attachments/948828217312178227/1018855932496719932/default.png"
@@ -39,6 +43,7 @@ object Constants {
         "https://www.gstatic.com/devrel-devsite/prod/vc11e4c9d4c060345ba98585d538d4546e842f4a6ee5c5f9e85be4bd345767217/androidsource/images/touchicon-180.png"
     const val N3DS_LINK =
         "https://media.discordapp.net/attachments/948828217312178227/1040885415864967279/3ds.png"
+
     const val NINTENDO = "Nintendo Switch"
     const val NINTENDO_SWITCH_2 = "Nintendo Switch 2"
     const val NINTENDO_3DS = "Nintendo-3DS"
@@ -47,42 +52,37 @@ object Constants {
     const val ANDROID = "Android"
     const val DROIDDECK = "DroidDeck"
     const val EDEN = "Eden"
+
     const val APPLICATION_ID = "1522589499903840448"
     const val IMGUR_CLIENT_ID = "d70305e7c3ac5c6"
     const val APP_DIRECTORY = "App Directory"
     const val DOWNLOADS_DIRECTORY = "Downloads Directory"
     const val MAX_ALLOWED_CHARACTER_LENGTH = 32
-    /*
-    See https://discord.com/developers/docs/reference#snowflakes
-    */
-    val MAX_APPLICATION_ID_LENGTH_RANGE = 18..19
 
-    /*
-     * The pickers only offer the types Discord renders as a Rich Presence card.
-     * Custom Status (4) and Hang Status (6) are valid discordpp::ActivityTypes
-     * ids but are not media presence types, so they are accepted by validation
-     * (see KNOWN_ACTIVITY_TYPES) without being offered in the UI.
-     */
-    val ACTIVITY_TYPE = mapOf(
+    // Discord snowflake IDs are 64-bit unsigned integers, typically 18-19 decimal digits.
+    val MAX_APPLICATION_ID_LENGTH_RANGE: IntRange = 18..19
+
+    // Activity types exposed in UI pickers that Discord renders as Rich Presence cards.
+    val ACTIVITY_TYPE: Map<String, Int> = mapOf(
         "Playing" to 0,
         "Streaming" to 1,
         "Listening" to 2,
         "Watching" to 3,
-        "Competing" to 5
+        "Competing" to 5,
     )
 
-    /** Every id defined by `discordpp::ActivityTypes`. */
-    val KNOWN_ACTIVITY_TYPES = setOf(0, 1, 2, 3, 4, 5, 6)
+    // Full set of `discordpp::ActivityTypes` IDs, including non-card profile/voice types (4, 6).
+    val KNOWN_ACTIVITY_TYPES: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6)
 
-    val ACTIVITY_STATUS = mapOf(
+    val ACTIVITY_STATUS: Map<Int, String> = mapOf(
         R.string.status_online to "online",
         R.string.status_idle to "idle",
         R.string.status_dnd to "dnd",
         R.string.status_offline to "offline",
-        R.string.status_invisible_offline to "invisible"
+        R.string.status_invisible_offline to "invisible",
     )
 
-    val ACTIVITY_PLATFORMS = mapOf(
+    val ACTIVITY_PLATFORMS: Map<String, String> = mapOf(
         "Android" to "android",
         "Desktop" to "desktop",
         "DroidDeck" to "droideck",
@@ -97,12 +97,10 @@ object Constants {
     )
 
     /**
-     * Platform-indicator spoofing options (label -> id), ported from Equicord's
-     * platformSpoofer plugin. The selected id drives the gateway IDENTIFY
-     * "browser" property, which is what platform-indicator plugins read.
-     * An empty id means "do not spoof" (default Discord Client / desktop).
+     * Platform-indicator spoofing options (`label` -> `platformId`) used to set gateway
+     * `IDENTIFY` client properties. An empty value leaves desktop/default behavior.
      */
-    val SPOOF_PLATFORMS = linkedMapOf(
+    val SPOOF_PLATFORMS: Map<String, String> = linkedMapOf(
         "None (Desktop)" to "",
         "Desktop" to "desktop",
         "Web" to "web",
@@ -114,19 +112,18 @@ object Constants {
     )
 
     /**
-     * Timestamp source modes for Manual RPC.
-     * label -> stored id
+     * Timestamp source options (`label` -> `modeId`) for Manual RPC.
      */
-    val TIMESTAMP_MODES = linkedMapOf(
+    val TIMESTAMP_MODES: Map<String, String> = linkedMapOf(
         "Media / App (default)" to "default",
         "Same as current time of day" to "current",
         "Custom" to "custom",
     )
 
     /**
-     * Maps a spoof platform id to the gateway IDENTIFY connection properties
-     * (browser / os / device). Mirrors Equicord's getPlatform browser mapping,
-     * with os/device tuned so mobile ids register as a mobile client status.
+     * Maps a spoof platform identifier to `(browser, os, device)` properties sent during
+     * Discord gateway `IDENTIFY`. Mobile targets use platform-specific `os`/`device` values
+     * so mobile status indicators are recognized properly.
      */
     fun spoofIdentifyProperties(platform: String): Triple<String, String, String> = when (platform) {
         "desktop" -> Triple("Discord Client", "Windows", "ktor")
@@ -134,13 +131,13 @@ object Constants {
         "android" -> Triple("Discord Android", "Android", "Discord Android")
         "ios" -> Triple("Discord iOS", "iOS", "Discord iOS")
         "samsung" -> Triple("Discord Android", "Android", "Samsung")
-        "xbox" -> Triple("Discord Embedded", "Windows", "ktor")
-        "ps4" -> Triple("Discord Embedded", "Windows", "ktor")
-        "ps5" -> Triple("Discord Embedded", "Windows", "ktor")
-        "nintendo-switch-2" -> Triple("Discord Embedded", "Windows", "ktor")
+        "xbox",
+        "ps4",
+        "ps5",
+        "nintendo-switch-2",
+        "eden",
+        "playstation", -> Triple("Discord Embedded", "Windows", "ktor")
         "droideck" -> Triple("Discord Android", "Android", "DroidDeck")
-        "eden" -> Triple("Discord Embedded", "Windows", "ktor")
-        "playstation" -> Triple("Discord Embedded", "Windows", "ktor")
         "vr" -> Triple("Discord VR", "Windows", "ktor")
         else -> Triple("Discord Client", "Windows", "ktor")
     }

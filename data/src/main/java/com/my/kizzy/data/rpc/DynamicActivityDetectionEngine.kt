@@ -10,10 +10,17 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
+private const val CACHE_TTL_MS = 6L * 60L * 60L * 1000L
+private val WHITESPACE_REGEX = Regex("""\s+""")
+
+/**
+ * Represents a matched game or AI assistant application for automatic RPC detection.
+ */
 data class DetectedActivityApp(
     val displayName: String,
     val packageName: String,
@@ -21,6 +28,9 @@ data class DetectedActivityApp(
     val applicationId: String? = null,
 )
 
+/**
+ * Wire DTO returned by the remote game preset endpoint.
+ */
 @Serializable
 data class GamePresetDto(
     val label: String = "",
@@ -28,16 +38,25 @@ data class GamePresetDto(
     val link: String = "",
 )
 
+/**
+ * Normalized game preset entry used for title lookup and icon resolution.
+ */
 data class GamePresetEntry(
     val label: String,
     val title: String,
     val iconUrl: String?,
 )
 
+/**
+ * Abstraction for loading remote or test game preset entries.
+ */
 fun interface GamePresetProvider {
     suspend fun fetchGamePresets(): List<GamePresetEntry>
 }
 
+/**
+ * Fetches game presets from the configured HTTP endpoint using Ktor.
+ */
 @Singleton
 class ApiGamePresetProvider @Inject constructor(
     private val httpClient: HttpClient,
@@ -55,7 +74,7 @@ class ApiGamePresetProvider @Inject constructor(
             if (title.isEmpty() || title.lowercase() in ignoredTitles) return@mapNotNull null
             val validIconUrl = link.takeIf {
                 it.startsWith("https://", ignoreCase = true) ||
-                        it.startsWith("http://", ignoreCase = true)
+                    it.startsWith("http://", ignoreCase = true)
             }
             GamePresetEntry(
                 label = dto.label.trim(),
@@ -66,6 +85,9 @@ class ApiGamePresetProvider @Inject constructor(
     }
 }
 
+/**
+ * Hilt binding module for [GamePresetProvider].
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class GamePresetProviderModule {
@@ -77,6 +99,9 @@ abstract class GamePresetProviderModule {
     ): GamePresetProvider
 }
 
+/**
+ * Identifies active games against cached remote presets and matches known AI assistant apps.
+ */
 @Singleton
 class DynamicActivityDetectionEngine @Inject constructor(
     private val gamePresetProvider: GamePresetProvider,
@@ -84,7 +109,6 @@ class DynamicActivityDetectionEngine @Inject constructor(
     private val cacheMutex = Mutex()
     private var cachedGamesByNormalizedTitle: Map<String, GamePresetEntry> = emptyMap()
     private var lastFetchMs: Long = 0L
-    private val cacheTtlMs = 6 * 60 * 60 * 1000L
 
     private val knownAiApps = mapOf(
         "com.openai.chatgpt" to "ChatGPT",
@@ -94,6 +118,9 @@ class DynamicActivityDetectionEngine @Inject constructor(
         "ai.perplexity.app.android" to "Perplexity",
     )
 
+    /**
+     * Matches [appName] or [queryOrPackageName] against cached game presets.
+     */
     suspend fun identifyGame(queryOrPackageName: String, appName: String? = null): DetectedActivityApp? {
         if (queryOrPackageName.isBlank() && appName.isNullOrBlank()) return null
         val presetsByTitle = getGamePresetsCached()
@@ -114,11 +141,17 @@ class DynamicActivityDetectionEngine @Inject constructor(
         return null
     }
 
+    /**
+     * Returns a [DetectedActivityApp] if [packageName] is a recognized AI assistant app.
+     */
     fun identifyAiApp(packageName: String): DetectedActivityApp? =
-        knownAiApps[packageName]?.let {
-            DetectedActivityApp(displayName = it, packageName = packageName)
+        knownAiApps[packageName]?.let { displayName ->
+            DetectedActivityApp(displayName = displayName, packageName = packageName)
         }
 
+    /**
+     * Refreshes cached game presets, optionally bypassing the TTL cache.
+     */
     suspend fun refreshPresets(force: Boolean = true) {
         getGamePresetsCached(force = force)
     }
@@ -126,25 +159,32 @@ class DynamicActivityDetectionEngine @Inject constructor(
     private suspend fun getGamePresetsCached(force: Boolean = false): Map<String, GamePresetEntry> =
         cacheMutex.withLock {
             val now = System.currentTimeMillis()
-            if (!force && cachedGamesByNormalizedTitle.isNotEmpty() && (now - lastFetchMs) < cacheTtlMs) {
+            if (!force && cachedGamesByNormalizedTitle.isNotEmpty() && (now - lastFetchMs) < CACHE_TTL_MS) {
                 return@withLock cachedGamesByNormalizedTitle
             }
 
-            val fetched = runCatching { gamePresetProvider.fetchGamePresets() }.getOrNull()
+            val fetched = try {
+                gamePresetProvider.fetchGamePresets()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+
             if (!fetched.isNullOrEmpty()) {
-                val map = LinkedHashMap<String, GamePresetEntry>()
+                val updated = LinkedHashMap<String, GamePresetEntry>()
                 for (entry in fetched) {
                     val key = normalizeTitle(entry.title)
                     if (key.isNotEmpty()) {
-                        map.putIfAbsent(key, entry)
+                        updated.putIfAbsent(key, entry)
                     }
                 }
-                cachedGamesByNormalizedTitle = map
+                cachedGamesByNormalizedTitle = updated
                 lastFetchMs = now
             }
             cachedGamesByNormalizedTitle
         }
 
     private fun normalizeTitle(raw: String): String =
-        raw.trim().lowercase().replace(Regex("\\s+"), " ")
+        raw.trim().lowercase().replace(WHITESPACE_REGEX, " ")
 }
