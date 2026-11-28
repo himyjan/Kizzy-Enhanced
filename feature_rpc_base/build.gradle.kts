@@ -91,6 +91,9 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.client.content.negotiation)
 
+    debugImplementation(libs.slf4j.android)
+    releaseImplementation(libs.slf4j.nop)
+
     // Unit testing
     testImplementation(libs.junit)
 
