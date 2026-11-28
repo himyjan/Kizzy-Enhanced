@@ -20,31 +20,33 @@ import com.my.kizzy.data.utils.toBitmap
 import com.my.kizzy.data.utils.toFile
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.preference.Prefs
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import java.io.File
 
 private const val MAX_COVER_DIMENSION = 512
 private const val MAX_ICON_DIMENSION = 256
 private const val JPEG_QUALITY = 85
 
 /**
- * Represents an image source used in Discord Rich Presence payloads and
- * local UI/notification previews.
+ * Represents an image source used in Discord Rich Presence payloads and local UI previews.
  */
 @Serializable
 sealed class RpcImage {
 
     /**
-     * Resolves this image into a Discord-compatible asset identifier or URL
-     * via [kizzyRepository].
+     * Resolves this image source into a Discord-compatible asset key or external URL.
      */
     abstract suspend fun resolveImage(
         kizzyRepository: KizzyRepository,
         context: Context? = null,
     ): String?
 
+    /**
+     * Resolves a package's installed application icon by scaling, writing to a temporary file,
+     * and uploading via [kizzyRepository].
+     */
     @Serializable
     data class ApplicationIcon(
         val packageName: String,
@@ -58,6 +60,7 @@ sealed class RpcImage {
         ): String? {
             if (packageName.isBlank()) return null
             val targetContext = this.context ?: context ?: return null
+
             val bitmap = try {
                 targetContext.getAppInfo(packageName)
                     .toBitmap(targetContext)
@@ -97,6 +100,10 @@ sealed class RpcImage {
         }
     }
 
+    /**
+     * Resolves an in-memory [Bitmap] (such as media cover art) by scaling, writing to a
+     * temporary JPEG file, and uploading via [kizzyRepository].
+     */
     @Serializable
     data class BitmapImage(
         @Transient
@@ -139,6 +146,9 @@ sealed class RpcImage {
         }
     }
 
+    /**
+     * Resolves a pre-existing Discord asset path, `mp:` reference, or external image URL.
+     */
     @Serializable
     data class DiscordImage(
         val image: String,
@@ -152,16 +162,22 @@ sealed class RpcImage {
             if (trimmed.isEmpty()) return null
             return when {
                 trimmed.startsWith("mp:") ||
-                        trimmed.startsWith("attachments/") ||
-                        trimmed.startsWith("external/") ||
-                        trimmed.startsWith("app-assets/") -> trimmed
-                trimmed.startsWith("http://") || trimmed.startsWith("https://") ->
+                    trimmed.startsWith("attachments/") ||
+                    trimmed.startsWith("external/") ||
+                    trimmed.startsWith("app-assets/") -> trimmed
+
+                trimmed.startsWith("http://", ignoreCase = true) ||
+                    trimmed.startsWith("https://", ignoreCase = true) ->
                     kizzyRepository.getImage(trimmed)
+
                 else -> "mp:$trimmed"
             }
         }
     }
 
+    /**
+     * Resolves an external image URL into a Discord-usable image reference via [kizzyRepository].
+     */
     @Serializable
     data class ExternalImage(
         val image: String,

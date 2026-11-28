@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * User-defined custom Discord RPC preset board stored in DataStore.
+ * Serializable preset item stored on the user's custom Discord RPC board.
  */
 @Serializable
 data class CustomRpcBoardItem(

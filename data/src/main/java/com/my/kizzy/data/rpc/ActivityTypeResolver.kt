@@ -4,8 +4,8 @@
  *  *  * Copyright (C) 2022
  *  *  * ActivityTypeResolver.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
- *  *  *  permission of yzziK(Vaibhav)
- *  *  ******************************************************************
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
  *
  *
  */
@@ -15,21 +15,16 @@ package com.my.kizzy.data.rpc
 import android.os.SystemClock
 import com.my.kizzy.preference.Prefs
 
+private const val OVERRIDE_CACHE_TTL_MS = 5000L
+
 /**
- * Decides which Discord activity type an app should be reported as.
+ * Resolves the Discord activity type and friendly app display name for a given package.
  *
- * Discord renders the activity type very differently: type [PLAYING] is shown as a
- * *game* card, [LISTENING] as a music card and [WATCHING] / [STREAMING] as a video
- * card. Every RPC feature used to report a single global type for all apps, so a
- * music app such as YouTube Music showed up as a game.
- *
- * The type is now resolved per app with this chain:
- *
- *  1. an explicit per-app override the user picked in the app list
- *  2. the built-in catalog of well known apps
- *  3. the metadata of the media session: a session that carries an artist or an
- *     album is a track, so it is reported as music
- *  4. the caller's fallback
+ * Resolution precedence in [resolve]:
+ * 1. Explicit per-app user override from preferences.
+ * 2. Built-in package and package-signature classification (when automatic detection is enabled).
+ * 3. Media session metadata hint (`isMusicMetadata` -> [LISTENING], when automatic detection is enabled).
+ * 4. Caller-supplied [fallback].
  */
 object ActivityTypeResolver {
 
@@ -38,46 +33,28 @@ object ActivityTypeResolver {
     const val LISTENING = 2
     const val WATCHING = 3
 
-    /**
-     * Custom status is part of `discordpp::ActivityTypes`, but it is a profile
-     * setting rather than a Rich Presence activity. Discord privacy-filters it
-     * for users with private profiles, so it is never used for media RPC; the
-     * id is still accepted so presets and imported boards are not rejected.
-     */
+    // Valid `discordpp::ActivityTypes` IDs that are not standard media Rich Presence cards.
     const val CUSTOM_STATUS = 4
     const val COMPETING = 5
-
-    /**
-     * Hang status only renders while the user has an active voice/hang state.
-     * Like [CUSTOM_STATUS] it is a valid SDK id but not a media presence type.
-     */
     const val HANG_STATUS = 6
 
-    /**
-     * Every id defined by `discordpp::ActivityTypes`. Used to validate raw ids
-     * coming from presets, imports and stored boards so valid SDK values are
-     * not silently replaced.
-     */
+    /** All valid `discordpp::ActivityTypes` IDs accepted during validation/import. */
     val KNOWN_TYPES: Set<Int> = setOf(
-        PLAYING, STREAMING, LISTENING, WATCHING, CUSTOM_STATUS, COMPETING, HANG_STATUS,
+        PLAYING,
+        STREAMING,
+        LISTENING,
+        WATCHING,
+        CUSTOM_STATUS,
+        COMPETING,
+        HANG_STATUS,
     )
 
-    /** Whether [type] is a valid `discordpp::ActivityTypes` id. */
-    fun isKnownType(type: Int): Boolean = type in KNOWN_TYPES
-
-    /**
-     * Used when neither the app nor its media session reveal anything. Media
-     * sessions are far more often video than audio on Android, so "Watching" is
-     * the better guess than "Playing" (which Discord draws as a game).
-     */
+    /** Sentinel value indicating no resolved activity type yet. */
     const val DEFAULT_TYPE = -1
 
-    /**
-     * Music streaming services and music players. They all report a track, so
-     * Discord should draw the music card instead of the game card.
-     */
+    /** Known music streaming and local music player package names. */
     val MUSIC_APPS: Set<String> = setOf(
-        // streaming services
+        // Streaming services
         "com.spotify.music",
         "com.google.android.apps.youtube.music",
         "com.google.android.apps.googlemusic",
@@ -105,7 +82,7 @@ object ActivityTypeResolver {
         "com.himalaya.android",
         "com.ting.android.music",
         "com.musicradio.radiostation",
-        // local players
+        // Local players
         "com.jrtstudio.AnotherMusicPlayer",
         "com.tbig.playerpro",
         "com.maxmpz.audioplayer",
@@ -118,9 +95,7 @@ object ActivityTypeResolver {
         "com.simplecity.amp_library",
     )
 
-    /**
-     * Video streaming services and video players.
-     */
+    /** Known video streaming and local/network video player package names. */
     val VIDEO_APPS: Set<String> = setOf(
         // YouTube & YouTube ecosystem
         "com.google.android.youtube",
@@ -135,7 +110,6 @@ object ActivityTypeResolver {
         "app.morphe.android.youtube",
         "anddea.youtube",
         "org.schabi.newpipe",
-
         // Global & regional VOD / streaming platforms
         "com.netflix.mediaclient",
         "com.amazon.avod",
@@ -143,11 +117,10 @@ object ActivityTypeResolver {
         "com.disney.disneyplus",
         "com.hulu.plus",
         "com.hbo.hbonow",
-        "com.wbd.stream", // Max
+        "com.wbd.stream",
         "tv.twitch.android.app",
         "com.plexapp.android",
         "org.jellyfin.mobile",
-
         // Anime & Asian / regional video platforms
         "com.crunchyroll.crunchyroll",
         "jp.nicovideo.android",
@@ -157,42 +130,30 @@ object ActivityTypeResolver {
         "com.wetv.tv",
         "com.viki.android",
         "air.tv.abema.abemaTV",
-
         // Short-form video & social video
         "com.zhiliaoapp.musically",
         "com.ss.android.ugc.trill",
         "com.instagram.android",
-
         // Local & network video players
         "com.mxtech.videoplayer.ad",
         "com.mxtech.videoplayer.pro",
         "org.videolan.vlc",
         "is.xyz.mpv",
-        "com.brouken.player", // Just Player
+        "com.brouken.player",
     )
 
-    /**
-     * Live streaming platforms. Discord draws these with the broadcast card.
-     */
+    /** Known live streaming platform package names. */
     val LIVESTREAM_APPS: Set<String> = setOf(
-        // Twitch & Kick
         "tv.twitch.android.app",
         "tv.twitch.android.viewer",
         "com.kick.mobile",
         "com.kick.android",
-
-        // Video / Live platforms with confirmed package IDs in this thread
         "jp.nicovideo.android",
         "com.google.android.youtube",
     )
 
-    /**
-     * The packages of the apps that are recognized by their name. The apps use
-     * different package names for the same service (YouTube Music for example is
-     * both "com.google..." and "app.morphe..."), so the name is matched as well.
-     */
-    private val MUSIC_SIGNATURES = listOf(
-        // YouTube / YouTube Music wrappers & ecosystem clients
+    // Substring signatures matched against lowercased package names for music/YouTube clients.
+    private val MUSIC_SIGNATURES: List<String> = listOf(
         "youtube.music",
         "kapp.youtube",
         "metrolist",
@@ -229,8 +190,6 @@ object ActivityTypeResolver {
         "bloomee",
         "vimusic",
         "spotube",
-
-        // Morphe / AndDea / ReVanced & full YouTube / extractor clients
         "morphe",
         "anddea",
         "revanced",
@@ -244,8 +203,6 @@ object ActivityTypeResolver {
         "noutube",
         "freetube",
         "bravepipe",
-
-        // Other music players & streaming services
         "spotify",
         "soundcloud",
         "deezer",
@@ -265,26 +222,7 @@ object ActivityTypeResolver {
         "nicobox",
     )
 
-    /**
-     * Friendly display names for known apps. Used when the package manager's
-     * label is missing, in a different language, or not the desired display
-     * name. The package manager label takes precedence; this map is a fallback.
-     *
-     * Example: NicoBox (jp.nicovideo.nicobox) displays as "ボカコレ" on Discord.
-     */
-    private val knownAppNames: Map<String, String> = buildMap {
-        put("jp.nicovideo.nicobox", "ボカコレ")
-    }
-
-    /**
-     * The friendly display name for a known app, or null when not known.
-     */
-    fun knownAppName(packageName: String?): String? {
-        if (packageName.isNullOrBlank()) return null
-        return knownAppNames[packageName]
-    }
-
-    private val VIDEO_SIGNATURES = listOf(
+    private val VIDEO_SIGNATURES: List<String> = listOf(
         "youtube",
         "netflix",
         "vlc",
@@ -297,10 +235,14 @@ object ActivityTypeResolver {
         "videolan",
     )
 
-    private val LIVESTREAM_SIGNATURES = listOf(
+    private val LIVESTREAM_SIGNATURES: List<String> = listOf(
         "twitch",
         "kick.mobile",
         "kick.android",
+    )
+
+    private val knownAppNames: Map<String, String> = mapOf(
+        "jp.nicovideo.nicobox" to "ボカコレ",
     )
 
     private val knownTypes: Map<String, Int> = buildMap {
@@ -309,63 +251,67 @@ object ActivityTypeResolver {
         LIVESTREAM_APPS.forEach { put(it, STREAMING) }
     }
 
+    private data class OverrideCacheEntry(
+        val overrides: Map<String, Int>,
+        val cachedAtMs: Long,
+    )
+
+    @Volatile
+    private var overrideCache: OverrideCacheEntry? = null
+
     /**
-     * The overrides are read from the preferences, which is comparatively expensive
-     * (a storage read plus a JSON decode). The presence is refreshed every second
-     * while a track plays, so the map is cached for a short while.
+     * Returns `true` if [type] is a known `discordpp::ActivityTypes` identifier.
      */
-    private const val OVERRIDE_CACHE_TTL_MS = 5000L
+    fun isKnownType(type: Int): Boolean = type in KNOWN_TYPES
 
-    @Volatile
-    private var cachedOverrides: Map<String, Int>? = null
-
-    @Volatile
-    private var cachedOverridesAt: Long = 0L
+    /**
+     * Returns a preferred fallback display name for [packageName] when known, or `null`.
+     */
+    fun knownAppName(packageName: String?): String? {
+        if (packageName.isNullOrBlank()) return null
+        return knownAppNames[packageName]
+    }
 
     private fun overrides(): Map<String, Int> {
         val now = SystemClock.elapsedRealtime()
-        val cached = cachedOverrides
-        if (cached != null && now - cachedOverridesAt < OVERRIDE_CACHE_TTL_MS) return cached
+        val current = overrideCache
+        if (current != null && now - current.cachedAtMs < OVERRIDE_CACHE_TTL_MS) {
+            return current.overrides
+        }
         val fresh = Prefs.getAppActivityTypes()
-        cachedOverrides = fresh
-        cachedOverridesAt = now
+        overrideCache = OverrideCacheEntry(overrides = fresh, cachedAtMs = now)
         return fresh
     }
 
     /**
-     * Drops the cached overrides. Called after the user changes a per-app type.
+     * Invalidates the short-lived cache of user-configured per-app activity type overrides.
      */
     fun invalidateCache() {
-        cachedOverrides = null
-        cachedOverridesAt = 0L
+        overrideCache = null
     }
 
     /**
-     * The built-in type for the app, or null when the app is not known.
+     * Returns the built-in activity type for [packageName] from exact package maps or
+     * package signatures, or `null` if unknown.
      */
     fun knownType(packageName: String?): Int? {
         if (packageName.isNullOrBlank()) return null
         knownTypes[packageName]?.let { return it }
 
         val pkg = packageName.lowercase()
-        // The live streams are checked first, the music apps before the video apps,
-        // so that "youtube.music" is not mistaken for a video app.
-        if (LIVESTREAM_SIGNATURES.any { pkg.contains(it) }) return STREAMING
-        if (MUSIC_SIGNATURES.any { pkg.contains(it) }) return LISTENING
-        if (VIDEO_SIGNATURES.any { pkg.contains(it) }) return WATCHING
-        return null
+        // Evaluate livestream and music signatures before video so packages like "youtube.music"
+        // resolve as music rather than generic video.
+        return when {
+            LIVESTREAM_SIGNATURES.any { pkg.contains(it) } -> STREAMING
+            MUSIC_SIGNATURES.any { pkg.contains(it) } -> LISTENING
+            VIDEO_SIGNATURES.any { pkg.contains(it) } -> WATCHING
+            else -> null
+        }
     }
 
     /**
-     * Resolves the activity type for an app.
-     *
-     * @param packageName the package name of the app
-     * @param isMusicMetadata whether the media session carries artist or album
-     *        metadata, which means it is a music track
-     * @param fallback the type to use when nothing at all is known
-     * @param useAutomaticDetection whether the built-in catalog and the
-     *        metadata of the session may be used. A per-app choice of the
-     *        user always wins, even when the detection is switched off.
+     * Resolves the Discord activity type for [packageName] using user overrides, built-in
+     * app classification, session metadata hints, and [fallback].
      */
     fun resolve(
         packageName: String?,
@@ -374,16 +320,12 @@ object ActivityTypeResolver {
         useAutomaticDetection: Boolean = true,
     ): Int {
         if (!packageName.isNullOrBlank()) {
-            // 1. the explicit choice of the user always wins
             overrides()[packageName]?.let { return it }
-            // 2. the built-in catalog
-            if (useAutomaticDetection) knownType(packageName)?.let { return it }
+            if (useAutomaticDetection) {
+                knownType(packageName)?.let { return it }
+            }
         }
-
-        // 3. the session itself tells us whether this is a track
         if (useAutomaticDetection && isMusicMetadata) return LISTENING
-
-        // 4. nothing known
         return fallback
     }
 }
