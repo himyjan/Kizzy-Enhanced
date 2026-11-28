@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import android.text.format.DateFormat.is24HourFormat
 import androidx.compose.foundation.layout.Column
@@ -46,7 +49,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.my.kizzy.resources.R
 import java.util.Calendar
 import java.util.TimeZone
 

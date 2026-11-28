@@ -1,3 +1,17 @@
+package xyz.dead8309.feature_manual_rpc
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.my.kizzy.ui.components.RpcField
+import com.my.kizzy.ui.components.RpcFieldWithCompletions
+import androidx.compose.ui.res.vectorResource
+import com.my.kizzy.feature_manual_rpc.R
+import java.io.File
+
 /*
  *
  *  ******************************************************************
@@ -10,9 +24,31 @@
  *
  */
 
-package xyz.dead8309.feature_manual_rpc
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UiEvent.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
 
-import java.io.File
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UiEvent.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+
 
 sealed interface UiEvent {
     data class ToggleAppsRpcPart(val enabled: Boolean) : UiEvent

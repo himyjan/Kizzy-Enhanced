@@ -1,18 +1,22 @@
 package xyz.dead8309.feature_manual_rpc
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.my.kizzy.ui.components.RpcField
+import com.my.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,13 +30,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.my.kizzy.data.rpc.Constants
 import com.my.kizzy.domain.model.rpc.RpcConfig
+import com.my.kizzy.feature_manual_rpc.R
 import com.my.kizzy.feature_profile.ui.component.ActivityRow
+
+
+
 
 private val DISCORD_BG = Color(0xFF313338)
 private val DISCORD_CARD = Color(0xFF2B2D31)
@@ -60,8 +70,8 @@ fun ManualRpcPreview(
         details = state.templateDetails,
         state = state.templateState,
         type = resolvedType,
-        largeImage = state.largeImage,
-        smallImage = state.smallImage,
+        largeImg = state.largeImage,
+        smallImg = state.smallImage,
         largeText = state.largeText,
         smallText = state.smallText,
     )
@@ -90,7 +100,7 @@ fun ManualRpcPreview(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                imageVector = if (expanded) vectorResource(R.drawable.ic_keyboard_arrow_up) else vectorResource(R.drawable.ic_keyboard_arrow_down),
+                imageVector = if (expanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                 contentDescription = null,
                 tint = DISCORD_SUBTEXT,
             )

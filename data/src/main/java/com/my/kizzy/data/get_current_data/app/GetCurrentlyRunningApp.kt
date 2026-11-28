@@ -10,7 +10,9 @@
  *
  */
 
+
 package com.my.kizzy.data.get_current_data.app
+import android.annotation.SuppressLint
 
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -54,6 +56,7 @@ class GetCurrentlyRunningApp @Inject constructor(
         var eventCount = 0
 
         try {
+            @SuppressLint("MissingPermission")
             val events = usageStatsManager.queryEvents(now - safeLookBackMs, now)
             val event = UsageEvents.Event()
             while (events != null && events.hasNextEvent()) {

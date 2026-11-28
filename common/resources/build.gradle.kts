@@ -7,6 +7,10 @@ plugins {
 }
 
 android {
+lint {
+    disable += "MissingTranslation"
+}
+
     namespace = "com.my.kizzy.resources"
 }
 

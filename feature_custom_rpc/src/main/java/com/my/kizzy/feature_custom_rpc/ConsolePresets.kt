@@ -1,9 +1,10 @@
 package com.my.kizzy.feature_custom_rpc
+import androidx.compose.runtime.Composable
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
-import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.my.kizzy.preference.Prefs
-import com.my.kizzy.resources.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -162,13 +163,14 @@ object ConsolePresetStore {
 }
 
 /** Icon shown next to a preset. */
+@Composable
 fun consolePresetIcon(preset: ConsolePreset): ImageVector = when (preset.platform) {
-    "desktop", "embedded" -> vectorResource(R.drawable.ic_desktop_windows)
-    "android", "ios", "samsung" -> vectorResource(R.drawable.ic_phone_android)
-    "ps4", "ps5" -> vectorResource(R.drawable.ic_tv)
-    "xbox" -> vectorResource(R.drawable.ic_sports_esports)
-    "droideck" -> vectorResource(R.drawable.ic_desktop_windows)
-    "eden" -> vectorResource(R.drawable.ic_tv)
-    "nintendo-switch-2" -> vectorResource(R.drawable.ic_tv)
-    else -> vectorResource(R.drawable.ic_sports_esports)
+    "desktop", "embedded" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    "android", "ios", "samsung" -> ImageVector.vectorResource(R.drawable.ic_rpc_placeholder)
+    "ps4", "ps5" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    "xbox" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    "droideck" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    "eden" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    "nintendo-switch-2" -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
+    else -> ImageVector.vectorResource(R.drawable.ic_sports_esports)
 }

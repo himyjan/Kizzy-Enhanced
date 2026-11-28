@@ -63,3 +63,4 @@ const val PALETTE = """
 </clipPath>
 </defs>
 </svg>
+"""

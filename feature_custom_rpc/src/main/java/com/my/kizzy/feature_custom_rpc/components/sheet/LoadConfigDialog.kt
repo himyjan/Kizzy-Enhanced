@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BrowseFilesButton
 import com.my.kizzy.ui.components.dialog.SingleChoiceItem
 import java.io.File

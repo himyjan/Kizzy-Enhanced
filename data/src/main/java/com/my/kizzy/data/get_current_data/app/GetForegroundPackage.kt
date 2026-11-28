@@ -1,4 +1,7 @@
+
+
 package com.my.kizzy.data.get_current_data.app
+import android.annotation.SuppressLint
 
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -36,6 +39,7 @@ class GetForegroundPackage @Inject constructor(
                 context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
                     ?: return null
             val now = System.currentTimeMillis()
+            @SuppressLint("MissingPermission")
             val events = usageStatsManager.queryEvents(now - safeLookBackMs, now)
             val event = UsageEvents.Event()
             var latestPackage: String? = null

@@ -1,3 +1,18 @@
+package xyz.dead8309.feature_manual_rpc
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.my.kizzy.ui.components.RpcField
+import com.my.kizzy.ui.components.RpcFieldWithCompletions
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import com.my.kizzy.data.utils.AppsInfo
+import com.my.kizzy.feature_manual_rpc.R
+
 /*
  *
  *  ******************************************************************
@@ -10,10 +25,31 @@
  *
  */
 
-package xyz.dead8309.feature_manual_rpc
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UiState.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
 
-import androidx.compose.runtime.Immutable
-import com.my.kizzy.data.utils.AppsInfo
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UiState.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+
 
 @Immutable
 data class UiState(

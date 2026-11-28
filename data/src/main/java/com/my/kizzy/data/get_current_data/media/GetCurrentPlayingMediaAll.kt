@@ -1,5 +1,7 @@
 package com.my.kizzy.data.get_current_data.media
 
+import androidx.core.net.toUri
+
 import android.app.Service
 import android.content.ComponentName
 import android.content.Context
@@ -155,7 +157,7 @@ class GetCurrentPlayingMediaAll @Inject constructor(
             if (showCoverArt) {
                 val artworkUri = metadataResolver.getArtworkUri(metadata)
                 if (artworkUri != null) {
-                    val parsedUri = Uri.parse(artworkUri)
+                    val parsedUri = artworkUri.toUri()
                     if (parsedUri.scheme in listOf("content", "file", "android.resource")) {
                         val bmp = runCatching {
                             context.contentResolver.openInputStream(parsedUri)?.use { BitmapFactory.decodeStream(it) }

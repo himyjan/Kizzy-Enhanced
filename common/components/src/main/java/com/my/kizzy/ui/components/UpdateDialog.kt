@@ -225,6 +225,7 @@ fun UpdateDialog(
 
 @Composable
 private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -241,7 +242,8 @@ private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
                 if (id != downloadId) return
                 val cursor = dm.query(DownloadManager.Query().setFilterById(id))
                 if (cursor.moveToFirst()) {
-                    val status = cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_STATUS))
+                    val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                    val status = if (statusIdx >= 0) cursor.getInt(statusIdx) else DownloadManager.STATUS_FAILED
                     if (status == DownloadManager.STATUS_SUCCESSFUL) {
                         downloadState = DownloadState.DONE
                         progress = 1f
@@ -264,7 +266,7 @@ private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
 
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle("Kizzy Enhanced")
-            .setDescription(context.getString(R.string.update))
+            .setDescription(resources.getString(R.string.update))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "kizzy-enhanced-update.apk")
             .setMimeType("application/vnd.android.package-archive")
@@ -275,9 +277,12 @@ private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
             while (downloadState == DownloadState.DOWNLOADING) {
                 val cursor = dm.query(DownloadManager.Query().setFilterById(downloadId))
                 if (cursor.moveToFirst()) {
-                    val total = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                    val done = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                    val status = cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_STATUS))
+                    val totalIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                    val doneIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                    val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                    val total = if (totalIdx >= 0) cursor.getLong(totalIdx) else -1L
+                    val done = if (doneIdx >= 0) cursor.getLong(doneIdx) else 0L
+                    val status = if (statusIdx >= 0) cursor.getInt(statusIdx) else DownloadManager.STATUS_FAILED
                     if (total > 0) progress = done.toFloat() / total.toFloat()
                     when (status) {
                         DownloadManager.STATUS_SUCCESSFUL -> {

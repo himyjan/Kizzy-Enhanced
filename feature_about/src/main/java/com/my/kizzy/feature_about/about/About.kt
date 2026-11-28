@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ContactSupport
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +26,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.feature_about.BuildConfig
@@ -60,11 +60,12 @@ fun About(
         canScroll = { true }
     )
 
+    val unknownErrorText = stringResource(R.string.unknown_error)
     fun openUrl(url: String) {
         runCatching {
             uriHandler.openUri(url)
         }.onFailure {
-            Toast.makeText(context, context.getString(R.string.unknown_error), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, unknownErrorText, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -95,7 +96,7 @@ fun About(
                 PreferencesHint(
                     title = stringResource(id = R.string.privacy_policy),
                     description = stringResource(id = R.string.privacy_policy_desc),
-                    icon = vectorResource(R.drawable.ic_privacy_tip)
+                    icon = ImageVector.vectorResource(R.drawable.ic_privacy_tip)
                 ) {
                     openUrl(github_privacy_policy)
                 }
@@ -104,7 +105,7 @@ fun About(
                 SettingItem(
                     title = stringResource(id = R.string.github_readme),
                     description = stringResource(id = R.string.github_readme_desc),
-                    icon = vectorResource(R.drawable.ic_description)
+                    icon = ImageVector.vectorResource(R.drawable.ic_description)
                 ) {
                     openUrl(github_Repository)
                 }
@@ -113,7 +114,7 @@ fun About(
                 SettingItem(
                     title = stringResource(id = R.string.github_latest_release),
                     description = stringResource(id = R.string.github_latest_release_desc),
-                    icon = vectorResource(R.drawable.ic_new_releases)
+                    icon = ImageVector.vectorResource(R.drawable.ic_new_releases)
                 ) {
                     openUrl(github_Release)
                 }
@@ -122,7 +123,7 @@ fun About(
                 SettingItem(
                     title = "GitHub Discussions",
                     description = "Ask questions, report bugs, or share feedback",
-                    icon = vectorResource(R.drawable.ic_forum)
+                    icon = ImageVector.vectorResource(R.drawable.ic_forum)
                 ) {
                     openUrl(github_Discussions)
                 }
@@ -131,7 +132,7 @@ fun About(
                 SettingItem(
                     title = stringResource(id = R.string.github_issue),
                     description = stringResource(id = R.string.github_issue_desc),
-                    icon = Icons.AutoMirrored.Outlined.ContactSupport
+                    icon = ImageVector.vectorResource(R.drawable.ic_bug_report)
                 ) {
                     openUrl(github_Issues)
                 }
@@ -140,7 +141,7 @@ fun About(
                 SettingItem(
                     title = stringResource(id = R.string.credits),
                     description = stringResource(id = R.string.credits_desc),
-                    icon = vectorResource(R.drawable.ic_auto_awesome)
+                    icon = ImageVector.vectorResource(R.drawable.ic_auto_awesome)
                 ) {
                     navigateToCredits()
                 }
@@ -149,7 +150,7 @@ fun About(
                 SettingItem(
                     title = stringResource(id = R.string.version),
                     description = BuildConfig.VERSION_NAME,
-                    icon = vectorResource(R.drawable.ic_info)
+                    icon = ImageVector.vectorResource(R.drawable.ic_info)
                 ) {
                 }
             }

@@ -84,7 +84,7 @@ fun persistDiscordUser(user: User) {
     val existingBio = (Prefs[USER_BIO, ""]).takeIf { it.isNotBlank() }
     val merged = user.copy(
         bio = user.bio?.takeIf { it.isNotBlank() } ?: existingBio,
-        nitro = user.nitro || Prefs[USER_NITRO, false],
+        nitro = (user.nitro == true) || Prefs[USER_NITRO, false],
     )
     Prefs[USER_ID] = merged.id
     Prefs[USER_BIO] = merged.bio
@@ -124,7 +124,7 @@ suspend fun fetchDiscordUser(token: String): User? {
                 val parsed = restJson.decodeFromString<User>(body)
                 val premiumType = (obj["premium_type"] as? JsonPrimitive)?.intOrNull
                 parsed.copy(
-                    nitro = premiumType in 1..3 || parsed.nitro,
+                    nitro = premiumType in 1..3 || (parsed.nitro == true),
                     verified = (obj["verified"] as? JsonPrimitive)?.booleanOrNull ?: parsed.verified,
                 )
             }.getOrNull() ?: continue

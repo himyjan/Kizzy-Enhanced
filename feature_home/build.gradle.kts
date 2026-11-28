@@ -25,7 +25,9 @@ dependencies {
     implementation(projects.common.navigation)
 
     implementation(libs.coil.compose)
-    
+    implementation(libs.compose.bom)
+    implementation(libs.compose.material.icons.core)
+    implementation(libs.material)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.activity.compose)
 }

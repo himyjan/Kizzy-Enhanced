@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
@@ -90,28 +88,28 @@ fun SettingsDrawer(
                 item(key = "display") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.display),
-                        icon = vectorResource(R.drawable.ic_palette),
+                        icon = ImageVector.vectorResource(R.drawable.ic_palette),
                         onClick = navigateToStyleAndAppearance
                     )
                 }
                 item(key = "language") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.language),
-                        icon = vectorResource(R.drawable.ic_language),
+                        icon = ImageVector.vectorResource(R.drawable.ic_language),
                         onClick = navigateToLanguages
                     )
                 }
                 item(key = "logs") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.logs),
-                        icon = vectorResource(R.drawable.ic_bug_report),
+                        icon = ImageVector.vectorResource(R.drawable.ic_bug_report),
                         onClick = navigateToLogsScreen
                     )
                 }
                 item(key = "settings") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.settings),
-                        icon = vectorResource(R.drawable.ic_settings),
+                        icon = ImageVector.vectorResource(R.drawable.ic_settings),
                         onClick = navigateToRpcSettings
                     )
                 }
@@ -127,7 +125,7 @@ fun SettingsDrawer(
                 item(key = "faq") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.drawer_faq),
-                        icon = Icons.AutoMirrored.Rounded.HelpOutline
+                        icon = ImageVector.vectorResource(R.drawable.ic_info)
                     ) {
                         uriHandler.openUri("https://kizzy.vercel.app/#FAQ")
                     }
@@ -135,7 +133,7 @@ fun SettingsDrawer(
                 item(key = "about") {
                     SettingsItemCard(
                         title = stringResource(id = R.string.about),
-                        icon = vectorResource(R.drawable.ic_info),
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                         onClick = navigateToAbout
                     )
                 }
@@ -167,7 +165,7 @@ fun RequestQsTile(
     ) {
         SettingsItemCard(
             title = stringResource(R.string.qs_tile_label),
-            icon = vectorResource(R.drawable.ic_star),
+            icon = ImageVector.vectorResource(R.drawable.ic_star),
             selected = true,
             onClick = onRequestAddTile
         )

@@ -12,6 +12,8 @@
 
 package com.my.kizzy.data.utils
 
+import androidx.core.graphics.scale
+
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -154,7 +156,7 @@ fun Bitmap.scaleToMaxDimension(maxDimension: Int): Bitmap {
     val scale = maxDimension.toFloat() / largest
     val newWidth = (width * scale).toInt().coerceAtLeast(1)
     val newHeight = (height * scale).toInt().coerceAtLeast(1)
-    return Bitmap.createScaledBitmap(this, newWidth, newHeight, true)
+    return scale(newWidth, newHeight)
 }
 
 /** Queries [ApplicationInfo] with metadata flags for [packageName]. */
@@ -183,7 +185,7 @@ fun ApplicationInfo.toBitmap(context: Context): Bitmap? {
 
         val width = icon.intrinsicWidth.coerceAtLeast(1)
         val height = icon.intrinsicHeight.coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = androidx.core.graphics.createBitmap(width, height)
         val canvas = Canvas(bitmap)
         icon.setBounds(0, 0, canvas.width, canvas.height)
         icon.draw(canvas)
@@ -266,7 +268,7 @@ fun Context.shareAsFile(content: String?, fileName: String) {
 /** Launches a chooser share intent for [file] via [FileProvider]. */
 fun Context.shareFile(file: File?) {
     if (file == null || !file.exists()) return
-    runCatching {
+    val _ = runCatching {
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
         val intent = ShareCompat.IntentBuilder(this)
             .setType("text/plain")

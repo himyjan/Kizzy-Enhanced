@@ -10,6 +10,9 @@
  *
  */
 package com.my.kizzy.feature_custom_rpc
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,7 +88,6 @@ import com.my.kizzy.feature_custom_rpc.components.sheet.ShareConfig
 import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.preference.Prefs
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.RpcField
 import com.my.kizzy.ui.components.SwitchBar
@@ -204,13 +205,13 @@ fun CustomRpcScreen(
                 actions = {
                     IconButton(onClick = { onEvent(UiEvent.TriggerBottomSheet) }) {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_more_vert),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert),
                             contentDescription = "menu"
                         )
                     }
                     IconButton(onClick = { onEvent(UiEvent.SheetEvent.ClearAllFields) }) {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_clear_all),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_clear_all),
                             contentDescription = stringResource(id = R.string.clear_all_fields)
                         )
                     }
@@ -228,7 +229,7 @@ fun CustomRpcScreen(
                     onClick = { selectedTab = 0 },
                     icon = {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_edit),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_edit),
                             contentDescription = "Custom RPC",
                             modifier = Modifier.size(24.dp),
                             tint = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -241,7 +242,7 @@ fun CustomRpcScreen(
                     onClick = { selectedTab = 1 },
                     icon = {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_desktop_windows),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_sports_esports),
                             contentDescription = "Console RPC",
                             modifier = Modifier.size(24.dp),
                             tint = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -612,7 +613,7 @@ private fun RpcTextFieldsColumn(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_edit_calendar),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_edit_calendar),
                                 contentDescription = null,
                                 modifier = Modifier.clickable {
                                     onEvent(UiEvent.TriggerStartTimeStampsDialog)
@@ -645,7 +646,7 @@ private fun RpcTextFieldsColumn(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_edit_calendar),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_edit_calendar),
                                 contentDescription = null,
                                 modifier = Modifier.clickable {
                                     onEvent(UiEvent.TriggerStopTimeStampsDialog)
@@ -671,18 +672,13 @@ private fun RpcTextFieldsColumn(
                     }
                 }
 
-                val iconStatus = if (uiState.activityTypeIsExpanded)
-                    vectorResource(R.drawable.ic_keyboard_arrow_up)
-                else
-                    vectorResource(R.drawable.ic_keyboard_arrow_down)
-
                 item {
                     RpcField(
                         value = platform,
                         label = R.string.activity_platform,
                         trailingIcon = {
                             Icon(
-                                imageVector = iconStatus,
+                                imageVector = if (uiState.activityTypeIsExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                                 contentDescription = null,
                                 modifier = Modifier.clickable {
                                     onEvent(UiEvent.TriggerPlatformDropDownMenu)
@@ -726,7 +722,7 @@ private fun RpcTextFieldsColumn(
                         label = R.string.activity_status_online_idle_dnd,
                         trailingIcon = {
                             Icon(
-                                imageVector = iconStatus,
+                                imageVector = if (uiState.statusIsExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                                 contentDescription = null,
                                 modifier = Modifier.clickable {
                                     onEvent(UiEvent.TriggerStatusDropDownMenu)
@@ -817,7 +813,7 @@ private fun RpcTextFieldsColumn(
                         label = R.string.activity_large_image,
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "openGallery",
                                 modifier = Modifier.clickable {
                                     openPickerDialog = true
@@ -864,8 +860,8 @@ private fun RpcTextFieldsColumn(
                                 modifier = Modifier
                                     .size(200.dp)
                                     .clip(RoundedCornerShape(8.dp)),
-                                placeholder = rememberVectorPainter(vectorResource(R.drawable.ic_image)),
-                                error = rememberVectorPainter(vectorResource(R.drawable.ic_broken_image))
+                                placeholder = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_image)),
+                                error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
                             )
                         }
                     }
@@ -894,7 +890,7 @@ private fun RpcTextFieldsColumn(
                         label = R.string.activity_small_image,
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "openGallery",
                                 modifier = Modifier.clickable {
                                     openPickerDialog = true
@@ -941,8 +937,8 @@ private fun RpcTextFieldsColumn(
                                 modifier = Modifier
                                     .size(120.dp)
                                     .clip(RoundedCornerShape(8.dp)),
-                                placeholder = rememberVectorPainter(vectorResource(R.drawable.ic_image)),
-                                error = rememberVectorPainter(vectorResource(R.drawable.ic_broken_image))
+                                placeholder = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_image)),
+                                error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
                             )
                         }
                     }
@@ -959,11 +955,6 @@ private fun RpcTextFieldsColumn(
                     }
                 }
 
-                val icon = if (uiState.activityTypeIsExpanded)
-                    vectorResource(R.drawable.ic_keyboard_arrow_up)
-                else
-                    vectorResource(R.drawable.ic_keyboard_arrow_down)
-
                 item {
                     RpcField(
                         value = type,
@@ -971,7 +962,7 @@ private fun RpcTextFieldsColumn(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
-                                imageVector = icon,
+                                imageVector = if (uiState.activityTypeIsExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                                 contentDescription = null,
                                 modifier = Modifier.clickable {
                                     onEvent(UiEvent.TriggerActivityTypeDropDownMenu)
@@ -1002,7 +993,7 @@ private fun RpcTextFieldsColumn(
                 // ===== Console RPC Settings =====
                 item {
                     var consolePlatformExpanded by remember { mutableStateOf(false) }
-                    val consolePlatformIcon = if (consolePlatformExpanded) vectorResource(R.drawable.ic_keyboard_arrow_up) else vectorResource(R.drawable.ic_keyboard_arrow_down)
+                    val consolePlatformIcon = if (consolePlatformExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
 
                     RpcField(
                         value = consolePlatform,
@@ -1038,7 +1029,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     var consoleActivityTypeExpanded by remember { mutableStateOf(false) }
-                    val consoleActivityTypeIcon = if (consoleActivityTypeExpanded) vectorResource(R.drawable.ic_keyboard_arrow_up) else vectorResource(R.drawable.ic_keyboard_arrow_down)
+                    val consoleActivityTypeIcon = if (consoleActivityTypeExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
 
                     RpcField(
                         value = consoleActivityType,
@@ -1075,7 +1066,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     var consoleStatusExpanded by remember { mutableStateOf(false) }
-                    val consoleStatusIcon = if (consoleStatusExpanded) vectorResource(R.drawable.ic_keyboard_arrow_up) else vectorResource(R.drawable.ic_keyboard_arrow_down)
+                    val consoleStatusIcon = if (consoleStatusExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
 
                     RpcField(
                         value = consoleStatus,
@@ -1176,7 +1167,7 @@ private fun RpcTextFieldsColumn(
                             label = R.string.stream_url,
                             trailingIcon = {
                                 Icon(
-                                    imageVector = vectorResource(R.drawable.ic_info),
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_info),
                                     contentDescription = null,
                                     modifier = Modifier.clickable {
                                         scope.launch {
@@ -1378,7 +1369,7 @@ private fun RpcTextFieldsColumn(
                     label = { Text(text = stringResource(id = R.string.search)) },
                     leadingIcon = {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_search),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_search),
                             contentDescription = stringResource(id = R.string.search)
                         )
                     },
@@ -1529,7 +1520,7 @@ fun ConsoleGameItem(
                         .size(24.dp)
                 ) {
                     Icon(
-                        imageVector = vectorResource(R.drawable.ic_check),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_check),
                         contentDescription = stringResource(id = R.string.selected),
                         modifier = Modifier
                             .size(16.dp)
@@ -1615,7 +1606,7 @@ fun ConsolePresetChip(
         if (onEdit != null) {
             IconButton(onClick = onEdit) {
                 Icon(
-                    imageVector = vectorResource(R.drawable.ic_edit),
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_edit),
                     contentDescription = stringResource(id = R.string.console_preset_edit),
                     modifier = Modifier.size(20.dp),
                     tint = contentColor
@@ -1624,7 +1615,7 @@ fun ConsolePresetChip(
         }
         if (selected) {
             Icon(
-                imageVector = vectorResource(R.drawable.ic_check),
+                imageVector = ImageVector.vectorResource(R.drawable.ic_check),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = colorScheme.onPrimaryContainer

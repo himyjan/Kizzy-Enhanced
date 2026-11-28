@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,9 +46,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.data.rpc.ActivityTypeResolver
@@ -391,7 +392,7 @@ fun MediaRPCContent(
                     actions = {
                         IconButton(onClick = { isSearchBarVisible = true }) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_search),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_search),
                                 contentDescription = stringResource(id = R.string.search)
                             )
                         }
@@ -418,7 +419,7 @@ fun MediaRPCContent(
                 PreferencesHint(
                     title = stringResource(id = R.string.permission_required),
                     description = stringResource(id = R.string.request_for_notification_access),
-                    icon = vectorResource(R.drawable.ic_warning),
+                    icon = ImageVector.vectorResource(R.drawable.ic_warning),
                 ) {
                     if (!hasNotificationAccess) {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -447,7 +448,7 @@ fun MediaRPCContent(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_content_copy),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -465,14 +466,14 @@ fun MediaRPCContent(
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.enable_artist_name),
-                        icon = vectorResource(R.drawable.ic_audiotrack),
+                        icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                         isChecked = isArtistEnabled,
                     ) { onArtistEnabledChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.enable_album_name),
-                        icon = vectorResource(R.drawable.ic_album),
+                        icon = ImageVector.vectorResource(R.drawable.ic_album),
                         isChecked = isAlbumEnabled
                     ) { onAlbumEnabledChanged() }
                 }
@@ -480,14 +481,14 @@ fun MediaRPCContent(
                     PreferenceSwitch(
                         title = stringResource(id = R.string.show_cover_art),
                         description = stringResource(id = R.string.show_cover_art_desc),
-                        icon = vectorResource(R.drawable.ic_image),
+                        icon = ImageVector.vectorResource(R.drawable.ic_image),
                         isChecked = isCoverArtEnabled,
                     ) { onCoverArtEnabledChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.show_app_icon),
-                        icon = vectorResource(R.drawable.ic_apps),
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps),
                         isChecked = isAppIconEnabled,
                     ) { onAppIconEnabledChanged() }
                 }
@@ -495,7 +496,7 @@ fun MediaRPCContent(
                     PreferenceSwitch(
                         title = stringResource(id = R.string.show_channel_icon),
                         description = stringResource(id = R.string.show_channel_icon_desc),
-                        icon = vectorResource(R.drawable.ic_account_circle),
+                        icon = ImageVector.vectorResource(R.drawable.ic_account_circle),
                         isChecked = isChannelIconEnabled,
                     ) { onChannelIconEnabledChanged() }
                 }
@@ -503,35 +504,35 @@ fun MediaRPCContent(
                     PreferenceSwitch(
                         title = stringResource(id = R.string.media_rpc_use_apps_rpc),
                         description = stringResource(id = R.string.media_rpc_use_apps_rpc_desc),
-                        icon = vectorResource(R.drawable.ic_gamepad),
+                        icon = ImageVector.vectorResource(R.drawable.ic_gamepad),
                         isChecked = useAppsRpc,
                     ) { onUseAppsRpcChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.enable_timestamps),
-                        icon = vectorResource(R.drawable.ic_timer),
+                        icon = ImageVector.vectorResource(R.drawable.ic_timer),
                         isChecked = isTimestampsEnabled,
                     ) { onTimestampsEnabledChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.show_playback_state),
-                        icon = vectorResource(R.drawable.ic_play_circle),
+                        icon = ImageVector.vectorResource(R.drawable.ic_play_circle),
                         isChecked = isShowPlaybackState,
                     ) { onShowPlaybackStateChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.hide_on_pause),
-                        icon = vectorResource(R.drawable.ic_pause_circle),
+                        icon = ImageVector.vectorResource(R.drawable.ic_pause_circle),
                         isChecked = hideOnPause,
                     ) { onHideOnPauseChanged() }
                 }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.show_song_as_title),
-                        icon = vectorResource(R.drawable.ic_playlist_add_circle),
+                        icon = ImageVector.vectorResource(R.drawable.ic_playlist_add_circle),
                         isChecked = showSongAsTitle,
                     ) { onShowSongAsTitleChanged() }
                 }
@@ -545,7 +546,7 @@ fun MediaRPCContent(
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.auto_detect_activity_type),
-                        icon = vectorResource(R.drawable.ic_auto_awesome),
+                        icon = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
                         isChecked = isAutoActivityTypeEnabled,
                     ) { onAutoActivityTypeEnabledChanged() }
                 }

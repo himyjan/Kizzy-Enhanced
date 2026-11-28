@@ -11,10 +11,12 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,9 +29,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.dialog.MultiChoiceItem
 import java.io.File
 
@@ -41,8 +43,9 @@ fun DeleteConfigDialog(
     val configs: MutableState<List<String>> = remember {
         mutableStateOf(listOf())
     }
-    val ctx = LocalContext.current
-    val dir = ctx.dir()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val dir = context.dir()
     dir.mkdirs()
 
     AlertDialog(
@@ -54,7 +57,7 @@ fun DeleteConfigDialog(
                     configs.value.forEach {
                         File("$dir/$it").deleteRecursively()
                         onFilesDeleted(
-                            ctx.getString(
+                            resources.getString(
                                 R.string.delete_config_successfully_toast,
                                 it.dropLast(5)
                             )
@@ -67,7 +70,7 @@ fun DeleteConfigDialog(
                 )
             ) {
                 Icon(
-                    imageVector = vectorResource(R.drawable.ic_delete_forever),
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_delete_forever),
                     contentDescription = null,
                     modifier = Modifier.padding(end = 2.dp),
                     tint = MaterialTheme.colorScheme.error

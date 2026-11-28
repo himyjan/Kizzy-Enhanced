@@ -1,25 +1,18 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * ManualRpcScreen.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package xyz.dead8309.feature_manual_rpc
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.my.kizzy.ui.components.RpcField
+import com.my.kizzy.ui.components.RpcFieldWithCompletions
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,9 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,11 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,21 +58,56 @@ import coil3.compose.AsyncImage
 import com.my.kizzy.data.rpc.Constants
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.utils.uriToFile
-import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.my.kizzy.resources.R
+import com.my.kizzy.feature_manual_rpc.R
 import com.my.kizzy.ui.components.BackButton
-import com.my.kizzy.ui.components.RpcField
-import com.my.kizzy.ui.components.RpcFieldWithCompletions
 import com.my.kizzy.ui.components.SettingItem
 import com.my.kizzy.ui.components.Subtitle
 import com.my.kizzy.ui.components.SwitchBar
 import com.my.kizzy.ui.components.preference.PreferenceSwitch
 import com.my.kizzy.ui.components.preference.PreferencesHint
 import com.my.kizzy.ui.theme.KizzyTheme
+import java.io.File
 import kotlinx.coroutines.launch
 import xyz.dead8309.feature_manual_rpc.components.ImagePicker
-import java.io.File
+
+
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * ManualRpcScreen.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * ManualRpcScreen.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * ManualRpcScreen.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+
 
 private val completions = listOf(
     TemplateKeys.MEDIA_TITLE to R.string.completion_media_title,
@@ -144,7 +172,7 @@ fun ManualRpcScreen(
                 PreferencesHint(
                     title = stringResource(id = R.string.usage_access),
                     description = stringResource(id = R.string.usage_access_desc),
-                    icon = vectorResource(R.drawable.ic_apps_outage),
+                    icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
                 ) {
                     if (!hasUsageAccess) {
                         context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -156,7 +184,7 @@ fun ManualRpcScreen(
                 PreferencesHint(
                     title = stringResource(id = R.string.permission_required),
                     description = stringResource(id = R.string.request_for_notification_access),
-                    icon = vectorResource(R.drawable.ic_warning),
+                    icon = ImageVector.vectorResource(R.drawable.ic_warning),
                 ) {
                     if (!hasNotificationAccess) {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -195,7 +223,7 @@ fun ManualRpcScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_content_copy),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -282,7 +310,7 @@ fun ManualRpcScreen(
                     SettingItem(
                         title = stringResource(R.string.app_preferences),
                         description = stringResource(R.string.app_preferences_desc),
-                        icon = vectorResource(R.drawable.ic_app_settings_alt)
+                        icon = ImageVector.vectorResource(R.drawable.ic_app_settings_alt)
                     ) {
                         navigateToAppSelection()
                     }
@@ -300,7 +328,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowArtistName(!state.showArtistName))
                         },
-                        icon = vectorResource(R.drawable.ic_audiotrack),
+                        icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                     )
                 }
 
@@ -312,7 +340,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowAlbumName(!state.showAlbumName))
                         },
-                        icon = vectorResource(R.drawable.ic_album),
+                        icon = ImageVector.vectorResource(R.drawable.ic_album),
                     )
                 }
 
@@ -324,7 +352,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowCoverArt(!state.showCoverArt))
                         },
-                        icon = vectorResource(R.drawable.ic_image),
+                        icon = ImageVector.vectorResource(R.drawable.ic_image),
                     )
                 }
 
@@ -335,7 +363,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowAppIcon(!state.showAppIcon))
                         },
-                        icon = vectorResource(R.drawable.ic_apps),
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps),
                     )
                 }
 
@@ -347,7 +375,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowChannelIcon(!state.showChannelIcon))
                         },
-                        icon = vectorResource(R.drawable.ic_account_circle),
+                        icon = ImageVector.vectorResource(R.drawable.ic_account_circle),
                     )
                 }
 
@@ -355,7 +383,7 @@ fun ManualRpcScreen(
                     PreferenceSwitch(
                         title = stringResource(R.string.media_rpc_use_apps_rpc),
                         description = stringResource(R.string.media_rpc_use_apps_rpc_desc),
-                        icon = vectorResource(R.drawable.ic_gamepad),
+                        icon = ImageVector.vectorResource(R.drawable.ic_gamepad),
                         isChecked = state.isAppsRpcPartEnabled,
                         onClick = {
                             onEvent(UiEvent.ToggleAppsRpcPart(!state.isAppsRpcPartEnabled))
@@ -370,16 +398,16 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleEnableTimestamps(!state.enableTimestamps))
                         },
-                        icon = vectorResource(R.drawable.ic_timer)
+                        icon = ImageVector.vectorResource(R.drawable.ic_timer)
                     )
                 }
 
                 if (state.enableTimestamps) {
                     item {
                         val tsIcon = if (state.timestampModeExpanded)
-                            vectorResource(R.drawable.ic_keyboard_arrow_up)
+                            ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                         else
-                            vectorResource(R.drawable.ic_keyboard_arrow_down)
+                            ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
 
                         val tsModes = linkedMapOf(
                             stringResource(R.string.timestamp_mode_default) to "default",
@@ -446,7 +474,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleShowPlaybackState(!state.showPlaybackState))
                         },
-                        icon = vectorResource(R.drawable.ic_play_circle)
+                        icon = ImageVector.vectorResource(R.drawable.ic_play_circle)
                     )
                 }
 
@@ -457,7 +485,7 @@ fun ManualRpcScreen(
                         onClick = {
                             onEvent(UiEvent.ToggleHideOnPause(!state.hideOnPause))
                         },
-                        icon = vectorResource(R.drawable.ic_pause_circle)
+                        icon = ImageVector.vectorResource(R.drawable.ic_pause_circle)
                     )
                 }
 
@@ -467,7 +495,7 @@ fun ManualRpcScreen(
                         description = stringResource(R.string.manual_rpc_title_toggle_desc),
                         isChecked = state.showSongAsTitle,
                         onClick = { onEvent(UiEvent.ToggleShowSongAsTitle(!state.showSongAsTitle)) },
-                        icon = vectorResource(R.drawable.ic_title),
+                        icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                     )
                 }
 
@@ -477,7 +505,7 @@ fun ManualRpcScreen(
                         description = stringResource(R.string.show_app_name_in_details_desc),
                         isChecked = state.showAppNameInDetails,
                         onClick = { onEvent(UiEvent.ToggleShowAppNameInDetails(!state.showAppNameInDetails)) },
-                        icon = vectorResource(R.drawable.ic_apps),
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps),
                     )
                 }
 
@@ -488,9 +516,9 @@ fun ManualRpcScreen(
                             stringResource(R.string.title_source_artist) to "artist",
                         )
                         val titleIcon = if (state.titleSourceExpanded)
-                            vectorResource(R.drawable.ic_keyboard_arrow_up)
+                            ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                         else
-                            vectorResource(R.drawable.ic_keyboard_arrow_down)
+                            ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
                         val titleLabel = titleSources.entries
                             .firstOrNull { it.value == state.titleSource }?.key ?: ""
                         RpcField(
@@ -556,9 +584,9 @@ fun ManualRpcScreen(
 
                 item {
                     val platformIcon = if (state.platformIsExpanded)
-                        vectorResource(R.drawable.ic_keyboard_arrow_up)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                     else
-                        vectorResource(R.drawable.ic_keyboard_arrow_down)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
 
                     val platforms = linkedMapOf(
                         stringResource(R.string.platform_none_desktop) to "",
@@ -687,9 +715,9 @@ fun ManualRpcScreen(
 
                 item {
                     val activityTypeIcon = if (state.activityTypeIsExpanded)
-                        vectorResource(R.drawable.ic_keyboard_arrow_up)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                     else
-                        vectorResource(R.drawable.ic_keyboard_arrow_down)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
                     val activityTypes = Constants.ACTIVITY_TYPE
                     val activityTypeLabel = activityTypes.entries
                         .firstOrNull { it.value.toString() == state.activityType }?.key ?: state.activityType
@@ -729,9 +757,9 @@ fun ManualRpcScreen(
 
                 item {
                     val statusIcon = if (state.statusIsExpanded)
-                        vectorResource(R.drawable.ic_keyboard_arrow_up)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                     else
-                        vectorResource(R.drawable.ic_keyboard_arrow_down)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
                     val statuses = Constants.ACTIVITY_STATUS
                     val statusLabel = statuses.entries
                         .firstOrNull { it.value == state.status }?.let { stringResource(it.key) } ?: state.status
@@ -780,7 +808,7 @@ fun ManualRpcScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "openGallery",
                                 modifier = Modifier
                                     .size(20.dp)
@@ -829,8 +857,8 @@ fun ManualRpcScreen(
                                 modifier = Modifier
                                     .size(200.dp)
                                     .clip(RoundedCornerShape(8.dp)),
-                                placeholder = rememberVectorPainter(vectorResource(R.drawable.ic_image)),
-                                error = rememberVectorPainter(vectorResource(R.drawable.ic_broken_image))
+                                placeholder = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_image)),
+                                error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
                             )
                         }
                     }
@@ -847,7 +875,7 @@ fun ManualRpcScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         trailingIcon = {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "openGallery",
                                 modifier = Modifier
                                     .size(20.dp)
@@ -896,8 +924,8 @@ fun ManualRpcScreen(
                                 modifier = Modifier
                                     .size(200.dp)
                                     .clip(RoundedCornerShape(8.dp)),
-                                placeholder = rememberVectorPainter(vectorResource(R.drawable.ic_image)),
-                                error = rememberVectorPainter(vectorResource(R.drawable.ic_broken_image))
+                                placeholder = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_image)),
+                                error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
                             )
                         }
                     }
@@ -1002,7 +1030,7 @@ fun ManualRpcScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_info),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_info),
                             contentDescription = null,
                         )
                         Text(

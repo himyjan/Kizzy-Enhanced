@@ -40,6 +40,7 @@ import kizzy.gateway.entities.presence.Presence
 import kizzy.gateway.entities.presence.Timestamps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +53,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -184,7 +184,12 @@ open class DiscordWebSocketImpl(
                             live.cancel()
                             val stale = websocket
                             websocket = null
-                            runCatching { stale?.close() }
+                            try {
+                                stale?.close()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                            }
                             connectInternal()
                         }
                     } else {
@@ -226,7 +231,12 @@ open class DiscordWebSocketImpl(
                     }
                 }
                 if (gen != generation) {
-                    runCatching { session.close() }
+                    try {
+                        session.close()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                    }
                     return@launch
                 }
                 websocket = session
@@ -251,7 +261,7 @@ open class DiscordWebSocketImpl(
                     logger.i("Gateway", "A replaced connection finished")
                 }
             } catch (e: CancellationException) {
-                if (deliberateClose || !supervisorJob.isActive || gen != generation) throw e
+                if (deliberateClose || !isActive || gen != generation) throw e
                 logger.e("Gateway", "Receive loop cancelled unexpectedly: ${e.message ?: ""}")
                 scheduleReconnect()
             } catch (e: Exception) {
@@ -454,6 +464,8 @@ open class DiscordWebSocketImpl(
                     message = "Attempting to reconnect"
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.e("Gateway", "Error closing socket for reconnect: ${e.message ?: ""}")
             scheduleReconnect()
@@ -506,6 +518,7 @@ open class DiscordWebSocketImpl(
     private fun isSocketConnectedToAccount(): Boolean =
         connected && websocket?.isActive == true
 
+    @OptIn(DelicateCoroutinesApi::class)
     override fun isWebSocketConnected(): Boolean =
         connected &&
                 websocket?.isActive == true &&
@@ -538,7 +551,24 @@ open class DiscordWebSocketImpl(
         connectionJob = null
         val stale = websocket
         websocket = null
-        runCatching { stale?.coroutineContext?.job?.cancel() }
+        if (stale != null) {
+            launch {
+                try {
+                    stale.close(
+                        CloseReason(
+                            code = CloseReason.Codes.NORMAL.code,
+                            message = "Client closed"
+                        )
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+        if (externalScope == null) {
+            supervisorJob.cancel()
+        }
         resumeGatewayUrl = null
         sessionId = null
         sequence = 0
@@ -672,7 +702,12 @@ open class DiscordWebSocketImpl(
         connectionJob = null
         val stale = websocket
         websocket = null
-        runCatching { stale?.close() }
+        try {
+            stale?.close()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
         connected = false
         sessionId = null
         resumeGatewayUrl = null
@@ -716,7 +751,7 @@ open class DiscordWebSocketImpl(
     private suspend fun fetchCurrentUserId(bearerOrUserToken: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val connection = (URL("https://discord.com/api/v10/users/@me").openConnection() as HttpURLConnection).apply {
+                val connection = (URI("https://discord.com/api/v10/users/@me").toURL().openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("Authorization", bearerOrUserToken)
                     connectTimeout = 10_000

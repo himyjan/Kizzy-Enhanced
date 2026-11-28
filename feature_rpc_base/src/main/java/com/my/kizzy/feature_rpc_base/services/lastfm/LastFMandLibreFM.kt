@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_rpc_base.services.lastfm
 
+import com.my.kizzy.feature_rpc_base.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -25,9 +26,8 @@ private const val LASTFM_API_BASE_URL = "https://ws.audioscrobbler.com/2.0/"
 private const val LIBREFM_API_BASE_URL = "https://libre.fm/2.0/"
 private const val MAX_API_RETRIES = 3
 
-// TODO: Replace with your own Last.fm API key and secret obtained from https://www.last.fm/api
-const val DEFAULT_LASTFM_API_KEY = "d678407da0340da567478a3e5645f864"
-const val DEFAULT_LASTFM_SECRET = "7c3200d4a626f3d546da37eecd0849a2"
+val DEFAULT_LASTFM_API_KEY: String = BuildConfig.LASTFM_API_KEY
+val DEFAULT_LASTFM_SECRET: String = BuildConfig.LASTFM_SECRET
 
 // Libre.fm does not issue API keys via a web portal.
 // Define your own identifier string here for Last.fm-style endpoint compatibility.
@@ -70,8 +70,8 @@ open class LastFMandLibreFMApiClient(
     private val logger: Logger = LoggerFactory.getLogger(serviceName)
 
     /**
-     * Execute a scrobbling API call with retry logic and exponential backoff.
-     * Exponential backoff: 1s, 2s, 4s. Returns null if all retries fail.
+    - Execute a scrobbling API call with retry logic and exponential backoff.
+    - Exponential backoff: 1s, 2s, 4s. Returns null if all retries fail.
      */
     private suspend fun <T> apiCallWithRetry(call: suspend () -> T): T? {
         var delayMs = 1000L
@@ -101,7 +101,7 @@ open class LastFMandLibreFMApiClient(
     }
 
     /**
-     * Initialize API credentials.
+    - Initialize API credentials.
      */
     fun init(apiKey: String, secret: String) {
         this.apiKey = apiKey
@@ -166,7 +166,7 @@ open class LastFMandLibreFMApiClient(
     }
 
     /**
-     * Get an OAuth token (first step of authentication).
+    - Get an OAuth token (first step of authentication).
      */
     suspend fun getToken(): LastFmTokenResponse? = apiCallWithRetry {
         val body = postForm(buildPostData("auth.getToken"))
@@ -174,7 +174,7 @@ open class LastFMandLibreFMApiClient(
     }
 
     /**
-     * Get a session key from a token (second step of authentication).
+    - Get a session key from a token (second step of authentication).
      */
     suspend fun getSession(token: String): LastFmSession? = apiCallWithRetry {
         val body = postForm(
@@ -187,7 +187,7 @@ open class LastFMandLibreFMApiClient(
     }
 
     /**
-     * Authenticate using username and password (mobile auth).
+    - Authenticate using username and password (mobile auth).
      */
     suspend fun getMobileSession(username: String, password: String): LastFmSession? = apiCallWithRetry {
         val body = postForm(
@@ -200,7 +200,7 @@ open class LastFMandLibreFMApiClient(
     }
 
     /**
-     * Scrobble a track.
+    - Scrobble a track.
      */
     suspend fun scrobble(
         artist: String,
@@ -231,7 +231,7 @@ open class LastFMandLibreFMApiClient(
     } != null
 
     /**
-     * Update now playing status for a track.
+    - Update now playing status for a track.
      */
     suspend fun updateNowPlaying(
         artist: String,
@@ -260,7 +260,7 @@ open class LastFMandLibreFMApiClient(
     } != null
 
     /**
-     * Set love status for a track.
+    - Set love status for a track.
      */
     suspend fun setLoveStatus(
         artist: String,
@@ -292,7 +292,7 @@ object LibreFMandLibreFM : LastFMandLibreFMApiClient(LIBREFM_API_BASE_URL, "Libr
 }
 
 /**
- * Exception thrown when a Last.fm-compatible API returns an error.
+- Exception thrown when a Last.fm-compatible API returns an error.
  */
 class LastFmException(val code: Int, val errorMessage: String) :
     Exception("Scrobbling API error $code: $errorMessage")

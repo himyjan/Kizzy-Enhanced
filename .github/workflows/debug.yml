@@ -26,6 +26,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Run Checks (Unit Tests & Lint)
+        run: ./gradlew check --no-daemon --max-workers=2
+
       - name: Assemble Debug
         run: ./gradlew assembleDebug --no-daemon --max-workers=2
 

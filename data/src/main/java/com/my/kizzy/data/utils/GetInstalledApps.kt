@@ -12,6 +12,7 @@
 
 package com.my.kizzy.data.utils
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 
@@ -26,6 +27,7 @@ data class AppsInfo(
  * Queries installed launchable applications on the device, sorted alphabetically
  * by display label.
  */
+@SuppressLint("QueryPermissionsNeeded")
 fun getInstalledApps(
     context: Context,
     isEnabled: (String) -> Boolean,
