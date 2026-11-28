@@ -51,10 +51,10 @@
 - [x] Create custom configs with your own images and links
 - [x] Preview RPC in the app itself
 - [x] Runs in background even when screen is off
-- [x] Gif support
+- [x] GIF support
 - [x] External Url support (meaning you can give a url which points to an image on the web and discord will show it!)
 - [x] Use Images from Gallery
-- [x] ⭐ Platform spoofer (Desktop / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Platform spoofer (Desktop / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ Custom Application ID — use your own Discord app icon and name
 - [x] ⭐ Extra template placeholders (`{{media_album}}`, `{{battery}}`, `{{playback}}` and more)
 - [x] ⭐ Timestamp mode selector (Media/App default · Current time of day · Custom ms)
@@ -68,7 +68,7 @@
 All additions live in the **Manual RPC** screen and on the home screen.
 
 ### ⭐ Platform spoofer
-- Choose which platform your presence connects from — **Desktop, Web, Android, iOS, Xbox, Playstation, VR** (ported from the platforms used by Equicord's platformSpoofer).
+- Choose which platform your presence connects from — **Desktop, Web, Android, iOS, Xbox, PlayStation, VR** (ported from the platforms used by Equicord's platformSpoofer).
 - Works at the gateway `IDENTIFY` level (client status), so it is correctly picked up by plugins like **platformindicators**.
 - Applies **live** — the service restarts itself, no manual toggle needed.
 

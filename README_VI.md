@@ -42,7 +42,7 @@
 - [x] Hỗ trợ GIF
 - [x] Hỗ trợ URL bên ngoài (có nghĩa là bạn có thể cung cấp một URL trỏ đến hình ảnh trên web và Discord sẽ hiển thị nó!)
 - [x] Sử dụng hình ảnh từ thư viện
-- [x] ⭐ Spoofer nền tảng (Desktop / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Spoofer nền tảng (Desktop / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ ID ứng dụng tùy chỉnh — sử dụng biểu tượng và tên ứng dụng Discord của riêng bạn
 - [x] ⭐ Các biến mẫu bổ sung (`{{media_album}}`, `{{battery}}`, `{{playback}}` và nhiều hơn nữa)
 - [x] ⭐ Trình chọn chế độ dấu thời gian (Mặc định phương tiện/Ứng dụng · Thời gian hiện tại trong ngày · ms tùy chỉnh)
@@ -56,7 +56,7 @@
 Tất cả các bổ sung nằm ở màn hình **Manual RPC** và màn hình chính.
 
 ### ⭐ Spoofer nền tảng
-- Chọn nền tảng mà trạng thái hiện diện của bạn kết nối từ — **Desktop, Web, Android, iOS, Xbox, Playstation, VR** (được port từ các nền tảng của platformSpoofer trên Equicord).
+- Chọn nền tảng mà trạng thái hiện diện của bạn kết nối từ — **Desktop, Web, Android, iOS, Xbox, PlayStation, VR** (được port từ các nền tảng của platformSpoofer trên Equicord).
 - Hoạt động ở cấp độ `IDENTIFY` của gateway (trạng thái client), do đó được nhận diện chính xác bởi các plugin như **platformindicators**.
 - Áp dụng **trực tiếp (live)** — dịch vụ tự khởi động lại, không cần bật tắt thủ công.
 

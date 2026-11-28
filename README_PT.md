@@ -42,7 +42,7 @@
 - [x] Suporte a GIF
 - [x] Suporte a URL externa (significa que você pode fornecer um URL que aponte para uma imagem na web e o Discord a exibirá!)
 - [x] Usar imagens da galeria
-- [x] ⭐ Spoofer de plataforma (Desktop / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Spoofer de plataforma (Desktop / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ ID de Aplicativo Personalizado — use seu próprio ícone e nome de aplicativo do Discord
 - [x] ⭐ Placeholders de modelo adicionais (`{{media_album}}`, `{{battery}}`, `{{playback}}` e mais)
 - [x] ⭐ Seletor de modo de timestamp (Mídia/App padrão · Hora atual do dia · ms personalizados)
@@ -56,7 +56,7 @@
 Todas as adições estão na tela **Manual RPC** e na tela inicial.
 
 ### ⭐ Spoofer de plataforma
-- Escolha de qual plataforma sua presença se conecta — **Desktop, Web, Android, iOS, Xbox, Playstation, VR** (portado das plataformas usadas pelo platformSpoofer do Equicord).
+- Escolha de qual plataforma sua presença se conecta — **Desktop, Web, Android, iOS, Xbox, PlayStation, VR** (portado das plataformas usadas pelo platformSpoofer do Equicord).
 - Funciona no nível `IDENTIFY` do gateway (status do cliente), para que seja detectado corretamente por plugins como **platformindicators**.
 - É aplicado **ao vivo** — o serviço é reiniciado automaticamente, sem necessidade de alternância manual.
 

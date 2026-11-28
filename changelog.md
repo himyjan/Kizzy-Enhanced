@@ -14,7 +14,7 @@
 - **rpc_base**: CustomRpcBoardScreen move up/down buttons to reorder board items
 - **rpc_base**: board toggle (on/off) restarts CustomRpcService so presence updates Discord immediately
 - **profile**: OAuth2 login skips Discord gateway (OAuth2 tokens can't connect) and goes straight to REST /users/@me — logout button shows immediately after login
-- **setup**: setup page recognizes DISCORD_OAUTH2_ACCESS_TOKEN (not just Prefs.TOKEN) for login state
+- **setup**: setup page recognizes DISCORD_OAUTH2_ACCESS_TOKEN (not just `Prefs.TOKEN`) for login state
 - **workflow**: restore release note details deleted in chore simplify workflow (5bda9d7d)
 - **workflow**: make release notes body self-contained and never empty (6000395b)
 - **profile**: remove unnecessary safe call on non-null cfg (8e3c2d19)
