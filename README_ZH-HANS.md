@@ -45,7 +45,7 @@
 - [x] GIF 支援
 - [x] 外部 URL 支援
 - [x] 從圖庫使用圖片
-- [x] ⭐ 平台偽裝（桌面 / 網頁 / Android / iOS / Xbox / Playstation / VR）
+- [x] ⭐ 平台偽裝（桌面 / 網頁 / Android / iOS / Xbox / PlayStation / VR）
 - [x] ⭐ 自訂應用程式 ID
 - [x] ⭐ 額外的範本預留位置
 - [x] ⭐ 時間戳模式選擇器
@@ -59,7 +59,7 @@
 所有新增功能都位於 **手動 RPC** 畫面和主畫面上。
 
 ### ⭐ 平台偽裝
-選擇你的狀態連線的平台 — **桌面、網頁、Android、iOS、Xbox、Playstation、VR**。
+選擇你的狀態連線的平台 — **桌面、網頁、Android、iOS、Xbox、PlayStation、VR**。
 
 ### ⭐ 自訂應用程式 ID（自訂圖示）
 選擇器 **內建 / 自訂**。內建保留預設圖示；自訂顯示一個欄位讓你貼上自己的 Discord **應用程式 ID**。

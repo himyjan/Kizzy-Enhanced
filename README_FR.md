@@ -38,7 +38,7 @@
 - [x] Prise en charge des GIF
 - [x] Prise en charge des URL externes
 - [x] Utiliser des images depuis la galerie
-- [x] ⭐ Spoofer de plateforme (Bureau / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Spoofer de plateforme (Bureau / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ ID d'application personnalisé — utiliser votre propre icône et nom d'application Discord
 - [x] ⭐ Placeholders de modèle supplémentaires
 - [x] ⭐ Sélecteur de mode d'horodatage
@@ -52,7 +52,7 @@
 Toutes les nouvelles fonctionnalités se trouvent sur l'écran **Manual RPC** et sur l'écran d'accueil.
 
 ### ⭐ Spoofer de plateforme
-- Choisissez depuis quelle plateforme votre présence se connecte — **Bureau, Web, Android, iOS, Xbox, Playstation, VR** (porté depuis le platformSpoofer d'Equicord).
+- Choisissez depuis quelle plateforme votre présence se connecte — **Bureau, Web, Android, iOS, Xbox, PlayStation, VR** (porté depuis le platformSpoofer d'Equicord).
 - Fonctionne au niveau de l'identification du gateway (statut du client), il est donc correctement détecté par des plugins comme **platformindicators**.
 - Appliqué en direct — le service redémarre tout seul, aucun basculement manuel nécessaire.
 

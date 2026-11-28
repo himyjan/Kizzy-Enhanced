@@ -44,7 +44,7 @@
 - [x] GIF 지원
 - [x] 외부 URL 지원 (웹상의 이미지 URL을 제공하면 Discord에 표시됨)
 - [x] 갤러리에서 이미지 사용
-- [x] ⭐ 플랫폼 스푸퍼 (데스크톱 / 웹 / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ 플랫폼 스푸퍼 (데스크톱 / 웹 / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ 커스텀 애플리케이션 ID — 자체 Discord 앱 아이콘과 이름 사용
 - [x] ⭐ 추가 템플릿 플레이스홀더 (`{{media_album}}`, `{{battery}}`, `{{playback}}` 등)
 - [x] ⭐ 타임스탬프 모드 선택기 (미디어/앱 기본 · 현재 시간 · 커스텀 ms)
@@ -58,7 +58,7 @@
 모든 추가 기능은 **Manual RPC** 화면과 홈 화면에 있습니다.
 
 ### ⭐ 플랫폼 스푸퍼
-- 존재가 연결될 플랫폼 선택 — **데스크톱, 웹, Android, iOS, Xbox, Playstation, VR** (Equicord의 platformSpoofer에서 사용되는 플랫폼에서 이식).
+- 존재가 연결될 플랫폼 선택 — **데스크톱, 웹, Android, iOS, Xbox, PlayStation, VR** (Equicord의 platformSpoofer에서 사용되는 플랫폼에서 이식).
 - 게이트웨이 `IDENTIFY` 수준에서 작동 (클라이언트 상태), 따라서 **platformindicators** 같은 플러그인에서 올바르게 인식됨.
 - 라이브로 적용 — 서비스가 자동으로 다시 시작됩니다. 수동 전환 불필요.
 

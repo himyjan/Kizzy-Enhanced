@@ -104,7 +104,7 @@ object SecurePrefs {
      * Decrypts a value that was written by [encrypt].
      *
      * Values that were stored before the encryption was introduced are returned
-     * unchanged, so existing installs keep working and the value is encrypted
+     * unchanged, so existing installations keep working and the value is encrypted
      * again the next time it is written.
      */
     fun decrypt(stored: String): String {

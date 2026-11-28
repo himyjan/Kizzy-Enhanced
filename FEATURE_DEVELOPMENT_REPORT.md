@@ -59,7 +59,7 @@
 46. [Bug Fix: Missing `compose-ui-tooling-preview` Version Catalog Entry](#bug-fix-missing-compose-ui-tooling-preview-version-catalog-entry)
 47. [Migration: `javax.inject` → `jakarta.inject`](#migration-javax-inject--jakarta-inject)
 48. [Bug Fix: `kizzy.android.application.compose` Plugin `No value present` Error](#bug-fix-kizzy-android-application-compose-plugin-no-value-present-error)
-49. [Bug Fix: Unresolved Reference 'app' in `libs.app.compat`](#bug-fix-unresolved-reference-app-in-libs-app-compat)
+49. [Bug Fix: Unresolved Reference `app` in `libs.app.compat`](#bug-fix-unresolved-reference-app-in-libs-app-compat)
 50. [Bug Fix: SVG Dynamic Color Fill Not Applying](#bug-fix-svg-dynamic-color-fill-not-applying)
 51. [Bug Fix: Migrate SVG Rendering from com.caverock.androidsvg to Coil 3 AsyncImage](#bug-fix-migrate-svg-rendering-from-com-caverock-androidsvg-to-coil-3-asyncimage)
 52. [Build Task: normalizeStringResources — Illegal Escape Cleanup](#build-task-normalizestringresources-illegal-escape-cleanup)
@@ -69,7 +69,7 @@
 56. [Bug Fix: Media RPC — SupervisorJob Upload Retry & WorkManager Background Recovery](#bug-fix-media-rpc--supervisorjob-upload-retry--workmanager-background-recovery)
 57. [Bug Fix: Media RPC Notification — Buttons Always Present & Click-to-Open App](#bug-fix-media-rpc-notification--buttons-always-present--click-to-open-app)
 58. [Bug Fix: Manual RPC — Remove "Using Kizzy RPC" Default Presence Text](#bug-fix-experimental-rpc--remove-using-kizzy-rpc-default-presence-text)
-59. [Bug Fix: Discord WebSocket — Multiple Concurrent Connections Causing 4003 Error](#bug-fix-discord-websocket--multiple-concurrent-connections-causing-4003-error)
+59. [Bug Fix: Discord WebSocket — Multiple Concurrent Connections Causing 4003 Error](#bug-fix-discord-WebSocket--multiple-concurrent-connections-causing-4003-error)
 60. [CI/CD: GitHub Actions AAPT2 Override](#cicd-github-actions-aapt2-override)
 61. [Known Non-Breaking Warnings](#known-non-breaking-warnings)
 62. [Build Verification](#build-verification)
@@ -993,7 +993,7 @@ Added a `normalizeStringResources` Gradle task to `common/resources/build.gradle
 
 ### Problem
 
-AAPT2 fails with `Invalid unicode escape sequence in string` when compiling `strings.xml` files that contain `&apos;` entities or `{` / `}` template placeholders. AAPT2's internal processing decodes XML entities (e.g., `&apos;` → `'`) into its intermediate representation, then re-escapes them as backslash sequences (`\'`, `\{`) and rejects its own output as an invalid unicode escape sequence. This affected `:app:mergeDebugResources` for all language modules.
+AAPT2 fails with `Invalid Unicode escape sequence in string` when compiling `strings.xml` files that contain `&apos;` entities or `{` / `}` template placeholders. AAPT2's internal processing decodes XML entities (e.g., `&apos;` → `'`) into its intermediate representation, then re-escapes them as backslash sequences (`\'`, `\{`) and rejects its own output as an invalid unicode escape sequence. This affected `:app:mergeDebugResources` for all language modules.
 
 ### Solution
 
@@ -1620,7 +1620,7 @@ Accompanist permissions dependency fully removed. Uses official AndroidX `Activi
 
 **`gateway/src/main/java/kizzy/gateway/DiscordWebSocketImpl.kt`**
 
-- `connect()` now closes existing websocket before creating a new one — prevents orphaned connections
+- `connect()` now closes existing WebSocket before creating a new one — prevents orphaned connections
 - Uses `CloseReason(1000, "Reconnecting")` for clean connection shutdown
 
 ### Result
@@ -1629,7 +1629,7 @@ Accompanist permissions dependency fully removed. Uses official AndroidX `Activi
 | -------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | Discord gateway connection | Multiple concurrent WebSocket connections, 4003 errors | Single connection, proper cleanup on reconnect |
 | Connection state           | No check before connecting                             | Skips connect if already connected             |
-| WebSocket cleanup          | Old websocket left open                                | Explicitly closed before new connection        |
+| WebSocket cleanup          | Old WebSocket left open                                | Explicitly closed before new connection        |
 
 ---
 
@@ -2033,7 +2033,7 @@ Grab (Southeast Asian super app, 10M+ lines of code, 8 countries) combined R8 Pr
 
 ### Review Summary
 
-Android Bench 2.0 is Google's benchmark suite for evaluating **AI coding agents** on real-world Android development tasks. It evaluates how well AI models can complete complex, multi-step engineering work — the same kind of work Kizzy has been doing (XML→Compose migration, dependency upgrades, feature additions).
+Android Bench 2.0 is Google's benchmark suite for evaluating **AI coding agents** on real-world Android development tasks. It evaluates how well AI models can complete complex, multistep engineering work — the same kind of work Kizzy has been doing (XML→Compose migration, dependency upgrades, feature additions).
 
 ### Key Benchmark Tasks
 
@@ -2367,7 +2367,7 @@ The R8 Configuration Analyzer is a tool that provides detailed insights into an 
 
 **`gateway/src/main/java/kizzy/gateway/DiscordWebSocketImpl.kt`**
 
-- `connect()` now closes existing websocket before creating a new one — prevents orphaned connections
+- `connect()` now closes existing WebSocket before creating a new one — prevents orphaned connections
 - Uses `CloseReason(1000, "Reconnecting")` for clean connection shutdown
 
 ### Result
@@ -2376,7 +2376,7 @@ The R8 Configuration Analyzer is a tool that provides detailed insights into an 
 | -------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | Discord gateway connection | Multiple concurrent WebSocket connections, 4003 errors | Single connection, proper cleanup on reconnect |
 | Connection state           | No check before connecting                             | Skips connect if already connected             |
-| WebSocket cleanup          | Old websocket left open                                | Explicitly closed before new connection        |
+| WebSocket cleanup          | Old WebSocket left open                                | Explicitly closed before new connection        |
 
 ---
 
@@ -2472,7 +2472,7 @@ When a user disabled Spotify (or any app) in Preferences while it was still play
 
 ### Root Cause
 
-`handleValidPackage()` gated presence updates behind `packageName != runningPackage`. If `runningPackage` was still `"com.spotify.music"` from before the disable, `packageName != runningPackage` was `false`, so neither the "show" nor "hide" branch executed — the stale presence persisted.
+`handleValidPackage()` gated presence updates behind `packageName != runningPackage`. If `runningPackage` was still `"com.spotify.music"` from before disabling, `packageName != runningPackage` was `false`, so neither the "show" nor "hide" branch executed — the stale presence persisted.
 
 ### Fix
 
@@ -2590,9 +2590,9 @@ Results are merged into `app/src/main/baseline-prof.txt` automatically via `merg
 -keepclassmembers class io.ktor.client.plugins.** { *; }
 -dontwarn io.ktor.client.plugins.**
 
--keep class io.ktor.websocket.** { *; }
--keepclassmembers class io.ktor.websocket.** { *; }
--dontwarn io.ktor.websocket.**
+-keep class io.ktor.WebSocket.** { *; }
+-keepclassmembers class io.ktor.WebSocket.** { *; }
+-dontwarn io.ktor.WebSocket.**
 
 -keep class io.ktor.http.** { *; }
 -keepclassmembers class io.ktor.http.** { *; }
@@ -2713,7 +2713,7 @@ When a user disabled Spotify (or any app) in Preferences while it was still play
 
 ### Root Cause
 
-`handleValidPackage()` gated presence updates behind `packageName != runningPackage`. If `runningPackage` was still `"com.spotify.music"` from before the disable, `packageName != runningPackage` was `false`, so neither the "show" nor "hide" branch executed — the stale presence persisted.
+`handleValidPackage()` gated presence updates behind `packageName != runningPackage`. If `runningPackage` was still `"com.spotify.music"` from before disabling, `packageName != runningPackage` was `false`, so neither the "show" nor "hide" branch executed — the stale presence persisted.
 
 ### Fix
 
@@ -2831,9 +2831,9 @@ Results are merged into `app/src/main/baseline-prof.txt` automatically via `merg
 -keepclassmembers class io.ktor.client.plugins.** { *; }
 -dontwarn io.ktor.client.plugins.**
 
--keep class io.ktor.websocket.** { *; }
--keepclassmembers class io.ktor.websocket.** { *; }
--dontwarn io.ktor.websocket.**
+-keep class io.ktor.WebSocket.** { *; }
+-keepclassmembers class io.ktor.WebSocket.** { *; }
+-dontwarn io.ktor.WebSocket.**
 
 -keep class io.ktor.http.** { *; }
 -keepclassmembers class io.ktor.http.** { *; }
@@ -3458,7 +3458,7 @@ BasicTextField(
 
 ### Problem
 
-MMKV shipped a native library (`libmmkv.so`, **1.1 MB per ABI**) purely for key/value storage. With `arm64-v8a` **and** `x86_64` in the APK that is **~2.2 MB** of native code. MMKV is also not an official Jetpack library and it was a third-party dependency of the fork.
+MMKV shipped a native library (`libmmkv.so`, **1.1 MB per ABI**) purely for key/value storage. With `arm64-v8a`, and `x86_64` in the APK that is **~2.2 MB** of native code. MMKV is also not an official Jetpack library and it was a third-party dependency of the fork.
 
 ### Migration
 

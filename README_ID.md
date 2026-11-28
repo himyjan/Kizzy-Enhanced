@@ -42,7 +42,7 @@
 - [x] Dukungan GIF
 - [x] Dukungan URL eksternal (artinya Anda dapat memberikan URL yang mengarah ke gambar di web dan Discord akan menampilkannya!)
 - [x] Gunakan Gambar dari Galeri
-- [x] ⭐ Spoofer Platform (Desktop / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Spoofer Platform (Desktop / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ ID Aplikasi Kustom — gunakan ikon dan nama aplikasi Discord Anda sendiri
 - [x] ⭐ Placeholder templat tambahan (`{{media_album}}`, `{{battery}}`, `{{playback}}` dan lainnya)
 - [x] ⭐ Pemilih mode timestamp (Bawaan Media/App · Waktu saat ini · ms kustom)
@@ -56,7 +56,7 @@
 Semua penambahan ada di layar **Manual RPC** dan layar beranda.
 
 ### ⭐ Spoofer Platform
-- Pilih platform tempat kehadiran Anda terhubung — **Desktop, Web, Android, iOS, Xbox, Playstation, VR** (di-porting dari platform yang digunakan platformSpoofer Equicord).
+- Pilih platform tempat kehadiran Anda terhubung — **Desktop, Web, Android, iOS, Xbox, PlayStation, VR** (di-porting dari platform yang digunakan platformSpoofer Equicord).
 - Bekerja pada tingkat `IDENTIFY` gateway (status klien), sehingga diambil dengan benar oleh plugin seperti **platformindicators**.
 - Diterapkan secara **langsung** — layanan memulai ulang sendiri, tidak perlu sakelar manual.
 

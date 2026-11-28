@@ -197,7 +197,7 @@ object Prefs {
      * Runs [block] against the mutable preferences on a background thread.
      *
      * `edit` hands out a `MutablePreferences` receiver, so the block can both
-     * write values and remove keys. Returns a deferred that completes when the
+     * write values and remove keys. Returns a deferred that completes when
      * write has been persisted to disk.
      */
     private fun launchDataStoreEdit(block: suspend MutablePreferences.() -> Unit): Deferred<Unit> {
@@ -266,26 +266,34 @@ object Prefs {
         set(ENABLED_APPS, Json.encodeToString(enabledPackages))
     }
 
-    fun isMediaAppEnabled(packageName: String?): Boolean {
+    fun isMediaAppEnabled(packageName: String?, instanceId: String? = null): Boolean {
         if (packageName == null) return false
-        if (!containsKey(ENABLED_MEDIA_APPS)) return true
-        val apps = get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps))
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
+        val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
+        if (!containsKey(key)) {
+            if (!containsKey(ENABLED_MEDIA_APPS)) return true
+            val baseApps = get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps))
+            return runCatching { Json.decodeFromString<List<String>>(baseApps) }.getOrDefault(emptyList()).contains(packageName)
+        }
+        val apps = get(key, Json.encodeToString(predefinedMediaApps))
+        val enabledPackages: ArrayList<String> = try { Json.decodeFromString(apps) } catch (_: Exception) { arrayListOf() }
         return enabledPackages.contains(packageName)
     }
 
-    fun saveMediaAppToPrefs(pkg: String) {
-        val apps = get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps))
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
+    fun saveMediaAppToPrefs(pkg: String, instanceId: String? = null) {
+        val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
+        val defaultApps = if (containsKey(ENABLED_MEDIA_APPS)) get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps)) else Json.encodeToString(predefinedMediaApps)
+        val apps = get(key, defaultApps)
+        val enabledPackages: ArrayList<String> = try { Json.decodeFromString(apps) } catch (_: Exception) { arrayListOf() }
         if (enabledPackages.contains(pkg))
             enabledPackages.remove(pkg)
         else
             enabledPackages.add(pkg)
-        set(ENABLED_MEDIA_APPS, Json.encodeToString(enabledPackages))
+        set(key, Json.encodeToString(enabledPackages))
     }
 
-    fun setMediaAppsEnabled(enabledPackages: Collection<String>) {
-        set(ENABLED_MEDIA_APPS, Json.encodeToString(ArrayList(enabledPackages)))
+    fun setMediaAppsEnabled(enabledPackages: Collection<String>, instanceId: String? = null) {
+        val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
+        set(key, Json.encodeToString(ArrayList(enabledPackages)))
     }
 
     fun getUser(): User? {
@@ -344,7 +352,7 @@ object Prefs {
     const val CONSOLE_RPC_BUTTON2_TEXT = "console_rpc_button2_text"
     const val CONSOLE_RPC_BUTTON2_URL = "console_rpc_button2_url"
 
-    /** Id of the Console RPC preset that is currently selected. */
+    /** ID of the Console RPC preset that is currently selected. */
     const val CONSOLE_RPC_PRESET = "console_rpc_preset"
 
     /** JSON array with the presets the user created in the Console RPC tab. */
@@ -599,22 +607,30 @@ object Prefs {
     const val MANUAL_RPC_LARGE_URL = "manual_rpc_large_url"
     const val MANUAL_RPC_SMALL_URL = "manual_rpc_small_url"
 
-    fun saveAppActivityType(packageName: String, activityType: Int) {
-        val map = getAppActivityTypes().toMutableMap()
+    fun saveAppActivityType(packageName: String, activityType: Int, instanceId: String? = null) {
+        val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
+        val map = getAppActivityTypes(instanceId).toMutableMap()
         map[packageName] = activityType
-        set(APP_ACTIVITY_TYPES, Json.encodeToString(map))
+        set(key, Json.encodeToString(map))
     }
 
-    fun clearAppActivityType(packageName: String) {
-        val map = getAppActivityTypes().toMutableMap()
+    fun clearAppActivityType(packageName: String, instanceId: String? = null) {
+        val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
+        val map = getAppActivityTypes(instanceId).toMutableMap()
         if (map.remove(packageName) != null) {
-            set(APP_ACTIVITY_TYPES, Json.encodeToString(map))
+            set(key, Json.encodeToString(map))
         }
     }
 
-    fun getAppActivityTypes(): Map<String, Int> {
-        val json = get(APP_ACTIVITY_TYPES, "")
+    fun getAppActivityTypes(instanceId: String? = null): Map<String, Int> {
+        val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
+        val json = get(key, "")
         if (json.isNotBlank()) return decodeAppActivityTypes(json)
+
+        if (key != APP_ACTIVITY_TYPES) {
+            val baseJson = get(APP_ACTIVITY_TYPES, "")
+            if (baseJson.isNotBlank()) return decodeAppActivityTypes(baseJson)
+        }
 
         val legacy = decodeAppActivityTypes(get(MANUAL_RPC_APP_ACTIVITY_TYPES, "{}"))
         if (legacy.isNotEmpty()) {
@@ -660,20 +676,38 @@ object Prefs {
 
     /**
      * Adds a clone of an existing instance type with a new label and id.
+     * Clones settings from the base/built-in instance to ensure the new instance
+     * has independent settings initialized with a working configuration.
      */
     fun addHomeRpcInstance(instance: RpcInstance) {
         val current = getHomeRpcInstances()
         saveHomeRpcInstances(current + instance)
+        cloneInstanceSettings(sourceId = null, targetId = instance.id, type = instance.type)
     }
 
     /**
-     * Deletes a user-created clone by id. Built-ins are never deleted.
+     * Deletes a user-created clone by id and removes all its scoped preferences.
+     * Built-ins are never deleted.
      */
     fun deleteHomeRpcInstance(instanceId: String) {
         val builtInIds = BUILT_IN_INSTANCES.map { it.id }.toSet()
         if (instanceId in builtInIds) return
         val current = getHomeRpcInstances()
         saveHomeRpcInstances(current.filter { it.id != instanceId })
+        val active = getActiveRpcInstanceIds()
+        if (instanceId in active) {
+            setActiveRpcInstanceIds(active - instanceId)
+        }
+        deleteScopedKeysForInstance(instanceId)
+    }
+
+    fun deleteScopedKeysForInstance(instanceId: String) {
+        val suffix = "__instance_$instanceId"
+        val customConfigKey = "custom_rpc_instance_config_$instanceId"
+        val keysToRemove = _prefsState.value.keys.filter { it.endsWith(suffix) || it == customConfigKey }
+        for (k in keysToRemove) {
+            removeAsync(k)
+        }
     }
 
     /**
@@ -820,18 +854,126 @@ object Prefs {
      * broadcast socket cannot refresh its IDENTIFY properties later.
      */
     /**
+     * Checks if the given [instanceId] corresponds to a built-in instance (null, blank, or one of the 3 built-in IDs).
+     */
+    fun isBuiltInInstance(instanceId: String?): Boolean =
+        instanceId.isNullOrBlank() ||
+                instanceId == RPC_INSTANCE_MEDIA ||
+                instanceId == RPC_INSTANCE_MANUAL ||
+                instanceId == RPC_INSTANCE_CUSTOM
+
+    /**
      * Instance-scoped preference key. Clones keep their own copy of a setting;
-     * built-ins (null id) keep the original key for backwards compatibility.
+     * built-ins keep the original key for backwards compatibility.
      */
     fun scopedKey(key: String, instanceId: String?): String =
-        if (instanceId.isNullOrBlank()) key else "${key}__instance_${instanceId}"
+        if (isBuiltInInstance(instanceId)) key else "${key}__instance_${instanceId}"
 
-    /** Custom RPC config key for one home instance (null = built-in). */
+    /** Custom RPC config key for one home instance (null / built-in uses LAST_RUN_CUSTOM_RPC). */
     fun customRpcConfigKey(instanceId: String?): String =
-        instanceId?.let { "custom_rpc_instance_config_$it" } ?: LAST_RUN_CUSTOM_RPC
+        if (isBuiltInInstance(instanceId)) LAST_RUN_CUSTOM_RPC else "custom_rpc_instance_config_$instanceId"
 
     fun getCustomRpcConfig(instanceId: String?): String =
         get(customRpcConfigKey(instanceId), "")
+
+    fun saveCustomRpcConfig(instanceId: String?, configJson: String) {
+        set(customRpcConfigKey(instanceId), configJson)
+    }
+
+    /**
+     * Clones all settings from [sourceId] (defaulting to built-in) to a newly created clone [targetId].
+     * Ensures new instances have functional defaults while keeping their data completely independent.
+     */
+    fun cloneInstanceSettings(sourceId: String?, targetId: String, type: String) {
+        when (type) {
+            "custom_rpc" -> {
+                val sourceConfig = getCustomRpcConfig(sourceId).ifBlank {
+                    get(LAST_RUN_CUSTOM_RPC, "")
+                }
+                if (sourceConfig.isNotBlank()) {
+                    saveCustomRpcConfig(targetId, sourceConfig)
+                }
+            }
+            "media_rpc" -> {
+                val keysToCopy = listOf(
+                    MEDIA_RPC_ARTIST_NAME,
+                    MEDIA_RPC_ALBUM_NAME,
+                    MEDIA_RPC_SHOW_COVER_ART,
+                    MEDIA_RPC_APP_ICON,
+                    MEDIA_RPC_SHOW_CHANNEL_ICON,
+                    MEDIA_RPC_USE_APPS_RPC,
+                    MEDIA_RPC_ENABLE_TIMESTAMPS,
+                    MEDIA_RPC_HIDE_ON_PAUSE,
+                    MEDIA_RPC_SHOW_PLAYBACK_STATE,
+                    MEDIA_RPC_SHOW_SONG_AS_TITLE,
+                    MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS,
+                    AUTO_ACTIVITY_TYPE,
+                    MEDIA_RPC_ACTIVITY_TYPE,
+                    ENABLED_MEDIA_APPS,
+                    APP_ACTIVITY_TYPES,
+                )
+                for (k in keysToCopy) {
+                    val srcKey = scopedKey(k, sourceId)
+                    if (containsKey(srcKey)) {
+                        set(scopedKey(k, targetId), get<Any>(srcKey, ""))
+                    }
+                }
+            }
+            "manual_rpc" -> {
+                val keysToCopy = listOf(
+                    MANUAL_RPC_USE_APPS_RPC,
+                    MANUAL_RPC_USE_MEDIA_RPC,
+                    MANUAL_RPC_TEMPLATE_NAME,
+                    MANUAL_RPC_TEMPLATE_DETAILS,
+                    MANUAL_RPC_TEMPLATE_STATE,
+                    MANUAL_RPC_SHOW_COVER_ART,
+                    MANUAL_RPC_SHOW_APP_ICON,
+                    MANUAL_RPC_SHOW_ARTIST_NAME,
+                    MANUAL_RPC_SHOW_ALBUM_NAME,
+                    MANUAL_RPC_SHOW_PLAYBACK_STATE,
+                    MANUAL_RPC_ENABLE_TIMESTAMPS,
+                    MANUAL_RPC_HIDE_ON_PAUSE,
+                    MANUAL_RPC_PLATFORM,
+                    MANUAL_RPC_USE_BUTTONS,
+                    MANUAL_RPC_BUTTON1_TEXT,
+                    MANUAL_RPC_BUTTON1_URL,
+                    MANUAL_RPC_BUTTON2_TEXT,
+                    MANUAL_RPC_BUTTON2_URL,
+                    MANUAL_RPC_USE_CUSTOM_APP_ID,
+                    MANUAL_RPC_APPLICATION_ID,
+                    MANUAL_RPC_TIMESTAMP_MODE,
+                    MANUAL_RPC_TIMESTAMP_CUSTOM_START,
+                    MANUAL_RPC_TIMESTAMP_CUSTOM_END,
+                    MANUAL_RPC_SHOW_SONG_AS_TITLE,
+                    MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS,
+                    MANUAL_RPC_SHOW_CHANNEL_ICON,
+                    MANUAL_RPC_TITLE_SOURCE,
+                    MANUAL_RPC_ACTIVITY_TYPE,
+                    MANUAL_RPC_STATUS,
+                    MANUAL_RPC_LARGE_IMAGE,
+                    MANUAL_RPC_SMALL_IMAGE,
+                    MANUAL_RPC_LARGE_TEXT,
+                    MANUAL_RPC_SMALL_TEXT,
+                    MANUAL_RPC_STREAM_URL,
+                    MANUAL_RPC_PARTY_CURRENT_SIZE,
+                    MANUAL_RPC_PARTY_MAX_SIZE,
+                    MANUAL_RPC_DETAILS_URL,
+                    MANUAL_RPC_STATE_URL,
+                    MANUAL_RPC_LARGE_URL,
+                    MANUAL_RPC_SMALL_URL,
+                    AUTO_ACTIVITY_TYPE,
+                    ENABLED_EXPERIMENTAL_APPS,
+                    APP_ACTIVITY_TYPES,
+                )
+                for (k in keysToCopy) {
+                    val srcKey = scopedKey(k, sourceId)
+                    if (containsKey(srcKey)) {
+                        set(scopedKey(k, targetId), get<Any>(srcKey, ""))
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * Formats a token for Gateway IDENTIFY:
@@ -866,23 +1008,28 @@ object Prefs {
         set(ACTIVE_RPC_INSTANCES, ids.joinToString(","))
     }
 
-    fun isExperimentalAppEnabled(packageName: String?): Boolean {
-        val apps = get(ENABLED_EXPERIMENTAL_APPS, "[]")
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
+    fun isExperimentalAppEnabled(packageName: String?, instanceId: String? = null): Boolean {
+        if (packageName == null) return false
+        val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
+        val apps = if (containsKey(key)) get(key, "[]") else get(ENABLED_EXPERIMENTAL_APPS, "[]")
+        val enabledPackages: ArrayList<String> = try { Json.decodeFromString(apps) } catch (_: Exception) { arrayListOf() }
         return enabledPackages.contains(packageName)
     }
 
-    fun saveExperimentalAppToPrefs(pkg: String) {
-        val apps = get(ENABLED_EXPERIMENTAL_APPS, "[]")
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
+    fun saveExperimentalAppToPrefs(pkg: String, instanceId: String? = null) {
+        val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
+        val defaultApps = get(ENABLED_EXPERIMENTAL_APPS, "[]")
+        val apps = if (containsKey(key)) get(key, "[]") else defaultApps
+        val enabledPackages: ArrayList<String> = try { Json.decodeFromString(apps) } catch (_: Exception) { arrayListOf() }
         if (enabledPackages.contains(pkg))
             enabledPackages.remove(pkg)
         else
             enabledPackages.add(pkg)
-        set(ENABLED_EXPERIMENTAL_APPS, Json.encodeToString(enabledPackages))
+        set(key, Json.encodeToString(enabledPackages))
     }
 
-    fun setExperimentalAppsEnabled(packages: List<String>) {
-        set(ENABLED_EXPERIMENTAL_APPS, Json.encodeToString(packages.toMutableList()))
+    fun setExperimentalAppsEnabled(packages: List<String>, instanceId: String? = null) {
+        val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
+        set(key, Json.encodeToString(packages.toMutableList()))
     }
 }

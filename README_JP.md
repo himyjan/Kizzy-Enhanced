@@ -44,7 +44,7 @@
 - [x] GIF 対応
 - [x] 外部 URL 対応（ウェブ上の画像 URL を指定すると、Discord に表示されます）
 - [x] ギャラリーから画像を使用
-- [x] ⭐ プラットフォームスプーファー（デスクトップ / ウェブ / Android / iOS / Xbox / Playstation / VR）
+- [x] ⭐ プラットフォームスプーファー（デスクトップ / ウェブ / Android / iOS / Xbox / PlayStation / VR）
 - [x] ⭐ カスタムアプリケーション ID — 独自の Discord アプリのアイコンと名前を使用
 - [x] ⭐ 追加テンプレートプレースホルダー（`{{media_album}}`、`{{battery}}`、`{{playback}}` など）
 - [x] ⭐ タイムスタンプモード選択（メディア/アプリ デフォルト · 現在の時刻 · カスタム ms）
@@ -58,7 +58,7 @@
 すべての追加機能は **Manual RPC** 画面とホーム画面にあります。
 
 ### ⭐ プラットフォームスプーファー
-- プレゼンスの接続プラットフォームを選択 — **Desktop, Web, Android, iOS, Xbox, Playstation, VR**（Equicord の platformSpoofer で使用されるプラットフォームから移植）。
+- プレゼンスの接続プラットフォームを選択 — **Desktop, Web, Android, iOS, Xbox, PlayStation, VR**（Equicord の platformSpoofer で使用されるプラットフォームから移植）。
 - ゲートウェイ `IDENTIFY` レベルで動作（クライアントステータス）、したがって **platformindicators** のようなプラグインによって正しく認識されます。
 - ライブで適用 — サービスが自動的に再起動します。手動での切り替えは不要です。
 

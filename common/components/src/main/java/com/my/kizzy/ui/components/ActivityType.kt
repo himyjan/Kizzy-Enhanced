@@ -232,7 +232,7 @@ fun ActivityTypeChip(
 }
 
 /**
- * A preference row that lets the user pick the activity type of an app.
+ * A preference row that lets the user pick the activity type for an app.
  *
  * @param selectedTypeId the type that is currently in use
  * @param onSelect called with the type the user picked

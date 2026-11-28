@@ -42,7 +42,7 @@
 - [x] GIF desteği
 - [x] Harici URL desteği (web üzerindeki bir görselin bağlantısını verebilirsiniz, Discord bunu gösterir!)
 - [x] Galeriden görsel kullanabilme
-- [x] ⭐ Platform spoofer (Masaüstü / Web / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ Platform spoofer (Masaüstü / Web / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ Özel Uygulama Kimliği (Application ID) — kendi Discord uygulama simgenizi ve adınızı kullanın
 - [x] ⭐ Ek şablon yer tutucuları (`{{media_album}}`, `{{battery}}`, `{{playback}}` ve daha fazlası)
 - [x] ⭐ Zaman damgası modu seçici (Medya/Uygulama varsayılanı · Güncel saat · Özel ms)
@@ -56,7 +56,7 @@
 Tüm eklemeler **Manual RPC** ekranında ve ana ekranda yer almaktadır.
 
 ### ⭐ Platform Spoofer
-- Varlığınızın hangi platformdan bağlanacağını seçin — **Masaüstü, Web, Android, iOS, Xbox, Playstation, VR** (Equicord'un platformSpoofer'ından port edilmiştir).
+- Varlığınızın hangi platformdan bağlanacağını seçin — **Masaüstü, Web, Android, iOS, Xbox, PlayStation, VR** (Equicord'un platformSpoofer'ından port edilmiştir).
 - Ağ geçidinin `IDENTIFY` düzeyinde (istemci durumu) çalışır, bu sayede **platformindicators** gibi eklentiler tarafından doğru şekilde algılanır.
 - **Canlı (live)** olarak uygulanır — servis kendini yeniden başlatır, manuel bir geçiş yapmanıza gerek kalmaz.
 

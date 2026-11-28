@@ -44,7 +44,7 @@
 - [x] GIF 支援
 - [x] 外部 URL 支援 (可以提供網路上的圖片 URL，Discord 會顯示它)
 - [x] 從圖庫使用圖片
-- [x] ⭐ 平台偽裝 (桌面 / 網頁 / Android / iOS / Xbox / Playstation / VR)
+- [x] ⭐ 平台偽裝 (桌面 / 網頁 / Android / iOS / Xbox / PlayStation / VR)
 - [x] ⭐ 自訂應用程式 ID — 使用你自己的 Discord 應用程式圖示和名稱
 - [x] ⭐ 額外的範本預留位置 (`{{media_album}}`、`{{battery}}`、`{{playback}}` 等)
 - [x] ⭐ 時間戳模式選擇器 (媒體/應用程式 預設 · 當前時間 · 自訂 ms)
@@ -58,7 +58,7 @@
 所有新增功能都位於 **手動 RPC** 畫面和主畫面上。
 
 ### ⭐ 平台偽裝
-- 選擇你的狀態連線的平台 — **桌面、網頁、Android、iOS、Xbox、Playstation、VR** (從 Equicord 的 platformSpoofer 移植而來)。
+- 選擇你的狀態連線的平台 — **桌面、網頁、Android、iOS、Xbox、PlayStation、VR** (從 Equicord 的 platformSpoofer 移植而來)。
 - 在閘道 `IDENTIFY` 層級運作 (用戶端狀態)，因此會被 **platformindicators** 等外掛正確識別。
 - 即時套用 — 服務會自動重新啟動，無需手動切換。
 
