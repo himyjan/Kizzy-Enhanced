@@ -42,14 +42,19 @@ class KizzyRepositoryTest {
         apiService = ApiService(
             client = client,
             baseUrl = BuildConfig.BASE_URL,
-            githubBaseUrl = BuildConfig.GITHUB_API_BASE_URL
+            githubBaseUrl = BuildConfig.GITHUB_API_BASE_URL,
+            gamesApiUrl = BuildConfig.GAMES_API_URL
         )
         imgurService = ImgurApiService(
             client = client,
             discordBaseUrl = BuildConfig.DISCORD_API_BASE_URL,
             imgurBaseUrl = BuildConfig.IMGUR_API_BASE_URL,
         )
-        kizzyRepository = KizzyRepositoryImpl(apiService,imgurService)
+        val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+        kizzyRepository = KizzyRepositoryImpl(apiService, imgurService, json)
     }
 
     private fun setupClient(): HttpClient = HttpClient(OkHttp) {
@@ -72,7 +77,10 @@ class KizzyRepositoryTest {
 
     @Test
     fun `Upload an Image Through Api`() = runBlocking {
-        val file = File("C:\\Users\\Administrator\\Downloads", "images.jpg")
+        val file = kotlin.io.path.createTempFile(prefix = "test_upload_", suffix = ".jpg").toFile().apply {
+            writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()))
+            deleteOnExit()
+        }
         val response = kizzyRepository.uploadImage(file)
         assert(!response.isNullOrEmpty())
     }

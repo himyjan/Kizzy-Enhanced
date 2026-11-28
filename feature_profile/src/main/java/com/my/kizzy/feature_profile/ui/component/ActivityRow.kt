@@ -1,5 +1,4 @@
 package com.my.kizzy.feature_profile.ui.component
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,21 +28,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.resources.R
+import com.my.kizzy.feature_profile.R
 import com.my.kizzy.ui.theme.DISCORD_GREEN
-import kotlinx.coroutines.delay
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.delay
+
+
+
 
 private val MEDIA_ELAPSED_GREEN = DISCORD_GREEN
 private const val SEVEN_DAYS_MS = 7L * 24 * 60 * 60 * 1000
@@ -103,7 +107,7 @@ fun ActivityRow(
             (trimmed.startsWith("http://", ignoreCase = true) ||
                     trimmed.startsWith("https://", ignoreCase = true))
         ) {
-            runCatching { uriHandler.openUri(trimmed) }
+            runCatching { uriHandler.openUri(trimmed) }.onFailure { }
         }
     }
 
@@ -184,7 +188,7 @@ fun ActivityRow(
                 )
                 Spacer(Modifier.width(8.dp))
                 Icon(
-                    imageVector = vectorResource(R.drawable.ic_more_horiz),
+                    painter = painterResource(R.drawable.ic_more_horiz),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -289,7 +293,7 @@ fun ActivityRow(
                             modifier = Modifier.padding(top = 6.dp),
                         ) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_music_note),
+                                painter = painterResource(R.drawable.ic_music_note),
                                 contentDescription = null,
                                 tint = MEDIA_ELAPSED_GREEN,
                                 modifier = Modifier.size(14.dp),

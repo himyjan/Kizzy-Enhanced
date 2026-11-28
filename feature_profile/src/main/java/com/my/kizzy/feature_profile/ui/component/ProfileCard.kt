@@ -12,6 +12,9 @@
 
 package com.my.kizzy.feature_profile.ui.component
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
@@ -226,7 +228,7 @@ fun ProfileCard(
                         )
                     } else {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_person),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_person),
                             contentDescription = "User Avatar",
                             modifier = Modifier.size(86.dp).clip(CircleShape),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -318,7 +320,7 @@ fun ProfileCard(
 
             // --- Badges + Nitro -------------------------------------------
             val allBadges = user.getAllBadges()
-            val showNitroIcon = user.nitro && allBadges.none { it.icon == NITRO_ICON }
+            val showNitroIcon = (user.nitro == true) && allBadges.none { it.icon == NITRO_ICON }
             if (allBadges.isNotEmpty() || showNitroIcon) {
                 Spacer(Modifier.height(12.dp))
                 Row(
@@ -442,7 +444,7 @@ fun ProfileButton(label: String?, link: String?) {
                     (trimmed.startsWith("http://", ignoreCase = true) ||
                             trimmed.startsWith("https://", ignoreCase = true))
                 ) {
-                    runCatching { uriHandler.openUri(trimmed) }
+                    runCatching { uriHandler.openUri(trimmed) }.onFailure { }
                 }
             },
             colors = ButtonDefaults.elevatedButtonColors(

@@ -11,16 +11,19 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -29,7 +32,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.feature_custom_rpc.UiEvent
 import com.my.kizzy.feature_custom_rpc.components.sheet.SheetItem
-import com.my.kizzy.resources.R
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,7 +41,7 @@ fun BottomSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val state = rememberModalBottomSheetState()
+    val state = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     fun dismissAndRun(action: () -> Unit) {
         scope.launch {
@@ -64,7 +66,7 @@ fun BottomSheet(
         ) {
             SheetItem(
                 title = stringResource(id = R.string.load_config),
-                icon = vectorResource(R.drawable.ic_file_open),
+                icon = ImageVector.vectorResource(R.drawable.ic_edit),
                 onClick = {
                     dismissAndRun {
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -76,7 +78,7 @@ fun BottomSheet(
             )
             SheetItem(
                 title = stringResource(id = R.string.save_config),
-                icon = vectorResource(R.drawable.ic_save_as),
+                icon = ImageVector.vectorResource(R.drawable.ic_check),
                 onClick = {
                     dismissAndRun {
                         onEvent(UiEvent.SheetEvent.TriggerSaveDialog)
@@ -85,7 +87,7 @@ fun BottomSheet(
             )
             SheetItem(
                 title = stringResource(id = R.string.delete_configs),
-                icon = vectorResource(R.drawable.ic_delete),
+                icon = ImageVector.vectorResource(R.drawable.ic_delete_forever),
                 onClick = {
                     dismissAndRun {
                         onEvent(UiEvent.SheetEvent.TriggerDeleteDialog)
@@ -103,7 +105,7 @@ fun BottomSheet(
             )
             SheetItem(
                 title = stringResource(id = R.string.clear_all_fields),
-                icon = vectorResource(R.drawable.ic_clear_all),
+                icon = ImageVector.vectorResource(R.drawable.ic_clear_all),
                 onClick = {
                     dismissAndRun {
                         onEvent(UiEvent.SheetEvent.ClearAllFields)
@@ -112,7 +114,7 @@ fun BottomSheet(
             )
             SheetItem(
                 title = stringResource(id = R.string.share_config),
-                icon = vectorResource(R.drawable.ic_share),
+                icon = ImageVector.vectorResource(R.drawable.ic_share),
                 onClick = {
                     dismissAndRun {
                         onEvent(UiEvent.SheetEvent.TriggerShareDialog)

@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
@@ -19,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.my.kizzy.data.utils.shareFile
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.dialog.SingleChoiceItem
 import java.io.File
 

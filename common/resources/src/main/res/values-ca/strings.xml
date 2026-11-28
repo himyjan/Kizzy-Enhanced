@@ -327,7 +327,7 @@
     <string name="upload_image">Puja una imatge</string>
     <string name="save">Desa</string>
     <string name="set_timestamps">Configura les marques de temps</string>
-    <string name="saved_config_toast">"\"\\"%1$s\\" s\'ha desat correctament\""</string>
+    <string name="saved_config_toast">&quot;%1$s&quot; s\'ha desat correctament</string>
     <string name="error_saving_config_toast">"\"S\'ha produït un error en desar la configuració\""</string>
     <string name="config_name">Nom de la configuració</string>
     <string name="delete">Elimina</string>

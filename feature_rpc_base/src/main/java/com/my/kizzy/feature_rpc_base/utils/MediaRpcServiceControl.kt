@@ -4,10 +4,10 @@ import android.content.Context
 import com.my.kizzy.feature_rpc_base.RpcManager
 
 /**
- * Stops only Media RPC, leaving the other RPCs running.
+ * Stops only Media RPC while leaving other active RPC modes running.
  *
- * State is managed by [RpcManager] so the persisted active set, the switches and
- * the actually running services stay in sync.
+ * Delegates state updates to [RpcManager.stopRpcTypes] so persisted active RPC
+ * flags, UI switch states, and running background services stay synchronized.
  */
 fun Context.stopMediaRpcService() {
     RpcManager.getInstance(this).stopRpcTypes(setOf(RpcManager.RpcType.MediaRpc))

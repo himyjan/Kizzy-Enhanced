@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -39,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BrowseFilesButton
 
 @Composable
@@ -122,7 +123,7 @@ fun UploadDialog(
                         model = image.value,
                         contentDescription = "",
                         modifier = Modifier.size(200.dp),
-                        error = rememberVectorPainter(vectorResource(R.drawable.ic_broken_image))
+                        error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
                     )
                 }
             }

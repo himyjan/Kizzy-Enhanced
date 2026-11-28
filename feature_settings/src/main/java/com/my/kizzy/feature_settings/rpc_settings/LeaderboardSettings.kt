@@ -27,8 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -42,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -139,7 +137,7 @@ fun LeaderboardSettings(
                     PreferenceSwitch(
                         title = stringResource(R.string.discord_leaderboard_enabled),
                         description = stringResource(R.string.discord_leaderboard_enabled_desc),
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                         isChecked = isEnabled,
                     ) {
                         val next = !isEnabled
@@ -155,7 +153,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_bot_token),
                         description = stringResource(R.string.discord_leaderboard_bot_token_desc) + "  •  ${botToken.ifEmpty { "(not set)" }}",
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showBotTokenDialog = true
                     }
@@ -164,7 +162,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_channel_id),
                         description = stringResource(R.string.discord_leaderboard_channel_id_desc) + "  •  ${channelId.ifEmpty { "(not set)" }}",
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showChannelIdDialog = true
                     }
@@ -173,7 +171,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_post_now),
                         description = stringResource(R.string.discord_leaderboard_post_now_desc),
-                        icon = vectorResource(R.drawable.ic_post_add),
+                        icon = ImageVector.vectorResource(R.drawable.ic_post_add),
                     ) {
                         if (botToken.isBlank() || channelId.isBlank()) {
                             Toast.makeText(context, R.string.discord_leaderboard_config_missing, Toast.LENGTH_SHORT).show()
@@ -190,7 +188,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_title),
                         description = stringResource(R.string.discord_leaderboard_title_desc) + "  •  $title",
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showTitleDialog = true
                     }
@@ -199,7 +197,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_description),
                         description = stringResource(R.string.discord_leaderboard_description_desc) + (if (description.isNotEmpty()) "  •  $description" else "  •  (not set)"),
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showDescriptionDialog = true
                     }
@@ -212,7 +210,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_interval),
                         description = stringResource(R.string.discord_leaderboard_interval_desc) + "  •  $intervalMinutes min",
-                        icon = vectorResource(R.drawable.ic_schedule),
+                        icon = ImageVector.vectorResource(R.drawable.ic_schedule),
                     ) {
                         showIntervalDialog = true
                     }
@@ -221,7 +219,7 @@ fun LeaderboardSettings(
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_max_entries),
                         description = stringResource(R.string.discord_leaderboard_max_entries_desc) + "  •  $maxEntries",
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showMaxEntriesDialog = true
                     }

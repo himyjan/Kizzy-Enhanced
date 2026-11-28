@@ -18,13 +18,13 @@ object LastPresence {
     fun rememberMedia(rpcConfig: RpcConfig) {
         runCatching {
             Prefs[Prefs.LAST_RUN_MEDIA_RPC] = json.encodeToString(RpcConfig.serializer(), rpcConfig)
-        }
+        }.onFailure { }
     }
 
     fun rememberExperimental(rpcConfig: RpcConfig) {
         runCatching {
             Prefs[Prefs.LAST_RUN_MANUAL_RPC] = json.encodeToString(RpcConfig.serializer(), rpcConfig)
-        }
+        }.onFailure { }
     }
 
     fun media(): RpcConfig? = read(Prefs.LAST_RUN_MEDIA_RPC)

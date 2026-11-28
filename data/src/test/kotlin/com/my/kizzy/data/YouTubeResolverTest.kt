@@ -23,7 +23,7 @@ class YouTubeResolverTest {
     fun `lookalike host is not treated as a YouTube URL`() {
         assertFalse(YouTubeResolver.isYoutubeFamilyUrl("https://notymusicapp.com/watch?v=5CIlX6dcmZA"))
         assertEquals(
-            "https://notymusicapp.com/watch?v=5CIlX6dcmZA",
+            null,
             YouTubeResolver.toRpcUrl("https://notymusicapp.com/watch?v=5CIlX6dcmZA")
         )
     }

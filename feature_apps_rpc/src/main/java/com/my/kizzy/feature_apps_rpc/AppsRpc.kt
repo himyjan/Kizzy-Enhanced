@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,9 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.my.kizzy.feature_rpc_base.RpcManager
@@ -110,7 +111,7 @@ fun AppsRPC(
                     actions = {
                         IconButton(onClick = { isSearchBarVisible = true }) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_search),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_search),
                                 contentDescription = stringResource(id = R.string.search)
                             )
                         }
@@ -151,7 +152,7 @@ fun AppsRPC(
                             PreferencesHint(
                                 title = stringResource(id = R.string.usage_access),
                                 description = stringResource(id = R.string.usage_access_desc),
-                                icon = vectorResource(R.drawable.ic_apps_outage),
+                                icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
                             ) {
                                 if (!hasUsageAccess) {
                                     ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))

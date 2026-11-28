@@ -195,7 +195,7 @@ class ManualRpc : Service() {
         periodicRefreshJob = null
     }
 
-    private fun buildServiceNotification(
+    private suspend fun buildServiceNotification(
         title: String,
         contentText: String,
         largeImage: RpcImage? = null,
@@ -215,24 +215,25 @@ class ManualRpc : Service() {
             this, 0, restartIntent, PendingIntent.FLAG_IMMUTABLE
         )
 
-        return Notification.Builder(this, Constants.CHANNEL_ID)
+        val builder = Notification.Builder(this, Constants.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_manual_rpc)
             .setContentTitle(title)
             .setContentText(contentText)
-            .apply {
-                if (largeImage != null) {
-                    setLargeIcon(largeImage, this@ManualRpc)
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && progressMaxSec > 0) {
-                    setProgress(progressMaxSec, progressSec, false)
-                }
-            }
+
+        if (largeImage != null) {
+            builder.setLargeIcon(largeImage, this@ManualRpc)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && progressMaxSec > 0) {
+            builder.setProgress(progressMaxSec, progressSec, false)
+        }
+
+        return builder
             .addAction(R.drawable.ic_manual_rpc, getString(R.string.restart), restartPendingIntent)
             .addAction(R.drawable.ic_manual_rpc, getString(R.string.exit), stopPendingIntent)
             .build()
     }
 
-    private fun notifyIdleIfNeeded() {
+    private suspend fun notifyIdleIfNeeded() {
         val now = System.currentTimeMillis()
         if (now - lastNotificationUpdateMs < NOTIFICATION_MIN_INTERVAL_MS) return
         lastNotificationUpdateMs = now
@@ -318,20 +319,6 @@ class ManualRpc : Service() {
 
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.ManualRpc.name
 
-        val foregroundNotification = buildServiceNotification(
-            title = getString(R.string.service_enabled),
-            contentText = getString(R.string.rich_presence_active),
-        )
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
-        } else {
-            startForeground(
-                Constants.NOTIFICATION_ID_MANUAL_RPC,
-                foregroundNotification,
-                FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            )
-        }
-
         if (action == Constants.ACTION_ADD_INSTANCE) {
             val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             if (!instanceId.isNullOrBlank()) {
@@ -366,6 +353,20 @@ class ManualRpc : Service() {
         }
 
         serviceScope.launch {
+            val foregroundNotification = buildServiceNotification(
+                title = getString(R.string.service_enabled),
+                contentText = getString(R.string.rich_presence_active),
+            )
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
+            } else {
+                startForeground(
+                    Constants.NOTIFICATION_ID_MANUAL_RPC,
+                    foregroundNotification,
+                    FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            }
+
             refreshCachedPrefs()
 
             val initialMediaSessions = try {
@@ -381,7 +382,7 @@ class ManualRpc : Service() {
             if (useMediaRpc && initialMediaSessions.isNotEmpty()) {
                 val firstActiveMediaController = initialMediaSessions.firstOrNull {
                     enabledExperimentalApps.contains(it.packageName) ||
-                        Prefs.isMediaAppEnabled(it.packageName)
+                            Prefs.isMediaAppEnabled(it.packageName)
                 }
                 if (firstActiveMediaController != null) {
                     mediaActiveInitially = true
@@ -508,7 +509,7 @@ class ManualRpc : Service() {
         if (richMediaInfo != null &&
             Prefs[Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false] &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
-                richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
+                    richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
             if (currentUseAppsRpc) {
                 startAppDetectionCoroutine()
@@ -552,8 +553,8 @@ class ManualRpc : Service() {
             currentMediaDurationSec = (richMediaInfo.duration / 1000).toInt().coerceAtLeast(0)
             currentMediaPositionMs = richMediaInfo.position.coerceAtLeast(0L)
             isPaused = richMediaInfo.playbackState != PlaybackState.STATE_PLAYING &&
-                richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING &&
-                richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
+                    richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING &&
+                    richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
 
             if (Prefs[Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false]) {
                 val titleSource = Prefs[Prefs.MANUAL_RPC_TITLE_SOURCE, "title"]
@@ -990,9 +991,9 @@ class ManualRpc : Service() {
             "current" -> {
                 val cal = Calendar.getInstance()
                 val midnightMs = System.currentTimeMillis() -
-                    (cal.get(Calendar.HOUR_OF_DAY) * 3600L +
-                        cal.get(Calendar.MINUTE) * 60L +
-                        cal.get(Calendar.SECOND)) * 1000L
+                        (cal.get(Calendar.HOUR_OF_DAY) * 3600L +
+                                cal.get(Calendar.MINUTE) * 60L +
+                                cal.get(Calendar.SECOND)) * 1000L
                 Timestamps(start = midnightMs)
             }
             "custom" -> {

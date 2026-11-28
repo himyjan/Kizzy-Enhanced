@@ -11,6 +11,7 @@
  */
 
 package com.my.kizzy.feature_rpc_base.services
+import android.annotation.SuppressLint
 
 import android.app.Dialog
 import android.content.Context
@@ -57,7 +58,19 @@ class KizzyTileService : TileService() {
                     val intent = Intent(ctx, DialogActivity::class.java).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    startActivityAndCollapse(intent)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        val pendingIntent = android.app.PendingIntent.getActivity(
+                            ctx,
+                            0,
+                            intent,
+                            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                        )
+                        startActivityAndCollapse(pendingIntent)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        @SuppressLint("StartActivityAndCollapseDeprecated")
+                        startActivityAndCollapse(intent)
+                    }
                 }
             }
             else -> {}

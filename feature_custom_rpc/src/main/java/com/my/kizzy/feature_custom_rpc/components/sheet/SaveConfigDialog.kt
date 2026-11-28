@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
@@ -25,9 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.resources.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import java.io.File
@@ -38,7 +41,8 @@ fun SaveConfigDialog(
     onDismiss: () -> Unit,
     onSaved: (String) -> Unit
 ) {
-    val ctx = LocalContext.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     var configName by remember {
         mutableStateOf("")
     }
@@ -46,7 +50,7 @@ fun SaveConfigDialog(
     var isError by remember {
         mutableStateOf(false)
     }
-    val dir = ctx.dir()
+    val dir = context.dir()
     dir.mkdirs()
 
     LaunchedEffect(configNameState) {
@@ -70,7 +74,7 @@ fun SaveConfigDialog(
                     }
                     onDismiss()
                     File("$dir/$configName.json").writeText(rpc.dataToString())
-                    onSaved(ctx.getString(R.string.saved_config_toast, configName))
+                    onSaved(resources.getString(R.string.saved_config_toast, configName))
                 }
             ) {
                 Text(text = stringResource(R.string.save))

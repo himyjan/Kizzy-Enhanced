@@ -328,7 +328,7 @@
     <string name="upload_image">Llwytho delwedd</string>
     <string name="save">Cadw</string>
     <string name="set_timestamps">Gosod stampiau</string>
-    <string name="saved_config_toast">"\"\\"%1$s\\" wedi\'i gadw\'n llwyddiannus\""</string>
+    <string name="saved_config_toast">&quot;%1$s&quot; wedi\'i gadw\'n llwyddiannus</string>
     <string name="error_saving_config_toast">"Gwall wrth gadw\'r ffurfab"</string>
     <string name="config_name">"Enw\'r ffurfab"</string>
     <string name="delete">Dileu</string>

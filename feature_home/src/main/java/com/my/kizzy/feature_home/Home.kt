@@ -41,6 +41,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -91,8 +92,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -388,8 +391,8 @@ fun Home(
                             },
                         ) {
                             Icon(
-                                vectorResource(R.drawable.ic_menu),
-                                vectorResource(R.drawable.ic_menu).name,
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = "Menu",
                             )
                         }
                     },
@@ -418,14 +421,14 @@ fun Home(
                                 }
                             ) {
                                 Icon(
-                                    imageVector = vectorResource(R.drawable.ic_update),
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_update),
                                     contentDescription = "Update",
                                     modifier = Modifier.clickable(onClick = onUpdateClick)
                                 )
                             }
                         } else {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_update),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_update),
                                 contentDescription = "Update",
                                 modifier = Modifier.clickable(onClick = onUpdateClick)
                             )
@@ -448,8 +451,8 @@ fun Home(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = vectorResource(R.drawable.ic_person),
-                                    contentDescription = vectorResource(R.drawable.ic_person).name,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_person),
+                                    contentDescription = "Profile",
                                 )
                             }
                         }

@@ -12,6 +12,9 @@
 
 package com.my.kizzy.feature_profile.ui.component
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -25,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -141,7 +143,7 @@ fun RpcPreviewScreen(
                         )
                     } else {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_person),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_person),
                             contentDescription = "User Avatar",
                             modifier = Modifier
                                 .size(86.dp)

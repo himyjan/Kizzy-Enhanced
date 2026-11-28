@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -64,8 +63,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -210,7 +211,10 @@ fun LogScreenContent(
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ) {
-                Icon(vectorResource(R.drawable.ic_content_copy), contentDescription = stringResource(R.string.copy))
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
+                    contentDescription = stringResource(R.string.copy)
+                )
             }
         }
     ) { paddingValues ->
@@ -438,20 +442,33 @@ fun ToolBarContent(
             actions = {
                 IconButton(onClick = onTogglePause) {
                     Icon(
-                        imageVector = if (uiState.isPaused) vectorResource(R.drawable.ic_play_arrow) else vectorResource(R.drawable.ic_pause),
+                        imageVector = if (uiState.isPaused) {
+                            ImageVector.vectorResource(R.drawable.ic_play_arrow)
+                        } else {
+                            ImageVector.vectorResource(R.drawable.ic_pause)
+                        },
                         contentDescription = stringResource(
                             if (uiState.isPaused) R.string.resume_logs else R.string.pause_logs
                         )
                     )
                 }
                 IconButton(onClick = onFilterToggle) {
-                    Icon(vectorResource(R.drawable.ic_filter_list), contentDescription = stringResource(R.string.filter_logs))
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_filter_list),
+                        contentDescription = stringResource(R.string.filter_logs)
+                    )
                 }
                 IconButton(onClick = onSearchToggle) {
-                    Icon(vectorResource(R.drawable.ic_search), stringResource(id = R.string.search))
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_search),
+                        contentDescription = stringResource(id = R.string.search)
+                    )
                 }
                 IconButton(onClick = { menuClicked = !menuClicked }) {
-                    Icon(imageVector = vectorResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more))
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert),
+                        contentDescription = stringResource(R.string.more)
+                    )
                     DropdownMenu(
                         expanded = menuClicked,
                         onDismissRequest = { menuClicked = false }

@@ -151,7 +151,7 @@ class UserViewModel @Inject constructor(
 
             val merged = fresh.copy(
                 bio = fresh.bio?.takeIf { it.isNotBlank() } ?: currentUser.bio,
-                nitro = fresh.nitro || currentUser.nitro,
+                nitro = (fresh.nitro == true) || (currentUser.nitro == true),
             )
             if (merged == currentUser) return@launch
             persistDiscordUser(merged)
@@ -232,7 +232,7 @@ class UserViewModel @Inject constructor(
         scope.launch {
             logger.info("Logging out user")
 
-            runCatching { rpcManager.switchTo(RpcManager.RpcType.None) }
+            runCatching { rpcManager.switchTo(RpcManager.RpcType.None) }.onFailure { }
             listOf(
                 MediaRpcService::class.java,
                 CustomRpcService::class.java,
@@ -240,7 +240,7 @@ class UserViewModel @Inject constructor(
                 AppDetectionService::class.java,
                 DiscordOAuth2RpcService::class.java,
             ).forEach { service ->
-                runCatching { ctx.stopService(Intent(ctx, service)) }
+                runCatching { ctx.stopService(Intent(ctx, service)) }.onFailure { }
             }
 
             Prefs.remove(Prefs.TOKEN)

@@ -1,4 +1,7 @@
 package com.my.kizzy.feature_custom_rpc
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -34,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.data.rpc.Constants
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.SwitchBar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -169,7 +170,7 @@ fun ConsolePresetEditorDialog(
                                 }
                             ) {
                                 Icon(
-                                    imageVector = vectorResource(R.drawable.ic_image),
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                     contentDescription = "Pick large cover art"
                                 )
                             }
@@ -195,7 +196,7 @@ fun ConsolePresetEditorDialog(
                                 }
                             ) {
                                 Icon(
-                                    imageVector = vectorResource(R.drawable.ic_image),
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                     contentDescription = "Pick small cover art"
                                 )
                             }

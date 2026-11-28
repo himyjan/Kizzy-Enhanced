@@ -1,19 +1,5 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * UserScreen.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 @file:Suppress("DEPRECATION")
-
 package com.my.kizzy.feature_profile.ui.user
-
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
@@ -33,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,13 +44,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.domain.model.user.User
+import com.my.kizzy.feature_profile.R
 import com.my.kizzy.feature_profile.fetchDiscordUser
 import com.my.kizzy.feature_profile.fetchDiscordUserProfile
 import com.my.kizzy.feature_profile.fetchUserInfo
@@ -76,12 +64,26 @@ import com.my.kizzy.feature_profile.ui.component.ProfileNetworkError
 import com.my.kizzy.feature_profile.ui.component.findActivity
 import com.my.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth
 import com.my.kizzy.preference.Prefs
-import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.shimmer.AnimatedShimmer
 import com.my.kizzy.ui.components.shimmer.ShimmerProfileCard
 import com.my.kizzy.ui.theme.DISCORD_LOGOUT_RED
 import kotlinx.coroutines.launch
+
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UserScreen.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,7 +163,7 @@ fun UserScreen(
             shape = RoundedCornerShape(24.dp),
             icon = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_logout),
                     contentDescription = null,
                     tint = DISCORD_LOGOUT_RED,
                     modifier = Modifier.size(28.dp),
@@ -296,7 +298,7 @@ fun UserScreen(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                         ) {
                             MenuRow(
-                                icon = vectorResource(R.drawable.ic_play_arrow),
+                                icon = ImageVector.vectorResource(R.drawable.ic_play_arrow),
                                 label = stringResource(R.string.profile_open_rpc_preview),
                                 onClick = {
                                     onNavigateToRpcPreview(state.rpcConfigs.firstOrNull()?.instanceId)
@@ -304,7 +306,7 @@ fun UserScreen(
                             )
                             MenuDivider()
                             MenuRow(
-                                icon = Icons.AutoMirrored.Filled.Logout,
+                                icon = ImageVector.vectorResource(R.drawable.ic_logout),
                                 label = logoutLabel,
                                 contentColor = DISCORD_LOGOUT_RED,
                                 onClick = { showLogoutDialog = true },

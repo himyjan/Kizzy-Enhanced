@@ -90,6 +90,7 @@ fun homeFeaturesProvider(
             }
         }
 
+            val usageAccessRequiredMessage = stringResource(R.string.usage_access_required_for_app_detection)
         HomeFeature(
             title = instance.displayLabel(ctx),
             icon = when (instance.type) {
@@ -109,7 +110,7 @@ fun homeFeaturesProvider(
                 if (enabled && requiresUsageAccess && !hasUsageAccess.value) {
                     Toast.makeText(
                         ctx,
-                        ctx.getString(R.string.usage_access_required_for_app_detection),
+                        usageAccessRequiredMessage,
                         Toast.LENGTH_LONG,
                     ).show()
                     ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))

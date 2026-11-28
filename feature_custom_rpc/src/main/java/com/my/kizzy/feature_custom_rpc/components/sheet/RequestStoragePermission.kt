@@ -11,6 +11,9 @@
  */
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import android.Manifest
 import android.app.Activity
@@ -37,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.my.kizzy.resources.R
 
 @Composable
 internal fun RequestStoragePermissionDialog(

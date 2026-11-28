@@ -70,7 +70,7 @@ class MultiRpcManager @Inject constructor(
             customSessions[instanceId]?.let { return it }
         }
 
-        val credential = instance.oauthIndex?.takeIf { it > 0 }
+        val credential = instance.oauthIndex.takeIf { it > 0 }
             ?.let { Prefs.getOAuthApp(it) }
             ?: credentialForSlot(slotId)
             ?: return null

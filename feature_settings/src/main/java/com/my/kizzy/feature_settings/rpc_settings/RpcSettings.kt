@@ -22,11 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -202,8 +197,8 @@ fun RpcSettings(
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_back),
+                            contentDescription = null
                         )
                     }
                 }
@@ -212,14 +207,14 @@ fun RpcSettings(
     ) { paddingValues ->
         LazyColumn(modifier = Modifier.padding(paddingValues)) {
             item(key = "general_settings") {
-                Subtitle(text = stringResource(R.string.general_settings))
+                Subtitle(text = stringResource(id = R.string.general_settings))
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 item(key = "configs_directory") {
                     SettingItem(
                         title = stringResource(id = R.string.configs_directory),
                         description = configsDir.ifEmpty { stringResource(id = R.string.custom_rpc_directory) },
-                        icon = vectorResource(R.drawable.ic_storage),
+                        icon = ImageVector.vectorResource(R.drawable.ic_storage),
                     ) {
                         showDirConfigDialog = true
                     }
@@ -230,7 +225,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.rpc_connection_method),
                     description = stringResource(id = R.string.rpc_connection_method_desc) + "  •  Currently using: $currentMethod",
-                    icon = Icons.AutoMirrored.Filled.OpenInNew,
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
                     showConnectionMethodDialog = true
                 }
@@ -239,7 +234,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
                     description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (discordOAuth2ClientId.isNotEmpty()) "  •  $discordOAuth2ClientId" else "  •  (optional)"),
-                    icon = vectorResource(R.drawable.ic_person),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     discordOAuth2ClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
                     showClientIdDialog = true
@@ -255,8 +250,8 @@ fun RpcSettings(
                     SettingItem(
                         title = stringResource(id = R.string.discord_oauth2_authorize),
                         description = stringResource(id = R.string.discord_oauth2_authorize_desc)
-                            + if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
-                        icon = Icons.AutoMirrored.Filled.Login,
+                                + if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         val currentActivity = activity
                         if (currentActivity == null) {
@@ -292,7 +287,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
                     description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId2.isNotEmpty()) "  •  $appId2" else "  •  (optional)"),
-                    icon = vectorResource(R.drawable.ic_person),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     editingClientId2 = appId2
                     showClientIdDialog2 = true
@@ -303,7 +298,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
                     description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId3.isNotEmpty()) "  •  $appId3" else "  •  (optional)"),
-                    icon = vectorResource(R.drawable.ic_person),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     editingClientId3 = appId3
                     showClientIdDialog3 = true
@@ -331,7 +326,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.discord_leaderboard),
                     description = stringResource(id = R.string.discord_leaderboard_desc),
-                    icon = Icons.AutoMirrored.Outlined.List,
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
                     navigateToLeaderboardScreen?.invoke()
                 }
@@ -343,7 +338,7 @@ fun RpcSettings(
                 SettingItem(
                     title = "RPC App 2" + if (enabled2) "  (on)" else "",
                     description = if (token2.isNotEmpty()) "Authorized • app $appId2" else "Tap to authorize app $appId2",
-                    icon = Icons.AutoMirrored.Filled.Login,
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
                     val currentActivity = activity ?: return@SettingItem
                     oauth2Error = ""
@@ -367,7 +362,7 @@ fun RpcSettings(
                 SettingItem(
                     title = "RPC App 3" + if (enabled3) "  (on)" else "",
                     description = if (token3.isNotEmpty()) "Authorized • app $appId3" else "Tap to authorize app $appId3",
-                    icon = Icons.AutoMirrored.Filled.Login,
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
                     val currentActivity = activity ?: return@SettingItem
                     oauth2Error = ""
@@ -389,7 +384,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.rpc_hide_cover_art),
                     description = stringResource(id = R.string.rpc_hide_cover_art_desc),
-                    icon = vectorResource(R.drawable.ic_remove_red_eye),
+                    icon = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
                     isChecked = hideCoverArt,
                 ) {
                     Prefs[Prefs.RPC_HIDE_COVER_ART] = !hideCoverArt
@@ -413,7 +408,7 @@ fun RpcSettings(
                             onClick = { pickLargeCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
                         ) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "Pick image"
                             )
                         }
@@ -441,7 +436,7 @@ fun RpcSettings(
                             onClick = { pickSmallCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
                         ) {
                             Icon(
-                                imageVector = vectorResource(R.drawable.ic_image),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
                                 contentDescription = "Pick image"
                             )
                         }
@@ -455,7 +450,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.use_custom_buttons),
                     description = stringResource(id = R.string.use_custom_buttons_desc),
-                    icon = vectorResource(R.drawable.ic_tune),
+                    icon = ImageVector.vectorResource(R.drawable.ic_tune),
                     isChecked = useButtonConfigs,
                 ) {
                     useButtonConfigs = !useButtonConfigs
@@ -466,7 +461,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.use_youtube_button),
                     description = stringResource(id = R.string.use_youtube_button_desc),
-                    icon = Icons.AutoMirrored.Default.OpenInNew,
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
                     isChecked = useYoutubeButton,
                 ) {
                     useYoutubeButton = !useYoutubeButton
@@ -477,7 +472,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.link_to_artist_channel),
                     description = stringResource(id = R.string.link_to_artist_channel_desc),
-                    icon = vectorResource(R.drawable.ic_person),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
                     isChecked = linkToArtistChannel,
                 ) {
                     linkToArtistChannel = !linkToArtistChannel
@@ -489,7 +484,7 @@ fun RpcSettings(
                     SettingItem(
                         title = stringResource(R.string.rpc_buttons),
                         description = stringResource(R.string.rpc_settings_button_configs),
-                        icon = vectorResource(R.drawable.ic_smart_button)
+                        icon = ImageVector.vectorResource(R.drawable.ic_smart_button)
                     ) {
                         showButtonsConfigDialog = true
                     }
@@ -499,7 +494,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_activity_type),
                     description = stringResource(id = R.string.custom_activity_type_desc),
-                    icon = vectorResource(R.drawable.ic_code)
+                    icon = ImageVector.vectorResource(R.drawable.ic_code)
                 ) {
                     showActivityTypeDialog = true
                 }
@@ -508,7 +503,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_activity_status),
                     description = stringResource(id = R.string.custom_activity_status_desc),
-                    icon = vectorResource(R.drawable.ic_do_not_disturb_on)
+                    icon = ImageVector.vectorResource(R.drawable.ic_do_not_disturb_on)
                 ) {
                     showActivityStatusDialog = true
                 }
@@ -517,7 +512,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(R.string.set_previous_run_config_in_custom_rpc),
                     description = stringResource(R.string.set_previous_run_config_in_custom_rpc_desc),
-                    icon = vectorResource(R.drawable.ic_cached),
+                    icon = ImageVector.vectorResource(R.drawable.ic_cached),
                     isChecked = setLastRunRpcConfigOption
                 ) {
                     setLastRunRpcConfigOption = !setLastRunRpcConfigOption
@@ -528,7 +523,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_application_id),
                     description = stringResource(id = R.string.custom_application_id_desc),
-                    icon = vectorResource(R.drawable.ic_pin)
+                    icon = ImageVector.vectorResource(R.drawable.ic_pin)
                 ) {
                     showApplicationIdDialog = true
                 }
@@ -540,7 +535,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.use_imgur),
                     description = stringResource(id = R.string.use_imgur_desc),
-                    icon = vectorResource(R.drawable.ic_image),
+                    icon = ImageVector.vectorResource(R.drawable.ic_image),
                     isChecked = useImgur
                 ) {
                     useImgur = !useImgur
@@ -552,7 +547,7 @@ fun RpcSettings(
                     SettingItem(
                         title = stringResource(id = R.string.set_imgur_client_id),
                         description = stringResource(id = R.string.set_imgur_client_id_desc),
-                        icon = vectorResource(R.drawable.ic_code)
+                        icon = ImageVector.vectorResource(R.drawable.ic_code)
                     ) {
                         showImgurClientIdDialog = true
                     }
@@ -562,7 +557,7 @@ fun RpcSettings(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.use_low_res_icon),
                     description = stringResource(id = R.string.use_low_res_icon_desc),
-                    icon = vectorResource(R.drawable.ic_high_quality),
+                    icon = ImageVector.vectorResource(R.drawable.ic_high_quality),
                     isChecked = isLowResIconsEnabled,
                 ) {
                     isLowResIconsEnabled = !isLowResIconsEnabled
@@ -573,7 +568,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.delete_saved_icon_urls),
                     description = stringResource(id = R.string.delete_saved_icon_urls_desc),
-                    icon = vectorResource(R.drawable.ic_delete_forever)
+                    icon = ImageVector.vectorResource(R.drawable.ic_delete_forever)
                 ) {
                     Prefs.removeAsync(Prefs.SAVED_IMAGES)
                     Prefs.removeAsync(Prefs.SAVED_ARTWORK)
@@ -638,7 +633,7 @@ fun RpcSettings(
                 onDismissRequest = { showDirConfigDialog = false },
                 confirmButton = {},
                 icon = {
-                    Icon(imageVector = vectorResource(R.drawable.ic_storage), contentDescription = null)
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_storage), contentDescription = null)
                 },
                 title = { Text(stringResource(R.string.select_directory)) },
                 text = {
@@ -709,7 +704,7 @@ fun RpcSettings(
                     }
                 },
                 icon = {
-                    Icon(imageVector = vectorResource(R.drawable.ic_storage), contentDescription = null)
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_storage), contentDescription = null)
                 },
                 title = { Text(stringResource(R.string.enter_details)) },
                 text = {
@@ -757,9 +752,9 @@ fun RpcSettings(
                 text = {
                     var activityTypeExpanded by remember { mutableStateOf(false) }
                     val arrowIcon = if (activityTypeExpanded) {
-                        vectorResource(R.drawable.ic_keyboard_arrow_up)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
                     } else {
-                        vectorResource(R.drawable.ic_keyboard_arrow_down)
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
                     }
                     Column {
                         RpcField(
@@ -1071,7 +1066,7 @@ fun RpcSettings(
                             trailingIcon = {
                                 IconButton(onClick = { lastfmPasswordVisible = !lastfmPasswordVisible }) {
                                     Icon(
-                                        imageVector = vectorResource(R.drawable.ic_remove_red_eye),
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
                                         contentDescription = stringResource(if (lastfmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
                                     )
                                 }
@@ -1232,9 +1227,9 @@ fun RpcSettings(
                     TextButton(onClick = {
                         val credentialsChanged =
                             Prefs[Prefs.LIBREFM_API_KEY, ""] != librefmApiKey ||
-                                Prefs[Prefs.LIBREFM_SECRET, ""] != librefmSecret ||
-                                Prefs[Prefs.LIBREFM_USERNAME, ""] != librefmUsername ||
-                                Prefs[Prefs.LIBREFM_PASSWORD, ""] != librefmPassword
+                                    Prefs[Prefs.LIBREFM_SECRET, ""] != librefmSecret ||
+                                    Prefs[Prefs.LIBREFM_USERNAME, ""] != librefmUsername ||
+                                    Prefs[Prefs.LIBREFM_PASSWORD, ""] != librefmPassword
                         Prefs[Prefs.LIBREFM_API_KEY] = librefmApiKey
                         Prefs[Prefs.LIBREFM_SECRET] = librefmSecret
                         Prefs[Prefs.LIBREFM_USERNAME] = librefmUsername
@@ -1287,7 +1282,7 @@ fun RpcSettings(
                             trailingIcon = {
                                 IconButton(onClick = { librefmPasswordVisible = !librefmPasswordVisible }) {
                                     Icon(
-                                        imageVector = vectorResource(R.drawable.ic_remove_red_eye),
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
                                         contentDescription = stringResource(if (librefmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
                                     )
                                 }

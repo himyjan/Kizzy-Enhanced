@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
@@ -204,7 +205,7 @@ fun Appearance(
                 PreferenceSwitch(
                     title = stringResource(id = R.string.dynamic_color),
                     description = stringResource(id = R.string.dynamic_color_desc),
-                    icon = vectorResource(R.drawable.ic_palette),
+                    icon = ImageVector.vectorResource(R.drawable.ic_palette),
                     isChecked = LocalDynamicColorSwitch.current,
                     onClick = { switchDynamicColor() }
                 )
@@ -213,7 +214,7 @@ fun Appearance(
             SettingItem(
                 title = stringResource(id = R.string.dark_theme),
                 description = LocalDarkTheme.current.getDarkThemeDesc(),
-                icon = vectorResource(R.drawable.ic_dark_mode),
+                icon = ImageVector.vectorResource(R.drawable.ic_dark_mode),
                 onClick = navigateToDarkTheme
             )
         }
@@ -249,7 +250,7 @@ fun RowScope.ColorButton(
     TextFieldDialog(
         visible = showDialog,
         title = stringResource(R.string.primary_color),
-        icon = vectorResource(R.drawable.ic_palette),
+        icon = ImageVector.vectorResource(R.drawable.ic_palette),
         value = customColorValue,
         placeholder = stringResource(R.string.primary_color_hint),
         onValueChange = { customColorValue = it },
@@ -338,7 +339,7 @@ fun RowScope.ColorButtonImpl(
                             .drawBehind { drawCircle(containerColor) },
                     ) {
                         Icon(
-                            imageVector = vectorResource(R.drawable.ic_check),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_check),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(iconSize)

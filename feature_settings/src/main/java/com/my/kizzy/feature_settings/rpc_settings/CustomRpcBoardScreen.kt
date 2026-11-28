@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -303,22 +305,33 @@ private fun CustomRpcBoardEditorDialog(
     val notRichPresenceError = stringResource(R.string.custom_rpc_board_activity_type_not_rich_presence)
 
     val id by remember(board) { mutableStateOf(board?.id ?: UUID.randomUUID().toString()) }
-    var label by remember(board) { mutableStateOf(board?.label ?: "") }
-    var applicationId by remember(board) { mutableStateOf(board?.applicationId ?: "") }
-    var activityType by remember(board) { mutableStateOf(board?.activityType?.toString() ?: "0") }
-    var name by remember(board) { mutableStateOf(board?.name ?: "") }
-    var details by remember(board) { mutableStateOf(board?.details ?: "") }
-    var state by remember(board) { mutableStateOf(board?.state ?: "") }
-    var largeImage by remember(board) { mutableStateOf(board?.largeImage ?: "") }
-    var smallImage by remember(board) { mutableStateOf(board?.smallImage ?: "") }
-    var largeText by remember(board) { mutableStateOf(board?.largeText ?: "") }
-    var smallText by remember(board) { mutableStateOf(board?.smallText ?: "") }
-    var button1Label by remember(board) { mutableStateOf(board?.button1Label ?: "") }
-    var button1Url by remember(board) { mutableStateOf(board?.button1Url ?: "") }
-    var button2Label by remember(board) { mutableStateOf(board?.button2Label ?: "") }
-    var button2Url by remember(board) { mutableStateOf(board?.button2Url ?: "") }
-    var timestampMode by remember(board) { mutableStateOf(board?.timestampMode ?: "NONE") }
-    var customStartMs by remember(board) { mutableStateOf(board?.customStartMs?.toString() ?: "") }
+    val labelState = rememberTextFieldState(initialText = board?.label ?: "")
+    val applicationIdState = rememberTextFieldState(initialText = board?.applicationId ?: "")
+    val activityTypeState = rememberTextFieldState(initialText = board?.activityType?.toString() ?: "0")
+    val nameState = rememberTextFieldState(initialText = board?.name ?: "")
+    val detailsState = rememberTextFieldState(initialText = board?.details ?: "")
+    val stateFieldState = rememberTextFieldState(initialText = board?.state ?: "")
+    val largeImageState = rememberTextFieldState(initialText = board?.largeImage ?: "")
+    val smallImageState = rememberTextFieldState(initialText = board?.smallImage ?: "")
+    val largeTextState = rememberTextFieldState(initialText = board?.largeText ?: "")
+    val smallTextState = rememberTextFieldState(initialText = board?.smallText ?: "")
+    val button1LabelState = rememberTextFieldState(initialText = board?.button1Label ?: "")
+    val button1UrlState = rememberTextFieldState(initialText = board?.button1Url ?: "")
+    val button2LabelState = rememberTextFieldState(initialText = board?.button2Label ?: "")
+    val button2UrlState = rememberTextFieldState(initialText = board?.button2Url ?: "")
+    val timestampModeState = rememberTextFieldState(initialText = board?.timestampMode ?: "NONE")
+    val customStartMsState = rememberTextFieldState(initialText = board?.customStartMs?.toString() ?: "")
+
+    LaunchedEffect(activityTypeState) {
+        var previousText = activityTypeState.text.toString()
+        androidx.compose.runtime.snapshotFlow { activityTypeState.text.toString() }
+            .collect { currentText ->
+                if (currentText != previousText) {
+                    previousText = currentText
+                    activityTypeError = ""
+                }
+            }
+    }
 
     BackHandler(onBack = onDismiss)
     AlertDialog(
@@ -341,15 +354,11 @@ private fun CustomRpcBoardEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_label), value = label, onValueChange = { label = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_application_id), value = applicationId, onValueChange = { applicationId = it })
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_label), state = labelState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_application_id), state = applicationIdState)
                 TextFieldRow(
                     label = stringResource(R.string.custom_rpc_board_activity_type),
-                    value = activityType,
-                    onValueChange = {
-                        activityType = it
-                        activityTypeError = ""
-                    }
+                    state = activityTypeState,
                 )
                 if (activityTypeError.isNotEmpty()) {
                     Text(
@@ -359,24 +368,25 @@ private fun CustomRpcBoardEditorDialog(
                         modifier = Modifier.padding(start = 4.dp),
                     )
                 }
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_name), value = name, onValueChange = { name = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_details), value = details, onValueChange = { details = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_state), value = state, onValueChange = { state = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_image), value = largeImage, onValueChange = { largeImage = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_image), value = smallImage, onValueChange = { smallImage = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_text), value = largeText, onValueChange = { largeText = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_text), value = smallText, onValueChange = { smallText = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_label), value = button1Label, onValueChange = { button1Label = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_url), value = button1Url, onValueChange = { button1Url = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_label), value = button2Label, onValueChange = { button2Label = it })
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_url), value = button2Url, onValueChange = { button2Url = it })
-                TextFieldRow(label = "Timestamp Mode", value = timestampMode, onValueChange = { timestampMode = it })
-                TextFieldRow(label = "Custom Start (ms)", value = customStartMs, onValueChange = { customStartMs = it })
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_name), state = nameState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_details), state = detailsState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_state), state = stateFieldState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_image), state = largeImageState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_image), state = smallImageState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_text), state = largeTextState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_text), state = smallTextState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_label), state = button1LabelState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_url), state = button1UrlState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_label), state = button2LabelState)
+                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_url), state = button2UrlState)
+                TextFieldRow(label = "Timestamp Mode", state = timestampModeState)
+                TextFieldRow(label = "Custom Start (ms)", state = customStartMsState)
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                val parsed = activityType.toIntOrNull()
+                val activityTypeText = activityTypeState.text.toString()
+                val parsed = activityTypeText.toIntOrNull()
                 val valid = when (parsed) {
                     null -> {
                         activityTypeError = invalidTypeError
@@ -397,22 +407,22 @@ private fun CustomRpcBoardEditorDialog(
                 onSave(
                     CustomRpcBoardItem(
                         id = id,
-                        label = label,
-                        applicationId = applicationId,
+                        label = labelState.text.toString(),
+                        applicationId = applicationIdState.text.toString(),
                         activityType = parsed ?: 0,
-                        name = name,
-                        details = details,
-                        state = state,
-                        largeImage = largeImage,
-                        smallImage = smallImage,
-                        largeText = largeText,
-                        smallText = smallText,
-                        button1Label = button1Label,
-                        button1Url = button1Url,
-                        button2Label = button2Label,
-                        button2Url = button2Url,
-                        timestampMode = timestampMode,
-                        customStartMs = customStartMs.toLongOrNull(),
+                        name = nameState.text.toString(),
+                        details = detailsState.text.toString(),
+                        state = stateFieldState.text.toString(),
+                        largeImage = largeImageState.text.toString(),
+                        smallImage = smallImageState.text.toString(),
+                        largeText = largeTextState.text.toString(),
+                        smallText = smallTextState.text.toString(),
+                        button1Label = button1LabelState.text.toString(),
+                        button1Url = button1UrlState.text.toString(),
+                        button2Label = button2LabelState.text.toString(),
+                        button2Url = button2UrlState.text.toString(),
+                        timestampMode = timestampModeState.text.toString(),
+                        customStartMs = customStartMsState.text.toString().toLongOrNull(),
                     )
                 )
             }) {
@@ -430,14 +440,12 @@ private fun CustomRpcBoardEditorDialog(
 @Composable
 private fun TextFieldRow(
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: androidx.compose.foundation.text.input.TextFieldState,
 ) {
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         label = { Text(text = label) },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth(),
     )
 }

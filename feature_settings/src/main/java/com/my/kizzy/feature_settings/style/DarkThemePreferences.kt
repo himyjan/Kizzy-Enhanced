@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -93,7 +94,7 @@ fun DarkThemePreferences(onBackPressed: () -> Unit) {
                 item(key = "amoled") {
                     PreferenceSwitch(
                         title = stringResource(R.string.amoled),
-                        icon = vectorResource(R.drawable.ic_contrast),
+                        icon = ImageVector.vectorResource(R.drawable.ic_contrast),
                         isChecked = isHighContrastModeEnabled,
                         onClick = {
                             modifyDarkThemePreference(isHighContrastModeEnabled = !isHighContrastModeEnabled)

@@ -1,4 +1,7 @@
 package com.my.kizzy.feature_custom_rpc.components
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.my.kizzy.feature_custom_rpc.R
+import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.feature_profile.ui.component.ActivityRow
-import com.my.kizzy.resources.R
 
 private val DISCORD_BG = Color(0xFF313338)
 private val DISCORD_CARD = Color(0xFF2B2D31)
@@ -81,7 +82,7 @@ fun RpcLivePreview(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                imageVector = if (expanded) vectorResource(R.drawable.ic_keyboard_arrow_up) else vectorResource(R.drawable.ic_keyboard_arrow_down),
+                imageVector = if (expanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
                 contentDescription = null,
                 tint = DISCORD_SUBTEXT
             )

@@ -18,13 +18,12 @@ dependencies {
     implementation(projects.featureSettings)
     implementation(projects.data)
 
+    implementation(libs.bundles.network.ktor)
+    implementation(libs.ktor.client.okhttp.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
-    implementation(libs.bundles.network.ktor)
-    implementation(libs.activity.compose)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.androidx.browser)
-    
+    implementation(libs.compose.material.icons.core)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)

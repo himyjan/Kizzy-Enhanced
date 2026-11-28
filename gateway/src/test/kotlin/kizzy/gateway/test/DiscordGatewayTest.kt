@@ -16,6 +16,7 @@ import com.my.kizzy.domain.interfaces.Logger
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,7 +41,9 @@ class DiscordGatewayTest {
             }
 
         }
-        val gateway = DiscordWebSocketImpl(System.getenv("DISCORD_TOKEN"),logger)
+        val token = System.getenv("DISCORD_TOKEN")
+        assumeTrue("DISCORD_TOKEN must be set for live gateway test", !token.isNullOrBlank())
+        val gateway = DiscordWebSocketImpl(token!!, logger)
         gateway.connect()
         delay(2.seconds)
         assert(gateway.isWebSocketConnected())
