@@ -21,6 +21,7 @@ object WorkManagerHelper {
     private const val WORK_LOG_CLEANUP = "kizzy_work_log_cleanup"
     private const val WORK_APP_DETECTION = "kizzy_work_app_detection"
     private const val WORK_RPC_RECOVERY = "kizzy_work_rpc_recovery"
+    private const val WORK_HIDE_RPC_ON_PAUSE = "kizzy_work_hide_rpc_on_pause"
     private const val MIN_PERIODIC_MINUTES = 15L
 
     /**
@@ -116,6 +117,28 @@ object WorkManagerHelper {
                 ExistingWorkPolicy.REPLACE,
                 request
             )
+    }
+
+    /**
+     * Schedules delayed hide-on-pause work. Playback resume cancels it.
+     */
+    fun scheduleHideRpcOnPause(context: Context, delaySeconds: Long = 1L) {
+        val safeDelay = delaySeconds.coerceAtLeast(0L)
+        val builder = OneTimeWorkRequestBuilder<HideRpcOnPauseHiltWorker>()
+        if (safeDelay > 0L) builder.setInitialDelay(safeDelay, TimeUnit.SECONDS)
+        if (safeDelay == 0L && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        }
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            WORK_HIDE_RPC_ON_PAUSE,
+            ExistingWorkPolicy.REPLACE,
+            builder.build(),
+        )
+    }
+
+    /** Cancels pending hide-on-pause work. */
+    fun cancelHideRpcOnPause(context: Context) {
+        cancelWork(context.applicationContext, WORK_HIDE_RPC_ON_PAUSE)
     }
 
     /**

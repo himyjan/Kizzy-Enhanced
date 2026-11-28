@@ -1,4 +1,4 @@
-package com.my.kizzy.enhanced.rpc.pause
+package com.my.kizzy.preference
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -21,11 +21,12 @@ private val Context.pauseHideDataStore: DataStore<Preferences> by preferencesDat
 enum class RpcPauseSource {
     MEDIA_RPC,
     MANUAL_RPC_BUILTIN,
-    CLONE_RPC
+    CLONE_RPC,
 }
 
 object PauseHidePrefs {
-    private val HIDE_RPC_ON_MEDIA_PAUSE = booleanPreferencesKey("hide_rpc_on_media_pause")
+    private val HIDE_RPC_ON_MEDIA_PAUSE =
+        booleanPreferencesKey("hide_rpc_on_media_pause")
     private val HIDE_MANUAL_AND_CLONED_ON_PAUSE =
         booleanPreferencesKey("hide_manual_and_cloned_on_pause")
 
