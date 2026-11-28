@@ -34,6 +34,7 @@ import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
+import com.my.kizzy.enhanced.rpc.pause.MediaPauseBridge
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
@@ -93,6 +94,7 @@ class MediaRpcService : Service() {
 
     private var kizzyRPC: KizzyRPC? = null
     private var currentInstanceId: String? = null
+    private lateinit var mediaPauseBridge: MediaPauseBridge
     private val activeInstanceIds = LinkedHashSet<String>()
 
     @Inject
@@ -270,6 +272,7 @@ class MediaRpcService : Service() {
     private val mediaControllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             super.onPlaybackStateChanged(state)
+            mediaPauseBridge.onPlaybackStateChanged(state)
 
             val stateCode = state?.state
             if (stateCode == lastPlaybackStateCode) return
@@ -323,6 +326,7 @@ class MediaRpcService : Service() {
 
         override fun onSessionDestroyed() {
             super.onSessionDestroyed()
+            mediaPauseBridge.onSessionDestroyed()
 
             serviceScope.launch {
                 updatePresence(forceRefresh = true)
@@ -449,6 +453,7 @@ class MediaRpcService : Service() {
     override fun onCreate() {
         super.onCreate()
         activeInstanceIds.add(RPC_INSTANCE_MEDIA)
+        mediaPauseBridge = MediaPauseBridge(applicationContext)
         AppUtils.registerRpcService(this)
         createNotificationChannel()
         val basicNotification = NotificationCompat.Builder(
@@ -1716,6 +1721,7 @@ class MediaRpcService : Service() {
     }
 
     override fun onDestroy() {
+        if (::mediaPauseBridge.isInitialized) mediaPauseBridge.onSessionDestroyed()
         stopTimelineUpdates()
         stopAppDetectionCoroutine()
         if (::mediaSessionManager.isInitialized) {
