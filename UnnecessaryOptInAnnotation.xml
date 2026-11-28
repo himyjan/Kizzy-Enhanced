@@ -1,0 +1,54 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>88</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserScreenKt void UserScreen(com.my.kizzy.feature_profile.ui.user.UserState state, kotlin.jvm.functions.Function0&lt;kotlin.Unit&gt; onBackPressed, kotlin.jvm.functions.Function1&lt;? super android.content.Context,kotlin.Unit&gt; onLogout, kotlin.jvm.functions.Function1&lt;? super java.lang.String,kotlin.Unit&gt; onNavigateToRpcPreview, kotlin.jvm.functions.Function0&lt;kotlin.Unit&gt; onRefreshUser, androidx.activity.result.ActivityResultLauncher&lt;android.content.Intent&gt; authTabLauncher, kotlin.jvm.functions.Function1&lt;? super kotlin.jvm.functions.Function2&lt;? super java.lang.Integer,? super android.content.Intent,kotlin.Unit&gt;,kotlin.Unit&gt; onBindAuthTabCallback)" />
+  <problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
+  <description>The opt-in annotation is redundant: no matching experimental API is used</description>
+  <highlighted_element>@OptIn(ExperimentalMaterial3Api::class)</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>39</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>323</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_profile.ui.user.UserScreenKt void TokenLoginSection(kotlin.jvm.functions.Function0&lt;kotlin.Unit&gt; onLoginSuccess)" />
+  <problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
+  <description>The opt-in annotation is redundant: no matching experimental API is used</description>
+  <highlighted_element>@OptIn(ExperimentalMaterial3Api::class)</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>39</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_settings/src/main/java/com/my/kizzy/feature_settings/rpc_settings/CustomRpcBoardScreen.kt</file>
+  <line>65</line>
+  <module>Kizzy.feature_settings.main</module>
+  <package>com.my.kizzy.feature_settings.rpc_settings</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_settings.rpc_settings.CustomRpcBoardScreenKt void CustomRpcBoardScreen(kotlin.jvm.functions.Function0&lt;kotlin.Unit&gt; onBackPressed, com.my.kizzy.feature_rpc_base.CustomRpcBoardManager boardManager)" />
+  <problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
+  <description>The opt-in annotation is redundant: no matching experimental API is used</description>
+  <highlighted_element>@OptIn(ExperimentalMaterial3Api::class)</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>39</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_settings/src/main/java/com/my/kizzy/feature_settings/rpc_settings/CustomRpcBoardScreen.kt</file>
+  <line>296</line>
+  <module>Kizzy.feature_settings.main</module>
+  <package>com.my.kizzy.feature_settings.rpc_settings</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.feature_settings.rpc_settings.CustomRpcBoardScreenKt void CustomRpcBoardEditorDialog(com.my.kizzy.data.rpc.CustomRpcBoardItem board, kotlin.jvm.functions.Function0&lt;kotlin.Unit&gt; onDismiss, kotlin.jvm.functions.Function1&lt;? super com.my.kizzy.data.rpc.CustomRpcBoardItem,kotlin.Unit&gt; onSave)" />
+  <problem_class id="UnnecessaryOptInAnnotation" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unnecessary '@OptIn' annotation</problem_class>
+  <description>The opt-in annotation is redundant: no matching experimental API is used</description>
+  <highlighted_element>@OptIn(ExperimentalMaterial3Api::class)</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>39</length>
+</problem>
+</problems>

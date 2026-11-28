@@ -1,0 +1,41 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/repository/RpcConfigRepositoryImpl.kt</file>
+  <line>15</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.repository</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.repository.RpcConfigRepositoryImpl java.lang.Object getLastRunCustomRpc(kotlin.coroutines.Continuation&lt;? super java.lang.String&gt; $completion)" />
+  <problem_class id="RedundantNullableReturnType" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Redundant nullable return type</problem_class>
+  <description>'getLastRunCustomRpc' always returns non-null type</description>
+  <highlighted_element>?</highlighted_element>
+  <language>kotlin</language>
+  <offset>54</offset>
+  <length>1</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/repository/RpcConfigRepositoryImpl.kt</file>
+  <line>21</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.repository</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.repository.RpcConfigRepositoryImpl java.lang.Object getLastRunConsoleRpc(kotlin.coroutines.Continuation&lt;? super java.lang.String&gt; $completion)" />
+  <problem_class id="RedundantNullableReturnType" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Redundant nullable return type</problem_class>
+  <description>'getLastRunConsoleRpc' always returns non-null type</description>
+  <highlighted_element>?</highlighted_element>
+  <language>kotlin</language>
+  <offset>55</offset>
+  <length>1</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/repository/RpcConfigRepositoryImpl.kt</file>
+  <line>27</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.repository</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.data.repository.RpcConfigRepositoryImpl java.lang.Object getRpcButtons(kotlin.coroutines.Continuation&lt;? super java.lang.String&gt; $completion)" />
+  <problem_class id="RedundantNullableReturnType" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Redundant nullable return type</problem_class>
+  <description>'getRpcButtons' always returns non-null type</description>
+  <highlighted_element>?</highlighted_element>
+  <language>kotlin</language>
+  <offset>48</offset>
+  <length>1</length>
+</problem>
+</problems>

@@ -1,0 +1,16 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/leaderboard/DiscordLeaderboardManager.kt</file>
+  <line>242</line>
+  <module>Kizzy.feature_rpc_base.main</module>
+  <package>com.my.kizzy.feature_rpc_base.services.leaderboard</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_rpc_base/src/main/java/com/my/kizzy/feature_rpc_base/services/leaderboard/DiscordLeaderboardManager.kt" />
+  <problem_class id="AndroidLintStaticFieldLeak" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Static Field Leaks</problem_class>
+  <hints />
+  <description>&lt;html&gt;Do not place Android context classes in static fields (static reference to &lt;code&gt;LeaderboardStore&lt;/code&gt; which has field &lt;code&gt;context&lt;/code&gt; pointing to &lt;code&gt;Context&lt;/code&gt;); this is a memory leak&lt;/html&gt;</description>
+  <highlighted_element>@Volatile private var instance: LeaderboardStore? = null</highlighted_element>
+  <language>kotlin</language>
+  <offset>8</offset>
+  <length>64</length>
+</problem>
+</problems>

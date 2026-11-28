@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt</file>
+  <line>11</line>
+  <module>build-logic.convention.main</module>
+  <package>kizzy.gradle.plugin</package>
+  <entry_point TYPE="method" FQNAME="kizzy.gradle.plugin.KotlinAndroidKt void configureCommonAndroid(org.gradle.api.Project $this$configureCommonAndroid, com.android.build.api.dsl.CommonExtension commonExtension)" />
+  <problem_class id="UnusedReceiverParameter" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused receiver parameter</problem_class>
+  <description>Receiver parameter is never used</description>
+  <highlighted_element>Project</highlighted_element>
+  <language>kotlin</language>
+  <offset>12</offset>
+  <length>7</length>
+</problem>
+</problems>

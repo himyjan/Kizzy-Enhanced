@@ -1,0 +1,67 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/MultiRpcManager.kt</file>
+  <line>17</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.rpc</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/rpc/MultiRpcManager.kt" />
+  <problem_class id="KotlinUnusedImport" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused import directive</problem_class>
+  <description>Unused import directive</description>
+  <highlighted_element>import kotlinx.coroutines.cancel</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>32</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt</file>
+  <line>6</line>
+  <module>Kizzy.data.main</module>
+  <package>com.my.kizzy.data.work</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/data/src/main/java/com/my/kizzy/data/work/HiltWorkers.kt" />
+  <problem_class id="KotlinUnusedImport" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused import directive</problem_class>
+  <description>Unused import directive</description>
+  <highlighted_element>import androidx.work.ListenableWorker.Result</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/UserInfo.kt</file>
+  <line>33</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/UserInfo.kt" />
+  <problem_class id="KotlinUnusedImport" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused import directive</problem_class>
+  <description>Unused import directive</description>
+  <highlighted_element>import kotlinx.serialization.encodeToString</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>43</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>21</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt" />
+  <problem_class id="KotlinUnusedImport" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused import directive</problem_class>
+  <description>Unused import directive</description>
+  <highlighted_element>import androidx.compose.material.icons.Icons</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>44</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt</file>
+  <line>47</line>
+  <module>Kizzy.feature_profile.main</module>
+  <package>com.my.kizzy.feature_profile.ui.user</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_profile/src/main/java/com/my/kizzy/feature_profile/ui/user/UserScreen.kt" />
+  <problem_class id="KotlinUnusedImport" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused import directive</problem_class>
+  <description>Unused import directive</description>
+  <highlighted_element>import androidx.compose.ui.res.painterResource</highlighted_element>
+  <language>kotlin</language>
+  <offset>0</offset>
+  <length>46</length>
+</problem>
+</problems>

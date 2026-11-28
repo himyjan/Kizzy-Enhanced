@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/build.gradle.kts</file>
+  <line>19</line>
+  <module>Kizzy</module>
+  <package>&lt;default&gt;</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/build.gradle.kts" />
+  <problem_class id="ReplaceNegatedIsEmptyWithIsNotEmpty" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Negated call can be simplified</problem_class>
+  <description>Replace negated 'isBlank' with 'isNotBlank'</description>
+  <highlighted_element>!candidate.candidate.version.isBlank()</highlighted_element>
+  <language>kotlin</language>
+  <offset>8</offset>
+  <length>38</length>
+</problem>
+</problems>

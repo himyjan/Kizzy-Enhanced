@@ -1,0 +1,44 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogScreen.kt</file>
+  <line>95</line>
+  <module>Kizzy.feature_logs.main</module>
+  <package>com.my.kizzy.feature_logs</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogScreen.kt" />
+  <problem_class id="AndroidLintConstantLocale" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Constant Locale</problem_class>
+  <hints />
+  <description>&lt;html&gt;Assigning &lt;code&gt;Locale.getDefault()&lt;/code&gt; to a final static field is suspicious; this code will not work correctly if the user changes locale while the app is running&lt;/html&gt;</description>
+  <highlighted_element>Locale.getDefault()</highlighted_element>
+  <language>kotlin</language>
+  <offset>58</offset>
+  <length>19</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt</file>
+  <line>51</line>
+  <module>Kizzy.feature_logs.main</module>
+  <package>com.my.kizzy.feature_logs</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt" />
+  <problem_class id="AndroidLintConstantLocale" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Constant Locale</problem_class>
+  <hints />
+  <description>&lt;html&gt;Assigning &lt;code&gt;Locale.getDefault()&lt;/code&gt; to a final static field is suspicious; this code will not work correctly if the user changes locale while the app is running&lt;/html&gt;</description>
+  <highlighted_element>Locale.getDefault()</highlighted_element>
+  <language>kotlin</language>
+  <offset>68</offset>
+  <length>19</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt</file>
+  <line>53</line>
+  <module>Kizzy.feature_logs.main</module>
+  <package>com.my.kizzy.feature_logs</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/feature_logs/src/main/java/com/my/kizzy/feature_logs/LogsViewModel.kt" />
+  <problem_class id="AndroidLintConstantLocale" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Constant Locale</problem_class>
+  <hints />
+  <description>&lt;html&gt;Assigning &lt;code&gt;Locale.getDefault()&lt;/code&gt; to a final static field is suspicious; this code will not work correctly if the user changes locale while the app is running&lt;/html&gt;</description>
+  <highlighted_element>Locale.getDefault()</highlighted_element>
+  <language>kotlin</language>
+  <offset>63</offset>
+  <length>19</length>
+</problem>
+</problems>

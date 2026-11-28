@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/domain/src/main/java/com/my/kizzy/domain/model/user/User.kt</file>
+  <line>118</line>
+  <module>Kizzy.domain.main</module>
+  <package>com.my.kizzy.domain.model.user</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.domain.model.user.User java.util.List&lt;com.my.kizzy.domain.model.user.Badge&gt; getAllBadges()" />
+  <problem_class id="DestructingShortFormNameMismatch" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Declaration name mismatch in destructuring declaration</problem_class>
+  <description>Position-based destructuring should use square brackets</description>
+  <highlighted_element>(flag, badge)</highlighted_element>
+  <language>kotlin</language>
+  <offset>29</offset>
+  <length>13</length>
+</problem>
+</problems>

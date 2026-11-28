@@ -1,0 +1,15 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/java/com/my/kizzy/Kizzy.kt</file>
+  <line>249</line>
+  <module>Kizzy.app.main</module>
+  <package>com.my.kizzy</package>
+  <entry_point TYPE="method" FQNAME="com.my.kizzy.KizzyKt void Kizzy(androidx.compose.runtime.MutableState&lt;java.lang.Boolean&gt; usageAccessStatus, androidx.compose.runtime.MutableState&lt;java.lang.Boolean&gt; notificationListenerAccess, androidx.compose.runtime.MutableState&lt;java.lang.Boolean&gt; batteryOptimizationStatus, androidx.activity.result.ActivityResultLauncher&lt;android.content.Intent&gt; authTabLauncher, kotlin.jvm.functions.Function1&lt;? super kotlin.jvm.functions.Function2&lt;? super java.lang.Integer,? super android.content.Intent,kotlin.Unit&gt;,kotlin.Unit&gt; onBindAuthTabCallback)" />
+  <problem_class id="MoveVariableDeclarationIntoWhen" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Variable declaration could be moved into 'when'</problem_class>
+  <description>Variable declaration could be moved into 'when'</description>
+  <highlighted_element>currentState</highlighted_element>
+  <language>kotlin</language>
+  <offset>32</offset>
+  <length>12</length>
+</problem>
+</problems>

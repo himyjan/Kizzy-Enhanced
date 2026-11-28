@@ -1,0 +1,16 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/KSwitch.kt</file>
+  <line>70</line>
+  <module>Kizzy.common.components.main</module>
+  <package>com.my.kizzy.ui.components</package>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/common/components/src/main/java/com/my/kizzy/ui/components/KSwitch.kt" />
+  <problem_class id="AndroidLintUseOfNonLambdaOffsetOverload" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Modifier.offset{ } is preferred over Modifier.offset() for State backed arguments.</problem_class>
+  <hints />
+  <description>&lt;html&gt;State backed values should use the lambda overload of Modifier.offset&lt;/html&gt;</description>
+  <highlighted_element>offset</highlighted_element>
+  <language>kotlin</language>
+  <offset>21</offset>
+  <length>6</length>
+</problem>
+</problems>

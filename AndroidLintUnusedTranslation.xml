@@ -1,0 +1,41 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml</file>
+  <line>40</line>
+  <module>Kizzy.app.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml" />
+  <problem_class id="AndroidLintUnusedTranslation" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused Translation</problem_class>
+  <hints />
+  <description>&lt;html&gt;The language &lt;code&gt;hi (Hindi)&lt;/code&gt; is present in this project, but not declared in the &lt;code&gt;localeConfig&lt;/code&gt; resource&lt;/html&gt;</description>
+  <highlighted_element>@xml/locales</highlighted_element>
+  <language>XML</language>
+  <offset>30</offset>
+  <length>12</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml</file>
+  <line>40</line>
+  <module>Kizzy.app.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml" />
+  <problem_class id="AndroidLintUnusedTranslation" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused Translation</problem_class>
+  <hints />
+  <description>&lt;html&gt;The language &lt;code&gt;id (Indonesian)&lt;/code&gt; is present in this project, but not declared in the &lt;code&gt;localeConfig&lt;/code&gt; resource&lt;/html&gt;</description>
+  <highlighted_element>@xml/locales</highlighted_element>
+  <language>XML</language>
+  <offset>30</offset>
+  <length>12</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml</file>
+  <line>40</line>
+  <module>Kizzy.app.main</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/app/src/main/AndroidManifest.xml" />
+  <problem_class id="AndroidLintUnusedTranslation" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused Translation</problem_class>
+  <hints />
+  <description>&lt;html&gt;The language &lt;code&gt;ko (Korean)&lt;/code&gt; is present in this project, but not declared in the &lt;code&gt;localeConfig&lt;/code&gt; resource&lt;/html&gt;</description>
+  <highlighted_element>@xml/locales</highlighted_element>
+  <language>XML</language>
+  <offset>30</offset>
+  <length>12</length>
+</problem>
+</problems>
