@@ -1,9 +1,17 @@
-name: Build Debug Apk
+name: Test Build && Build Debug Apk
 
 on:
+  push:
+    branches: [ "master" ]
+    paths-ignore:
+      - 'metadata/**'
+  pull_request:
+    branches: [ "master" ]
+    paths-ignore:
+      - 'metadata/**'
   workflow_dispatch:
 
-# Natively replaces styfle/cancel-workflow-action to save runner minutes safely
+# Natively cancels previous runs for the same branch to save runner minutes
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
