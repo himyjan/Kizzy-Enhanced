@@ -144,11 +144,20 @@ class CustomRpcService : Service() {
     @SuppressLint("WakelockTimeout")
     @Suppress("DEPRECATION")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val targetId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+        val requestedInstanceId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             ?.takeIf { it.isNotBlank() }
-            ?: RPC_INSTANCE_CUSTOM
+        val targetId = requestedInstanceId ?: RPC_INSTANCE_CUSTOM
+        val isBuiltInCustom = targetId == RPC_INSTANCE_CUSTOM || targetId == "console_rpc"
         foregroundNotificationId = notificationIdFor(targetId)
-        kizzyRPC = multiRpc.customSession(targetId)?.also {
+
+        // Built-in Custom/Console RPC must resolve the stable slot-2 session.
+        // Clones use customSession(instanceId) so each has an independent socket.
+        val resolvedRpc = if (isBuiltInCustom) {
+            multiRpc.session("2")
+        } else {
+            multiRpc.customSession(targetId)
+        }
+        kizzyRPC = resolvedRpc?.also {
             customRpcs[targetId] = it
         }
 
