@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-fun Int.formatSize(): String =
+fun Long.formatSize(): String =
     (this / 1024f / 1024f)
         .takeIf { it > 0f }
         ?.run { " ${String.format("%.2f", this)} MB" } ?: ""
@@ -164,7 +164,7 @@ fun WavyProgressIndicator(
 fun UpdateDialog(
     modifier: Modifier = Modifier,
     newVersionPublishDate: String,
-    newVersionSize: Int,
+    newVersionSize: Long,
     newVersionLog: String,
     apkUrl: String? = null,
     onDismissRequest: () -> Unit = {},
@@ -354,7 +354,7 @@ fun UpdateDialogPreview() {
     UpdateDialog(
         newVersionLog = "1. Fix bugs\n2. Fix bugs\n3. Fix bugs",
         newVersionPublishDate = "2021-10-10",
-        newVersionSize = 1000000,
+        newVersionSize = 1_000_000L,
         apkUrl = null,
         onDismissRequest = {},
         modifier = Modifier.height(500.dp).width(300.dp),
