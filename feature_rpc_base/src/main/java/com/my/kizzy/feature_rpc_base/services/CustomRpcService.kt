@@ -352,6 +352,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.setName(data.name)
         rpc.setDetails(data.details.ifEmpty { null })
         rpc.setState(data.state.ifEmpty { null })
+        Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', details='${data.details}', state='${data.state}', type='${data.type}', largeImg='${data.largeImg}'")
         rpc.setPartySize(data.partyCurrentSize.toIntOrNull(), data.partyMaxSize.toIntOrNull())
         rpc.setStatus(data.status.ifEmpty { "online" })
         val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""]
@@ -456,7 +457,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 delay(MAX_RPC_IDLE_INTERVAL_MS)
                 try {
                     customRpcs.forEach { (id, rpc) ->
-                        sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = false)
+                        sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced"), forceRefresh = false)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -540,7 +541,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
                 }
                 ?: rpcData
-                ?: RpcConfig()
+                ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
         }
 
         val isBuiltInCustom = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
