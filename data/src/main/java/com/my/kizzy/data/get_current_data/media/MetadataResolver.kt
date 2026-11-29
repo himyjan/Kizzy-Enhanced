@@ -344,7 +344,7 @@ class MetadataResolver @Inject constructor(
             "spotify_album_url", "apple_music_album_url", "deezer_album_url",
             "amazon_album_url", "tidal_album_url", "kkbox_album_url",
             "linemusic_album_url", "joox_album_url", "soundcloud_album_url",
-            "bandcamp_album_url",
+            "bandcamp_album_url", "streetvoice_album_url",
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
@@ -372,6 +372,7 @@ class MetadataResolver @Inject constructor(
             "spotify_playlist_url", "apple_music_playlist_url", "deezer_playlist_url",
             "amazon_playlist_url", "tidal_playlist_url", "kkbox_playlist_url",
             "linemusic_playlist_url", "joox_playlist_url", "soundcloud_playlist_url",
+            "streetvoice_playlist_url",
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
@@ -915,6 +916,18 @@ class MetadataResolver @Inject constructor(
             } catch (_: Exception) {}
         }
 
+        // StreetVoice album: streetvoice.com/{user}/songs/album/{id}
+        if (lower.contains("streetvoice.com")) {
+            try {
+                val uri = URI(trimmed)
+                val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
+                val albumIndex = segments.indexOf("album")
+                if (albumIndex != -1 && segments.size > albumIndex + 2) {
+                    return "https://streetvoice.com/${segments[albumIndex - 1]}/songs/album/${segments[albumIndex + 2]}/"
+                }
+            } catch (_: Exception) {}
+        }
+
         // TIDAL album
         if (lower.contains("tidal.com")) {
             try {
@@ -1245,6 +1258,18 @@ class MetadataResolver @Inject constructor(
                 val playlistIndex = segments.indexOf("playlist")
                 if (playlistIndex != -1 && segments.size > playlistIndex + 1) {
                     return "https://open.spotify.com/playlist/${segments[playlistIndex + 1]}"
+                }
+            } catch (_: Exception) {}
+        }
+
+        // StreetVoice playlist: streetvoice.com/{user}/playlists/{id}
+        if (lower.contains("streetvoice.com")) {
+            try {
+                val uri = URI(trimmed)
+                val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
+                val playlistsIndex = segments.indexOf("playlists")
+                if (playlistsIndex != -1 && segments.size > playlistsIndex + 1) {
+                    return "https://streetvoice.com/${segments[playlistsIndex - 1]}/playlists/${segments[playlistsIndex + 1]}/"
                 }
             } catch (_: Exception) {}
         }
