@@ -71,6 +71,7 @@ class KLogger @Inject constructor() : Logger {
     override fun e(tag: String, event: String) = addToLog(LogLevel.ERROR, tag, event)
     override fun d(tag: String, event: String) = addToLog(LogLevel.DEBUG, tag, event)
     override fun w(tag: String, event: String) = addToLog(LogLevel.WARN, tag, event)
+    override fun v(tag: String, event: String) = addToLog(LogLevel.VERBOSE, tag, event)
 
     private fun addToLog(level: LogLevel, tag: String, event: String) {
         // SESSIONS_REPLACE payloads can be tens of KB. Suppress those (and the
@@ -100,6 +101,7 @@ class KLogger @Inject constructor() : Logger {
                 LogLevel.ERROR -> android.util.Log.ERROR
                 LogLevel.WARN -> android.util.Log.WARN
                 LogLevel.INFO -> android.util.Log.INFO
+                LogLevel.VERBOSE -> android.util.Log.VERBOSE
                 else -> android.util.Log.DEBUG
             },
             tag,
