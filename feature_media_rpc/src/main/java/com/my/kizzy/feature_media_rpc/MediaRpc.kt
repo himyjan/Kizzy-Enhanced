@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.utils.AppsInfo
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
@@ -436,7 +435,7 @@ fun MediaRPCContent(
             SwitchBar(
                 title = stringResource(id = R.string.enable_mediaRpc),
                 isChecked = mediaRpcRunning,
-                enabled = hasNotificationAccess && !AppUtils.ManualRpcRunning(),
+                enabled = hasNotificationAccess,
             ) { onMediaRpcRunningChanged() }
 
             val currentConfig = copyConfig
