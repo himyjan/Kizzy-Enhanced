@@ -22,6 +22,9 @@ import com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
 import com.my.kizzy.feature_rpc_base.services.ManualRpc
 import com.my.kizzy.feature_rpc_base.services.MediaRpcService
 import com.my.kizzy.preference.Prefs
+import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
+import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
+import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -292,15 +295,21 @@ class UserViewModel @Inject constructor(
             MediaImagesLiveState(largeImg, smallImg, pausedPosition)
         }
 
-        combine(rpcManager.presenceConfigs, mediaStateFlow, mediaImagesFlow) { configs, media, images ->
-            val liveConfigs = configs.values.map { cfg ->
-                cfg.copy(instanceId = cfg.instanceId.ifBlank { cfg.name })
-            }.toMutableList()
+        combine(rpcManager.activeInstances, rpcManager.presenceConfigs, mediaStateFlow, mediaImagesFlow) { activeIds, configs, media, images ->
+            // Build cards from the active instance set so every built-in/clone gets one card.
+            val liveConfigs = currentRpcConfigs().toMutableList()
 
-            val mediaIdx = liveConfigs.indexOfFirst { it.type == "2" || it.type == "3" }
+            // Merge live presence entries keyed by instanceId.
+            val byId = liveConfigs.associateBy { it.instanceId }.toMutableMap()
+            configs.forEach { (id, cfg) ->
+                if (id in activeIds) byId[id] = cfg.copy(instanceId = id)
+            }
+            var merged = byId.values.toMutableList()
+
+            val mediaIdx = merged.indexOfFirst { it.instanceId == RPC_INSTANCE_MEDIA || (it.type == "2" || it.type == "3") }
             if (mediaIdx >= 0) {
-                val mediaEntry = liveConfigs[mediaIdx]
-                liveConfigs[mediaIdx] = mediaEntry.copy(
+                val mediaEntry = merged[mediaIdx]
+                merged[mediaIdx] = mediaEntry.copy(
                     name = mediaEntry.name.copyIfNotEmpty(media.title),
                     details = mediaEntry.details.copyIfNotEmpty(media.artist ?: mediaEntry.details),
                     state = mediaEntry.state.copyIfNotEmpty(media.artist ?: mediaEntry.state),
@@ -313,7 +322,8 @@ class UserViewModel @Inject constructor(
                 )
             }
 
-            if (liveConfigs.isEmpty()) currentRpcConfigs() else liveConfigs
+            merged = merged.distinctBy { it.instanceId.ifBlank { it.name } }.toMutableList()
+            merged
         }
         .distinctUntilChanged()
         .onEach { newConfigs ->
@@ -342,37 +352,39 @@ class UserViewModel @Inject constructor(
 
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val configs = mutableListOf<RpcConfig>()
-
         val activeInstanceIds = rpcManager.activeInstances.value
+        val liveConfigs = rpcManager.presenceConfigs.value
+        val instances = Prefs.getHomeRpcInstances().associateBy { it.id }
 
-        val instances = Prefs.getHomeRpcInstances()
-        for (instance in instances) {
-            if (instance.type != "custom_rpc") continue
-            if (!activeInstanceIds.contains(instance.id)) continue
-            val rawJson = Prefs.getCustomRpcConfig(instance.id.takeIf { it != "custom_rpc" })
-            if (rawJson.isNotBlank()) {
-                runCatching { json.decodeFromString<RpcConfig>(rawJson) }
-                    .getOrDefault(kizzyDefault(instance.label))
-                    .let { configs.add(it) }
-            } else {
-                configs.add(kizzyDefault(instance.label))
+        // Source of truth: configs actively published by each RPC service.
+        for (instanceId in activeInstanceIds) {
+            val live = liveConfigs[instanceId]
+            if (live != null) {
+                configs += live.copy(instanceId = instanceId)
+                continue
             }
+
+            val instance = instances[instanceId] ?: continue
+            val saved = when (instance.type) {
+                "custom_rpc" -> Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
+                    .takeIf { it.isNotBlank() }
+                    ?.let { runCatching { json.decodeFromString<RpcConfig>(it) }.getOrNull() }
+                "manual_rpc" -> if (instanceId == RPC_INSTANCE_MANUAL) {
+                    LastPresence.experimental()
+                } else {
+                    Prefs.getCustomRpcConfig(instanceId).takeIf { it.isNotBlank() }
+                        ?.let { runCatching { json.decodeFromString<RpcConfig>(it) }.getOrNull() }
+                        ?: LastPresence.experimental()
+                }
+                "media_rpc" -> LastPresence.media()
+                else -> null
+            }
+            configs += (saved ?: kizzyDefault(instance.label)).copy(instanceId = instanceId)
         }
 
-        if (activeInstanceIds.contains("media_rpc") && AppUtils.mediaRpcRunning()) {
-            LastPresence.media()?.let { configs.add(it) }
-                ?: configs.add(RpcConfig(name = "Media RPC", details = "Playing media", type = "2"))
+        configs.ifEmpty {
+            listOf(LastPresence.media() ?: LastPresence.experimental() ?: kizzyDefault())
         }
-        if (activeInstanceIds.contains("manual_rpc") && AppUtils.ManualRpcRunning()) {
-            LastPresence.experimental()?.let { configs.add(it) }
-                ?: configs.add(RpcConfig(name = "Manual RPC", details = "Active"))
-        }
-        if (activeInstanceIds.contains("app_detection") && AppUtils.appDetectionRunning()) {
-            configs.add(RpcConfig(name = "App Detection", details = "Detecting apps"))
-        }
-
-        if (configs.isNotEmpty()) configs
-        else listOf(LastPresence.media() ?: LastPresence.experimental() ?: kizzyDefault())
     } catch (_: Exception) {
         listOf(kizzyDefault())
     }
