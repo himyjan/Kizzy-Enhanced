@@ -130,7 +130,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-// Walks wrapped Context instances to find the hosting Activity for installer intents.
+// Walks wrapped Context instances to locate the hosting Activity for installer intents.
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
@@ -138,9 +138,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * Main Home screen composable displaying built-in and cloned RPC cards,
- * supporting clone creation, inline renaming, deletion, drag-and-drop reordering,
- * navigation drawer actions, and OTA update dialogs.
+ * Home screen composable rendering built-in RPC feature cards and cloned RPC cards,
+ * with clone creation, inline renaming, deletion, long-press drag-and-drop reordering,
+ * navigation drawer controls, and OTA update dialogs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,7 +171,7 @@ fun Home(
     val rpcManager = remember(ctx) { RpcManager.getInstance(ctx) }
     val density = LocalDensity.current
 
-    // Pre-resolve string resources at composition scope so event handlers remain pure Kotlin.
+    // Resolve localized string resources once in composition.
     val updateCheckText = stringResource(R.string.update_check_for_update)
     val noUpdatesText = stringResource(R.string.update_no_updates_available)
     val qsTileLabel = stringResource(R.string.qs_tile_label)
@@ -183,13 +183,12 @@ fun Home(
     val cancelText = stringResource(android.R.string.cancel)
     val okText = stringResource(android.R.string.ok)
 
-    // Dialog visibility and selection state.
+    // Dialog and selection state.
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAddRpcDialog by remember { mutableStateOf(false) }
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
-    // Observe OTA update progress, ready-to-install, and error state.
     val currentOtaState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
 
     // Navigation drawer state.
@@ -203,14 +202,14 @@ fun Home(
 
     val builtInIds = remember { BUILT_IN_INSTANCES.mapTo(hashSetOf()) { it.id } }
 
-    // Ordered list of clone-only RpcInstances used to drive live drag reordering and labels.
+    // Ordered clone-only instances used as the source of truth during drag reordering.
     val rpcInstances = remember {
         mutableStateListOf<RpcInstance>().apply {
             addAll(Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds })
         }
     }
 
-    // Active drag state for cloned RPC cards.
+    // Active drag gesture state for clone cards.
     var isDragging by remember { mutableStateOf(false) }
     var draggedInstanceId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
@@ -223,12 +222,12 @@ fun Home(
 
     val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap<String, Any?>())
 
-    // Persists the current in-memory clone order to Prefs.
+    // Persists the current in-memory clone ordering to Prefs.
     fun commitInstancesToPrefs() {
         Prefs.reorderHomeRpcInstances(rpcInstances.toList())
     }
 
-    // Reloads clone instances from Prefs when not actively dragging so mid-drag order isn't clobbered.
+    // Refreshes clone instances from Prefs only when no drag gesture is in progress.
     fun syncInstancesFromPrefs() {
         if (isDragging) return
         val latestClones = Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds }
@@ -236,14 +235,14 @@ fun Home(
         rpcInstances.addAll(latestClones)
     }
 
-    // Keep local clone order synced with Prefs flow emissions outside active drag gestures.
+    // Keep local clone order aligned with Prefs updates outside active drag gestures.
     LaunchedEffect(prefsMap, isDragging) {
         if (!isDragging) {
             syncInstancesFromPrefs()
         }
     }
 
-    // Obtain full HomeFeature items (including live isRunning switch state and RPC callbacks).
+    // Retrieve full HomeFeature items with live RPC running state and callbacks.
     val features = homeFeaturesProvider(
         prefsMap = prefsMap,
         navigateTo = navigateTo,
@@ -264,7 +263,7 @@ fun Home(
         },
     )
 
-    // Preserve built-in order and live feature callbacks while ordering clones by rpcInstances.
+    // Keep built-in items in place and order clone items according to rpcInstances.
     val displayFeatures = remember(features, rpcInstances.toList()) {
         val featureById = features.associateBy { it.instanceId }
         val builtIns = features.filter { !it.isDeletable && !it.isAddButton }
@@ -276,7 +275,6 @@ fun Home(
                 isDeletable = true,
             )
         }
-        // Include any clone from Prefs not yet mirrored in rpcInstances as a safety fallback.
         val trackedIds = rpcInstances.mapTo(hashSetOf()) { it.id }
         val remainingClones = features.filter {
             it.isDeletable && !it.isAddButton && it.instanceId !in trackedIds
@@ -284,7 +282,7 @@ fun Home(
         builtIns + orderedClones + remainingClones
     }
 
-    // Creates a new clone RPC instance, updates UI state immediately, and persists it once.
+    // Creates a new clone RPC instance, adds it to UI state immediately, and persists it.
     fun addCloneRpc(type: String) {
         val baseLabel = when (type) {
             "media_rpc" -> mediaRpcLabel
@@ -310,7 +308,7 @@ fun Home(
         Prefs.addHomeRpcInstance(newInstance)
     }
 
-    // Updates a clone's label in memory and persists the updated list to Prefs.
+    // Renames a clone instance in memory and persists the updated list.
     fun renameCloneRpc(target: HomeFeature, newLabel: String) {
         val trimmed = newLabel.trim()
         if (trimmed.isEmpty() || target.instanceId.isBlank()) return
@@ -322,7 +320,7 @@ fun Home(
         }
     }
 
-    // Removes a clone instance, triggers its feature cleanup callback, and persists deletion.
+    // Deletes a clone instance, invokes its feature cleanup callback, and persists deletion.
     fun deleteCloneRpc(target: HomeFeature) {
         if (target.instanceId.isBlank()) return
         rpcInstances.removeAll { it.id == target.instanceId }
@@ -331,7 +329,7 @@ fun Home(
         commitInstancesToPrefs()
     }
 
-    // Refresh service statuses and persisted clone instances when returning to Home.
+    // Refresh active RPC service statuses and persisted clone list when returning to Home.
     OnLifecycleEvent { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) {
             rpcManager.refreshFromServices()
@@ -521,9 +519,9 @@ fun Home(
                             item.instanceId.isNotBlank() &&
                             item.instanceId == draggedInstanceId
 
-                    // Swap adjacent clone items in rpcInstances once vertical drag crosses half a pitch.
+                    // Swap adjacent clone items in rpcInstances once vertical drag crosses half pitch.
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
-                        if (isItemDragging) {
+                        if (isDragging && draggedInstanceId == item.instanceId) {
                             dragOffsetY += deltaY
                             val currentCloneIdx = rpcInstances.indexOfFirst { it.id == item.instanceId }
                             if (currentCloneIdx >= 0) {
@@ -542,9 +540,9 @@ fun Home(
                         }
                     }
 
-                    // Clear transient drag state and persist the reordered clone list on release/cancel.
+                    // Reset drag state and persist the reordered clone list when the gesture finishes or cancels.
                     val finishDrag: () -> Unit = {
-                        if (isItemDragging) {
+                        if (draggedInstanceId == item.instanceId || isDragging) {
                             draggedInstanceId = null
                             dragOffsetY = 0f
                             isDragging = false
@@ -697,7 +695,7 @@ fun Home(
                 )
             }
 
-            // Release available dialog when an update check succeeds and a newer release exists.
+            // Release dialog when a newer version is available.
             if (state is HomeScreenState.LoadingCompleted && showUpdateDialog) {
                 val needUpdate = state.release.toVersion()
                     .whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
@@ -890,6 +888,11 @@ private fun FeatureCard(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    // Keep drag callbacks fresh across list swaps without restarting pointerInput.
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragDelta by rememberUpdatedState(onDragDelta)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+
     val containerColor = if (feature.isChecked) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -914,7 +917,7 @@ private fun FeatureCard(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .zIndex(if (isDragging) 1f else 0f)
+            .zIndex(if (isDragging) 2f else 0f)
             .graphicsLayer {
                 translationY = if (isDragging) dragOffsetY else 0f
             }
@@ -953,7 +956,7 @@ private fun FeatureCard(
                 )
             }
         }
-        // Vertically centered rename, long-press drag handle, and delete controls for clone RPCs.
+        // Inline rename, long-press drag handle, and delete controls for cloned RPC cards.
         if (feature.isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(4.dp))
             Row(
@@ -979,15 +982,15 @@ private fun FeatureCard(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(44.dp)
                         .pointerInput(feature.instanceId) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = { onDragStart() },
-                                onDragEnd = { onDragEnd() },
-                                onDragCancel = { onDragEnd() },
+                                onDragStart = { currentOnDragStart() },
+                                onDragEnd = { currentOnDragEnd() },
+                                onDragCancel = { currentOnDragEnd() },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
-                                    onDragDelta(dragAmount.y)
+                                    currentOnDragDelta(dragAmount.y)
                                 },
                             )
                         },
