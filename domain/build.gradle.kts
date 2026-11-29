@@ -1,24 +1,27 @@
+import org.gradle.api.JavaVersion
+import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
 }
 
-// Force JDK 28 toolchain and Java 28 bytecode (major 72).
-java {
+// Run with JDK 28 toolchain while emitting Java 21 bytecode for Android D8/R8 & KSP compatibility.
+extensions.configure<JavaPluginExtension> {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(28))
     }
-    sourceCompatibility = JavaVersion.toVersion(28)
-    targetCompatibility = JavaVersion.toVersion(28)
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
-// Force Kotlin compiler to JDK 28 toolchain and JVM 28 target.
-kotlin {
+extensions.configure<KotlinJvmProjectExtension> {
     jvmToolchain(28)
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_28)
+        jvmTarget.set(JvmTarget.JVM_21)
     }
 }
 
