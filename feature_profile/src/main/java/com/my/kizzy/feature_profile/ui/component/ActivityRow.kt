@@ -277,6 +277,15 @@ fun ActivityRow(
         cfg?.channelUrl?.takeIf { it.isNotBlank() },
         cfg?.smallUrl?.takeIf { it.isNotBlank() },
     ).firstOrNull()
+
+    // Large artwork/large text represents album or playlist in Media RPC.
+    // Prefer playlist URL when largeText is a playlist, otherwise album URL.
+    val largeTextLink = listOfNotNull(
+        if (cfg?.largeTextIsPlaylist == true) cfg.playlistUrl.takeIf { it.isNotBlank() } else null,
+        cfg?.albumUrl?.takeIf { it.isNotBlank() },
+        cfg?.playlistUrl?.takeIf { it.isNotBlank() },
+        cfg?.largeUrl?.takeIf { it.isNotBlank() },
+    ).firstOrNull()
     val startMs = cfg?.timestampsStart?.toLongOrNull()
     val stopMs = cfg?.timestampsStop?.toLongOrNull()
     val hasTimeline = cfg != null && showTs && isPlayingMedia &&
@@ -326,7 +335,7 @@ fun ActivityRow(
                             .size(80.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .align(Alignment.TopStart)
-                            .clickable { openLink(cfg?.largeUrl) },
+                            .clickable { openLink(largeTextLink) },
                     ) {
                         AsyncImage(
                             model = resolveDiscordImageUrl(rawLargeImg, strippedLargeImg),
@@ -344,7 +353,7 @@ fun ActivityRow(
                                 .size(48.dp)
                                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
                                 .align(Alignment.TopStart)
-                                .clickable { openLink(cfg?.largeUrl) },
+                                .clickable { openLink(largeTextLink) },
                         ) {}
                     }
                     val rawSmallImg = cfg?.smallImg?.trim()?.takeIf { it.isNotEmpty() }
@@ -411,7 +420,7 @@ fun ActivityRow(
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { openLink(cfg.largeUrl) },
+                            modifier = Modifier.clickable { openLink(largeTextLink) },
                         )
                     }
 
