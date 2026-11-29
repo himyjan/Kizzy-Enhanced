@@ -1601,13 +1601,14 @@ class MetadataResolver @Inject constructor(
         val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
-                ?.takeIf { it.contains("streetvoice.com") }
+                ?.takeIf { it.contains("streetvoice.com") || it.contains("streetvoice.tw") }
+        logger.v("MediaImage", "StreetVoice avatar: sourceUrl=$sourceUrl title='$title' artist=$artist")
         val username = extractStreetVoiceUsername(sourceUrl) ?: extractStreetVoiceUsername(artist)
         if (username == null || username.isEmpty()) {
             logger.v("MediaImage", "StreetVoice avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
             return null
         }
-        logger.v("MediaImage", "StreetVoice avatar: username=$username title=$title artist=$artist")
+        logger.v("MediaImage", "StreetVoice avatar: username=$username title='$title' artist=$artist")
         val avatar = lookupStreetVoiceAvatar(username)
         logger.v("MediaImage", "StreetVoice avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
         return avatar
@@ -1619,7 +1620,7 @@ class MetadataResolver @Inject constructor(
      */
     private fun extractStreetVoiceUsername(url: String?): String? {
         if (url.isNullOrBlank()) return null
-        if (!url.contains("streetvoice.com")) return null
+        if (!url.contains("streetvoice.com") && !url.contains("streetvoice.tw")) return null
         try {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
@@ -1638,33 +1639,46 @@ class MetadataResolver @Inject constructor(
     private suspend fun lookupStreetVoiceAvatar(username: String): String? {
         val profileUrl = "https://streetvoice.com/$username"
         cacheGet(streetVoiceAvatarCache, username)?.let { return it }
+        logger.v("MediaImage", "StreetVoice avatar: fetching profile page $profileUrl")
         return try {
             val body = client.get(profileUrl) {
                 headers.append("User-Agent", STREETVOICE_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
             }.bodyAsText()
+            logger.v("MediaImage", "StreetVoice avatar: profile page fetched for $username, body length=${body.length}")
             val matched = extractStreetVoiceAvatarFromHtml(body)
             if (matched != null) {
                 cachePut(streetVoiceAvatarCache, username, matched)
+                logger.v("MediaImage", "StreetVoice avatar: found $matched for $username")
                 return matched
             }
+            logger.v("MediaImage", "StreetVoice avatar: no avatar pattern matched in profile page for $username")
             cachePut(streetVoiceAvatarCache, username, null)
             null
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logger.v("MediaImage", "StreetVoice avatar: failed to fetch profile page for $username: ${e.message}")
             null
         }
     }
 
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
         // StreetVoice avatar images are hosted on akstatic.streetvoice.com/profile_images/...
-        val pattern = Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+""")
-        val match = pattern.find(html)
-        val url = match?.value
-        if (url == null) return null
-        // Strip query parameters for a clean image URL
-        return url.substringBefore('?')
+        val patterns = listOf(
+            Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+"""),
+            Regex("""https://streetvoice\.com/profile_images/[^\s"'<>]+"""),
+            Regex("""["'](/profile_images/[^"']+)["']"""),
+        )
+        for (pattern in patterns) {
+            val match = pattern.find(html)
+            val url = match?.value
+            if (url != null) {
+                val cleanUrl = if (url.startsWith("/")) "https://streetvoice.com$url" else url
+                return cleanUrl.substringBefore('?')
+            }
+        }
+        return null
     }
 
     /**

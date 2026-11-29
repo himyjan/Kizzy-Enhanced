@@ -192,6 +192,8 @@ class CustomRpcService : Service() {
             Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
+                    val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
+                    multiRpc.addInstance("2", instanceId, oauthIndex)
                     val config = intent.getStringExtra("RPC")?.takeIf { it.isNotBlank() }
                         ?.let { raw ->
                             runCatching { Json.decodeFromString<RpcConfig>(raw) }
