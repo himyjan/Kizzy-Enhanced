@@ -118,6 +118,7 @@ import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.feature_rpc_base.services.KizzyTileService
 import com.my.kizzy.feature_settings.SettingsDrawer
 import com.my.kizzy.navigation.AppRoute
+import com.my.kizzy.preference.BUILT_IN_INSTANCES
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.RpcInstance
 import com.my.kizzy.preference.displayLabel
@@ -129,7 +130,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-// Unwraps ContextWrapper chains to obtain the hosting Activity when needed.
+// Walks wrapped Context instances to find the hosting Activity for installer intents.
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
@@ -137,9 +138,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * Main Home screen composable displaying built-in features and cloned RPC instances,
- * supporting clone creation, renaming, deletion, long-press drag reordering, navigation
- * drawer actions, and OTA update/rollback dialogs.
+ * Main Home screen composable displaying built-in and cloned RPC cards,
+ * supporting clone creation, inline renaming, deletion, drag-and-drop reordering,
+ * navigation drawer actions, and OTA update dialogs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,7 +171,7 @@ fun Home(
     val rpcManager = remember(ctx) { RpcManager.getInstance(ctx) }
     val density = LocalDensity.current
 
-    // Resolve localized labels once per composition.
+    // Pre-resolve string resources at composition scope so event handlers remain pure Kotlin.
     val updateCheckText = stringResource(R.string.update_check_for_update)
     val noUpdatesText = stringResource(R.string.update_no_updates_available)
     val qsTileLabel = stringResource(R.string.qs_tile_label)
@@ -182,12 +183,13 @@ fun Home(
     val cancelText = stringResource(android.R.string.cancel)
     val okText = stringResource(android.R.string.ok)
 
-    // Modal & dialog state.
+    // Dialog visibility and selection state.
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAddRpcDialog by remember { mutableStateOf(false) }
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
+    // Observe OTA update progress, ready-to-install, and error state.
     val currentOtaState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
 
     // Navigation drawer state.
@@ -199,14 +201,16 @@ fun Home(
         canScroll = { false },
     )
 
-    // Single ordered list of clone RPC instances acting as the UI source of truth.
+    val builtInIds = remember { BUILT_IN_INSTANCES.mapTo(hashSetOf()) { it.id } }
+
+    // Ordered list of clone-only RpcInstances used to drive live drag reordering and labels.
     val rpcInstances = remember {
         mutableStateListOf<RpcInstance>().apply {
-            addAll(Prefs.getHomeRpcInstances())
+            addAll(Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds })
         }
     }
 
-    // Drag-and-drop reordering state for clone cards.
+    // Active drag state for cloned RPC cards.
     var isDragging by remember { mutableStateOf(false) }
     var draggedInstanceId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
@@ -224,21 +228,22 @@ fun Home(
         Prefs.reorderHomeRpcInstances(rpcInstances.toList())
     }
 
-    // Refreshes the in-memory clone list from Prefs whenever no drag gesture is in progress.
+    // Reloads clone instances from Prefs when not actively dragging so mid-drag order isn't clobbered.
     fun syncInstancesFromPrefs() {
         if (isDragging) return
-        val latest = Prefs.getHomeRpcInstances()
+        val latestClones = Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds }
         rpcInstances.clear()
-        rpcInstances.addAll(latest)
+        rpcInstances.addAll(latestClones)
     }
 
-    // Re-sync with Prefs emissions when not dragging so external updates stay reflected.
+    // Keep local clone order synced with Prefs flow emissions outside active drag gestures.
     LaunchedEffect(prefsMap, isDragging) {
         if (!isDragging) {
             syncInstancesFromPrefs()
         }
     }
 
+    // Obtain full HomeFeature items (including live isRunning switch state and RPC callbacks).
     val features = homeFeaturesProvider(
         prefsMap = prefsMap,
         navigateTo = navigateTo,
@@ -259,36 +264,27 @@ fun Home(
         },
     )
 
-    // Finds a non-clone template feature card corresponding to the requested RPC type.
-    fun templateFeatureForType(type: String): HomeFeature? {
-        val targetLabel = when (type) {
-            "media_rpc" -> mediaRpcLabel
-            "manual_rpc" -> manualRpcLabel
-            "custom_rpc" -> customRpcLabel
-            else -> type
-        }.lowercase()
-        return features.firstOrNull { f ->
-            f.instanceId.isBlank() && !f.isAddButton && f.title.lowercase().contains(targetLabel)
-        } ?: features.firstOrNull { it.instanceId.isBlank() && !it.isAddButton }
-    }
-
-    // Derived list: non-deletable built-in items first, followed by ordered clone RPC cards.
+    // Preserve built-in order and live feature callbacks while ordering clones by rpcInstances.
     val displayFeatures = remember(features, rpcInstances.toList()) {
+        val featureById = features.associateBy { it.instanceId }
         val builtIns = features.filter { !it.isDeletable && !it.isAddButton }
-        val clones = rpcInstances.mapNotNull { inst ->
-            val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
-            val resolvedTitle = inst.label.ifBlank { inst.displayLabel(ctx) }.ifBlank { tpl.title }
-            tpl.copy(
+        val orderedClones = rpcInstances.mapNotNull { inst ->
+            val baseFeature = featureById[inst.id] ?: return@mapNotNull null
+            val resolvedTitle = inst.label.ifBlank { inst.displayLabel(ctx) }.ifBlank { baseFeature.title }
+            baseFeature.copy(
                 title = resolvedTitle,
-                instanceId = inst.id,
                 isDeletable = true,
-                isChecked = false,
             )
         }
-        builtIns + clones
+        // Include any clone from Prefs not yet mirrored in rpcInstances as a safety fallback.
+        val trackedIds = rpcInstances.mapTo(hashSetOf()) { it.id }
+        val remainingClones = features.filter {
+            it.isDeletable && !it.isAddButton && it.instanceId !in trackedIds
+        }
+        builtIns + orderedClones + remainingClones
     }
 
-    // Creates a new clone RPC instance, updates UI state immediately, and persists it.
+    // Creates a new clone RPC instance, updates UI state immediately, and persists it once.
     fun addCloneRpc(type: String) {
         val baseLabel = when (type) {
             "media_rpc" -> mediaRpcLabel
@@ -314,7 +310,7 @@ fun Home(
         Prefs.addHomeRpcInstance(newInstance)
     }
 
-    // Updates a clone's display label in memory and persists the updated order/list.
+    // Updates a clone's label in memory and persists the updated list to Prefs.
     fun renameCloneRpc(target: HomeFeature, newLabel: String) {
         val trimmed = newLabel.trim()
         if (trimmed.isEmpty() || target.instanceId.isBlank()) return
@@ -335,7 +331,7 @@ fun Home(
         commitInstancesToPrefs()
     }
 
-    // Refresh service statuses and persisted clone list whenever Home resumes.
+    // Refresh service statuses and persisted clone instances when returning to Home.
     OnLifecycleEvent { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) {
             rpcManager.refreshFromServices()
@@ -525,7 +521,7 @@ fun Home(
                             item.instanceId.isNotBlank() &&
                             item.instanceId == draggedInstanceId
 
-                    // Swap adjacent clone items in rpcInstances once vertical drag exceeds half a card pitch.
+                    // Swap adjacent clone items in rpcInstances once vertical drag crosses half a pitch.
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
                         if (isItemDragging) {
                             dragOffsetY += deltaY
@@ -546,7 +542,7 @@ fun Home(
                         }
                     }
 
-                    // Reset transient drag offsets and persist the reordered clone list on release/cancel.
+                    // Clear transient drag state and persist the reordered clone list on release/cancel.
                     val finishDrag: () -> Unit = {
                         if (isItemDragging) {
                             draggedInstanceId = null
@@ -605,7 +601,7 @@ fun Home(
                 }
             }
 
-            // Rename dialog for cloned RPC cards.
+            // Dialog for renaming a cloned RPC instance.
             renamingTarget?.let { target ->
                 val nameState = rememberTextFieldState(initialText = target.title)
                 LaunchedEffect(target.instanceId, target.title) {
@@ -643,7 +639,7 @@ fun Home(
                 )
             }
 
-            // Add RPC type picker dialog.
+            // Dialog for adding a new Media, Manual, or Custom RPC clone instance.
             if (showAddRpcDialog) {
                 val dismissAddDialog = {
                     showAddRpcDialog = false
@@ -683,6 +679,7 @@ fun Home(
                     },
                     confirmButton = {
                         TextButton(
+                            enabled = selectedRpcType != null,
                             onClick = {
                                 val type = selectedRpcType ?: return@TextButton
                                 dismissAddDialog()
@@ -700,7 +697,7 @@ fun Home(
                 )
             }
 
-            // Release availability dialog when a newer release is found.
+            // Release available dialog when an update check succeeds and a newer release exists.
             if (state is HomeScreenState.LoadingCompleted && showUpdateDialog) {
                 val needUpdate = state.release.toVersion()
                     .whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
@@ -722,7 +719,7 @@ fun Home(
                 }
             }
 
-            // OTA preparation, install confirmation, and error dialogs.
+            // Delta / full-APK OTA preparation, ready-to-install, and error dialogs.
             when (val ota = currentOtaState) {
                 is OtaUpdateUiState.Preparing -> {
                     AlertDialog(
@@ -956,7 +953,7 @@ private fun FeatureCard(
                 )
             }
         }
-        // Clone RPC cards expose inline rename, long-press drag handle, and delete controls.
+        // Vertically centered rename, long-press drag handle, and delete controls for clone RPCs.
         if (feature.isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(4.dp))
             Row(

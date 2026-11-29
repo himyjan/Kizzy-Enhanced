@@ -123,7 +123,8 @@ class MultiRpcManager @Inject constructor(
 
     /**
      * Returns or lazily creates an independent session for app detection RPC.
-     * Uses slot "4" with main token credentials.
+     * Uses slot "4" with OAuth credentials — prefers app at index 4, falls back
+     * to any configured OAuth app, then to the main account token.
      */
     fun appDetectionSession(): KizzyRPC? {
         val instanceId = "app_detection_rpc"
@@ -131,13 +132,20 @@ class MultiRpcManager @Inject constructor(
             customSessions[instanceId]?.let { return it.rpc }
         }
 
+        // Prefer OAuth app at index 4, then any configured app, then main token.
         val credential = Prefs.getOAuthApp(4)
+            ?: Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
+                OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
+            }
             ?: OAuthAppCredential(
                 index = 4,
                 token = mainToken(),
                 appId = defaultAppId(4),
             )
-        if (credential.token.isBlank()) return null
+        if (credential.token.isBlank()) {
+            logger.w("MultiRpcManager", "App detection session: no OAuth token available — configure an OAuth2 app or legacy token")
+            return null
+        }
 
         val candidate = buildRpcInstance(
             instanceId = instanceId,

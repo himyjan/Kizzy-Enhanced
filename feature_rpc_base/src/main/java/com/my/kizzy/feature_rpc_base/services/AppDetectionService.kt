@@ -138,6 +138,9 @@ class AppDetectionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         kizzyRPC = multiRpc.appDetectionSession()
+        if (kizzyRPC == null) {
+            Log.e(TAG, "AppDetectionService: no OAuth credentials available — configure an OAuth2 app in Settings")
+        }
 
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
