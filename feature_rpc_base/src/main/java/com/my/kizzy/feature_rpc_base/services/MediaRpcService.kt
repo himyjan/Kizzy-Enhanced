@@ -34,7 +34,8 @@ import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.MultiRpcManager
-import com.my.kizzy.data.rpc.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
@@ -91,7 +92,7 @@ private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 @AndroidEntryPoint
-class MediaRpcService : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
+class MediaRpcService : Service(), RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)

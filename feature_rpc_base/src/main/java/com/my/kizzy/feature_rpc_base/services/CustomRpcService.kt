@@ -30,6 +30,8 @@ import com.my.kizzy.data.get_current_data.app.GetForegroundPackage
 import com.my.kizzy.data.rpc.ActiveGameTracker
 import com.my.kizzy.data.rpc.ConsoleAppRegistry
 import com.my.kizzy.data.rpc.ConsoleGameCatalog
+import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.data.rpc.RpcImage
@@ -60,7 +62,7 @@ private const val MIN_RPC_INTERVAL_MS = 500L
 private const val MAX_RPC_IDLE_INTERVAL_MS = 14_500L
 
 @AndroidEntryPoint
-class CustomRpcService : Service() {
+class CustomRpcService : Service(), RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -121,6 +123,7 @@ class CustomRpcService : Service() {
     override fun onCreate() {
         super.onCreate()
         AppUtils.registerRpcService(this)
+        PauseRpcHostRegistry.register(this)
         val appIntent = packageManager.getLaunchIntentForPackage(packageName)
             ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
         appIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -566,6 +569,7 @@ class CustomRpcService : Service() {
         lastSentConfigs.clear()
         instancePacers.clear()
         AppUtils.unregisterRpcService(this)
+        PauseRpcHostRegistry.unregister(this)
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             rpcs.forEach { rpc ->
                 try {
@@ -589,6 +593,39 @@ class CustomRpcService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? {
         return null
+    }
+
+    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+
+    override fun isMediaRpcRunning(): Boolean = false
+
+    override suspend fun pauseMediaRpcForPause() {}
+
+    override suspend fun resumeMediaRpcAfterPause() {}
+
+    override fun isManualRpcRunning(): Boolean = false
+
+    override suspend fun pauseManualRpcForMedia() {}
+
+    override suspend fun resumeManualRpcAfterMedia() {}
+
+    override fun getActiveClonedInstanceIds(): Set<String> =
+        customRpcs.keys.filter { it != RPC_INSTANCE_CUSTOM && it != "console_rpc" }.toSet()
+
+    override suspend fun pauseClonedRpcForMedia(instanceId: String) {
+        serviceScope.launch {
+            customRpcs[instanceId]?.clearPresence()
+        }
+    }
+
+    override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
+        serviceScope.launch {
+            customConfigs[instanceId]?.let { config ->
+                customRpcs[instanceId]?.let { rpc ->
+                    sendInstancePresence(instanceId, rpc, config, forceRefresh = true)
+                }
+            }
+        }
     }
 
     companion object {
