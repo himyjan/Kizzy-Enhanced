@@ -1,6 +1,7 @@
 package com.my.kizzy.feature_rpc_base.services
 
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,7 +11,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-import android.app.AppOpsManager
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -34,18 +34,18 @@ import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.MultiRpcManager
-import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
-import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
-import com.my.kizzy.enhanced.rpc.pause.MediaPauseBridge
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.model.rpc.RpcButtons
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.domain.repository.KizzyRepository
+import com.my.kizzy.enhanced.rpc.pause.MediaPauseBridge
+import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.BuildConfig
 import com.my.kizzy.feature_rpc_base.R as FeatureRpcR
@@ -69,6 +69,8 @@ import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.my.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,8 +83,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val MEDIA_RPC = "MediaRPC"
 private const val MIN_RPC_INTERVAL_MS = 500L
@@ -91,6 +91,10 @@ private const val NOTIFICATION_UPDATE_MIN_INTERVAL_MS = 1_000L
 private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
+/**
+ * Foreground service publishing Discord Rich Presence for active media playback,
+ * priority foreground apps, and scrobbling targets (Last.fm, Libre.fm, ListenBrainz).
+ */
 @AndroidEntryPoint
 class MediaRpcService : Service(), RpcTargetHost {
 
@@ -102,35 +106,16 @@ class MediaRpcService : Service(), RpcTargetHost {
     private lateinit var mediaPauseBridge: MediaPauseBridge
     private val activeInstanceIds = LinkedHashSet<String>()
 
-    @Inject
-    lateinit var multiRpc: MultiRpcManager
-
-    @Inject
-    lateinit var getCurrentPlayingMedia: GetCurrentPlayingMedia
-
-    @Inject
-    lateinit var logger: Logger
-
-    @Inject
-    lateinit var stateRepository: KizzyStateRepository
-
-    @Inject
-    lateinit var metadataResolver: MetadataResolver
-
-    @Inject
-    lateinit var kizzyRepository: KizzyRepository
-
-    @Inject
-    lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
-
-    @Inject
-    lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
-
-    @Inject
-    lateinit var rpcManager: RpcManager
-
-    @Inject
-    lateinit var notificationManager: NotificationManager
+    @Inject lateinit var multiRpc: MultiRpcManager
+    @Inject lateinit var getCurrentPlayingMedia: GetCurrentPlayingMedia
+    @Inject lateinit var logger: Logger
+    @Inject lateinit var stateRepository: KizzyStateRepository
+    @Inject lateinit var metadataResolver: MetadataResolver
+    @Inject lateinit var kizzyRepository: KizzyRepository
+    @Inject lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
+    @Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
+    @Inject lateinit var rpcManager: RpcManager
+    @Inject lateinit var notificationManager: NotificationManager
 
     private var wakeLock: WakeLock? = null
 
@@ -374,8 +359,8 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         val activeRpcTypes = rpcManager.activeRpc.value
         val customOrManualRpcActive = activeRpcTypes.contains(RpcManager.RpcType.CustomRpc) ||
-                activeRpcTypes.contains(RpcManager.RpcType.ConsoleRpc) ||
-                activeRpcTypes.contains(RpcManager.RpcType.ManualRpc)
+            activeRpcTypes.contains(RpcManager.RpcType.ConsoleRpc) ||
+            activeRpcTypes.contains(RpcManager.RpcType.ManualRpc)
         if (customOrManualRpcActive) {
             return false
         }
@@ -454,21 +439,27 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     /**
-     * Returns true when the "Usage Access" permission is granted, which is required
-     * for [UsageStatsManager] queries used by app detection. Logs a warning on first
-     * check failure so users can diagnose via logcat.
+     * Checks whether Usage Access (`PACKAGE_USAGE_STATS`) is granted on this [Context]
+     * so app detection can inspect running packages.
      */
     private var usageAccessWarned = false
     private fun hasUsageAccess(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+        val ctx: Context = this
+        val appOps = ctx.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
             ?: return false
-        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(), packageName)
+        val mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            ctx.packageName,
+        )
         val granted = mode == AppOpsManager.MODE_ALLOWED
         if (!granted && !usageAccessWarned) {
             usageAccessWarned = true
-            logger.w(MEDIA_RPC, "Usage Access permission not granted - app detection will not work. " +
-                "Grant it in Settings > Apps > Kizzy > Usage access.")
+            logger.w(
+                MEDIA_RPC,
+                "Usage Access permission not granted - app detection will not work. " +
+                    "Grant it in Settings > Apps > Kizzy > Usage access.",
+            )
         }
         return granted
     }
@@ -769,8 +760,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         val playbackState = currentMediaController?.playbackState
         val playbackStateCode = playbackState?.state ?: playingMedia.playbackState
         val isPlaying = !isPaused &&
-                (playbackStateCode == PlaybackState.STATE_PLAYING ||
-                        (playbackStateCode == null && playingMedia.time != null))
+            (playbackStateCode == PlaybackState.STATE_PLAYING ||
+                (playbackStateCode == null && playingMedia.time != null))
         val metadataDurationSec = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
             .div(1000L).toInt().coerceAtLeast(0)
         val durationSec = maxOf(currentMediaDurationSec, metadataDurationSec)
@@ -845,8 +836,8 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         val scrobbleThresholdSec = if (durationSec > 0) minOf(durationSec / 2, 240) else 240
         val eligibleToScrobble = isPlaying &&
-                (durationSec == 0 || durationSec >= 30) &&
-                positionSec >= scrobbleThresholdSec
+            (durationSec == 0 || durationSec >= 30) &&
+            positionSec >= scrobbleThresholdSec
 
         if (lastFmEnabled && eligibleToScrobble &&
             lastFmScrobbledIdentity != identity && lastFmScrobbleInFlight != identity &&
@@ -1143,12 +1134,12 @@ class MediaRpcService : Service(), RpcTargetHost {
             val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
             val currentStart = playingMedia.time?.start
             val timelineJumped = currentStart != null && lastSentStartTimestamps != null &&
-                    abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_MS
+                abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_MS
 
             val contentChanged = currentName != lastSentName ||
-                    currentDetails != lastSentDetails ||
-                    currentState != lastSentState ||
-                    currentLargeImageUrl != lastSentLargeImageUrl
+                currentDetails != lastSentDetails ||
+                currentState != lastSentState ||
+                currentLargeImageUrl != lastSentLargeImageUrl
 
             val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped
             if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
@@ -1492,8 +1483,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
         appIntent.addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
         )
         val appPendingIntent = PendingIntent.getActivity(
             this, 0, appIntent,
