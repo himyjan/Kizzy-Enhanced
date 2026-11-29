@@ -263,11 +263,14 @@ fun ActivityRow(
                                 .align(Alignment.TopStart),
                     )
                     val rawSmallImg = cfg?.smallImg?.trim()?.takeIf { it.isNotEmpty() }
-                    if (rawSmallImg != null && cfg?.smallUrl?.isNotEmpty() == true) {
+                    if (rawSmallImg != null) {
                         val strippedSmallImg = rawSmallImg.removePrefix("mp:")
                         Box(
                             modifier = Modifier
-                                .clickable { openLink(cfg?.smallUrl) }
+                                .size(32.dp)
+                                .clickable {
+                                    cfg?.smallUrl?.takeIf { it.isNotEmpty() }?.let { openLink(it) }
+                                }
                                 .border(
                                     3.dp,
                                     MaterialTheme.colorScheme.surfaceVariant,
