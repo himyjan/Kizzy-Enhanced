@@ -285,8 +285,8 @@ class RpcManager @Inject constructor(
         } else {
             config
         }
-        if (rpcType == RpcType.CustomRpc && !effectiveConfig.isNullOrBlank()) {
-            Prefs[Prefs.customRpcConfigKey(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })] = effectiveConfig
+        if (rpcType == RpcType.CustomRpc) {
+            Prefs[Prefs.customRpcConfigKey(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })] = effectiveConfig ?: ""
         }
         startInstanceService(instanceId, effectiveConfig, oauthIndex)
     }
@@ -326,12 +326,15 @@ class RpcManager @Inject constructor(
         val intent = when (rpcType) {
             RpcType.MediaRpc -> Intent(context, MediaRpcService::class.java)
             RpcType.CustomRpc, RpcType.ConsoleRpc -> Intent(context, CustomRpcService::class.java).apply {
-                val rpcData = Prefs.getCustomRpcConfig(instanceId.takeIf { it != "custom_rpc" })
-                    .ifBlank {
-                        config
-                            ?: instance?.config?.takeIf { it.isNotBlank() }
-                            ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""]
-                    }
+                val rpcData = if (instanceId == "custom_rpc") {
+                    // Built-in Custom RPC: fall back to LAST_RUN_CUSTOM_RPC
+                    Prefs.getCustomRpcConfig(null)
+                        .ifBlank { config ?: instance?.config?.takeIf { it.isNotBlank() } ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""] }
+                } else {
+                    // Clones: use their own scoped config, fall back to empty (not built-in config)
+                    Prefs.getCustomRpcConfig(instanceId)
+                        .ifBlank { config ?: instance?.config?.takeIf { it.isNotBlank() } ?: "" }
+                }
                 putExtra("RPC", rpcData)
                 putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, rpcType == RpcType.ConsoleRpc)
             }
