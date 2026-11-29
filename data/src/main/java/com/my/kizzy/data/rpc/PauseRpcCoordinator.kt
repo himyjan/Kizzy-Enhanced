@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -17,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 
 data class PauseCoordinationState(
     val hideOnMediaPauseEnabled: Boolean = false,
+    val hideManualAndClonedOnPauseEnabled: Boolean = false,
     val isMediaPausedOrStopped: Boolean = false,
     val isRpcHiddenByPause: Boolean = false,
     val lastTriggeredFrom: RpcPauseSource? = null,
@@ -24,7 +26,11 @@ data class PauseCoordinationState(
 
 /**
  * Single coordinator reconciling media playback state, [PauseHidePrefs],
- * WorkManager safety-net scheduling, and [ManualAndClonedRpcController][cite: 3, 7, 17].
+ * WorkManager safety-net scheduling, and [ManualAndClonedRpcController].
+ *
+ * Reads both [PauseHidePrefs.hideRpcOnMediaPauseFlow] and
+ * [PauseHidePrefs.hideManualAndClonedOnPauseFlow] so that pausing/stopping media
+ * can independently hide Media RPC and/or Manual & cloned RPCs.
  */
 class PauseRpcCoordinator private constructor(
     context: Context,
@@ -34,6 +40,7 @@ class PauseRpcCoordinator private constructor(
     private val stateMutex = Mutex()
 
     private var hideFeatureEnabled: Boolean = false
+    private var hideManualAndClonedEnabled: Boolean = false
     private var mediaPausedOrStopped: Boolean = false
     private var lastSource: RpcPauseSource? = null
     private var cachedController: ManualAndClonedRpcController? = null
@@ -43,8 +50,14 @@ class PauseRpcCoordinator private constructor(
 
     init {
         scope.launch {
-            PauseHidePrefs.hideRpcOnMediaPauseFlow(appContext).collectLatest { enabled ->
-                onHidePreferenceChanged(enabled)
+            combine(
+                PauseHidePrefs.hideRpcOnMediaPauseFlow(appContext),
+                PauseHidePrefs.hideManualAndClonedOnPauseFlow(appContext),
+            ) { hideMedia, hideManual ->
+                Pair(hideMedia, hideManual)
+            }
+            .collectLatest { (hideMedia, hideManual) ->
+                onHidePreferencesChanged(hideMedia, hideManual)
             }
         }
     }
@@ -52,12 +65,26 @@ class PauseRpcCoordinator private constructor(
     fun setHideRpcOnMediaPause(enabled: Boolean, source: RpcPauseSource? = null) {
         if (source != null) lastSource = source
         PauseHidePrefs.setHideRpcOnMediaPause(appContext, enabled)
-        if (!enabled) {
+        if (!enabled && !hideManualAndClonedEnabled) {
             WorkManagerHelper.cancelHideRpcOnPause(appContext)
         }
         scope.launch {
             stateMutex.withLock {
                 hideFeatureEnabled = enabled
+                reconcileLocked()
+            }
+        }
+    }
+
+    fun setHideManualAndClonedOnPause(enabled: Boolean, source: RpcPauseSource? = null) {
+        if (source != null) lastSource = source
+        PauseHidePrefs.setHideManualAndClonedOnPause(appContext, enabled)
+        if (!enabled && !hideFeatureEnabled) {
+            WorkManagerHelper.cancelHideRpcOnPause(appContext)
+        }
+        scope.launch {
+            stateMutex.withLock {
+                hideManualAndClonedEnabled = enabled
                 reconcileLocked()
             }
         }
@@ -71,7 +98,7 @@ class PauseRpcCoordinator private constructor(
             lastSource = source
             mediaPausedOrStopped = isPausedOrStopped
             reconcileLocked()
-            isPausedOrStopped && hideFeatureEnabled
+            isPausedOrStopped && (hideFeatureEnabled || hideManualAndClonedEnabled)
         }
 
         if (shouldScheduleSafetyNet) {
@@ -94,24 +121,39 @@ class PauseRpcCoordinator private constructor(
      * after delay or if a host registered after the initial pause event[cite: 3, 16].
      */
     suspend fun applyHideNow() = stateMutex.withLock {
-        if (hideFeatureEnabled && mediaPausedOrStopped) {
-            controllerLocked()?.hideManualAndCloned(includeClones = true)
+        if (mediaPausedOrStopped) {
+            if (hideFeatureEnabled) {
+                controllerLocked()?.hideMediaOnly()
+            }
+            if (hideManualAndClonedEnabled) {
+                controllerLocked()?.hideManualAndClonesOnly(includeClones = true)
+            }
         }
         publishLocked()
     }
 
-    private suspend fun onHidePreferenceChanged(enabled: Boolean) = stateMutex.withLock {
-        hideFeatureEnabled = enabled
+    private suspend fun onHidePreferencesChanged(hideMedia: Boolean, hideManual: Boolean) = stateMutex.withLock {
+        hideFeatureEnabled = hideMedia
+        hideManualAndClonedEnabled = hideManual
         reconcileLocked()
     }
 
     private suspend fun reconcileLocked() {
         val ctrl = controllerLocked()
-        val shouldHide = hideFeatureEnabled && mediaPausedOrStopped
-        if (shouldHide) {
-            ctrl?.hideManualAndCloned(includeClones = true)
-        } else {
+        val shouldHideMedia = hideFeatureEnabled && mediaPausedOrStopped
+        val shouldHideManualAndClones = hideManualAndClonedEnabled && mediaPausedOrStopped
+
+        if (!shouldHideMedia && !shouldHideManualAndClones) {
+            // Nothing should be hidden: restore everything
             ctrl?.restoreIfHiddenByPause()
+        } else {
+            // Hide what should be hidden
+            if (shouldHideMedia) {
+                ctrl?.hideMediaOnly()
+            }
+            if (shouldHideManualAndClones) {
+                ctrl?.hideManualAndClonesOnly(includeClones = true)
+            }
         }
         publishLocked()
     }
@@ -120,6 +162,7 @@ class PauseRpcCoordinator private constructor(
         val hiddenAny = cachedController?.isCurrentlyHidingAny() == true
         _state.value = PauseCoordinationState(
             hideOnMediaPauseEnabled = hideFeatureEnabled,
+            hideManualAndClonedOnPauseEnabled = hideManualAndClonedEnabled,
             isMediaPausedOrStopped = mediaPausedOrStopped,
             isRpcHiddenByPause = hiddenAny,
             lastTriggeredFrom = lastSource,
