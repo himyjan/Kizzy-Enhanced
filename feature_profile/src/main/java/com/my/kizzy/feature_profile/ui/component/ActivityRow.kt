@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -97,15 +98,23 @@ private fun computeTimeline(cfg: RpcConfig?, nowMs: Long): Pair<Float, String> {
 
 /**
  * Isolated timeline ticker that updates elapsed text and slider position every 2 seconds.
- * Runs in its own composable scope so only the timeline text/slider recomposes on tick —
- * images, buttons, and other static content in [ActivityRow] are never affected.
+ *
+ * This composable owns its own state ([sliderPosition], [elapsedText]). When the ticker
+ * updates them, only this small composable recomposes — the parent [ActivityRow] and all
+ * its static content (images, text, buttons) are NOT affected.
+ *
+ * @param showSlider when true, shows the full slider bar with start/stop times.
+ *                   When false, shows a compact music-note + elapsed text row.
+ * @param showFormattedTime when true, shows formatted time-left/elapsed text instead of
+ *                          the slider.
  */
 @Composable
 private fun TimelineTicker(
     rpcConfig: RpcConfig?,
     showTs: Boolean,
     isPlayingMedia: Boolean,
-    onTimelineUpdate: (sliderPosition: Float, elapsedText: String) -> Unit,
+    showSlider: Boolean = false,
+    showFormattedTime: Boolean = false,
 ) {
     val configRef = rememberUpdatedState(rpcConfig)
 
@@ -118,7 +127,6 @@ private fun TimelineTicker(
         val initial = computeTimeline(cfg, System.currentTimeMillis())
         sliderPosition = initial.first
         elapsedText = initial.second
-        onTimelineUpdate(initial.first, initial.second)
     }
 
     // Tick every 2 seconds to advance elapsed time
@@ -126,11 +134,86 @@ private fun TimelineTicker(
         while (true) {
             delay(2000)
             val cfg = configRef.value
-            if (!showTs || !isPlayingMedia || cfg == null) continue
+            if (!showTs || cfg == null) continue
+            if (isPlayingMedia && !showSlider && !showFormattedTime) continue
             val next = computeTimeline(cfg, System.currentTimeMillis())
             sliderPosition = next.first
             elapsedText = next.second
-            onTimelineUpdate(next.first, next.second)
+        }
+    }
+
+    val startMs = rpcConfig?.timestampsStart?.toLongOrNull()
+    val stopMs = rpcConfig?.timestampsStop?.toLongOrNull()
+
+    if (showSlider) {
+        // Full slider bar with start/stop times
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = elapsedText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(4.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(sliderPosition)
+                        .height(4.dp)
+                        .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp))
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = getFormatFromMs((stopMs ?: 0L) - (startMs ?: 0L)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+        }
+    } else if (showFormattedTime) {
+        // Formatted time-left / elapsed text (changes every second but only
+        // the displayed text changes, so this recomposes only the text)
+        val timeText = remember(rpcConfig) {
+            mutableStateOf(formatTime(startMs, stopMs))
+        }
+        LaunchedEffect(rpcConfig) {
+            while (true) {
+                delay(1000)
+                timeText.value = formatTime(startMs, stopMs)
+            }
+        }
+        Text(
+            text = timeText.value,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+    } else {
+        // Compact: music note + elapsed text
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 6.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_music_note),
+                contentDescription = null,
+                tint = MEDIA_ELAPSED_GREEN,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(2.dp))
+            Text(
+                text = elapsedText,
+                color = MEDIA_ELAPSED_GREEN,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -158,20 +241,6 @@ fun ActivityRow(
         rpcConfig?.type?.toIntOrNull()?.equals(2) == true || rpcConfig?.type?.toIntOrNull()
             ?.equals(3) == true
 
-    // Timeline state — only touched by TimelineTicker ticks (every 2s) or on config change
-    var sliderPosition by remember(rpcConfig) { mutableFloatStateOf(0f) }
-    var elapsedText by remember(rpcConfig) { mutableStateOf("00:00") }
-
-    TimelineTicker(
-        rpcConfig = rpcConfig,
-        showTs = showTs,
-        isPlayingMedia = isPlayingMedia,
-        onTimelineUpdate = { pos, text ->
-            sliderPosition = pos
-            elapsedText = text
-        },
-    )
-
     val activityPrefix = when (rpcConfig?.type?.toIntOrNull()) {
         2 -> stringResource(
             R.string.activity_listening_title,
@@ -195,6 +264,19 @@ fun ActivityRow(
     val renderedState = rpcConfig?.state?.takeIf { it.isNotEmpty() }
     val renderedLargeText = rpcConfig?.largeText?.takeIf { it.isNotEmpty() }
     val cfg = rpcConfig
+
+    // Discord Media RPC may place the artist/channel link in any of these fields.
+    val smallImageLink = listOfNotNull(
+        cfg?.smallUrl?.takeIf { it.isNotBlank() },
+        cfg?.channelUrl?.takeIf { it.isNotBlank() },
+        cfg?.stateUrl?.takeIf { it.isNotBlank() },
+    ).firstOrNull()
+
+    val stateLink = listOfNotNull(
+        cfg?.stateUrl?.takeIf { it.isNotBlank() },
+        cfg?.channelUrl?.takeIf { it.isNotBlank() },
+        cfg?.smallUrl?.takeIf { it.isNotBlank() },
+    ).firstOrNull()
     val startMs = cfg?.timestampsStart?.toLongOrNull()
     val stopMs = cfg?.timestampsStop?.toLongOrNull()
     val hasTimeline = cfg != null && showTs && isPlayingMedia &&
@@ -272,7 +354,7 @@ fun ActivityRow(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clickable {
-                                    cfg?.smallUrl?.takeIf { it.isNotEmpty() }?.let { openLink(it) }
+                                    openLink(smallImageLink)
                                 }
                                 .border(
                                     3.dp,
@@ -318,7 +400,7 @@ fun ActivityRow(
                             fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { openLink(cfg.stateUrl) },
+                            modifier = Modifier.clickable { openLink(stateLink) },
                         )
                     }
 
@@ -334,76 +416,36 @@ fun ActivityRow(
                     }
 
                     when {
-                        showTs && isPlayingMedia && !hasTimeline -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 6.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_music_note),
-                                contentDescription = null,
-                                tint = MEDIA_ELAPSED_GREEN,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Spacer(Modifier.width(2.dp))
-                            Text(
-                                text = elapsedText,
-                                color = MEDIA_ELAPSED_GREEN,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
+                        showTs && isPlayingMedia && !hasTimeline -> {
+                            TimelineTicker(
+                                rpcConfig = rpcConfig,
+                                showTs = true,
+                                isPlayingMedia = true,
+                                showSlider = false,
+                                showFormattedTime = false,
                             )
                         }
-                        showTs && isPlaying -> Text(
-                            text = stringResource(
-                                id = cfg.timestampsStop.toLongOrNull()?.let {
-                                    if (it > 0) R.string.time_left else R.string.time_elapsed
-                                } ?: R.string.time_elapsed,
-                                formatTime(
-                                    cfg.timestampsStart.toLongOrNull(),
-                                    cfg.timestampsStop.toLongOrNull()
-                                )
-                                    .takeIf { it.isNotEmpty() } ?: elapsedText
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
+                        showTs && isPlaying -> {
+                            TimelineTicker(
+                                rpcConfig = rpcConfig,
+                                showTs = true,
+                                isPlayingMedia = false,
+                                showSlider = false,
+                                showFormattedTime = true,
+                            )
+                        }
                     }
                 }
             }
 
             if (hasTimeline) {
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = elapsedText,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(4.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(sliderPosition)
-                                .height(4.dp)
-                                .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp))
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = getFormatFromMs(stopMs - startMs),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                    )
-                }
+                TimelineTicker(
+                    rpcConfig = rpcConfig,
+                    showTs = true,
+                    isPlayingMedia = true,
+                    showSlider = true,
+                    showFormattedTime = false,
+                )
             }
 
             if (cfg != null &&

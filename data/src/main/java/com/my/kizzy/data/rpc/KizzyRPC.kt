@@ -755,6 +755,7 @@ class KizzyRPC @Inject constructor(
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),
             smallUrl = smallUrlForConfig.orEmpty(),
+            channelUrl = commonRpc.channelUrl.orEmpty(),
             button1 = button1?.label.orEmpty(),
             button1link = button1?.url.orEmpty(),
             button2 = button2?.label.orEmpty(),

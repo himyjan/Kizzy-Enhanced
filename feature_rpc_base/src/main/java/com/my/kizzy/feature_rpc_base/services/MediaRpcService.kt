@@ -1395,6 +1395,7 @@ class MediaRpcService : Service() {
             status = "online",
             platform = commonRpc.platform.orEmpty(),
             url = commonRpc.mediaUrl.orEmpty(),
+            channelUrl = commonRpc.channelUrl.orEmpty(),
         )
     }
 
