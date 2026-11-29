@@ -1531,6 +1531,10 @@ class MetadataResolver @Inject constructor(
 
     /**
      * Resolves the uploader's channel avatar URL for YouTube sessions.
+     *
+     * Extracts the video ID from metadata source URL or metadata ID,
+     * then fetches the watch page and parses the channel avatar image URL
+     * from `i.ytimg.com/vi/.../hqdefault.jpg`.
      */
     suspend fun getChannelAvatarUrl(
         metadata: MediaMetadata,
@@ -1539,6 +1543,13 @@ class MetadataResolver @Inject constructor(
         if (!MediaServiceResolver.isYouTube(packageName)) return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
+
+        // Try to extract video URL from multiple metadata keys
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
+                ?.takeIf { it.contains("youtube.com") || it.contains("youtu.be") }
+
         val video = resolveYouTubeVideo(metadata)
         if (video == null) {
             logger.d("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
@@ -1572,6 +1583,8 @@ class MetadataResolver @Inject constructor(
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
         val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
+                ?.takeIf { it.contains("streetvoice.com") }
         val username = extractStreetVoiceUsername(sourceUrl) ?: extractStreetVoiceUsername(artist)
         if (username == null || username.isEmpty()) {
             logger.d("MediaImage", "StreetVoice avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
@@ -1653,6 +1666,8 @@ class MetadataResolver @Inject constructor(
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
         val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
+                ?.takeIf { it.contains("soundcloud.com") }
         val username = extractSoundCloudUsername(sourceUrl) ?: extractSoundCloudUsername(artist)
         if (username == null || username.isEmpty()) {
             logger.d("MediaImage", "SoundCloud avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
