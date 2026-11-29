@@ -31,10 +31,10 @@
     <string name="login_with_discord">Bi Discord re Têkeve</string>
     <string name="rich_presence_active">Rich Presence çalak e</string>
     <string name="github_readme">Bixwîne (README)</string>
-    <string name="github_readme_desc">Depoya Github-ê kontrol bike</string>
+    <string name="github_readme_desc">Depoya GitHub-ê kontrol bike</string>
     <string name="github_latest_release">&quot;Guhertoya herî dawî &quot;</string>
     <string name="github_latest_release_desc">Li guhertoya nû û tomara guhertinan bigere</string>
-    <string name="github_issue">Pirsgirêka Github-ê</string>
+    <string name="github_issue">Pirsgirêka GitHub-ê</string>
     <string name="github_issue_desc">Ji bo rapora xeletiyê an daxwaza taybetmendiyê pirsgirêkekê bişîne</string>
     <string name="credits">Spasname</string>
     <string name="credits_desc">Spas ji bo pirtûkxaneyên bikarhatî û beşdaran</string>

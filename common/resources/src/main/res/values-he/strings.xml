@@ -31,10 +31,10 @@
     <string name="login_with_discord">התחבר עם Discord</string>
     <string name="rich_presence_active">Rich Presence פעיל</string>
     <string name="github_readme">קריאה</string>
-    <string name="github_readme_desc">בדוק את מאגר Github</string>
+    <string name="github_readme_desc">בדוק את מאגר GitHub</string>
     <string name="github_latest_release">"הגרסה האחרונה "</string>
     <string name="github_latest_release_desc">חפש גרסה חדשה ויומן שינויים</string>
-    <string name="github_issue">בעיה ב-Github</string>
+    <string name="github_issue">בעיה ב-GitHub</string>
     <string name="github_issue_desc">שלח בעיה עבור דוח באגים או בקשת תכונה</string>
     <string name="credits">קרדיטים</string>
     <string name="credits_desc">קרדיטים לספריות ששימשו ולתורמים</string>

@@ -31,10 +31,10 @@
     <string name="login_with_discord">Discord арқылы кіру</string>
     <string name="rich_presence_active">Rich Presence белсенді</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Github репозиторийін қараңыз</string>
+    <string name="github_readme_desc">GitHub репозиторийін қараңыз</string>
     <string name="github_latest_release">&quot;Соңғы шығарылым &quot;</string>
     <string name="github_latest_release_desc">Жаңа нұсқа мен өзгерістер журналын іздеңіз</string>
-    <string name="github_issue">Github мәселесі</string>
+    <string name="github_issue">GitHub мәселесі</string>
     <string name="github_issue_desc">Қате туралы есеп немесе функция сұрауы үшін мәселе жіберіңіз</string>
     <string name="credits">Тағылымдау</string>
     <string name="credits_desc">Пайдаланылған кітапханалар мен үлескілерге тағылымдау</string>

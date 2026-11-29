@@ -31,10 +31,10 @@
     <string name="login_with_discord">Autentifică-te cu Discord</string>
     <string name="rich_presence_active">Rich Presence activ</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Verificați repository-ul Github</string>
+    <string name="github_readme_desc">Verificați repository-ul GitHub</string>
     <string name="github_latest_release">&quot;Ultima versiune &quot;</string>
     <string name="github_latest_release_desc">Căutați versiuni noi și jurnalul de modificări</string>
-    <string name="github_issue">Problema Github</string>
+    <string name="github_issue">Problema GitHub</string>
     <string name="github_issue_desc">Trimiteți o problemă pentru raport de eroare sau cerere de funcționalitate</string>
     <string name="credits">Credite</string>
     <string name="credits_desc">Credite pentru bibliotecile folosite și contribuitori</string>

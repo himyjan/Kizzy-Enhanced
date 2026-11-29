@@ -31,10 +31,10 @@
     <string name="login_with_discord">Discord-ით შესვლა</string>
     <string name="rich_presence_active">Rich Presence აქტიურია</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">ნახეთ Github საცავი</string>
+    <string name="github_readme_desc">ნახეთ GitHub საცავი</string>
     <string name="github_latest_release">&amp;quot;უახლესი გამოცემა &amp;quot;</string>
     <string name="github_latest_release_desc">მოძებნეთ ახალი ვერსია და ცვლილებების ჩანაწერი</string>
-    <string name="github_issue">Github საკითხი</string>
+    <string name="github_issue">GitHub საკითხი</string>
     <string name="github_issue_desc">გააგზავნე პრობლემა შეცდომის ან ფუნქციის მოთხოვნისთვის</string>
     <string name="credits">მადლობები</string>
     <string name="credits_desc">მადლობა გამოყენებული ბიბლიოთეკებისა და თანაავტორებისთვის</string>

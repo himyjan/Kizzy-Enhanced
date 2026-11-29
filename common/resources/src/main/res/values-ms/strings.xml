@@ -31,10 +31,10 @@
     <string name="login_with_discord">Log masuk dengan Discord</string>
     <string name="rich_presence_active">Rich Presence aktif</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Semak repositori Github</string>
+    <string name="github_readme_desc">Semak repositori GitHub</string>
     <string name="github_latest_release">&amp;quot;Keluaran terkini &amp;quot;</string>
     <string name="github_latest_release_desc">Cari versi baharu dan log perubahan</string>
-    <string name="github_issue">Isu Github</string>
+    <string name="github_issue">Isu GitHub</string>
     <string name="github_issue_desc">Hantar isu untuk laporan pepijat atau permintaan ciri</string>
     <string name="credits">Kredit</string>
     <string name="credits_desc">Kredit kepada pustaka yang digunakan dan penyumbang</string>

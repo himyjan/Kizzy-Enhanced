@@ -31,11 +31,11 @@
     <string name="login_with_discord">Discord ile Giriş Yap</string>
     <string name="rich_presence_active">Rich Presence etkin</string>
     <string name="github_readme">BENİOKU</string>
-    <string name="github_readme_desc">Github reposunu kontrol et</string>
+    <string name="github_readme_desc">GitHub reposunu kontrol et</string>
     <string name="github_latest_release">En son sürüm</string>
     <string name="github_latest_release_desc">Yeni sürüme ve değişiklik günlüğüne bak</string>
     <string name="github_issue">Hata bildirimi</string>
-    <string name="github_issue_desc">Hata raporu veya özellik önerisi için bir Github konusu aç</string>
+    <string name="github_issue_desc">Hata raporu veya özellik önerisi için bir GitHub konusu aç</string>
     <string name="credits">Emeği Geçenler</string>
     <string name="credits_desc">Kullanılan kütüphaneler ve çevirmenler</string>
     <string name="enable_artist_name">Sanatçı ismini göster</string>

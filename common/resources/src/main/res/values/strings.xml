@@ -41,10 +41,10 @@
     <string name="login_with_discord">Login With Discord</string>
     <string name="rich_presence_active">Rich Presence Active</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Check the Github repository</string>
+    <string name="github_readme_desc">Check the GitHub repository</string>
     <string name="github_latest_release">&quot;Latest release &quot;</string>
     <string name="github_latest_release_desc">Look for new version and changelog</string>
-    <string name="github_issue">Github issue</string>
+    <string name="github_issue">GitHub issue</string>
     <string name="github_issue_desc">Submit an issue for bug report or feature request</string>
     <string name="credits">Credits</string>
     <string name="credits_desc">Credits to libraries used and contributors</string>
@@ -83,7 +83,7 @@
     <string name="design_credits">Design Credits</string>
     <string name="enable_appsRpc">Enable App Detection</string>
     <string name="usage_access">Usage Access Required</string>
-    <string name="usage_access_desc">Step 1: Open App Info (⋮ → Allow restricted settings), then Step 2: togg le Usage Access ON.</string>
+    <string name="usage_access_desc">Step 1: Open App Info (⋮ → Allow restricted settings), then Step 2: toogle Usage Access ON.</string>
     <string name="allow_usage_access">Allow Usage Access</string>
     <string name="allow_usage_access_desc">Step 2: Open Usage Access settings and toggle Kizzy-Enhanced ON.</string>
     <string name="usage_access_required_for_app_detection">Usage Access is required for App Detection. Please grant it in Settings.</string>

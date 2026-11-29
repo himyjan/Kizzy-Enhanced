@@ -31,10 +31,10 @@
     <string name="login_with_discord">Hasi saioa Discord bidez</string>
     <string name="rich_presence_active">Rich Presence aktibo</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Begiratu Github biltegia</string>
+    <string name="github_readme_desc">Begiratu GitHub biltegia</string>
     <string name="github_latest_release">&quot;Azken bertsioa &quot;</string>
     <string name="github_latest_release_desc">Bilatu bertsio berria eta aldaketen logua</string>
-    <string name="github_issue">Github arazo</string>
+    <string name="github_issue">GitHub arazo</string>
     <string name="github_issue_desc">Bidali arazo bat errorearen berreportagatik edo ezaugarri eskaeraren arabera</string>
     <string name="credits">Aitorpenak</string>
     <string name="credits_desc">Erabilitako liburutegien eta laguntzaileen aitorpenak</string>

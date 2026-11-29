@@ -31,10 +31,10 @@
     <string name="login_with_discord">Skrá inn með Discord</string>
     <string name="rich_presence_active">Rich Presence virkt</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Skoðaðu Github geymið</string>
+    <string name="github_readme_desc">Skoðaðu GitHub geymið</string>
     <string name="github_latest_release">&quot;Nýjasta útgáfa &quot;</string>
     <string name="github_latest_release_desc">Leitaðu að nýrri útgáfu og breytingarskrá</string>
-    <string name="github_issue">Github-mál</string>
+    <string name="github_issue">GitHub-mál</string>
     <string name="github_issue_desc">Sendu mál fyrir villu eða nýja eiginleika</string>
     <string name="credits">Viðskipti</string>
     <string name="credits_desc">Viðskipti til notaðra bókasafna og þátttakenda</string>

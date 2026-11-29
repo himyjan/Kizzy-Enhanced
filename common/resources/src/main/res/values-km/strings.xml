@@ -31,10 +31,10 @@
     <string name="login_with_discord">ចូលដោយ Discord</string>
     <string name="rich_presence_active">Rich Presence សកម្ម</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">ពិនិត្យមើគ្របសារី Github</string>
+    <string name="github_readme_desc">ពិនិត្យមើគ្របសារី GitHub</string>
     <string name="github_latest_release">&quot;ការចេញផ្សាយចុងក្រោយ &quot;</string>
     <string name="github_latest_release_desc">ស្វែងរកកំណែថ្មី និងប្រវត្តិការផ្លាំង់</string>
-    <string name="github_issue">បញ្ហា Github</string>
+    <string name="github_issue">បញ្ហា GitHub</string>
     <string name="github_issue_desc">ដាក់ស្នើសម្រាប់ការរាយការកំណគ្រោះ ឬស្នើសម្រាប់មុខវិស្ស</string>
     <string name="credits">ការទទួលស្គាល់</string>
     <string name="credits_desc">ការទទួលស្គាល់ដល់បណ្ណាលីដែលបានប្រើសរបស់ និង អ្នកចូលស្នា</string>

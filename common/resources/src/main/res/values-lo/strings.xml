@@ -31,10 +31,10 @@
     <string name="login_with_discord">ເຂົ້າສູ່ Discord</string>
     <string name="rich_presence_active">Rich Presence ເປີດໄຟ</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">ເບິ່ງ repository Github</string>
+    <string name="github_readme_desc">ເບິ່ງ repository GitHub</string>
     <string name="github_latest_release">&quot;ສະບັບລ່າສຸດ &quot;</string>
     <string name="github_latest_release_desc">ຄົ້ນຫາຮູບສານລຸ້ານໃໝ່ ແລະປະຫວັດການປ່ຽນແປງ</string>
-    <string name="github_issue">ບັນຫວັດ Github</string>
+    <string name="github_issue">ບັນຫວັດ GitHub</string>
     <string name="github_issue_desc">ສົ່ງບັນຫວັດສຳລັບຂົ້ອງບົນຫລືຂໍ້ຮ້ອງຟີເຈັມ</string>
     <string name="credits">ການຂອບຈຶບ</string>
     <string name="credits_desc">ການຂອບຈຶບໃຫ້ແຫວັງສານທີ່ນຳໃຊ້ ແລະຜູ້ປະກອນການ</string>

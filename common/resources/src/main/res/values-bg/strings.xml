@@ -31,10 +31,10 @@
     <string name="login_with_discord">Вход с Discord</string>
     <string name="rich_presence_active">Rich Presence е активен</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Проверете Github хранилището</string>
+    <string name="github_readme_desc">Проверете GitHub хранилището</string>
     <string name="github_latest_release">Последна версия </string>
     <string name="github_latest_release_desc">Търсете нова версия и списък с промени</string>
-    <string name="github_issue">Githubissue</string>
+    <string name="github_issue">GitHubissue</string>
     <string name="github_issue_desc">Изпратете issue за отчет за грешка или заявка за функция</string>
     <string name="credits">Признателност</string>
     <string name="credits_desc">Признателност към използваните библиотеки и сътрудниците</string>

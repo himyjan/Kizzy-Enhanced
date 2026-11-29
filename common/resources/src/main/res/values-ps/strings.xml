@@ -31,10 +31,10 @@
     <string name="login_with_discord">په Discord کې ننوتل</string>
     <string name="rich_presence_active">Rich Presence فعال</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">د Github repository وګورئ</string>
+    <string name="github_readme_desc">د GitHub repository وګورئ</string>
     <string name="github_latest_release">&quot;وروستۍ خپرونه &quot;</string>
     <string name="github_latest_release_desc">نوی نسخه او د تغییرات تاریخ ولټئ</string>
-    <string name="github_issue">د Github ستونزه</string>
+    <string name="github_issue">د GitHub ستونزه</string>
     <string name="github_issue_desc">د تېروتنې د رپورټ یا نوې وړتیا د غواښتنې په لپاره issue ولیکئ</string>
     <string name="credits">پېژندنه</string>
     <string name="credits_desc">پېژندنه کومو کتابتونو او مرستندوی په‌دلیل</string>

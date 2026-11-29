@@ -31,7 +31,7 @@
     <string name="login_with_discord">เข้าสู่ระบบด้วย Discord</string>
     <string name="rich_presence_active">Rich Presence ทำงานอยู่</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">กดตรงนี้เพื่อเข้าดู Github repository ของเรา!</string>
+    <string name="github_readme_desc">กดตรงนี้เพื่อเข้าดู GitHub repository ของเรา!</string>
     <string name="github_latest_release">ดูเวอร์ชั่นล่าสุดที่ออกมาใหม่</string>
     <string name="github_latest_release_desc">บางทีแอปนี้อาจจะอัปเดตอะไรใหม่ ลองกดไปดูที่ changelog ได้นะ</string>
     <string name="github_issue">รายงานพบปัญหาการใช้งาน</string>
