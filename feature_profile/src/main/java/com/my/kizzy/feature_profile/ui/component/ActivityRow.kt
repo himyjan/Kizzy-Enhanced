@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -235,8 +236,13 @@ fun ActivityRow(
                 Box(
                     Modifier
                         .size(88.dp)
-                        .clickable { openLink(cfg?.largeUrl) }
                 ) {
+                    // Large image clickable overlay — covers full 88dp area
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clickable { openLink(cfg?.largeUrl) }
+                    ) {}
                     val rawLargeImg = cfg?.largeImg?.trim()?.takeIf { it.isNotEmpty() }
                     val strippedLargeImg = rawLargeImg?.removePrefix("mp:")
                     AsyncImage(
@@ -257,11 +263,11 @@ fun ActivityRow(
                                 .align(Alignment.TopStart),
                     )
                     val rawSmallImg = cfg?.smallImg?.trim()?.takeIf { it.isNotEmpty() }
-                    if (rawSmallImg != null) {
+                    if (rawSmallImg != null && cfg?.smallUrl?.isNotEmpty() == true) {
                         val strippedSmallImg = rawSmallImg.removePrefix("mp:")
                         Box(
                             modifier = Modifier
-                                .clickable { openLink(cfg.smallUrl) }
+                                .clickable { openLink(cfg?.smallUrl) }
                                 .border(
                                     3.dp,
                                     MaterialTheme.colorScheme.surfaceVariant,
