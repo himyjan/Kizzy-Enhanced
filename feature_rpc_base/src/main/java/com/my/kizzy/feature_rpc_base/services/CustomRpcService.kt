@@ -351,48 +351,16 @@ class CustomRpcService : Service(), RpcTargetHost {
 
         rpc.clearButtons()
         rpc.setName(data.name)
-        rpc.setState(data.state.ifEmpty { null })
         rpc.setPartySize(data.partyCurrentSize.toIntOrNull(), data.partyMaxSize.toIntOrNull())
         rpc.setStatus(data.status.ifEmpty { "online" })
-        // For Custom Status (type 4), Discord only uses name. Clear details and images
-        // in both the RPC object and the RpcConfig data (since build() reads from data).
-        // Also don't set applicationId for Custom Status - Discord doesn't need it.
-        val resolvedType = when {
-            data.type.isNotBlank() -> data.type.toIntOrNull()
-            Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false] &&
-                    Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].isNotBlank() ->
-                ActivityTypeResolver.PLAYING
-            else -> ActivityTypeResolver.CUSTOM_STATUS
-        } ?: ActivityTypeResolver.CUSTOM_STATUS
+        // Empty type means a normal "Playing" activity. Custom Status (4) only
+        // renders its state text and no details, so it must be an explicit choice.
+        val resolvedType = data.type.toIntOrNull() ?: ActivityTypeResolver.PLAYING
         Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', details='${data.details}', state='${data.state}', rawType='${data.type}', resolvedType=$resolvedType, largeImg='${data.largeImg}'")
         rpc.setType(resolvedType)
         rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
-        rpc.setType(resolvedType)
-        rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
-        // For Custom Status (type 4), Discord only uses name. Clear details and images
-        // in both the RPC object and the RpcConfig data (since build() reads from data).
-        // Also don't set applicationId - Discord doesn't need it for Custom Status.
-        val effectiveData = if (resolvedType == ActivityTypeResolver.CUSTOM_STATUS) {
-            rpc.setApplicationId(null)
-            data.copy(
-                details = "",
-                state = "",
-                largeImg = "",
-                smallImg = "",
-                button1 = "",
-                button1link = "",
-                button2 = "",
-                button2link = "",
-            )
-        } else {
-            data
-        }
-        rpc.setDetails(effectiveData.details?.ifEmpty { null })
-        rpc.setState(effectiveData.state?.ifEmpty { null })
-        rpc.setSmallImage(effectiveData.smallImg.toRpcImage())
-        rpc.setLargeImage(effectiveData.largeImg.toRpcImage())
-        rpc.clearButtons()
-        rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
+        rpc.setDetails(data.details.ifEmpty { null })
+        rpc.setState(data.state.ifEmpty { null })
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
             rpc.setStartTimestamps(data.timestampsStart.toLongOrNull())
             rpc.setStopTimestamps(data.timestampsStop.toLongOrNull())
@@ -418,8 +386,8 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
         lastSentConfigs[instanceId] = data
 
-        rpcManager.setCurrentPresenceConfig(effectiveData.copy(instanceId = instanceId), instanceId)
-        showInstanceNotification(instanceId, effectiveData)
+        rpcManager.setCurrentPresenceConfig(data.copy(instanceId = instanceId), instanceId)
+        showInstanceNotification(instanceId, data)
     }
 
     private suspend fun showInstanceNotification(instanceId: String, data: RpcConfig) {

@@ -191,6 +191,10 @@ class MultiRpcManager @Inject constructor(
         val instanceId = RPC_INSTANCE_CUSTOM
         synchronized(lock) {
             customSessions[instanceId]?.let { return it.rpc }
+            // Reuse a built-in custom session if a slot group was created earlier,
+            // otherwise two sockets would identify with the same account and
+            // Discord would keep replacing our presence.
+            groups["2"]?.instances?.get(instanceId)?.let { return it }
         }
 
         val credential = Prefs.getOAuthApp(2)
@@ -347,9 +351,14 @@ class MultiRpcManager @Inject constructor(
      */
     fun loadSessionsFromPrefs() {
         val activeTypes = Prefs.getActiveRpcInstanceIds()
-        listOf("1", "2", "3").forEach { slot ->
-            val builtInId = builtInInstanceId(slot)
-            if (activeTypes.isEmpty() || builtInId in activeTypes) {
+        // Only reconnect instances that are actually active. Creating groups for an
+        // empty set used to open gateway sessions for media/manual/custom even when
+        // no RPC was enabled, and slot "2" duplicated the custom_rpc socket that
+        // customRpcSession() already owns (two sessions per account => Discord
+        // replaces one presence with the other in a loop).
+        if (activeTypes.isEmpty()) return
+        listOf("1", "3").forEach { slot ->
+            if (builtInInstanceId(slot) in activeTypes) {
                 createGroup(slot)
             }
         }
