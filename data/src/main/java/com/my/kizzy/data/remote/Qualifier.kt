@@ -24,7 +24,7 @@ annotation class Discord
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-annotation class Github
+annotation class GitHub
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

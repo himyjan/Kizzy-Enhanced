@@ -16,7 +16,7 @@ import com.my.kizzy.data.BuildConfig
 import com.my.kizzy.data.remote.Base
 import com.my.kizzy.data.remote.Discord
 import com.my.kizzy.data.remote.GamesApi
-import com.my.kizzy.data.remote.Github
+import com.my.kizzy.data.remote.GitHub
 import com.my.kizzy.data.remote.Imgur
 import com.my.kizzy.data.repository.KizzyRepositoryImpl
 import com.my.kizzy.data.repository.RpcConfigRepositoryImpl
@@ -60,8 +60,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    @Github
-    fun provideGithubBaseUrl(): String = BuildConfig.GITHUB_API_BASE_URL
+    @GitHub
+    fun provideGitHubBaseUrl(): String = BuildConfig.GITHUB_API_BASE_URL
 
     @Provides
     @Singleton

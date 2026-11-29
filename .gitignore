@@ -62,3 +62,5 @@ captures/
 # Kotlin
 .kotlin
 /.idea
+/Inspection Result
+.github/scripts/

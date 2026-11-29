@@ -26,7 +26,7 @@ import java.nio.charset.StandardCharsets
 class ApiService @Inject constructor(
     private val client: HttpClient,
     @Base private val baseUrl: String,
-    @Github private val githubBaseUrl: String,
+    @GitHub private val githubBaseUrl: String,
     @GamesApi private val gamesApiUrl: String,
 ) {
     suspend fun getImage(url: String) = runCatching {
