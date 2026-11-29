@@ -61,8 +61,25 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private val streetVoiceAvatarCache = ConcurrentHashMap<String, String>()
-    private val soundCloudAvatarCache = ConcurrentHashMap<String, String>()
+    private val streetVoiceAvatarCache = ConcurrentHashMap<String, AvatarCacheEntry>()
+    private val soundCloudAvatarCache = ConcurrentHashMap<String, AvatarCacheEntry>()
+
+    private val AVATAR_CACHE_TTL_MS = 10L * 60 * 1000 // 10 minutes
+
+    private data class AvatarCacheEntry(val value: String?, val timestamp: Long)
+
+    private fun cacheGet(map: ConcurrentHashMap<String, AvatarCacheEntry>, key: String): String? {
+        val entry = map[key] ?: return null
+        if (System.currentTimeMillis() - entry.timestamp > AVATAR_CACHE_TTL_MS) {
+            map.remove(key)
+            return null
+        }
+        return entry.value
+    }
+
+    private fun cachePut(map: ConcurrentHashMap<String, AvatarCacheEntry>, key: String, value: String?) {
+        map[key] = AvatarCacheEntry(value, System.currentTimeMillis())
+    }
 
     /**
      * Safely reads a string value for [key] from [metadata], skipping known
@@ -1620,7 +1637,7 @@ class MetadataResolver @Inject constructor(
      */
     private suspend fun lookupStreetVoiceAvatar(username: String): String? {
         val profileUrl = "https://streetvoice.com/$username"
-        streetVoiceAvatarCache[username]?.let { return it.ifEmpty { null } }
+        cacheGet(streetVoiceAvatarCache, username)?.let { return it }
         return try {
             val body = client.get(profileUrl) {
                 headers.append("User-Agent", STREETVOICE_USER_AGENT)
@@ -1628,9 +1645,10 @@ class MetadataResolver @Inject constructor(
             }.bodyAsText()
             val matched = extractStreetVoiceAvatarFromHtml(body)
             if (matched != null) {
-                streetVoiceAvatarCache[username] = matched
+                cachePut(streetVoiceAvatarCache, username, matched)
                 return matched
             }
+            cachePut(streetVoiceAvatarCache, username, null)
             null
         } catch (e: CancellationException) {
             throw e
@@ -1703,7 +1721,7 @@ class MetadataResolver @Inject constructor(
      */
     private suspend fun lookupSoundCloudAvatar(username: String): String? {
         val profileUrl = "https://soundcloud.com/$username"
-        soundCloudAvatarCache[username]?.let { return it.ifEmpty { null } }
+        cacheGet(soundCloudAvatarCache, username)?.let { return it }
         return try {
             val body = client.get(profileUrl) {
                 headers.append("User-Agent", STREETVOICE_USER_AGENT)
@@ -1711,9 +1729,10 @@ class MetadataResolver @Inject constructor(
             }.bodyAsText()
             val matched = extractSoundCloudAvatarFromHtml(body)
             if (matched != null) {
-                soundCloudAvatarCache[username] = matched
+                cachePut(soundCloudAvatarCache, username, matched)
                 return matched
             }
+            cachePut(soundCloudAvatarCache, username, null)
             null
         } catch (e: CancellationException) {
             throw e
