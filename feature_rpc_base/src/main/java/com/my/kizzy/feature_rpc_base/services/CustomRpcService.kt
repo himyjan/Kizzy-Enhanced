@@ -152,11 +152,16 @@ class CustomRpcService : Service() {
         val requestedInstanceId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             ?.takeIf { it.isNotBlank() }
         val targetId = requestedInstanceId ?: RPC_INSTANCE_CUSTOM
+        val isBuiltInCustom = targetId == RPC_INSTANCE_CUSTOM || targetId == "console_rpc"
         foregroundNotificationId = notificationIdFor(targetId)
 
-        // All RPC instances use customSession so each gets its own socket.
-        // Built-in custom RPC uses the targetId as the custom session key.
-        val resolvedRpc = multiRpc.customSession(targetId)
+        // Built-in Custom/Console RPC must resolve the stable slot-2 session.
+        // Clones use customSession(instanceId) so each has an independent socket.
+        val resolvedRpc = if (isBuiltInCustom) {
+            multiRpc.session("2")
+        } else {
+            multiRpc.customSession(targetId)
+        }
         kizzyRPC = resolvedRpc?.also {
             customRpcs[targetId] = it
         }
@@ -192,8 +197,6 @@ class CustomRpcService : Service() {
             Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
-                    val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
-                    multiRpc.addInstance("2", instanceId, oauthIndex)
                     val config = intent.getStringExtra("RPC")?.takeIf { it.isNotBlank() }
                         ?.let { raw ->
                             runCatching { Json.decodeFromString<RpcConfig>(raw) }
@@ -258,7 +261,7 @@ class CustomRpcService : Service() {
                 Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
                 pacerFor(targetId).reset()
-                val rpc = customRpcs[targetId] ?: multiRpc.customSession(targetId)
+                val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
                 if (rpc != null) {
                     customRpcs[targetId] = rpc
                     serviceScope.launch {
@@ -283,7 +286,7 @@ class CustomRpcService : Service() {
 
         customConfigs[targetId] = config
         Log.d(LogTags.CUSTOM_RPC, "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
-        val rpc = customRpcs[targetId] ?: multiRpc.customSession(targetId)
+        val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
         if (rpc != null) {
             customRpcs[targetId] = rpc
             serviceScope.launch {
@@ -537,7 +540,8 @@ class CustomRpcService : Service() {
                 ?: RpcConfig()
         }
 
-        val rpc = customRpcs[instanceId] ?: multiRpc.customSession(instanceId)
+        val isBuiltInCustom = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
+        val rpc = customRpcs[instanceId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(instanceId)
         if (rpc != null) {
             customRpcs[instanceId] = rpc
             sendInstancePresence(instanceId, rpc, rawRpcData, forceRefresh)
