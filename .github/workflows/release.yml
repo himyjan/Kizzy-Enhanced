@@ -1,7 +1,7 @@
 name: Build Release Apk
 
 on:
-  # Manual dispatch lets you supply custom English release notes on demand.
+  # Allow manual workflow dispatch with optional English release notes input.
   workflow_dispatch:
     inputs:
       notes_en:
@@ -10,11 +10,11 @@ on:
         default: ''
 
 permissions:
-  # Required so the release step can create Git tags, create GitHub Releases, and upload assets.
+  # Required to push the release tag, create a GitHub Release, and upload release assets.
   contents: write
 
 concurrency:
-  # Avoid overlapping builds or conflicting tag/manifest writes on the same branch/ref.
+  # Prevent overlapping release runs on the same ref from racing on tags or assets.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -26,7 +26,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          # Full history and tags ensure git tag lookups and generate-changelog.sh have complete context.
+          # Fetch full commit history and tags so tag lookups and generate-changelog.sh have full context.
           fetch-depth: 0
           fetch-tags: true
 
@@ -44,9 +44,9 @@ jobs:
             echo "Missing RELEASE_KEYSTORE_BASE64 secret" >&2
             exit 1
           fi
-          # Write decoded keystore outside the workspace so it is never accidentally bundled or leaked.
+          # Write the decoded keystore outside the workspace into $RUNNER_TEMP.
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
-          printf '%s' "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
+          printf "%s" "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
           echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Grant execute permission for gradlew
@@ -58,30 +58,30 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Use UTC YYYYMMDD so versionCodes stay deterministic across runners and fit in a signed 32-bit Int.
+          # Use UTC YYYYMMDD so versionCodes remain deterministic and fit within a signed 32-bit Int.
           DATE_PREFIX=$(date -u +%Y%m%d)
 
-          # Inspect both published releases and Git tags for today's date prefix to prevent duplicate versionCodes.
-          RELEASE_SEQS=$(gh release list --limit 50 --json tagName -q '.[].tagName' 2>/dev/null \
+          # Check existing releases and Git tags for today's UTC date prefix to avoid duplicate versionCodes.
+          RELEASE_SEQS=$(gh release list --limit 50 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-${DATE_PREFIX}[0-9]{2}$" \
             | sed -E "s/^enhanced-${DATE_PREFIX}([0-9]{2})$/\1/" || true)
 
           TAG_SEQS=$(git tag -l "enhanced-${DATE_PREFIX}[0-9][0-9]" 2>/dev/null \
             | sed -E "s/^enhanced-${DATE_PREFIX}([0-9]{2})$/\1/" || true)
 
-          LAST_SEQ=$(printf '%s\n%s\n' "$RELEASE_SEQS" "$TAG_SEQS" \
-            | grep -E '^[0-9]{2}$' \
+          LAST_SEQ=$(printf "%s\n%s\n" "$RELEASE_SEQS" "$TAG_SEQS" \
+            | grep -E "^[0-9]{2}$" \
             | sort -n \
             | tail -n 1 || true)
 
-          # Increment the 2-digit sequence number (01..99) so multiple same-day builds remain strictly ordered.
+          # Increment the 2-digit daily counter (01..99) so same-day builds remain strictly ordered.
           NEXT_NUM=$((10#${LAST_SEQ:-0} + 1))
           if [ "$NEXT_NUM" -gt 99 ]; then
             echo "Exceeded 99 builds for UTC date ${DATE_PREFIX}" >&2
             exit 1
           fi
 
-          NEXT_SEQ=$(printf '%02d' "$NEXT_NUM")
+          NEXT_SEQ=$(printf "%02d" "$NEXT_NUM")
           VERSION_CODE="${DATE_PREFIX}${NEXT_SEQ}"
           VERSION_NAME="6.2-enhanced-${DATE_PREFIX}.${NEXT_SEQ}"
           TAG_NAME="enhanced-${VERSION_CODE}"
@@ -90,7 +90,7 @@ jobs:
           echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
 
-          # Sync version metadata into gradle/libs.versions.toml before Gradle builds artifacts.
+          # Sync computed version metadata into gradle/libs.versions.toml before Gradle builds.
           sed -i "s/version-name = \".*\"/version-name = \"${VERSION_NAME}\"/" gradle/libs.versions.toml
           sed -i "s/version-code = \".*\"/version-code = \"${VERSION_CODE}\"/" gradle/libs.versions.toml
 
@@ -99,16 +99,25 @@ jobs:
       - name: Install tools and update app icon
         run: |
           set -euo pipefail
-          # Install ImageMagick for mipmap resizing plus build/download helpers for hdiffz (not in apt on Ubuntu 26.04).
+          # Install ImageMagick for mipmap resizing plus build/download tools for hdiffz (no Python needed).
           sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev
 
-          # Try downloading a prebuilt Linux release binary of hdiffz from sisong/HDiffPatch first.
-          HDIFF_TAG=$(curl -fsSL https://api.github.com/repos/sisong/HDiffPatch/releases/latest \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')
+          # Query latest HDiffPatch release metadata and extract tag_name using grep + sed.
+          HDIFF_JSON=$(curl -fsSL https://api.github.com/repos/sisong/HDiffPatch/releases/latest)
+          HDIFF_TAG=$(printf "%s\n" "$HDIFF_JSON" \
+            | grep -m1 '"tag_name"[[:space:]]*:' \
+            | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' || true)
+
           INSTALLED_HDIFF=0
           if [ -n "$HDIFF_TAG" ]; then
-            ASSET_URL=$(curl -fsSL "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}" \
-              | python3 -c 'import json,sys; data=json.load(sys.stdin); print(next((a["browser_download_url"] for a in data.get("assets",[]) if "linux" in a["name"].lower() and ("64" in a["name"].lower() or "x86_64" in a["name"].lower() or a["name"].endswith(".zip") or a["name"].endswith(".tar.gz")), ""))')
+            # Find a matching Linux 64-bit archive asset URL for the resolved release tag.
+            TAG_JSON=$(curl -fsSL "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}")
+            ASSET_URL=$(printf "%s\n" "$TAG_JSON" \
+              | grep -oE 'https://[^"]+\.(zip|tar\.gz|tgz)' \
+              | grep -iE 'linux' \
+              | grep -iE 'x86_64|amd64|64' \
+              | head -n 1 || true)
+
             if [ -n "$ASSET_URL" ]; then
               curl -fsSL "$ASSET_URL" -o "$RUNNER_TEMP/hdiffpatch_asset"
               mkdir -p "$RUNNER_TEMP/hdiff_bin"
@@ -126,14 +135,14 @@ jobs:
             fi
           fi
 
-          # Fallback: build hdiffz directly from upstream source if no prebuilt Linux binary matched.
+          # Fallback: clone HDiffPatch and compile hdiffz from source if no prebuilt asset was found.
           if [ "$INSTALLED_HDIFF" -eq 0 ]; then
             git clone --depth 1 https://github.com/sisong/HDiffPatch.git "$RUNNER_TEMP/HDiffPatch"
             make -C "$RUNNER_TEMP/HDiffPatch" -j"$(nproc)" hdiffz
             sudo cp "$RUNNER_TEMP/HDiffPatch/hdiffz" /usr/local/bin/hdiffz
           fi
 
-          # Generate standard, adaptive foreground/background, and monochrome mipmap densities from source icon.
+          # Generate standard, adaptive foreground/background, and monochrome mipmap densities.
           SRC="kizzy-fork-icon.png"
           convert "$SRC" -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert "$SRC" -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -191,7 +200,7 @@ jobs:
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
           mkdir -p "$APK_DIR" "$BUNDLETOOL_OUT"
 
-          # Normalize split/universal APK filenames to KizzyEnhanced-<versionCode>-<abi>.apk.
+          # Rename split/universal release APKs to KizzyEnhanced-<versionCode>-<abi>.apk.
           for APK in "$APK_DIR"/app-*-release.apk; do
             [ -f "$APK" ] || continue
             BASE_NAME=$(basename "$APK" .apk)
@@ -205,7 +214,7 @@ jobs:
           fi
           AAB="$AAB_DIR/KizzyEnhanced-${VER}.aab"
 
-          # Validate bundletool packaging against the signed AAB in $RUNNER_TEMP.
+          # Validate APK generation from the signed AAB via bundletool.
           if [ -f "$AAB" ]; then
             java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
               --bundle="$AAB" \
@@ -235,9 +244,9 @@ jobs:
           DELTA_DIR="$RUNNER_TEMP/delta-patches"
           mkdir -p "$PREV_DIR" "$DELTA_DIR"
 
-          # Locate the most recent prior enhanced-* release so we can build per-ABI delta patches.
-          PREV_TAG=$(gh release list --limit 20 --json tagName -q '.[].tagName' \
-            | grep -E '^enhanced-[0-9]+$' \
+          # Find the most recent prior enhanced-* release for per-ABI delta patch generation.
+          PREV_TAG=$(gh release list --limit 20 --json tagName -q ".[].tagName" \
+            | grep -E "^enhanced-[0-9]+$" \
             | grep -v "^${TAG}$" \
             | head -n 1 || true)
 
@@ -252,8 +261,19 @@ jobs:
 
           NOTES_RAW="${{ github.event.inputs.notes_en }}"
           [ -z "$NOTES_RAW" ] && NOTES_RAW="Automated release build ${VNAME} (${VER})."
-          # Safely JSON-encode release notes so quotes/newlines never break release.json.
-          NOTES_JSON=$(printf '%s' "$NOTES_RAW" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          # Escape backslashes, quotes, tabs, and newlines via awk so release.json is valid JSON without Python.
+          NOTES_JSON=$(printf "%s" "$NOTES_RAW" | awk '
+            BEGIN { ORS = ""; printf "\"" }
+            {
+              if (NR > 1) printf "\\n"
+              gsub(/\\/, "\\\\")
+              gsub(/"/, "\\\"")
+              gsub(/\r/, "")
+              gsub(/\t/, "\\t")
+              printf "%s", $0
+            }
+            END { printf "\"" }
+          ')
 
           {
             echo "{"
@@ -263,25 +283,25 @@ jobs:
             echo "  \"notes\": ${NOTES_JSON},"
             echo "  \"apks\": {"
 
-            # Record full APK metadata per ABI as the guaranteed fallback when no delta applies.
+            # Record full APK metadata per ABI for full-download fallback.
             FIRST_APK=1
             for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
               NEW_APK="$APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
               [ -f "$NEW_APK" ] || continue
               NAME=$(basename "$NEW_APK")
               SIZE=$(stat -c%s "$NEW_APK")
-              SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
+              SHA256=$(sha256sum "$NEW_APK" | awk "{print \$1}")
               URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
               [ "$FIRST_APK" -eq 0 ] && echo ","
               FIRST_APK=0
-              printf '    "%s": { "file": "%s", "url": "%s", "size": %s, "sha256": "%s" }' \
+              printf "    \"%s\": { \"file\": \"%s\", \"url\": \"%s\", \"size\": %s, \"sha256\": \"%s\" }" \
                 "$ABI" "$NAME" "$URL" "$SIZE" "$SHA256"
             done
             echo ""
             echo "  },"
             echo "  \"deltas\": ["
 
-            # Generate an ABI-specific .hdiff patch for each architecture present in both builds.
+            # Generate per-ABI delta patches against the previous release APKs when available.
             FIRST_DELTA=1
             if [ -n "$PREV_TAG" ] && [ -n "$PREV_VERSION_CODE" ]; then
               for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
@@ -294,13 +314,13 @@ jobs:
                 hdiffz -m-8 "$OLD_APK" "$NEW_APK" "$PATCH_PATH"
 
                 PATCH_SIZE=$(stat -c%s "$PATCH_PATH")
-                PATCH_SHA256=$(sha256sum "$PATCH_PATH" | awk '{print $1}')
-                TARGET_SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
+                PATCH_SHA256=$(sha256sum "$PATCH_PATH" | awk "{print \$1}")
+                TARGET_SHA256=$(sha256sum "$NEW_APK" | awk "{print \$1}")
                 PATCH_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${PATCH_NAME}"
 
                 [ "$FIRST_DELTA" -eq 0 ] && echo ","
                 FIRST_DELTA=0
-                printf '    { "fromVersionCode": %s, "toVersionCode": %s, "abi": "%s", "file": "%s", "url": "%s", "size": %s, "patchSha256": "%s", "targetApkSha256": "%s" }' \
+                printf "    { \"fromVersionCode\": %s, \"toVersionCode\": %s, \"abi\": \"%s\", \"file\": \"%s\", \"url\": \"%s\", \"size\": %s, \"patchSha256\": \"%s\", \"targetApkSha256\": \"%s\" }" \
                   "$PREV_VERSION_CODE" "$VER" "$ABI" "$PATCH_NAME" "$PATCH_URL" "$PATCH_SIZE" "$PATCH_SHA256" "$TARGET_SHA256"
               done
             fi
@@ -309,9 +329,6 @@ jobs:
             echo "}"
           } > release.json
 
-          # Pretty-print and validate JSON syntax before staging.
-          python3 -m json.tool release.json > "$RUNNER_TEMP/release.pretty.json"
-          mv "$RUNNER_TEMP/release.pretty.json" release.json
           cat release.json
 
       - name: Generate Performance Reports
@@ -350,7 +367,7 @@ jobs:
               [ -f "$FILE" ] || continue
               NAME=$(basename "$FILE")
               SIZE=$(du -h "$FILE" | cut -f1)
-              HASH=$(sha256sum "$FILE" | cut -d' ' -f1)
+              HASH=$(sha256sum "$FILE" | cut -d" " -f1)
               case "$NAME" in
                 *arm64-v8a*) ARCH="ARM64 (Recommended for modern phones)" ;;
                 *armeabi-v7a*) ARCH="ARMv7 (32-bit ARM devices)" ;;
@@ -360,7 +377,7 @@ jobs:
                 *.aab*) ARCH="Android App Bundle (Play Store / bundletool)" ;;
                 *) ARCH="Release Package" ;;
               esac
-              printf '| `%s` | %s | %s | `%s` |\n' "$NAME" "$ARCH" "$SIZE" "$HASH"
+              printf "| `%s` | %s | %s | `%s` |\n" "$NAME" "$ARCH" "$SIZE" "$HASH"
             done
           } > download-table.md
 
@@ -370,37 +387,37 @@ jobs:
           fi
 
           {
-            printf '## Kizzy Enhanced %s (%s)\n\n' "$VNAME" "$VER"
-            printf '%s\n\n' "$NOTES"
-            printf -- '---\n\n'
-            printf '## Downloads\n\n'
+            printf "## Kizzy Enhanced %s (%s)\n\n" "$VNAME" "$VER"
+            printf "%s\n\n" "$NOTES"
+            printf -- "---\n\n"
+            printf "## Downloads\n\n"
             cat download-table.md
-            printf '\n---\n\n'
-            printf '## R8 Configuration Analysis Report\n\n'
-            printf 'The R8 optimization analysis report has been generated and is available as a release asset below.\n'
-            printf 'Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n'
-            printf -- '---\n\n'
+            printf "\n---\n\n"
+            printf "## R8 Configuration Analysis Report\n\n"
+            printf "The R8 optimization analysis report has been generated and is available as a release asset below.\n"
+            printf "Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n"
+            printf -- "---\n\n"
             cat changelog.md
-            printf '\n---\n\n'
-            printf '## Release Summary\n\n'
-            printf '| Field | Value |\n'
-            printf '| :--- | :--- |\n'
-            printf '| Package | `com.my.kizzy.enhanced` |\n'
-            printf '| Version | `%s` |\n' "$VNAME"
-            printf '| Version Code | `%s` |\n' "$VER"
-            printf '| Base Project | Kizzy by dead8309 |\n'
-            printf '| Base Commit | `5e494d94a2c05e4d56b75ac80aae51dba4436905` |\n'
-            printf '| Full Feature List | [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) |\n'
-            printf '| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n'
-            printf -- '---\n\n'
-            printf '## Installation\n\n'
-            printf '1. Download **KizzyEnhanced-%s-arm64-v8a.apk** (or `universal.apk` if you are unsure of your device'\''s CPU).\n' "$VER"
-            printf '2. Open the APK file on your Android device.\n'
-            printf '3. If prompted, allow "Install from unknown sources".\n'
-            printf '4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n'
-            printf -- '---\n\n'
-            printf '## Full Feature History\n\n'
-            printf 'See [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) for the complete list of features, bug fixes, and dependency changes.\n\n'
+            printf "\n---\n\n"
+            printf "## Release Summary\n\n"
+            printf "| Field | Value |\n"
+            printf "| :--- | :--- |\n"
+            printf "| Package | `com.my.kizzy.enhanced` |\n"
+            printf "| Version | `%s` |\n" "$VNAME"
+            printf "| Version Code | `%s` |\n" "$VER"
+            printf "| Base Project | Kizzy by dead8309 |\n"
+            printf "| Base Commit | `5e494d94a2c05e4d56b75ac80aae51dba4436905` |\n"
+            printf "| Full Feature List | [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) |\n"
+            printf "| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n"
+            printf -- "---\n\n"
+            printf "## Installation\n\n"
+            printf "1. Download **KizzyEnhanced-%s-arm64-v8a.apk** (or `universal.apk` if you are unsure of your device'\''s CPU).\n" "$VER"
+            printf "2. Open the APK file on your Android device.\n"
+            printf "3. If prompted, allow \"Install from unknown sources\".\n"
+            printf "4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n"
+            printf -- "---\n\n"
+            printf "## Full Feature History\n\n"
+            printf "See [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) for the complete list of features, bug fixes, and dependency changes.\n\n"
           } > release-notes.md
 
       - name: Upload Standalone Release APKs
@@ -445,7 +462,7 @@ jobs:
           VER="${VERSION_CODE}"
           mkdir -p "$STAGE_DIR"
 
-          # Collect full APKs, AAB, and the release.json manifest for upload.
+          # Stage full APKs, signed AAB, and generated release.json manifest.
           for f in \
             "app/build/outputs/apk/release/KizzyEnhanced-${VER}-arm64-v8a.apk" \
             "app/build/outputs/apk/release/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
@@ -458,11 +475,12 @@ jobs:
             [ -f "$f" ] && cp "$f" "$STAGE_DIR/"
           done
 
-          # Include any generated per-ABI .hdiff delta patches.
+          # Stage any generated per-ABI .hdiff delta patches.
           if [ -d "$RUNNER_TEMP/delta-patches" ]; then
             cp "$RUNNER_TEMP/delta-patches"/*.hdiff "$STAGE_DIR/" 2>/dev/null || true
           fi
 
+          # Stage generated R8 and build problem reports.
           find app/build/reports/r8 build/reports -type f \( -name "*.html" -o -name "*.json" -o -name "*.txt" \) 2>/dev/null | while read -r report; do
             cp "$report" "$STAGE_DIR/"
           done
@@ -473,7 +491,7 @@ jobs:
       - name: Publish to Releases
         uses: softprops/action-gh-release@v3
         with:
-          # Creates and pushes Git tag enhanced-<YYYYMMDDNN> at the checked-out commit.
+          # Create/push Git tag enhanced-<YYYYMMDDNN> and publish release assets.
           tag_name: ${{ env.TAG_NAME }}
           name: Kizzy Enhanced ${{ env.VERSION_NAME }}
           body_path: release-notes.md
