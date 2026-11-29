@@ -353,7 +353,6 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.setName(data.name)
         rpc.setDetails(data.details.ifEmpty { null })
         rpc.setState(data.state.ifEmpty { null })
-        Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', details='${data.details}', state='${data.state}', type='${data.type}', largeImg='${data.largeImg}'")
         rpc.setPartySize(data.partyCurrentSize.toIntOrNull(), data.partyMaxSize.toIntOrNull())
         rpc.setStatus(data.status.ifEmpty { "online" })
         val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""]
@@ -371,6 +370,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 ActivityTypeResolver.PLAYING
             else -> ActivityTypeResolver.CUSTOM_STATUS
         } ?: ActivityTypeResolver.CUSTOM_STATUS
+        Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', details='${data.details}', state='${data.state}', rawType='${data.type}', resolvedType=$resolvedType, largeImg='${data.largeImg}'")
         rpc.setType(resolvedType)
         rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
