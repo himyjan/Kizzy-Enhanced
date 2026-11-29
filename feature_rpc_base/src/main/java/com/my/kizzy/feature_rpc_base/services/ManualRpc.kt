@@ -17,8 +17,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+import android.app.AppOpsManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -26,6 +28,7 @@ import android.media.session.PlaybackState
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Process
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.my.kizzy.data.get_current_data.media.MetadataResolver
@@ -41,6 +44,8 @@ import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.rpc.TemplateProcessor
 import com.my.kizzy.data.rpc.Timestamps
+import com.my.kizzy.data.rpc.PauseRpcHostRegistry
+import com.my.kizzy.data.rpc.RpcTargetHost
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.data.utils.toUrlString
@@ -79,7 +84,7 @@ private const val APP_DETECTION_INTERVAL_MS = 2_000L
 
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
-class ManualRpc : Service() {
+class ManualRpc : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -133,11 +138,31 @@ class ManualRpc : Service() {
     private var useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
     private var useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
+    private var usageAccessWarned = false
 
     private fun readEnabledExperimentalApps(): List<String> = try {
         Json.decodeFromString(Prefs[Prefs.ENABLED_EXPERIMENTAL_APPS, "[]"])
     } catch (_: Exception) {
         emptyList()
+    }
+
+    /**
+     * Returns true when the "Usage Access" permission is granted, which is required
+     * for [UsageStatsManager] queries used by app detection. Logs a warning on first
+     * check failure so users can diagnose via logcat.
+     */
+    private fun hasUsageAccess(): Boolean {
+        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            ?: return false
+        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(), packageName)
+        val granted = mode == AppOpsManager.MODE_ALLOWED
+        if (!granted && !usageAccessWarned) {
+            usageAccessWarned = true
+            logger.w(TAG, "Usage Access permission not granted - app detection will not work. " +
+                "Grant it in Settings > Apps > Kizzy > Usage access.")
+        }
+        return granted
     }
 
     private suspend fun refreshCachedPrefs() {
@@ -440,6 +465,16 @@ class ManualRpc : Service() {
                     useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
                     if (!useAppsRpc) {
+                        delay(APP_DETECTION_INTERVAL_MS.milliseconds)
+                        continue
+                    }
+
+                    if (!hasUsageAccess()) {
+                        if (!usageAccessWarned) {
+                            usageAccessWarned = true
+                            logger.w(TAG, "Usage Access permission not granted - app detection will not work. " +
+                                "Grant it in Settings > Apps > Kizzy > Usage access.")
+                        }
                         delay(APP_DETECTION_INTERVAL_MS.milliseconds)
                         continue
                     }

@@ -7,8 +7,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+import android.app.AppOpsManager
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -18,6 +20,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.PowerManager.WakeLock
+import android.os.Process
 import android.os.Trace
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -31,6 +34,7 @@ import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.MultiRpcManager
+import com.my.kizzy.data.rpc.PauseRpcHostRegistry
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
@@ -87,7 +91,7 @@ private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 @AndroidEntryPoint
-class MediaRpcService : Service() {
+class MediaRpcService : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -349,7 +353,16 @@ class MediaRpcService : Service() {
     }
 
     private suspend fun tryPublishPriorityAppActivity(forceRefresh: Boolean): Boolean {
-        if (!readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)) {
+        if (!hasUsageAccess()) {
+            if (activeAppOverride) {
+                activeAppOverride = false
+                detectedAppPackage = null
+                detectedAppStartMs = null
+            }
+            return false
+        }
+
+        if (!Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]) {
             if (activeAppOverride) {
                 activeAppOverride = false
                 detectedAppPackage = null
@@ -439,6 +452,26 @@ class MediaRpcService : Service() {
         return true
     }
 
+    /**
+     * Returns true when the "Usage Access" permission is granted, which is required
+     * for [UsageStatsManager] queries used by app detection. Logs a warning on first
+     * check failure so users can diagnose via logcat.
+     */
+    private var usageAccessWarned = false
+    private fun hasUsageAccess(): Boolean {
+        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            ?: return false
+        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(), packageName)
+        val granted = mode == AppOpsManager.MODE_ALLOWED
+        if (!granted && !usageAccessWarned) {
+            usageAccessWarned = true
+            logger.w(MEDIA_RPC, "Usage Access permission not granted - app detection will not work. " +
+                "Grant it in Settings > Apps > Kizzy > Usage access.")
+        }
+        return granted
+    }
+
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_CHANNEL_ID,
@@ -455,6 +488,7 @@ class MediaRpcService : Service() {
         activeInstanceIds.add(RPC_INSTANCE_MEDIA)
         mediaPauseBridge = MediaPauseBridge(applicationContext)
         AppUtils.registerRpcService(this)
+        PauseRpcHostRegistry.register(this)
         createNotificationChannel()
         val basicNotification = NotificationCompat.Builder(
             this,
@@ -1749,6 +1783,7 @@ class MediaRpcService : Service() {
         serviceJob.cancel()
         val rpc = kizzyRPC
         AppUtils.unregisterRpcService(this)
+        PauseRpcHostRegistry.unregister(this)
         if (rpc != null) {
             CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
                 try {
@@ -1772,6 +1807,34 @@ class MediaRpcService : Service() {
         }
         super.onDestroy()
     }
+
+    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+
+    override fun isMediaRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
+
+    override suspend fun pauseMediaRpcForPause() {
+        serviceScope.launch {
+            kizzyRPC?.clearPresence()
+        }
+    }
+
+    override suspend fun resumeMediaRpcAfterPause() {
+        serviceScope.launch {
+            updatePresence(forceRefresh = true)
+        }
+    }
+
+    override fun isManualRpcRunning(): Boolean = false
+
+    override suspend fun pauseManualRpcForMedia() {}
+
+    override suspend fun resumeManualRpcAfterMedia() {}
+
+    override fun getActiveClonedInstanceIds(): Set<String> = emptySet()
+
+    override suspend fun pauseClonedRpcForMedia(instanceId: String) {}
+
+    override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {}
 
     override fun onBind(intent: Intent?): IBinder? {
         return null
