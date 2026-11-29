@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -32,29 +33,56 @@ object PauseHidePrefs {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun hideRpcOnMediaPauseFlow(context: Context): Flow<Boolean> =
-        context.applicationContext.pauseHideDataStore.data
+    fun hideRpcOnMediaPauseFlow(context: Context): Flow<Boolean> {
+        val appContext = context.applicationContext
+        return appContext.pauseHideDataStore.data
             .map { prefs -> prefs[HIDE_RPC_ON_MEDIA_PAUSE] ?: false }
             .distinctUntilChanged()
+            .catch { _ ->
+                // Corrupted or transient DataStore read errors fall back to false
+                emit(false)
+            }
+    }
 
-    fun hideManualAndClonedOnPauseFlow(context: Context): Flow<Boolean> =
-        context.applicationContext.pauseHideDataStore.data
+    fun hideManualAndClonedOnPauseFlow(context: Context): Flow<Boolean> {
+        val appContext = context.applicationContext
+        return appContext.pauseHideDataStore.data
             .map { prefs -> prefs[HIDE_MANUAL_AND_CLONED_ON_PAUSE] ?: false }
             .distinctUntilChanged()
+            .catch { _ ->
+                emit(false)
+            }
+    }
 
     fun setHideRpcOnMediaPause(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
         scope.launch {
-            context.applicationContext.pauseHideDataStore.edit { prefs ->
+            appContext.pauseHideDataStore.edit { prefs ->
                 prefs[HIDE_RPC_ON_MEDIA_PAUSE] = enabled
             }
         }
     }
 
     fun setHideManualAndClonedOnPause(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
         scope.launch {
-            context.applicationContext.pauseHideDataStore.edit { prefs ->
+            appContext.pauseHideDataStore.edit { prefs ->
                 prefs[HIDE_MANUAL_AND_CLONED_ON_PAUSE] = enabled
             }
+        }
+    }
+
+    suspend fun setHideRpcOnMediaPauseSuspend(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        appContext.pauseHideDataStore.edit { prefs ->
+            prefs[HIDE_RPC_ON_MEDIA_PAUSE] = enabled
+        }
+    }
+
+    suspend fun setHideManualAndClonedOnPauseSuspend(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        appContext.pauseHideDataStore.edit { prefs ->
+            prefs[HIDE_MANUAL_AND_CLONED_ON_PAUSE] = enabled
         }
     }
 }
