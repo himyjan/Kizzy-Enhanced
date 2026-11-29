@@ -1569,17 +1569,17 @@ class MetadataResolver @Inject constructor(
 
         val video = resolveYouTubeVideo(metadata)
         if (video == null) {
-            logger.d("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
+            logger.v("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
             return null
         }
         val id = YouTubeResolver.extractVideoId(video.watchUrl)
         if (id == null) {
-            logger.d("MediaImage", "Channel avatar: extractVideoId returned null for watchUrl=${video.watchUrl}")
+            logger.v("MediaImage", "Channel avatar: extractVideoId returned null for watchUrl=${video.watchUrl}")
             return null
         }
-        logger.d("MediaImage", "Channel avatar: videoId=$id watchUrl=${video.watchUrl} title=$title artist=$artist")
+        logger.v("MediaImage", "Channel avatar: videoId=$id watchUrl=${video.watchUrl} title=$title artist=$artist")
         val avatar = YouTubeResolver.lookupChannelAvatar(id)
-        logger.d("MediaImage", "Channel avatar for $id: ${avatar ?: "null - no avatar found in watch page HTML"}")
+        logger.v("MediaImage", "Channel avatar for $id: ${avatar ?: "null - no avatar found in watch page HTML"}")
         return avatar
     }
 
@@ -1604,12 +1604,12 @@ class MetadataResolver @Inject constructor(
                 ?.takeIf { it.contains("streetvoice.com") }
         val username = extractStreetVoiceUsername(sourceUrl) ?: extractStreetVoiceUsername(artist)
         if (username == null || username.isEmpty()) {
-            logger.d("MediaImage", "StreetVoice avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
+            logger.v("MediaImage", "StreetVoice avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
             return null
         }
-        logger.d("MediaImage", "StreetVoice avatar: username=$username title=$title artist=$artist")
+        logger.v("MediaImage", "StreetVoice avatar: username=$username title=$title artist=$artist")
         val avatar = lookupStreetVoiceAvatar(username)
-        logger.d("MediaImage", "StreetVoice avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
+        logger.v("MediaImage", "StreetVoice avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
         return avatar
     }
 
@@ -1688,12 +1688,12 @@ class MetadataResolver @Inject constructor(
                 ?.takeIf { it.contains("soundcloud.com") }
         val username = extractSoundCloudUsername(sourceUrl) ?: extractSoundCloudUsername(artist)
         if (username == null || username.isEmpty()) {
-            logger.d("MediaImage", "SoundCloud avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
+            logger.v("MediaImage", "SoundCloud avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
             return null
         }
-        logger.d("MediaImage", "SoundCloud avatar: username=$username title=$title artist=$artist")
+        logger.v("MediaImage", "SoundCloud avatar: username=$username title=$title artist=$artist")
         val avatar = lookupSoundCloudAvatar(username)
-        logger.d("MediaImage", "SoundCloud avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
+        logger.v("MediaImage", "SoundCloud avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
         return avatar
     }
 
