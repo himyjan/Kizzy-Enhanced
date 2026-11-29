@@ -58,6 +58,9 @@ import coil3.compose.AsyncImage
 import com.my.kizzy.data.rpc.Constants
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.utils.uriToFile
+import com.my.kizzy.preference.Prefs
+import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
+import com.my.kizzy.preference.displayLabel
 import com.my.kizzy.feature_manual_rpc.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.SettingItem
@@ -134,6 +137,7 @@ fun ManualRpcScreen(
     onEvent: (UiEvent) -> Unit,
 ) {
     val context = LocalContext.current
+    val targetInstanceId = state.instanceId ?: RPC_INSTANCE_MANUAL
     val rpcManager = remember(context) { RpcManager.getInstance(context) }
     val scope = rememberCoroutineScope()
 
@@ -141,9 +145,14 @@ fun ManualRpcScreen(
         rpcManager.refreshFromServices()
     }
 
-    val activeRpc by rpcManager.activeRpc.collectAsState()
+    val activeInstances by rpcManager.activeInstances.collectAsState()
     val currentConfig by rpcManager.currentPresenceConfig.collectAsState()
-    val manualRpcRunning = RpcType.ManualRpc in activeRpc
+    val manualRpcRunning = targetInstanceId in activeInstances
+
+    val defaultTitle = stringResource(id = R.string.main_ManualRpc)
+    val screenTitle = remember(targetInstanceId, defaultTitle) {
+        Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context) ?: defaultTitle
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
@@ -158,7 +167,7 @@ fun ManualRpcScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.main_ManualRpc),
+                        text = screenTitle,
                         style = MaterialTheme.typography.headlineMedium,
                     )
                 },
@@ -200,9 +209,15 @@ fun ManualRpcScreen(
                 val targetEnabled = !manualRpcRunning
                 scope.launch {
                     if (targetEnabled) {
-                        rpcManager.switchTo(setOf(RpcType.ManualRpc), add = true)
+                        val inst = Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }
+                        val oauthIndex = inst?.oauthIndex?.takeIf { it > 0 } ?: 3
+                        rpcManager.switchToInstance(
+                            instanceId = targetInstanceId,
+                            rpcType = RpcType.ManualRpc,
+                            oauthIndex = oauthIndex,
+                        )
                     } else {
-                        rpcManager.stopRpcTypes(setOf(RpcType.ManualRpc))
+                        rpcManager.stopInstance(targetInstanceId, RpcType.ManualRpc)
                     }
                 }
             }

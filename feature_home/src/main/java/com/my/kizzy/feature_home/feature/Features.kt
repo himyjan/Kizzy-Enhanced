@@ -226,7 +226,7 @@ fun Features(
                     }
                     onAddInstance(
                         RpcInstance(
-                            id = "${type}_clone_${System.currentTimeMillis()}",
+                            id = RpcInstance.newId(type),
                             type = type,
                             label = label,
                         )

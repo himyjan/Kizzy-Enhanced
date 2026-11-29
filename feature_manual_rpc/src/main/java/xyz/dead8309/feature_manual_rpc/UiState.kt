@@ -53,6 +53,7 @@ import com.my.kizzy.feature_manual_rpc.R
 
 @Immutable
 data class UiState(
+    val instanceId: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
     val isAppsRpcPartEnabled: Boolean = true,
