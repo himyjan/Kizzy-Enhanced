@@ -40,6 +40,7 @@ object GatewayModule {
             identifyOs = os,
             identifyDevice = device,
             trackAsPrimaryInstance = true,
+            logTag = "OAuth2RPC[primary]",
         ).apply {
             refreshIdentifyProperties(
                 token = token,

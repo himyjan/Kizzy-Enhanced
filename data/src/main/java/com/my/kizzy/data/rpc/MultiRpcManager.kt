@@ -403,6 +403,7 @@ class MultiRpcManager @Inject constructor(
             identifyDevice = device,
             externalScope = this,
             trackAsPrimaryInstance = false,
+            logTag = "OAuth2RPC[$instanceId]",
         ).apply {
             refreshIdentifyProperties(
                 token = token,

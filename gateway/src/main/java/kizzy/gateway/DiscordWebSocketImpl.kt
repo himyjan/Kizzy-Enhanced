@@ -83,6 +83,7 @@ open class DiscordWebSocketImpl(
     private val externalScope: CoroutineScope? = null,
     private val isOnlineState: StateFlow<Boolean>? = null,
     private val trackAsPrimaryInstance: Boolean = true,
+    private val logTag: String = "Gateway",
 ) : DiscordWebSocket {
 
     companion object {
@@ -205,11 +206,11 @@ open class DiscordWebSocketImpl(
 
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
-            logger.w("Gateway", "Connect skipped: device is offline")
+            logger.w(logTag, "Connect skipped: device is offline")
             return
         }
         if (isWebSocketConnected()) {
-            logger.d("Gateway", "Connect called while already connected; keeping it")
+            logger.d(logTag, "Connect called while already connected; keeping it")
             return
         }
 
@@ -223,10 +224,10 @@ open class DiscordWebSocketImpl(
             if (live != null && live.isActive) {
                 val ageMs = (System.nanoTime() - connectStartedAtNanos) / 1_000_000L
                 if (connected || ageMs < STUCK_CONNECT_MS) {
-                    logger.i("Gateway", "Connect called while a connection is already open or opening (${ageMs}ms); keeping it")
+                    logger.i(logTag, "Connect called while a connection is already open or opening (${ageMs}ms); keeping it")
                     return
                 }
-                logger.w("Gateway", "Connection stuck for ${ageMs}ms; replacing it")
+                logger.w(logTag, "Connection stuck for ${ageMs}ms; replacing it")
                 generation++
                 live.cancel()
                 closeSocketQuietly(websocket, CLOSE_RECONNECT_CODE, "Replacing stuck connection")
@@ -250,7 +251,7 @@ open class DiscordWebSocketImpl(
         connectionJob = launch {
             try {
                 val wsUrl = resumeGatewayUrl ?: GATEWAY_URL
-                logger.i("Gateway", "Opening gateway connection: $wsUrl")
+                logger.i(logTag, "Opening gateway connection: $wsUrl")
                 val session = withTimeout(HANDSHAKE_TIMEOUT_MS) {
                     client.webSocketSession(wsUrl) {
                         headers {
@@ -274,7 +275,7 @@ open class DiscordWebSocketImpl(
                         is Frame.Close -> {
                             val reason = frame.readReason()
                             logger.w(
-                                "Gateway",
+                                logTag,
                                 "WebSocket close frame: code=${reason?.code}, reason=${reason?.message ?: "none"}"
                             )
                         }
@@ -285,15 +286,15 @@ open class DiscordWebSocketImpl(
                 if (gen == generation) {
                     handleClose(session, gen)
                 } else {
-                    logger.i("Gateway", "Replaced connection finished")
+                    logger.i(logTag, "Replaced connection finished")
                 }
             } catch (e: CancellationException) {
                 if (deliberateClose || !scopeJob.isActive || gen != generation) throw e
-                logger.e("Gateway", "Receive loop cancelled unexpectedly: ${e.message ?: ""}")
+                logger.e(logTag, "Receive loop cancelled unexpectedly: ${e.message ?: ""}")
                 scheduleReconnect(gen)
             } catch (e: Exception) {
                 if (gen != generation) return@launch
-                logger.e("Gateway", e.message ?: "Gateway connection error")
+                logger.e(logTag, e.message ?: "Gateway connection error")
                 emitEvent(RpcEvent.ERROR, e.message ?: "Gateway connection error")
                 scheduleReconnect(gen)
             }
@@ -313,7 +314,7 @@ open class DiscordWebSocketImpl(
             val jitter = Random.nextLong(0L, RECONNECT_JITTER_MAX_MS)
             val totalDelay = backoff + jitter
 
-            logger.w("Gateway", "Reconnecting in ${totalDelay}ms (attempt ${attempt + 1})")
+            logger.w(logTag, "Reconnecting in ${totalDelay}ms (attempt ${attempt + 1})")
             emitEvent(RpcEvent.RECONNECTING, "Reconnecting to gateway")
             delay(totalDelay)
 
@@ -322,7 +323,7 @@ open class DiscordWebSocketImpl(
                 if (deliberateClose || expectedGen != generation) return@launch
                 _connectionState.value = ConnectionState.Reconnecting(attempt + 1)
                 if (connectionJob?.isActive == true) {
-                    logger.i("Gateway", "Reconnect skipped: a connection is already open or opening")
+                    logger.i(logTag, "Reconnect skipped: a connection is already open or opening")
                     return@launch
                 }
                 startConnectionLocked()
@@ -333,7 +334,7 @@ open class DiscordWebSocketImpl(
     private suspend fun onMessage(jsonString: String, gen: Int) {
         if (gen != generation) return
         val payload = json.decodeFromString<Payload>(jsonString)
-        logger.d("Gateway", "Received op:${payload.op}, seq:${payload.s}, event:${payload.t}")
+        logger.d(logTag, "Received op:${payload.op}, seq:${payload.s}, event:${payload.t}")
 
         payload.s?.let { sequence = it }
         _gatewayEvents.tryEmit(payload)
@@ -343,9 +344,9 @@ open class DiscordWebSocketImpl(
                 payload.handleDispatch(jsonString)
                 if (payload.t == "SESSIONS_REPLACE") {
                     if (isOurActivityPresent(jsonString)) {
-                        logger.d("Gateway", "SESSIONS_REPLACE still contains our activity")
+                        logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
                     } else {
-                        logger.i("Gateway", "SESSIONS_REPLACE no longer contains our activity — re-applying presence")
+                        logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — re-applying presence")
                         onPresenceDropped?.invoke()
                     }
                 }
@@ -356,7 +357,7 @@ open class DiscordWebSocketImpl(
             HELLO -> handleHello(jsonString, gen)
             HEARTBEAT_ACK -> {
                 awaitingHeartbeatAck = false
-                logger.d("Gateway", "Heartbeat ACK received")
+                logger.d(logTag, "Heartbeat ACK received")
             }
             else -> {}
         }
@@ -370,15 +371,15 @@ open class DiscordWebSocketImpl(
                 resumeGatewayUrl = ready.resumeGatewayUrl
                     ?.takeIf { it.isNotBlank() }
                     ?.let { "$it/?v=10&encoding=json" }
-                logger.i("Gateway", "resume_gateway_url updated to $resumeGatewayUrl")
-                logger.i("Gateway", "session_id updated to $sessionId")
+                logger.i(logTag, "resume_gateway_url updated to $resumeGatewayUrl")
+                logger.i(logTag, "session_id updated to $sessionId")
                 connected = true
                 reconnectAttempts = 0
                 _connectionState.value = ConnectionState.Connected
                 onPresenceDropped?.invoke()
             }
             "RESUMED" -> {
-                logger.i("Gateway", "Session Resumed")
+                logger.i(logTag, "Session Resumed")
                 connected = true
                 reconnectAttempts = 0
                 _connectionState.value = ConnectionState.Connected
@@ -395,11 +396,11 @@ open class DiscordWebSocketImpl(
         if (gen != generation || deliberateClose) return
 
         if (resumable && sequence > 0 && !sessionId.isNullOrBlank()) {
-            logger.i("Gateway", "Invalid session (resumable) — resuming")
+            logger.i(logTag, "Invalid session (resumable) — resuming")
             delay(Random.nextLong(INVALID_SESSION_RESUME_MIN_MS, INVALID_SESSION_RESUME_MAX_MS))
             if (gen == generation && !deliberateClose) sendResume()
         } else {
-            logger.i("Gateway", "Invalid session (not resumable) — identifying again")
+            logger.i(logTag, "Invalid session (not resumable) — identifying again")
             resetSessionState()
             delay(INVALID_SESSION_IDENTIFY_DELAY_MS)
             if (gen == generation && !deliberateClose) sendIdentify()
@@ -414,7 +415,7 @@ open class DiscordWebSocketImpl(
             sendIdentify()
         }
         val interval = decodePayloadData<Heartbeat>(jsonString)?.heartbeatInterval ?: return
-        logger.i("Gateway", "Setting heartbeatInterval=$interval")
+        logger.i(logTag, "Setting heartbeatInterval=$interval")
         startHeartbeatJob(interval, gen)
     }
 
@@ -426,7 +427,7 @@ open class DiscordWebSocketImpl(
         val sessions = runCatching {
             json.decodeFromString<PayloadData<List<SessionReplaceEntry>>>(jsonString).d
         }.getOrNull() ?: run {
-            logger.w("Gateway", "SESSIONS_REPLACE decode failed: ${jsonString.take(500)}")
+            logger.w(logTag, "SESSIONS_REPLACE decode failed: ${jsonString.take(500)}")
             return false
         }
 
@@ -445,7 +446,7 @@ open class DiscordWebSocketImpl(
         json.decodeFromString<PayloadData<T>>(jsonString).d
 
     private suspend fun sendHeartBeat() {
-        logger.i("Gateway", "Sending $HEARTBEAT with seq: $sequence")
+        logger.i(logTag, "Sending $HEARTBEAT with seq: $sequence")
         send(
             op = HEARTBEAT,
             d = if (sequence == 0) "null" else sequence.toString(),
@@ -460,9 +461,9 @@ open class DiscordWebSocketImpl(
 
         if (deliberateClose || gen != generation) return
 
-        logger.w("Gateway", "WebSocket closed: code=$code, reason=${closeReason?.message ?: "none"}")
+        logger.w(logTag, "WebSocket closed: code=$code, reason=${closeReason?.message ?: "none"}")
         if (code in NON_RESUMABLE_CLOSE_CODES) {
-            logger.e("Gateway", "Non-resumable close ($code): authentication failed, not reconnecting")
+            logger.e(logTag, "Non-resumable close ($code): authentication failed, not reconnecting")
             resetSessionState()
             deliberateClose = true
             _connectionState.value = ConnectionState.Disconnected
@@ -481,13 +482,13 @@ open class DiscordWebSocketImpl(
                 )
             )
         } catch (e: Exception) {
-            logger.e("Gateway", "Error closing socket for reconnect: ${e.message ?: ""}")
+            logger.e(logTag, "Error closing socket for reconnect: ${e.message ?: ""}")
             scheduleReconnect(generation)
         }
     }
 
     private suspend fun sendIdentify() {
-        logger.i("Gateway", "Sending $IDENTIFY")
+        logger.i(logTag, "Sending $IDENTIFY")
         send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(
@@ -499,7 +500,7 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun sendResume() {
-        logger.i("Gateway", "Sending $RESUME")
+        logger.i(logTag, "Sending $RESUME")
         send(
             op = RESUME,
             d = Resume(
@@ -516,7 +517,7 @@ open class DiscordWebSocketImpl(
         heartbeatJob = launch(Dispatchers.IO) {
             while (isActive && gen == generation) {
                 if (awaitingHeartbeatAck) {
-                    logger.w("Gateway", "No heartbeat ACK — zombie connection, reconnecting")
+                    logger.w(logTag, "No heartbeat ACK — zombie connection, reconnecting")
                     reconnectWebSocket()
                     return@launch
                 }
@@ -583,7 +584,7 @@ open class DiscordWebSocketImpl(
             socket.close(CloseReason(code = code, message = message))
         }
         if (closeResult.isFailure) {
-            logger.d("Gateway", "Ignoring socket close error: ${closeResult.exceptionOrNull()?.message ?: ""}")
+            logger.d(logTag, "Ignoring socket close error: ${closeResult.exceptionOrNull()?.message ?: ""}")
         }
     }
 
@@ -605,7 +606,7 @@ open class DiscordWebSocketImpl(
             connectionMutex.withLock {
                 stopConnectionInternally()
             }
-            logger.i("Gateway", "Connection to gateway closed")
+            logger.i(logTag, "Connection to gateway closed")
         }
     }
 
@@ -617,15 +618,15 @@ open class DiscordWebSocketImpl(
             true
         }
         if (connectedInTime != true) {
-            logger.w("Gateway", "Socket not connected within timeout — dropping presence update")
+            logger.w(logTag, "Socket not connected within timeout — dropping presence update")
             return false
         }
 
-        logger.i("Gateway", "Sending $PRESENCE_UPDATE")
+        logger.i(logTag, "Sending $PRESENCE_UPDATE")
         val sent = runCatching {
             send(op = PRESENCE_UPDATE, d = presence)
         }.getOrElse { e ->
-            logger.e("Gateway", "Failed to send presence: ${e.message ?: ""}")
+            logger.e(logTag, "Failed to send presence: ${e.message ?: ""}")
             false
         }
 
@@ -652,7 +653,7 @@ open class DiscordWebSocketImpl(
         buttons: List<ActivityButton>? = null,
     ) {
         if (!isSocketConnectedToAccount()) {
-            logger.w("Gateway", "Socket not connected — cannot update presence")
+            logger.w(logTag, "Socket not connected — cannot update presence")
             return
         }
 
@@ -693,7 +694,7 @@ open class DiscordWebSocketImpl(
             afk = afk,
         )
 
-        logger.i("Gateway", "Sending $PRESENCE_UPDATE — name=$name, details=$details")
+        logger.i(logTag, "Sending $PRESENCE_UPDATE — name=$name, details=$details")
         if (send(op = PRESENCE_UPDATE, d = presence)) {
             lastSentActivityApplicationId = activity.applicationId
             lastSentActivityName = activity.name
@@ -702,7 +703,7 @@ open class DiscordWebSocketImpl(
 
     suspend fun clearPresence() {
         if (!isSocketConnectedToAccount()) return
-        logger.i("Gateway", "Clearing Rich Presence")
+        logger.i(logTag, "Clearing Rich Presence")
         if (send(
                 op = PRESENCE_UPDATE,
                 d = Presence(
@@ -718,7 +719,7 @@ open class DiscordWebSocketImpl(
     }
 
     suspend fun updateTokenAndReconnect(newToken: String) {
-        logger.i("Gateway", "Token updated — reconnecting with new credentials")
+        logger.i(logTag, "Token updated — reconnecting with new credentials")
         connectionMutex.withLock {
             deliberateClose = false
             stopConnectionInternally()
@@ -759,6 +760,6 @@ open class DiscordWebSocketImpl(
     }
 
     private fun emitEvent(event: RpcEvent, message: String) {
-        logger.i("Gateway", "$event: $message")
+        logger.i(logTag, "$event: $message")
     }
 }
