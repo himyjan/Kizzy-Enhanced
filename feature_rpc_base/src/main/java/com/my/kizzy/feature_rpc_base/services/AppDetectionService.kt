@@ -26,7 +26,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
@@ -199,7 +199,7 @@ class AppDetectionService : Service() {
                 startForeground(
                     Constants.NOTIFICATION_ID_APP_DETECTION,
                     createDefaultNotification(),
-                    FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                    FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 )
             }
         } catch (e: Exception) {
