@@ -1116,12 +1116,19 @@ class ManualRpc : Service(), RpcTargetHost {
     override fun isManualRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
     override suspend fun pauseManualRpcForMedia() {
+        stopPeriodicRefresh()
+        appDetectionJob?.cancel()
+        appDetectionJob = null
         serviceScope.launch {
             kizzyRPC?.clearPresence()
         }
+        try {
+            notificationManager.cancel(com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_CUSTOM_RPC)
+        } catch (_: Exception) {}
     }
 
     override suspend fun resumeManualRpcAfterMedia() {
+        startPeriodicRefresh()
         serviceScope.launch {
             kizzyRPC?.let { rpc ->
                 rpc.build(forceRefresh = true, priority = 1)

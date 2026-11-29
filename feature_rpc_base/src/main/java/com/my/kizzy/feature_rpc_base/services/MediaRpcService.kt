@@ -1797,12 +1797,17 @@ class MediaRpcService : Service(), RpcTargetHost {
     override fun isMediaRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
     override suspend fun pauseMediaRpcForPause() {
+        stopTimelineUpdates()
         serviceScope.launch {
             kizzyRPC?.clearPresence()
         }
+        try {
+            notificationManager.cancel(com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC)
+        } catch (_: Exception) {}
     }
 
     override suspend fun resumeMediaRpcAfterPause() {
+        startTimelineUpdates()
         serviceScope.launch {
             updatePresence(forceRefresh = true)
         }
