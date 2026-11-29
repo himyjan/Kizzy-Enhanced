@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.my.kizzy.domain.model.toVersion
+
 import com.my.kizzy.feature_about.about.About
 import com.my.kizzy.feature_about.about.Credits
 import com.my.kizzy.feature_about.about.CreditsScreenViewModel
@@ -142,15 +144,26 @@ internal fun Kizzy(
                         ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
                         ?: false
 
+                    // When a newer release is already cached, drive the full OTA flow.
+                    // Otherwise fall back to checking for updates from scratch.
+                    LaunchedEffect(release) {
+                        if (release != null
+                            && release.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion()))
+                        {
+                            viewModel.downloadAndPrepareUpdate(
+                                release = release,
+                                currentVersionCode = BuildConfig.VERSION_CODE,
+                                hostActivity = null,
+                            )
+                        }
+                    }
+
                     Home(
                         state = state,
                         checkForUpdates = {
-                            if (release != null && release.toVersion() > BuildConfig.VERSION_NAME.toVersion()) {
-                                viewModel.setReleaseFromPrefs(release)
-                            } else {
-                                viewModel.getLatestUpdate()
-                            }
+                            viewModel.getLatestUpdate()
                         },
+                        updateState = viewModel.updateState,
                         showBadge = showBadge,
                         user = user,
                         navigateToProfile = { navigateTo(AppRoute.Profile) },
