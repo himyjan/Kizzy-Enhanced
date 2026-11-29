@@ -103,11 +103,13 @@ object Prefs {
     }
 
     operator fun set(key: String, value: Any?) = when (value) {
-        is String? -> {
+        null -> {
+            removeAsync(key)
+        }
+        is String -> {
             _prefsState.update { it + (key to value) }
             launchDataStoreEdit {
-                if (value == null) this.remove(stringPreferencesKey(key))
-                else this[stringPreferencesKey(key)] = encodeForStorage(key, value)
+                this[stringPreferencesKey(key)] = encodeForStorage(key, value)
             }
             Unit
         }
@@ -139,7 +141,14 @@ object Prefs {
             }
             Unit
         }
-        else -> throw UnsupportedOperationException("Not yet implemented")
+        else -> {
+            val str = value.toString()
+            _prefsState.update { it + (key to str) }
+            launchDataStoreEdit {
+                this[stringPreferencesKey(key)] = encodeForStorage(key, str)
+            }
+            Unit
+        }
     }
 
     inline operator fun <reified T : Any> get(
@@ -152,8 +161,8 @@ object Prefs {
             Int::class -> (stored as? Int) ?: (defaultValue as? Int ?: -1)
             Boolean::class -> (stored as? Boolean) ?: (defaultValue as? Boolean ?: false)
             Float::class -> (stored as? Float) ?: (defaultValue as? Float ?: -1f)
-            Long::class -> (stored as? Long) ?: (defaultValue as? Long ?: -1)
-            else -> throw UnsupportedOperationException("Not yet implemented")
+            Long::class -> (stored as? Long) ?: (defaultValue as? Long ?: -1L)
+            else -> stored ?: (defaultValue ?: "")
         }
         return result as T
     }
@@ -914,8 +923,9 @@ object Prefs {
                 )
                 for (k in keysToCopy) {
                     val srcKey = scopedKey(k, sourceId)
-                    if (containsKey(srcKey)) {
-                        set(scopedKey(k, targetId), get<Any>(srcKey, ""))
+                    val valToCopy = _prefsState.value[srcKey] ?: _prefsState.value[k]
+                    if (valToCopy != null) {
+                        set(scopedKey(k, targetId), valToCopy)
                     }
                 }
             }
@@ -967,8 +977,9 @@ object Prefs {
                 )
                 for (k in keysToCopy) {
                     val srcKey = scopedKey(k, sourceId)
-                    if (containsKey(srcKey)) {
-                        set(scopedKey(k, targetId), get<Any>(srcKey, ""))
+                    val valToCopy = _prefsState.value[srcKey] ?: _prefsState.value[k]
+                    if (valToCopy != null) {
+                        set(scopedKey(k, targetId), valToCopy)
                     }
                 }
             }
