@@ -34,7 +34,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel backing Home release checks, delta/full OTA preparation, and APK installation.
+ * ViewModel backing the Home screen's release checks, delta/full OTA package
+ * preparation, installer launches, and update lifecycle state.
  */
 @HiltViewModel
 class HomeScreenViewModel @Inject constructor(
@@ -44,38 +45,57 @@ class HomeScreenViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _homeScreenState = MutableStateFlow<HomeScreenState>(HomeScreenState.Loading)
+
+    /** Current release-check state observed by the Home screen. */
     val homeScreenState: StateFlow<HomeScreenState> = _homeScreenState.asStateFlow()
 
     private val _updateState = MutableStateFlow<OtaUpdateUiState>(OtaUpdateUiState.Idle)
+
+    /** Current OTA download/delta-patch/install state observed by the Home screen. */
     val updateState: StateFlow<OtaUpdateUiState> = _updateState.asStateFlow()
 
+    // Tracks the active OTA preparation coroutine so a new check or dismiss cancels stale work.
     private var activeOtaJob: Job? = null
 
+    // Tracks the active release-check collection job so repeated triggers do not stack collectors.
+    private var activeUpdateCheckJob: Job? = null
+
     /**
-     * Triggers a remote release check and updates [homeScreenState] as results arrive.
+     * Triggers a remote release check and updates [homeScreenState] as loading,
+     * success, or error results arrive.
      */
     fun getLatestUpdate() {
-        checkForUpdateUseCase().onEach { result ->
-            _homeScreenState.value = when (result) {
-                is Resource.Success -> HomeScreenState.LoadingCompleted(result.data ?: Release())
-                is Resource.Error -> HomeScreenState.Error(
-                    result.message ?: "An unexpected error occurred",
-                )
-                is Resource.Loading -> HomeScreenState.Loading
+        activeUpdateCheckJob?.cancel()
+        activeUpdateCheckJob = checkForUpdateUseCase()
+            .onEach { result ->
+                _homeScreenState.value = when (result) {
+                    is Resource.Success -> HomeScreenState.LoadingCompleted(result.data ?: Release())
+                    is Resource.Error -> HomeScreenState.Error(
+                        result.message?.takeIf { it.isNotBlank() }
+                            ?: "An unexpected error occurred",
+                    )
+                    is Resource.Loading -> HomeScreenState.Loading
+                }
             }
-        }.launchIn(viewModelScope)
+            .launchIn(viewModelScope)
     }
 
     /**
-     * Seeds [homeScreenState] from a cached/persisted [release] without making a network request.
+     * Seeds [homeScreenState] from an already-loaded or cached [release] without
+     * triggering a network call.
      */
     fun setReleaseFromPrefs(release: Release) {
         _homeScreenState.value = HomeScreenState.LoadingCompleted(release)
     }
 
     /**
-     * Prepares an update for [release] using an ABI-matched `.hdiff` delta patch when available,
-     * falling back to a full APK download, SHA-256 verification, and cache staging.
+     * Prepares an update for [release] using an ABI-matched `.hdiff` delta patch when
+     * available, falling back to a full APK download, SHA-256 verification, and cache staging.
+     *
+     * @param release Target release metadata from the remote manifest.
+     * @param currentVersionCode Installed app `versionCode` used to check upgrade eligibility.
+     * @param autoLaunchInstaller When `true`, immediately invokes [launchApkInstaller] once ready.
+     * @param hostActivity Optional active [Activity] forwarded to [ApkInstallLauncher].
      */
     fun downloadAndPrepareUpdate(
         release: Release,
@@ -110,7 +130,7 @@ class HomeScreenViewModel @Inject constructor(
                     currentVersionCode = currentVersionCode,
                     onProgress = { progress ->
                         _updateState.value = OtaUpdateUiState.Preparing(
-                            progress = progress,
+                            progress = progress?.coerceIn(0f, 1f),
                             isDelta = isDelta,
                             statusLabel = if (isDelta) "Applying delta patch…" else "Downloading update…",
                         )
@@ -140,10 +160,11 @@ class HomeScreenViewModel @Inject constructor(
                     }
                 }
             } catch (e: CancellationException) {
+                // Preserve coroutine cancellation semantics rather than treating cancel as an error.
                 throw e
             } catch (e: Exception) {
                 _updateState.value = OtaUpdateUiState.Error(
-                    message = e.message ?: "Update preparation failed",
+                    message = e.message?.takeIf { it.isNotBlank() } ?: "Update preparation failed",
                     isRollback = false,
                 )
             }
@@ -151,7 +172,8 @@ class HomeScreenViewModel @Inject constructor(
     }
 
     /**
-     * Launches Android's package installer for a verified [apkFile].
+     * Launches Android's package installer for a verified [apkFile] and updates
+     * [_updateState] based on the launch outcome.
      */
     fun launchApkInstaller(apkFile: File, hostActivity: Activity? = null) {
         when (val launchResult = installLauncher.launchInstall(apkFile, hostActivity)) {
@@ -168,7 +190,8 @@ class HomeScreenViewModel @Inject constructor(
 
             is InstallLaunchResult.Failed -> {
                 _updateState.value = OtaUpdateUiState.Error(
-                    message = launchResult.reason,
+                    message = launchResult.reason.takeIf { it.isNotBlank() }
+                        ?: "Failed to launch APK installer",
                     isRollback = false,
                 )
             }
@@ -176,7 +199,7 @@ class HomeScreenViewModel @Inject constructor(
     }
 
     /**
-     * Cancels any running OTA task and resets [updateState] back to [OtaUpdateUiState.Idle].
+     * Cancels any running OTA download/patching job and resets [updateState] to [OtaUpdateUiState.Idle].
      */
     fun dismissUpdateState() {
         activeOtaJob?.cancel()
@@ -184,6 +207,10 @@ class HomeScreenViewModel @Inject constructor(
         _updateState.value = OtaUpdateUiState.Idle
     }
 
+    /**
+     * Picks the best ABI key present in [release.apks] for the current device,
+     * falling back to `"universal"` when available.
+     */
     private fun resolveMatchingAbi(release: Release): String {
         val deviceAbis = Build.SUPPORTED_ABIS.orEmpty().toList()
         for (abi in deviceAbis) {
@@ -204,15 +231,15 @@ class HomeScreenViewModel @Inject constructor(
  */
 @Stable
 sealed interface HomeScreenState {
-    /** Update check is currently in progress. */
+    /** Release check is currently in progress. */
     @Stable
     data object Loading : HomeScreenState
 
-    /** Update check failed with an optional error description. */
+    /** Release check failed with a human-readable error message. */
     @Stable
     class Error(val error: String?) : HomeScreenState
 
-    /** Update check succeeded with the latest [release] metadata. */
+    /** Release check succeeded with the latest [release] metadata. */
     @Stable
     class LoadingCompleted(val release: Release) : HomeScreenState
 }
