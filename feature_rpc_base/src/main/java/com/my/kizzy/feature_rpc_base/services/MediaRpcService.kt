@@ -607,7 +607,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             while (isActive) {
                 cycleCount++
                 try {
-                    val useAppsRpc = readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)
+                    val useAppsRpc = readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, true)
                     if (!useAppsRpc) {
                         if (cycleCount % 6 == 1) {
                             logger.d(
@@ -1097,7 +1097,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastKnownTrackArtist = playingMedia.state
             updateScrobblers(playingMedia)
 
-            val shouldKeepTimelineRunning = trackName != null && (!isPaused || readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_USE_APPS_RPC, false))
+            val shouldKeepTimelineRunning = trackName != null && (!isPaused || readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_USE_APPS_RPC, true))
             if (shouldKeepTimelineRunning) {
                 if (timelineJob?.isActive != true) {
                     startTimelineUpdates()
