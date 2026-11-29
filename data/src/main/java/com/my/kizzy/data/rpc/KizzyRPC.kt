@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * KizzyRPC.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.my.kizzy.data.rpc
 
 import android.media.session.PlaybackState
@@ -21,6 +9,7 @@ import jakarta.inject.Inject
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlin.math.abs
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
@@ -35,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -43,7 +33,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * Coordinates building, sanitizing, rate-limiting, deduplicating, and transmitting Discord
- * Rich Presence payloads over [DiscordWebSocket].
+ * Rich Presence payloads over [DiscordWebSocket] for an independent RPC instance.
+ *
+ * Supports both builder-style manual updates ([build]) and media/session updates ([updateRPC])
+ * while honoring per-instance pinned tokens/application IDs and priority ownership[cite: 9].
  */
 class KizzyRPC @Inject constructor(
     private var token: String,
@@ -51,28 +44,33 @@ class KizzyRPC @Inject constructor(
     private val discordWebSocket: DiscordWebSocket,
     private val logger: Logger,
     private val applicationId: String? = null,
+    private val pinnedToken: String? = null,
+    private val pinnedApplicationId: String? = null,
+    private val instanceId: String? = null,
 ) {
+    // Prefix logs with instanceId so concurrent slot/clone instances are easy to distinguish.
+    private val logTag = if (!instanceId.isNullOrBlank()) "KizzyRPC[$instanceId]" else "KizzyRPC"
+
+    // Dedicated coroutine scope for async re-apply tasks; cancelled cleanly on closeRPC().
     private val rpcScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    init {
-        if (discordWebSocket is DiscordWebSocketImpl) {
-            discordWebSocket.onPresenceDropped = {
-                rpcScope.launch {
-                    launchReapplyPresence()
-                }
-            }
-        }
-    }
+    // Serializes presence builds, deduplication checks, and gateway sends to prevent races.
+    private val presenceSendMutex = Mutex()
+    private val reapplyCooldownMutex = Mutex()
+
+    // Protects mutable button list reads/writes from concurrent callers.
+    private val buttonsLock = ReentrantLock()
+    private val buttons = ArrayList<ActivityButton>()
 
     private var presence: Presence = Presence(
         activities = emptyList(),
         afk = true,
         status = null,
     )
+
+    // Builder fields populated by set*() methods before calling build().
     private var activityName: String? = null
-    private var applicationIdNumber: String =
-        applicationId?.takeIf { it.isNotEmpty() }
-            ?: Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+    private var applicationIdNumber: String = resolveApplicationId()
     private var details: String? = null
     private var state: String? = null
     private var party: Party? = null
@@ -86,182 +84,120 @@ class KizzyRPC @Inject constructor(
     private var stopTimestamps: Long? = null
     private var type: Int = 0
     private var platform: String? = null
-    private val buttons = ArrayList<ActivityButton>()
-    private val buttonsLock = ReentrantLock()
     private var url: String? = null
 
-    // Lower number = higher priority when multiple RPC sources compete for the same user presence.
-    @Volatile
-    private var activeRpcPriority: Int? = null
+    // Lower integer = higher priority; prevents lower-priority sources from overriding an active one.
+    @Volatile private var activeRpcPriority: Int? = null
+    @Volatile private var isConnected = false
+    @Volatile private var connectionFailures = 0
+    @Volatile private var lastResolvedLargeImage: String? = null
+    @Volatile private var lastResolvedSmallImage: String? = null
+    @Volatile private var lastSuccessfulSendTimeMs: Long = 0L
 
-    private companion object {
-        private const val PRESENCE_MIN_INTERVAL_MS = 4000L
-        private const val POST_CONNECT_DELAY_MS = 2000L
-        private const val TIMELINE_JUMP_TOLERANCE_MS = 3000L
-        private const val REAPPLY_COOLDOWN_MS = 1000L
-        private const val RECENT_SEND_THRESHOLD_MS = 15_000L
-        private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L
-        private const val MAX_RPC_TEXT_LENGTH = 128
-        private const val MAX_BUTTON_LABEL_LENGTH = 32
-        private const val MAX_URL_LENGTH = 512
-        private const val MAX_BUTTONS = 2
-
-        private const val RPC_PRIORITY_DEFAULT = 100
-
-        private val FULLWIDTH_BRACKET_REGEX = Regex("[【】]")
-
-        private fun sanitizeButtonUrl(raw: String?): String? {
-            val trimmed = raw?.trim() ?: return null
-            if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return null
-            if (!trimmed.startsWith("http://", ignoreCase = true) &&
-                !trimmed.startsWith("https://", ignoreCase = true)
-            ) {
-                return null
-            }
-            return trimmed
-        }
-
-        private fun sanitizeButtonLabel(raw: String?): String? {
-            val trimmed = raw?.trim() ?: return null
-            if (trimmed.isEmpty()) return null
-            return trimmed.take(MAX_BUTTON_LABEL_LENGTH)
-        }
-
-        // Discord only accepts top-level activity `url` for Streaming (type 1) with Twitch/YouTube URLs.
-        private fun sanitizeStreamUrl(raw: String?, type: Int?): String? {
-            if (type != 1) return null
-            val trimmed = raw?.trim() ?: return null
-            if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return null
-            if (!trimmed.startsWith("http://", ignoreCase = true) &&
-                !trimmed.startsWith("https://", ignoreCase = true)
-            ) {
-                return null
-            }
-            val lower = trimmed.lowercase()
-            val isSupportedHost = lower.contains("twitch.tv") ||
-                lower.contains("youtube.com") ||
-                lower.contains("youtu.be")
-            return if (isSupportedHost) trimmed else null
-        }
-
-        private fun sanitizeFieldUrl(raw: String?): String? {
-            val trimmed = raw?.trim() ?: return null
-            if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return null
-            if (!trimmed.startsWith("http://", ignoreCase = true) &&
-                !trimmed.startsWith("https://", ignoreCase = true)
-            ) {
-                return null
-            }
-            val decoded = try {
-                URLDecoder.decode(trimmed, StandardCharsets.UTF_8.name())
-            } catch (_: Exception) {
-                trimmed
-            }
-            // Replace fullwidth brackets so Discord does not drop activities carrying encoded brackets.
-            val cleaned = decoded.replace("【", "[").replace("】", "]")
-            return cleaned.ifEmpty { null }
-        }
-
-        private fun sanitizeButtons(buttons: List<ActivityButton>?): List<ActivityButton>? {
-            if (buttons.isNullOrEmpty()) return null
-            val clean = buttons.mapNotNull { button ->
-                val label = sanitizeButtonLabel(button.label) ?: return@mapNotNull null
-                val buttonUrl = sanitizeButtonUrl(button.url) ?: return@mapNotNull null
-                ActivityButton(label = label, url = buttonUrl)
-            }.take(MAX_BUTTONS)
-            return clean.ifEmpty { null }
-        }
-    }
-
-    private val presenceSendMutex = Mutex()
+    // Deduplication and rate-limiting state for updateRPC().
     private var lastPresenceTimeMs: Long = 0L
     private var lastPresenceHash: Int = -1
     private var lastReapplyTimeMs: Long = 0L
-
-    @Volatile
-    private var isConnected = false
-
-    @Volatile
-    private var connectionFailures = 0
-
-    @Volatile
-    private var lastResolvedLargeImage: String? = null
-
-    @Volatile
-    private var lastResolvedSmallImage: String? = null
-
     private var lastPresenceStart: Long? = null
     private var lastPresenceEnd: Long? = null
-    private var lastConnectedTimeMs: Long = 0L
     private var lastPresence: Presence? = null
 
-    @Volatile
-    private var lastSuccessfulSendTimeMs: Long = 0L
+    init {
+        // Re-apply the latest cached presence asynchronously when Discord drops or replaces it.
+        discordWebSocket.onPresenceDropped = {
+            rpcScope.launch {
+                launchReapplyPresence()
+            }
+        }
+    }
+
+    // Precedence: pinned per-instance app ID > constructor app ID > custom pref > default app ID.
+    private fun resolveApplicationId(): String =
+        pinnedApplicationId?.takeIf { it.isNotBlank() }
+            ?: applicationId?.takeIf { it.isNotBlank() }
+            ?: Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+
+    // Snapshot buttons under lock so callers never observe partially mutated lists.
+    private fun snapshotButtons(): List<ActivityButton>? = buttonsLock.withLock {
+        if (buttons.isEmpty()) null else buttons.toList()
+    }
 
     /**
-     * Records a connection event and triggers a presence re-apply when needed.
+     * Marks the RPC session connected and attempts to re-apply any cached presence.
      */
     suspend fun markConnected() {
-        lastConnectedTimeMs = System.currentTimeMillis()
+        isConnected = true
+        connectionFailures = 0
         launchReapplyPresence()
     }
 
     /**
-     * Refreshes authentication token, connection mode, and identify spoofing properties
-     * from [Prefs], reconnecting if the effective token changed on an active socket.
+     * Refreshes the token (unless pinned), reconnects if changed on an active socket,
+     * and pushes updated identify properties to [DiscordWebSocketImpl].
      */
     suspend fun refreshFromPrefs() {
+        val explicitToken = pinnedToken?.takeIf { it.isNotBlank() }
+        val newToken = explicitToken ?: resolvePrefsToken()
+        val tokenChanged = newToken != token
+        token = newToken
+
+        val wsImpl = discordWebSocket as? DiscordWebSocketImpl
+        if (tokenChanged && discordWebSocket.isWebSocketConnected()) {
+            logger.d(logTag, "Token changed; reconnecting WebSocket with updated token")
+            wsImpl?.updateTokenAndReconnect(token)
+        }
+
+        val platformValue = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
+            .trim()
+            .ifEmpty { DEFAULT_PLATFORM }
+        val (browser, os, spooferDevice) = Constants.spoofIdentifyProperties(platformValue)
+        val device = pinnedApplicationId?.takeIf { it.isNotBlank() }
+            ?: applicationId?.takeIf { it.isNotBlank() }
+            ?: spooferDevice
+
+        wsImpl?.refreshIdentifyProperties(
+            token = token,
+            browser = browser,
+            os = os,
+            device = device,
+        )
+    }
+
+    // Resolves OAuth2 bearer token or account token based on the configured connection method.
+    private fun resolvePrefsToken(): String {
         val accountToken = Prefs[Prefs.TOKEN, ""]
         val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-
         val isOAuth2Method = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
-        val newToken = when {
+        return when {
             isOAuth2Method && oauthToken.isNotBlank() -> "Bearer $oauthToken"
             isOAuth2Method -> ""
             else -> accountToken
         }
-
-        logger.d("KizzyRPC", "refreshFromPrefs: connectionMethod=$connectionMethod tokenLen=${newToken.length}")
-
-        val tokenChanged = newToken != token
-        token = newToken
-
-        if (tokenChanged && discordWebSocket.isWebSocketConnected()) {
-            logger.d("KizzyRPC", "Token changed, reconnecting WebSocket with new token")
-            (discordWebSocket as? DiscordWebSocketImpl)?.updateTokenAndReconnect(token)
-        }
-
-        val platformValue = Prefs[Prefs.MANUAL_RPC_PLATFORM, "android"]
-            .trim()
-            .ifEmpty { "android" }
-        val (browser, os, spooferDevice) = Constants.spoofIdentifyProperties(platformValue)
-        val device = if (isOAuth2Method) {
-            Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, "1571063796418744412"]
-                .ifBlank { spooferDevice }
-        } else {
-            spooferDevice
-        }
-        (discordWebSocket as? DiscordWebSocketImpl)?.refreshIdentifyProperties(token, browser, os, device)
     }
 
+    /**
+     * Retries sending [lastPresence] after a drop/reconnect while guarding against duplicate
+     * sends right after a fresh update or inside the cooldown window.
+     */
     private suspend fun launchReapplyPresence() {
-        if (lastPresence == null) return
+        presenceSendMutex.withLock { lastPresence } ?: return
         withContext(Dispatchers.IO) {
-            val now = System.currentTimeMillis()
-            if (now - lastSuccessfulSendTimeMs < RECENT_SEND_THRESHOLD_MS) {
-                logger.d(
-                    "KizzyRPC",
-                    "Skipping presence re-apply: sent ${now - lastSuccessfulSendTimeMs}ms ago",
-                )
-                return@withContext
+            val canStart = reapplyCooldownMutex.withLock {
+                val now = System.currentTimeMillis()
+                if (now - lastSuccessfulSendTimeMs < RECENT_SEND_THRESHOLD_MS) {
+                    logger.d(logTag, "Skipping presence re-apply: sent ${now - lastSuccessfulSendTimeMs}ms ago")
+                    false
+                } else if (now - lastReapplyTimeMs < REAPPLY_COOLDOWN_MS) {
+                    logger.d(logTag, "Skipping presence re-apply (within cooldown)")
+                    false
+                } else {
+                    lastReapplyTimeMs = now
+                    true
+                }
             }
-            if (now - lastReapplyTimeMs < REAPPLY_COOLDOWN_MS) {
-                logger.d("KizzyRPC", "Skipping presence re-apply (within cooldown)")
-                return@withContext
-            }
+            if (!canStart) return@withContext
 
-            lastReapplyTimeMs = now
             val maxAttempts = 3
             var attemptedSend = false
 
@@ -272,30 +208,33 @@ class KizzyRPC @Inject constructor(
                 }
                 attemptedSend = true
                 try {
-                    val sent = presenceSendMutex.withLock {
-                        val latest = lastPresence ?: return@withLock false
-                        discordWebSocket.sendActivity(latest)
-                    }
+                    val latest = presenceSendMutex.withLock { lastPresence } ?: return@withContext
+                    val sent = discordWebSocket.sendActivity(latest)
                     if (sent) {
-                        logger.i("KizzyRPC", "Presence re-applied (attempt $attempt)")
+                        lastSuccessfulSendTimeMs = System.currentTimeMillis()
+                        logger.i(logTag, "Presence re-applied (attempt $attempt)")
                         return@withContext
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logger.e("KizzyRPC", "Presence re-apply attempt $attempt failed: ${e.message.orEmpty()}")
+                    logger.e(logTag, "Presence re-apply attempt $attempt failed: ${e.message.orEmpty()}")
                 }
             }
 
             if (!attemptedSend) {
-                lastReapplyTimeMs = 0L
-                logger.d("KizzyRPC", "Presence re-apply postponed: gateway not ready yet")
+                // Allow retry once the gateway socket finishes opening.
+                reapplyCooldownMutex.withLock {
+                    lastReapplyTimeMs = 0L
+                }
+                logger.d(logTag, "Presence re-apply postponed: gateway not ready yet")
             } else {
-                logger.e("KizzyRPC", "Presence re-apply gave up after $maxAttempts attempts")
+                logger.e(logTag, "Presence re-apply gave up after $maxAttempts attempts")
             }
         }
     }
 
+    // Computes a structural fingerprint of fields that warrant a fresh gateway update.
     private fun presenceHash(commonRpc: CommonRpc, buttons: List<ActivityButton>?): Int {
         var result = 1
         result = 31 * result + commonRpc.name.hashCode()
@@ -312,7 +251,7 @@ class KizzyRPC @Inject constructor(
         return result
     }
 
-    // Transient buffering/connecting states represent the same active playback session.
+    // Collapse transient buffering/connecting playback states so brief stalls don't thrash RPC.
     private fun normalizedPlaybackState(state: Int?): Int = when (state) {
         PlaybackState.STATE_BUFFERING,
         PlaybackState.STATE_CONNECTING -> PlaybackState.STATE_PLAYING
@@ -327,36 +266,37 @@ class KizzyRPC @Inject constructor(
         is RpcImage.BitmapImage -> image.title.hashCode()
     }
 
+    // Detects explicit timeline seeks/skips beyond normal clock drift.
     private fun isTimelineJump(timestamps: Timestamps?): Boolean {
         if (timestamps == null) return false
         val newStart = timestamps.start
         val newEnd = timestamps.end
-        if (newStart != null && lastPresenceStart != null &&
-            abs(newStart - lastPresenceStart!!) > TIMELINE_JUMP_TOLERANCE_MS
-        ) {
+        val prevStart = lastPresenceStart
+        val prevEnd = lastPresenceEnd
+        if (newStart != null && prevStart != null && abs(newStart - prevStart) > TIMELINE_JUMP_TOLERANCE_MS) {
             return true
         }
-        if (newEnd != null && lastPresenceEnd != null &&
-            abs(newEnd - lastPresenceEnd!!) > TIMELINE_JUMP_TOLERANCE_MS
-        ) {
+        if (newEnd != null && prevEnd != null && abs(newEnd - prevEnd) > TIMELINE_JUMP_TOLERANCE_MS) {
             return true
         }
         return false
     }
 
     /**
-     * Closes the underlying gateway socket without blocking.
+     * Closes the gateway socket and cancels background RPC coroutines.
      */
     fun closeRPC() {
+        isConnected = false
         discordWebSocket.close()
+        rpcScope.cancel()
     }
 
     /**
-     * Clears the active presence while keeping the online profile status and releasing slot ownership.
+     * Clears the active Discord presence and resets cached deduplication/priority state.
      */
     suspend fun clearPresence() {
         presenceSendMutex.withLock {
-            discordWebSocket.sendActivity(
+            val sent = discordWebSocket.sendActivity(
                 Presence(
                     activities = emptyList(),
                     afk = false,
@@ -364,6 +304,9 @@ class KizzyRPC @Inject constructor(
                     status = effectiveStatus(null),
                 ),
             )
+            if (sent) {
+                lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            }
             lastPresence = null
             lastPresenceHash = -1
             lastPresenceStart = null
@@ -374,149 +317,77 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    /**
-     * Returns true when the underlying WebSocket reports an active connection.
-     */
     fun isRpcRunning(): Boolean = discordWebSocket.isWebSocketConnected()
 
     private fun isUserTokenValid(): Boolean = token.isNotBlank()
 
-    /**
-     * Returns true if an OAuth2 access token is stored in preferences.
-     */
     fun isOAuth2TokenAvailable(): Boolean =
         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty()
 
-    fun setName(activityName: String?): KizzyRPC {
-        this.activityName = activityName
-        return this
-    }
+    fun setName(activityName: String?): KizzyRPC = apply { this.activityName = activityName }
 
-    fun setDetails(details: String?): KizzyRPC {
-        this.details = details
-        return this
-    }
+    fun setDetails(details: String?): KizzyRPC = apply { this.details = details }
 
-    fun setState(state: String?): KizzyRPC {
-        this.state = state
-        return this
-    }
+    fun setState(state: String?): KizzyRPC = apply { this.state = state }
 
-    fun setPartySize(current: Int?, max: Int?): KizzyRPC {
+    fun setPartySize(current: Int?, max: Int?): KizzyRPC = apply {
         if (current != null && max != null) {
             this.party = Party(
                 id = "kizzy",
                 size = arrayOf(current, max),
             )
         }
-        return this
     }
 
-    fun setLargeImage(largeImage: RpcImage?, largeText: String? = null): KizzyRPC {
+    fun setLargeImage(largeImage: RpcImage?, largeText: String? = null): KizzyRPC = apply {
         this.largeText = largeText.takeIf { !it.isNullOrEmpty() }
         this.largeImage = largeImage
-        return this
     }
 
-    fun setSmallImage(smallImage: RpcImage?, smallText: String? = null): KizzyRPC {
+    fun setSmallImage(smallImage: RpcImage?, smallText: String? = null): KizzyRPC = apply {
         this.smallText = smallText.takeIf { !it.isNullOrEmpty() }
         this.smallImage = smallImage
-        return this
     }
 
-    fun setSmallUrl(smallUrl: String?): KizzyRPC {
-        this.smallUrl = smallUrl
-        return this
-    }
+    fun setSmallUrl(smallUrl: String?): KizzyRPC = apply { this.smallUrl = smallUrl }
 
-    fun setStartTimestamps(startTimestamps: Long?): KizzyRPC {
-        this.startTimestamps = startTimestamps
-        return this
-    }
+    fun setStartTimestamps(startTimestamps: Long?): KizzyRPC = apply { this.startTimestamps = startTimestamps }
 
-    fun setStopTimestamps(stopTimestamps: Long?): KizzyRPC {
-        this.stopTimestamps = stopTimestamps
-        return this
-    }
+    fun setStopTimestamps(stopTimestamps: Long?): KizzyRPC = apply { this.stopTimestamps = stopTimestamps }
 
-    fun setType(type: Int): KizzyRPC {
+    fun setType(type: Int): KizzyRPC = apply {
         this.type = if (type in Constants.KNOWN_ACTIVITY_TYPES) type else 0
-        return this
     }
 
-    fun setStatus(status: String?): KizzyRPC {
-        this.status = status
-        return this
+    fun setStatus(status: String?): KizzyRPC = apply { this.status = status }
+
+    fun setPlatform(platform: String?): KizzyRPC = apply { this.platform = platform }
+
+    fun currentButtons(): List<ActivityButton>? = snapshotButtons()
+
+    fun currentImageUrls(): Pair<String?, String?> = lastResolvedLargeImage to lastResolvedSmallImage
+
+    fun clearButtons(): KizzyRPC = apply {
+        buttonsLock.withLock { buttons.clear() }
     }
 
-    fun setPlatform(platform: String?): KizzyRPC {
-        this.platform = platform
-        return this
+    fun setButton1(label: String?, url: String?): KizzyRPC = apply {
+        addSanitizedButton(label, url)
     }
 
-    /**
-     * Returns a snapshot of configured buttons, or `null` when none are set.
-     */
-    fun currentButtons(): List<ActivityButton>? {
-        buttonsLock.lock()
-        return try {
-            buttons.toList().ifEmpty { null }
-        } finally {
-            buttonsLock.unlock()
-        }
+    fun setButton2(button2Text: String?, url: String? = null): KizzyRPC = apply {
+        addSanitizedButton(button2Text, url)
     }
 
-    /**
-     * Returns the last resolved large and small image URLs/identifiers.
-     */
-    fun currentImageUrls(): Pair<String?, String?> =
-        lastResolvedLargeImage to lastResolvedSmallImage
-
-    /**
-     * Removes all configured buttons from this builder instance.
-     */
-    fun clearButtons(): KizzyRPC {
-        buttonsLock.lock()
-        try {
-            buttons.clear()
-        } finally {
-            buttonsLock.unlock()
-        }
-        return this
-    }
-
-    /**
-     * Adds button 1 if both label and HTTP(S) URL are valid.
-     */
-    fun setButton1(label: String?, url: String?): KizzyRPC {
-        val cleanLabel = sanitizeButtonLabel(label)
-        val cleanUrl = sanitizeButtonUrl(url)
-        if (cleanLabel != null && cleanUrl != null) {
-            buttonsLock.lock()
-            try {
+    private fun addSanitizedButton(rawLabel: String?, rawUrl: String?) {
+        val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
+        val cleanUrl = sanitizeButtonUrl(rawUrl) ?: return
+        buttonsLock.withLock {
+            // Discord supports at most two buttons per activity.
+            if (buttons.size < MAX_BUTTONS) {
                 buttons.add(ActivityButton(label = cleanLabel, url = cleanUrl))
-            } finally {
-                buttonsLock.unlock()
             }
         }
-        return this
-    }
-
-    /**
-     * Adds button 2 if both label and HTTP(S) URL are valid.
-     */
-    fun setButton2(button2Text: String?, url: String? = null): KizzyRPC {
-        val cleanLabel = sanitizeButtonLabel(button2Text)
-        val cleanUrl = sanitizeButtonUrl(url)
-        if (cleanLabel != null && cleanUrl != null) {
-            buttonsLock.lock()
-            try {
-                buttons.add(ActivityButton(label = cleanLabel, url = cleanUrl))
-            } finally {
-                buttonsLock.unlock()
-            }
-        }
-        return this
     }
 
     @Deprecated("Use setButton1(label, url) instead")
@@ -525,22 +396,15 @@ class KizzyRPC @Inject constructor(
     @Deprecated("Use setButton2(text, url) instead")
     fun setButton2URL(url: String?): KizzyRPC = this
 
-    /**
-     * Overrides the Discord application ID for this presence, falling back to default when blank.
-     */
-    fun setApplicationId(applicationId: String?): KizzyRPC {
-        this.applicationIdNumber = applicationId?.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID
-        return this
+    fun setApplicationId(applicationId: String?): KizzyRPC = apply {
+        this.applicationIdNumber = pinnedApplicationId?.takeIf { it.isNotEmpty() }
+            ?: applicationId?.takeIf { it.isNotEmpty() }
+                    ?: Constants.APPLICATION_ID
     }
 
-    /**
-     * Sets the stream URL used for Streaming (`type = 1`) activities.
-     */
-    fun setStreamUrl(url: String?): KizzyRPC {
-        this.url = url
-        return this
-    }
+    fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
 
+    // Normalize full-width brackets and enforce Discord's 128-character field cap.
     private fun String.sanitize(): String {
         val normalized = FULLWIDTH_BRACKET_REGEX.replace(this) { match ->
             if (match.value == "【") "[" else "]"
@@ -556,42 +420,30 @@ class KizzyRPC @Inject constructor(
         explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() } ?: "online"
 
     /**
-     * Builds the configured presence payload and connects/sends to the gateway.
+     * Builds a Rich Presence payload from builder properties and sends it over the gateway.
      */
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
         if (activityName.isNullOrBlank()) {
-            logger.w("KizzyRPC", "Skipping presence: activity name is empty")
+            logger.w(logTag, "Skipping presence: activity name is empty")
             return
         }
 
         val currentOwner = activeRpcPriority
         if (currentOwner != null && priority > currentOwner && !forceRefresh) {
             logger.d(
-                "KizzyRPC",
+                logTag,
                 "build() skipping: priority $priority (owner priority $currentOwner has higher priority)",
             )
             return
         }
         activeRpcPriority = priority
 
-        val rawButtonsSnapshot = buttonsLock.lock()
-        val buttonsCopy = try {
-            if (buttons.isEmpty()) null else buttons.toList()
-        } finally {
-            buttonsLock.lock()
-            val buttonsCopy = try {
-                if (buttons.isEmpty()) null else buttons.toList()
-            } finally {
-                buttonsLock.unlock()
-            }
-        }
-        val cleanButtons = sanitizeButtons(buttonsCopy)
-
+        val cleanButtons = sanitizeButtons(snapshotButtons())
         val resolvedLarge = largeImage?.resolveImage(kizzyRepository)
         val resolvedSmall = smallImage?.resolveImage(kizzyRepository)
         val currentParty = party
 
-        presence = Presence(
+        val built = Presence(
             activities = listOf(
                 Activity(
                     name = activityName?.sanitize().orEmpty(),
@@ -623,12 +475,18 @@ class KizzyRPC @Inject constructor(
             since = null,
             status = effectiveStatus(null),
         )
-        lastPresence = presence
-        connectToWebSocket(forceRefresh = forceRefresh)
+
+        presenceSendMutex.withLock {
+            presence = built
+            lastPresence = built
+            lastResolvedLargeImage = resolvedLarge
+            lastResolvedSmallImage = resolvedSmall
+        }
+        connectAndSend(built, forceRefresh = forceRefresh)
     }
 
     /**
-     * Waits up to [timeoutMs] for the WebSocket connection to become active.
+     * Waits until the WebSocket is connected or [timeoutMs] elapses, tracking failure count.
      */
     suspend fun ensureConnected(timeoutMs: Long = 10_000L): Boolean {
         if (discordWebSocket.isWebSocketConnected()) {
@@ -647,47 +505,53 @@ class KizzyRPC @Inject constructor(
         } else {
             isConnected = false
             connectionFailures++
-            logger.w("KizzyRPC", "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
+            logger.w(logTag, "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
             false
         }
     }
 
-    private suspend fun connectToWebSocket(forceRefresh: Boolean = false) {
+    private suspend fun connectAndSend(targetPresence: Presence, forceRefresh: Boolean = false) {
         refreshFromPrefs()
 
         if (!isUserTokenValid()) {
             logger.e(
-                tag = "KizzyRPC",
-                event = "Token Seems to be invalid, Please Login if you haven't",
+                tag = logTag,
+                event = "Token seems to be invalid; please sign in if you haven't",
             )
             return
         }
 
         if (discordWebSocket.isWebSocketConnected()) {
-            logger.d("KizzyRPC", "WebSocket already connected, sending presence on existing connection")
-            val sent = discordWebSocket.sendActivity(presence)
-            if (sent) lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            logger.d(logTag, "WebSocket already connected; sending presence on existing connection")
+            val sent = presenceSendMutex.withLock {
+                discordWebSocket.sendActivity(targetPresence)
+            }
+            if (sent) {
+                lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            }
             if (!forceRefresh) return
         }
 
         if (!discordWebSocket.isWebSocketConnected()) {
             discordWebSocket.connect()
-            markConnected()
-            val start = System.currentTimeMillis()
-            while (!discordWebSocket.isWebSocketConnected() &&
-                System.currentTimeMillis() - start < CONNECT_WAIT_TIMEOUT_MS
-            ) {
-                delay(500L)
+            val connectedInTime = ensureConnected(CONNECT_WAIT_TIMEOUT_MS)
+            if (connectedInTime) {
+                // Allow READY/session handshake state to settle before sending presence.
+                delay(POST_CONNECT_DELAY_MS)
             }
         }
 
-        val sent = discordWebSocket.sendActivity(presence)
-        if (sent) lastSuccessfulSendTimeMs = System.currentTimeMillis()
+        val sent = presenceSendMutex.withLock {
+            discordWebSocket.sendActivity(targetPresence)
+        }
+        if (sent) {
+            lastSuccessfulSendTimeMs = System.currentTimeMillis()
+        }
     }
 
     /**
-     * Sends or schedules an updated presence from [commonRpc] with priority control,
-     * deduplication, timeline-seek detection, and rate limiting.
+     * Builds and sends a Rich Presence payload from [commonRpc] with priority checks,
+     * deduplication, rate limiting, cover-art fallbacks, and optional history persistence.
      */
     suspend fun updateRPC(
         commonRpc: CommonRpc,
@@ -695,6 +559,7 @@ class KizzyRPC @Inject constructor(
         status: String? = null,
         forceRefresh: Boolean = false,
         priority: Int = RPC_PRIORITY_DEFAULT,
+        rememberLastPresence: Boolean = true,
     ) {
         val time = commonRpc.time?.let { t ->
             Timestamps(start = t.start, end = t.end)
@@ -711,8 +576,8 @@ class KizzyRPC @Inject constructor(
 
         if (!isUserTokenValid()) {
             logger.e(
-                tag = "KizzyRPC",
-                event = "Token Seems to be invalid, Please Login if you haven't",
+                tag = logTag,
+                event = "Token seems to be invalid; please sign in if you haven't",
             )
             return
         }
@@ -720,59 +585,46 @@ class KizzyRPC @Inject constructor(
         val wasConnected = discordWebSocket.isWebSocketConnected()
         if (!wasConnected) {
             discordWebSocket.connect()
-            markConnected()
-
-            val connectStart = System.currentTimeMillis()
-            while (!discordWebSocket.isWebSocketConnected() &&
-                System.currentTimeMillis() - connectStart < CONNECT_WAIT_TIMEOUT_MS
-            ) {
-                delay(500L)
-            }
-            if (!discordWebSocket.isWebSocketConnected()) {
-                logger.w("KizzyRPC", "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
+            val connectedInTime = ensureConnected(CONNECT_WAIT_TIMEOUT_MS)
+            if (!connectedInTime) {
+                logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
             } else {
-                logger.d("KizzyRPC", "WebSocket connected after ${System.currentTimeMillis() - connectStart}ms")
+                logger.d(logTag, "WebSocket connected after waiting")
+                delay(POST_CONNECT_DELAY_MS)
             }
 
-            lastConnectedTimeMs = System.currentTimeMillis()
-            val elapsedSinceConnect = System.currentTimeMillis() - lastConnectedTimeMs
-            if (elapsedSinceConnect in 1L until POST_CONNECT_DELAY_MS) {
-                delay(POST_CONNECT_DELAY_MS - elapsedSinceConnect)
+            // Force a send after a fresh socket connection even if the hash matches a prior session.
+            presenceSendMutex.withLock {
+                lastPresenceHash = -1
+                lastPresenceTimeMs = 0L
+                lastPresenceStart = null
+                lastPresenceEnd = null
             }
-            lastPresenceHash = -1
-            lastPresenceTimeMs = 0L
-            lastPresenceStart = null
-            lastPresenceEnd = null
         }
 
         presenceSendMutex.withLock {
             val currentOwner = activeRpcPriority
             if (currentOwner != null && priority > currentOwner) {
                 logger.d(
-                    "KizzyRPC",
+                    logTag,
                     "Skipping presence update from priority $priority (owner priority $currentOwner)",
                 )
                 return@withLock
             }
             activeRpcPriority = priority
 
-            buttonsLock.lock()
-            val buttonsSnapshot = try {
-                buttons.toList().ifEmpty { null }
-            } finally {
-                buttonsLock.unlock()
-            }
-
+            val buttonsSnapshot = snapshotButtons()
             val hash = presenceHash(commonRpc, buttonsSnapshot)
             val contentChanged = hash != lastPresenceHash
             val timelineJumped = isTimelineJump(time)
             val isFirstRun = lastPresenceTimeMs == 0L
 
             if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
-                logger.d("KizzyRPC", "Skipping presence update (content unchanged) hash=$hash")
+                logger.d(logTag, "Skipping presence update (content unchanged) hash=$hash")
                 return@withLock
             }
 
+            // Pace non-forced updates to stay clear of gateway presence rate limits.
             if (!forceRefresh && !isFirstRun) {
                 val elapsed = System.currentTimeMillis() - lastPresenceTimeMs
                 if (elapsed < PRESENCE_MIN_INTERVAL_MS) {
@@ -805,7 +657,7 @@ class KizzyRPC @Inject constructor(
                 activityType == ActivityTypeResolver.HANG_STATUS
             ) {
                 logger.w(
-                    "KizzyRPC",
+                    logTag,
                     "Activity type $activityType is not a standard Rich Presence card type.",
                 )
             }
@@ -850,9 +702,11 @@ class KizzyRPC @Inject constructor(
             if (sent) {
                 lastSuccessfulSendTimeMs = System.currentTimeMillis()
             } else {
-                logger.w("KizzyRPC", "Presence not sent (socket not ready); will re-apply on reconnect")
+                logger.w(logTag, "Presence not sent (socket not ready); will re-apply on reconnect")
             }
 
+            // Cache lastPresence even when sendActivity returns false so reconnect re-apply can push it.
+            presence = builtPresence
             lastPresence = builtPresence
             lastPresenceHash = hash
             lastPresenceTimeMs = System.currentTimeMillis()
@@ -861,13 +715,15 @@ class KizzyRPC @Inject constructor(
             lastResolvedLargeImage = finalLargeImageWithDefault
             lastResolvedSmallImage = finalSmallImageWithDefault
 
-            rememberLastPresence(
-                commonRpc = commonRpc,
-                buttonsSnapshot = buttonsSnapshot,
-                time = time,
-                largeImage = finalLargeImageWithDefault,
-                smallImage = finalSmallImageWithDefault,
-            )
+            if (rememberLastPresence) {
+                rememberLastPresence(
+                    commonRpc = commonRpc,
+                    buttonsSnapshot = buttonsSnapshot,
+                    time = time,
+                    largeImage = finalLargeImageWithDefault,
+                    smallImage = finalSmallImageWithDefault,
+                )
+            }
         }
     }
 
@@ -905,5 +761,74 @@ class KizzyRPC @Inject constructor(
             button2link = button2?.url.orEmpty(),
         )
         LastPresence.rememberMedia(config)
+    }
+
+    private companion object {
+        private const val DEFAULT_PLATFORM = "android"
+        private const val PRESENCE_MIN_INTERVAL_MS = 4000L
+        private const val POST_CONNECT_DELAY_MS = 2000L
+        private const val TIMELINE_JUMP_TOLERANCE_MS = 3000L
+        private const val REAPPLY_COOLDOWN_MS = 1000L
+        private const val RECENT_SEND_THRESHOLD_MS = 15_000L
+        private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L
+        private const val MAX_RPC_TEXT_LENGTH = 128
+        private const val MAX_BUTTON_LABEL_LENGTH = 32
+        private const val MAX_URL_LENGTH = 512
+        private const val MAX_BUTTONS = 2
+        private const val RPC_PRIORITY_DEFAULT = 100
+
+        private val FULLWIDTH_BRACKET_REGEX = Regex("[【】]")
+
+        private fun isHttpOrHttps(raw: String?): Boolean {
+            val trimmed = raw?.trim() ?: return false
+            if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return false
+            return trimmed.startsWith("http://", ignoreCase = true) ||
+                    trimmed.startsWith("https://", ignoreCase = true)
+        }
+
+        private fun sanitizeButtonUrl(raw: String?): String? {
+            if (!isHttpOrHttps(raw)) return null
+            return raw?.trim()
+        }
+
+        private fun sanitizeButtonLabel(raw: String?): String? {
+            val trimmed = raw?.trim() ?: return null
+            if (trimmed.isEmpty()) return null
+            return trimmed.take(MAX_BUTTON_LABEL_LENGTH)
+        }
+
+        // Discord accepts top-level activity `url` for Streaming (type 1) with Twitch/YouTube URLs.
+        private fun sanitizeStreamUrl(raw: String?, type: Int?): String? {
+            if (type != 1 || !isHttpOrHttps(raw)) return null
+            val trimmed = raw!!.trim()
+            val lower = trimmed.lowercase()
+            val isSupportedHost = lower.contains("twitch.tv") ||
+                    lower.contains("youtube.com") ||
+                    lower.contains("youtu.be")
+            return if (isSupportedHost) trimmed else null
+        }
+
+        // Decode percent-encoded URLs and normalize full-width brackets before validating.
+        private fun sanitizeFieldUrl(raw: String?): String? {
+            if (!isHttpOrHttps(raw)) return null
+            val trimmed = raw!!.trim()
+            val decoded = try {
+                URLDecoder.decode(trimmed, StandardCharsets.UTF_8.name())
+            } catch (_: Exception) {
+                trimmed
+            }
+            val cleaned = decoded.replace("【", "[").replace("】", "]")
+            return cleaned.ifEmpty { null }
+        }
+
+        private fun sanitizeButtons(buttons: List<ActivityButton>?): List<ActivityButton>? {
+            if (buttons.isNullOrEmpty()) return null
+            val clean = buttons.mapNotNull { button ->
+                val label = sanitizeButtonLabel(button.label) ?: return@mapNotNull null
+                val buttonUrl = sanitizeButtonUrl(button.url) ?: return@mapNotNull null
+                ActivityButton(label = label, url = buttonUrl)
+            }.take(MAX_BUTTONS)
+            return clean.ifEmpty { null }
+        }
     }
 }

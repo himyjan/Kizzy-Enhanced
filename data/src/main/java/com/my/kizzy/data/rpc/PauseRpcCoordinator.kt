@@ -22,15 +22,21 @@ data class PauseCoordinationState(
     val lastTriggeredFrom: RpcPauseSource? = null,
 )
 
+/**
+ * Single coordinator reconciling media playback state, [PauseHidePrefs],
+ * WorkManager safety-net scheduling, and [ManualAndClonedRpcController][cite: 3, 7, 17].
+ */
 class PauseRpcCoordinator private constructor(
-    private val appContext: Context,
+    context: Context,
 ) {
+    private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val stateMutex = Mutex()
 
     private var hideFeatureEnabled: Boolean = false
     private var mediaPausedOrStopped: Boolean = false
     private var lastSource: RpcPauseSource? = null
+    private var cachedController: ManualAndClonedRpcController? = null
 
     private val _state = MutableStateFlow(PauseCoordinationState())
     val state: StateFlow<PauseCoordinationState> = _state.asStateFlow()
@@ -46,7 +52,9 @@ class PauseRpcCoordinator private constructor(
     fun setHideRpcOnMediaPause(enabled: Boolean, source: RpcPauseSource? = null) {
         if (source != null) lastSource = source
         PauseHidePrefs.setHideRpcOnMediaPause(appContext, enabled)
-        if (!enabled) WorkManagerHelper.cancelHideRpcOnPause(appContext)
+        if (!enabled) {
+            WorkManagerHelper.cancelHideRpcOnPause(appContext)
+        }
         scope.launch {
             stateMutex.withLock {
                 hideFeatureEnabled = enabled
@@ -59,14 +67,14 @@ class PauseRpcCoordinator private constructor(
         isPausedOrStopped: Boolean,
         source: RpcPauseSource = RpcPauseSource.MEDIA_RPC,
     ) {
-        stateMutex.withLock {
+        val shouldScheduleSafetyNet = stateMutex.withLock {
             lastSource = source
             mediaPausedOrStopped = isPausedOrStopped
             reconcileLocked()
+            isPausedOrStopped && hideFeatureEnabled
         }
 
-        // WorkManager owns delayed hide; resume cancels pending hide immediately.
-        if (isPausedOrStopped && hideFeatureEnabled) {
+        if (shouldScheduleSafetyNet) {
             WorkManagerHelper.scheduleHideRpcOnPause(appContext, delaySeconds = 1L)
         } else if (!isPausedOrStopped) {
             WorkManagerHelper.cancelHideRpcOnPause(appContext)
@@ -81,9 +89,13 @@ class PauseRpcCoordinator private constructor(
         WorkManagerHelper.cancelHideRpcOnPause(appContext)
     }
 
+    /**
+     * Called by [com.my.kizzy.data.work.HideRpcOnPauseHiltWorker] to enforce hide state
+     * after delay or if a host registered after the initial pause event[cite: 3, 16].
+     */
     suspend fun applyHideNow() = stateMutex.withLock {
         if (hideFeatureEnabled && mediaPausedOrStopped) {
-            controller()?.hideManualAndCloned(includeClones = true)
+            controllerLocked()?.hideManualAndCloned(includeClones = true)
         }
         publishLocked()
     }
@@ -94,29 +106,40 @@ class PauseRpcCoordinator private constructor(
     }
 
     private suspend fun reconcileLocked() {
-        val host = controller()
+        val ctrl = controllerLocked()
         val shouldHide = hideFeatureEnabled && mediaPausedOrStopped
         if (shouldHide) {
-            host?.hideManualAndCloned(includeClones = true)
+            ctrl?.hideManualAndCloned(includeClones = true)
         } else {
-            host?.restoreIfHiddenByPause()
+            ctrl?.restoreIfHiddenByPause()
         }
         publishLocked()
     }
 
-    private fun publishLocked() {
+    private suspend fun publishLocked() {
+        val hiddenAny = cachedController?.isCurrentlyHidingAny() == true
         _state.value = PauseCoordinationState(
             hideOnMediaPauseEnabled = hideFeatureEnabled,
             isMediaPausedOrStopped = mediaPausedOrStopped,
-            isRpcHiddenByPause = controller()?.isCurrentlyHidingAny == true,
+            isRpcHiddenByPause = hiddenAny,
             lastTriggeredFrom = lastSource,
         )
     }
 
-    private fun controller(): ManualAndClonedRpcController? =
-        PauseRpcHostRegistry.current()?.let { currentHost ->
-            ManualAndClonedRpcController(appContext, currentHost)
+    private fun controllerLocked(): ManualAndClonedRpcController? {
+        val currentHost = PauseRpcHostRegistry.current()
+        if (currentHost == null) {
+            cachedController = null
+            return null
         }
+        val existing = cachedController
+        if (existing != null && existing.host == currentHost) {
+            return existing
+        }
+        return ManualAndClonedRpcController(appContext, currentHost).also {
+            cachedController = it
+        }
+    }
 
     companion object {
         @Volatile
