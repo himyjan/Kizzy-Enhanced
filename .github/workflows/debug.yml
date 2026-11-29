@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew :feature_rpc_base:testDebugUnitTest --no-daemon --max-workers=2
 
       - name: Run Gateway Unit Tests
-        run: ./gradlew :gateway:testDebugUnitTest --no-daemon --max-workers=2
+        run: ./gradlew :gateway:test --no-daemon --max-workers=2
 
       - name: Assemble Debug
         run: ./gradlew assembleDebug --no-daemon --max-workers=2
@@ -95,4 +95,4 @@ jobs:
         if: always()
         with:
           name: gateway-test-report
-          path: gateway/build/reports/tests/testDebugUnitTest/index.html
+          path: gateway/build/reports/tests/test/index.html
