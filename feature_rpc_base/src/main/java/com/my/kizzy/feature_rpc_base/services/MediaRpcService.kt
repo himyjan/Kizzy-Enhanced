@@ -1292,8 +1292,8 @@ class MediaRpcService : Service() {
             mediaUrl = playingMedia.mediaUrl
         )
 
+        val instanceKey = instanceId ?: RPC_INSTANCE_MEDIA
         try {
-            val instanceKey = instanceId ?: RPC_INSTANCE_MEDIA
             rpcManager.setCurrentPresenceConfig(
                 commonRpcToRpcConfig(commonRpc).copy(instanceId = instanceKey),
                 instanceKey
@@ -1302,9 +1302,15 @@ class MediaRpcService : Service() {
             logger.e(MEDIA_RPC, "Failed to expose current presence config: ${e.message}")
         }
 
+        val targetRpc = if (instanceKey == RPC_INSTANCE_MEDIA) {
+            kizzyRPC ?: multiRpc.session("1")
+        } else {
+            multiRpc.customSession(instanceKey) ?: multiRpc.session("1")
+        }
+
         val mediaButtonEnabled = Prefs[MEDIA_RPC_MEDIA_BUTTON, false]
         val artistLinkEnabled = Prefs[MEDIA_RPC_ARTIST_LINK, false]
-        kizzyRPC?.clearButtons()
+        targetRpc?.clearButtons()
         if (mediaButtonEnabled) {
             val candidateUrl = playingMedia.mediaUrl
                 ?: resolveDirectMediaUrl()
@@ -1320,7 +1326,7 @@ class MediaRpcService : Service() {
                 )
             val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
             if (url != null) {
-                kizzyRPC?.setButton1(
+                targetRpc?.setButton1(
                     MediaServiceResolver.mediaLinkLabel(
                         url,
                         playingMedia.appPackage,
@@ -1334,7 +1340,7 @@ class MediaRpcService : Service() {
             currentMediaController?.metadata?.let { metadata ->
                 val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
                 artistUrl?.let { url ->
-                    kizzyRPC?.setButton2(
+                    targetRpc?.setButton2(
                         MediaServiceResolver.artistButtonLabel(playingMedia.appPackage),
                         url,
                     )
@@ -1349,17 +1355,17 @@ class MediaRpcService : Service() {
                 )
             }.getOrNull()
             if (saved != null) {
-                kizzyRPC?.clearButtons()
+                targetRpc?.clearButtons()
                 if (saved.button1.isNotBlank() && saved.button1Url.isNotBlank()) {
-                    kizzyRPC?.setButton1(saved.button1, saved.button1Url)
+                    targetRpc?.setButton1(saved.button1, saved.button1Url)
                 }
                 if (saved.button2.isNotBlank() && saved.button2Url.isNotBlank()) {
-                    kizzyRPC?.setButton2(saved.button2, saved.button2Url)
+                    targetRpc?.setButton2(saved.button2, saved.button2Url)
                 }
             }
         }
 
-        kizzyRPC?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+        targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
         updateNotificationPauseButton()
     }
 

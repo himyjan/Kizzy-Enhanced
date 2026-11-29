@@ -241,19 +241,25 @@ class CustomRpcService : Service() {
 
             Constants.ACTION_RESTART_SERVICE -> {
                 val string = intent.getStringExtra("RPC")
-                string?.takeIf { it.isNotBlank() }?.let {
-                    rpcData = try {
-                        Json.decodeFromString(it)
-                    } catch (e: Exception) {
+                val config = string?.takeIf { it.isNotBlank() }?.let {
+                    try { Json.decodeFromString<RpcConfig>(it) } catch (e: Exception) {
                         Log.e("CustomRpcService", "Failed to parse RPC config JSON: ${e.message}")
                         null
                     }
-                }
-                Log.d("CustomRpcService", "ACTION_RESTART_SERVICE: rpcData=${rpcData?.name ?: "null"}")
-                rpcData?.let { customConfigs[targetId] = it }
+                } ?: customConfigs[targetId]
+                ?: Prefs.getCustomRpcConfig(targetId).takeIf { it.isNotBlank() }?.let {
+                    try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
+                } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+
+                Log.d("CustomRpcService", "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
+                customConfigs[targetId] = config
                 pacerFor(targetId).reset()
-                serviceScope.launch {
-                    sendPresenceAndNotification(targetId, forceRefresh = true)
+                val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
+                if (rpc != null) {
+                    customRpcs[targetId] = rpc
+                    serviceScope.launch {
+                        sendInstancePresence(targetId, rpc, config, forceRefresh = true)
+                    }
                 }
                 startConsoleDetectionIfNeeded()
                 return START_REDELIVER_INTENT
@@ -261,19 +267,24 @@ class CustomRpcService : Service() {
         }
 
         val string = intent?.getStringExtra("RPC")
-        string?.takeIf { it.isNotBlank() }?.let {
-            rpcData = try {
-                Json.decodeFromString(it)
-            } catch (e: Exception) {
+        val config = string?.takeIf { it.isNotBlank() }?.let {
+            try { Json.decodeFromString<RpcConfig>(it) } catch (e: Exception) {
                 Log.e("CustomRpcService", "Failed to parse RPC config JSON: ${e.message}")
                 null
             }
-        }
+        } ?: customConfigs[targetId]
+        ?: Prefs.getCustomRpcConfig(targetId).takeIf { it.isNotBlank() }?.let {
+            try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
+        } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
 
-        rpcData?.let { customConfigs[targetId] = it }
-        Log.d("CustomRpcService", "onStartCommand: rpcData=${rpcData?.name ?: "null"}, details=${rpcData?.details ?: "null"}")
-        serviceScope.launch {
-            sendPresenceAndNotification(targetId, forceRefresh = true)
+        customConfigs[targetId] = config
+        Log.d("CustomRpcService", "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
+        val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
+        if (rpc != null) {
+            customRpcs[targetId] = rpc
+            serviceScope.launch {
+                sendInstancePresence(targetId, rpc, config, forceRefresh = true)
+            }
         }
         startPresenceRefresh()
         startConsoleDetectionIfNeeded()
@@ -513,155 +524,19 @@ class CustomRpcService : Service() {
                 status = "online",
             )
         } else {
-            rpcData ?: try {
-                Json.decodeFromString<RpcConfig>(Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""])
-            } catch (_: Exception) {
-                null
-            } ?: RpcConfig()
-        }
-
-        val baseData = if (rawRpcData.name.isBlank()) {
-            rawRpcData.copy(name = "Custom RPC", details = "Kizzy Enhanced", state = "")
-        } else {
-            rawRpcData
-        }
-
-        val previousConfig = lastSentConfigs[instanceId]
-        val preservedStart = if (
-            !forceRefresh &&
-            previousConfig != null &&
-            baseData.name == previousConfig.name &&
-            baseData.details == previousConfig.details &&
-            baseData.state == previousConfig.state &&
-            previousConfig.timestampsStart.isNotBlank()
-        ) {
-            previousConfig.timestampsStart
-        } else {
-            baseData.timestampsStart
-        }
-        val rpcDataToUse = baseData.copy(timestampsStart = preservedStart)
-        val hasMeaningfulChange = rpcDataToUse != previousConfig
-
-        if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
-            return
-        }
-
-        Log.d("CustomRpcService", "sendPresenceAndNotification: forceRefresh=$forceRefresh, rpcDataToUse.name=${rpcDataToUse.name}, rpcDataToUse.details=${rpcDataToUse.details}, rpcDataToUse.state=${rpcDataToUse.state}")
-
-        val notificationId = notificationIdFor(instanceId)
-        val stopIntent = Intent(this, CustomRpcService::class.java).apply {
-            action = Constants.ACTION_STOP_SERVICE
-        }
-        val pendingIntent: PendingIntent = PendingIntent.getService(
-            this, notificationId + 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val restartIntent = Intent(this, CustomRpcService::class.java).apply {
-            action = Constants.ACTION_RESTART_SERVICE
-            putExtra("RPC", Json.encodeToString(rpcDataToUse))
-            putExtra(EXTRA_CONSOLE_RPC, consoleMode)
-        }
-        val restartPendingIntent: PendingIntent = PendingIntent.getService(
-            this, notificationId + 2, restartIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
-        appIntent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-        )
-        val appPendingIntent = PendingIntent.getActivity(
-            this, notificationId + 3, appIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKELOCK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            wakeLock?.acquire(10_000)
-        } else {
-            wakeLock?.acquire()
-        }
-        try {
-            val notification = Notification.Builder(this@CustomRpcService, Constants.CHANNEL_ID_RPC_INSTANCES)
-                .setContentTitle(rpcDataToUse.name.ifBlank { getString(R.string.custom_rpc_running) })
-                .setContentText(
-                    listOfNotNull(rpcDataToUse.details, rpcDataToUse.state)
-                        .joinToString(" · ")
-                        .ifBlank { getString(R.string.custom_rpc_running) }
-                )
-                .setSmallIcon(R.drawable.ic_rpc_placeholder)
-                .setContentIntent(appPendingIntent)
-                .addAction(
-                    Notification.Action.Builder(
-                        Icon.createWithResource(this@CustomRpcService, R.drawable.ic_rpc_placeholder),
-                        getString(R.string.restart),
-                        restartPendingIntent
-                    ).build()
-                )
-                .addAction(
-                    Notification.Action.Builder(
-                        Icon.createWithResource(this@CustomRpcService, R.drawable.ic_rpc_placeholder),
-                        getString(R.string.exit),
-                        pendingIntent
-                    ).build()
-                )
-                .setLargeIcon(rpcDataToUse.largeImg.toRpcImage(), this@CustomRpcService)
-                .build()
-
-            notificationManager.notify(notificationId, notification)
-
-            kizzyRPC?.apply {
-                setName(rpcDataToUse.name.ifEmpty { "" })
-                setDetails(rpcDataToUse.details.ifEmpty { null })
-                setState(rpcDataToUse.state.ifEmpty { null })
-                setPartySize(rpcDataToUse.partyCurrentSize.toIntOrNull(), rpcDataToUse.partyMaxSize.toIntOrNull())
-                setStatus(rpcDataToUse.status.ifEmpty { "online" })
-                val useCustomAppId = Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]
-                val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""]
-                if (useCustomAppId && customAppId.isNotBlank()) {
-                    setApplicationId(customAppId)
-                } else if (activeBoard != null && activeBoard.applicationId.isNotBlank()) {
-                    setApplicationId(activeBoard.applicationId)
+            customConfigs[instanceId]
+                ?: Prefs.getCustomRpcConfig(instanceId).takeIf { it.isNotBlank() }?.let {
+                    try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
                 }
-                setType(rpcDataToUse.type.toIntOrNull() ?: 0)
-                setPlatform(rpcDataToUse.platform.takeIf { it.isNotBlank() })
-                val enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]
-                if (enableTimestamps) {
-                    setStartTimestamps(rpcDataToUse.timestampsStart.toLongOrNull())
-                    setStopTimestamps(rpcDataToUse.timestampsStop.toLongOrNull())
-                }
-                setButton1(rpcDataToUse.button1.ifEmpty { null }, rpcDataToUse.button1link.ifEmpty { null })
-                setButton2(rpcDataToUse.button2.ifEmpty { null }, rpcDataToUse.button2link.ifEmpty { null })
-                setLargeImage(
-                    if (Prefs[Prefs.CONSOLE_RPC_SHOW_COVER_ART, true] && !Prefs[Prefs.RPC_HIDE_COVER_ART, false]) {
-                        rpcDataToUse.largeImg.toRpcImage()
-                    } else {
-                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
-                    },
-                    rpcDataToUse.largeText
-                )
-                setSmallImage(
-                    if (Prefs[Prefs.CONSOLE_RPC_SHOW_COVER_ART, true] && !Prefs[Prefs.RPC_HIDE_COVER_ART, false]) {
-                        rpcDataToUse.smallImg.toRpcImage()
-                    } else {
-                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
-                    },
-                    rpcDataToUse.smallText
-                )
-                setStreamUrl(rpcDataToUse.url.takeIf { it.isNotBlank() })
-                Log.d("CustomRpcService", "Calling kizzyRPC?.build(forceRefresh=${forceRefresh || hasMeaningfulChange}, priority=2)")
-                build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
-                lastSentConfigs[instanceId] = rpcDataToUse
-                Log.d("CustomRpcService", "kizzyRPC?.build() completed")
+                ?: rpcData
+                ?: RpcConfig()
+        }
 
-                rpcManager.setCurrentPresenceConfig(rpcDataToUse.copy(instanceId = instanceId), instanceId)
-            }
-        } finally {
-            wakeLock?.let { if (it.isHeld) it.release() }
+        val isBuiltInCustom = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
+        val rpc = customRpcs[instanceId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(instanceId)
+        if (rpc != null) {
+            customRpcs[instanceId] = rpc
+            sendInstancePresence(instanceId, rpc, rawRpcData, forceRefresh)
         }
     }
 
