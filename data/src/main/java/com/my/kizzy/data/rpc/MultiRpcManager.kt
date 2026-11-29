@@ -373,12 +373,14 @@ class MultiRpcManager @Inject constructor(
         explicitAppId: String?,
         pinIdentity: Boolean = false,
     ): BuiltSession {
-        val resolvedAppId = explicitAppId ?: synchronized(lock) { assignAppIdLocked(instanceId) }
-        // Record every app ID in use so other instances never reuse it. Discord
+        // Resolve and register the app ID atomically under lock so concurrent
+        // instances cannot pick the same application_id from the pool. Discord
         // merges activities that share an application_id, so distinct instances
         // must have distinct app IDs to show up as separate RPCs.
-        if (resolvedAppId.isNotBlank()) {
-            synchronized(lock) { appIdAssignments[instanceId] = resolvedAppId }
+        val resolvedAppId = synchronized(lock) {
+            val appId = explicitAppId?.takeIf { it.isNotBlank() } ?: assignAppIdLocked(instanceId)
+            appIdAssignments[instanceId] = appId
+            appId
         }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
         val socket = createSocket(credential, instanceId)
