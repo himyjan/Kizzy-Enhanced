@@ -352,12 +352,11 @@ class UserViewModel @Inject constructor(
 
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val configs = mutableListOf<RpcConfig>()
-        val activeInstanceIds = rpcManager.activeInstances.value
         val liveConfigs = rpcManager.presenceConfigs.value
         val instances = Prefs.getHomeRpcInstances().associateBy { it.id }
 
         // Source of truth: configs actively published by each RPC service.
-        for (instanceId in activeInstanceIds) {
+        for (instanceId in instances.keys) {
             val live = liveConfigs[instanceId]
             if (live != null) {
                 configs += live.copy(instanceId = instanceId)
