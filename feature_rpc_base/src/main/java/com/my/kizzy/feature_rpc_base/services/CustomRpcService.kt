@@ -290,7 +290,7 @@ class CustomRpcService : Service(), RpcTargetHost {
 
         customConfigs[targetId] = config
         Log.d(LogTags.CUSTOM_RPC, "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
-        val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
+        val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.customRpcSession() else multiRpc.customSession(targetId)
         if (rpc != null) {
             customRpcs[targetId] = rpc
             serviceScope.launch {
