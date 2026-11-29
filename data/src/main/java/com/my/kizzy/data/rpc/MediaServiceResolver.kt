@@ -176,6 +176,15 @@ object MediaServiceResolver {
     }
 
     /**
+     * Returns true when [packageName] represents SoundCloud or a SoundCloud wrapper client.
+     */
+    fun isSoundCloud(packageName: String?): Boolean {
+        if (packageName.isNullOrBlank()) return false
+        val pkg = packageName.lowercase()
+        return pkg.contains("soundcloud")
+    }
+
+    /**
      * Returns true when [packageName] matches a third-party or modded YouTube wrapper client.
      */
     fun isYouTubeWrapper(packageName: String?): Boolean {

@@ -62,6 +62,7 @@ class MetadataResolver @Inject constructor(
     }
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, String>()
+    private val soundCloudAvatarCache = ConcurrentHashMap<String, String>()
 
     /**
      * Safely reads a string value for [key] from [metadata], skipping known
@@ -1628,6 +1629,87 @@ class MetadataResolver @Inject constructor(
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
         // StreetVoice avatar images are hosted on akstatic.streetvoice.com/profile_images/...
         val pattern = Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+""")
+        val match = pattern.find(html)
+        val url = match?.value
+        if (url == null) return null
+        // Strip query parameters for a clean image URL
+        return url.substringBefore('?')
+    }
+
+    /**
+     * Resolves the user's channel avatar URL for SoundCloud sessions.
+     *
+     * Extracts the username from the metadata source URL
+     * (e.g. `https://soundcloud.com/{username}/tracks/{id}`),
+     * then fetches the profile page and parses the avatar image URL
+     * from `i1.sndcdn.com/avatars-...`.
+     */
+    suspend fun getSoundCloudChannelAvatarUrl(
+        metadata: MediaMetadata,
+        packageName: String?,
+    ): String? {
+        if (!MediaServiceResolver.isSoundCloud(packageName)) return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
+        val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
+        val username = extractSoundCloudUsername(sourceUrl) ?: extractSoundCloudUsername(artist)
+        if (username == null || username.isEmpty()) {
+            logger.d("MediaImage", "SoundCloud avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
+            return null
+        }
+        logger.d("MediaImage", "SoundCloud avatar: username=$username title=$title artist=$artist")
+        val avatar = lookupSoundCloudAvatar(username)
+        logger.d("MediaImage", "SoundCloud avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
+        return avatar
+    }
+
+    /**
+     * Extracts a SoundCloud username from a URL like
+     * `https://soundcloud.com/{username}/tracks/{id}` or `https://soundcloud.com/{username}/`.
+     */
+    private fun extractSoundCloudUsername(url: String?): String? {
+        if (url.isNullOrBlank()) return null
+        if (!url.contains("soundcloud.com")) return null
+        try {
+            val uri = URI(url)
+            val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
+            if (segments.isNotEmpty()) {
+                val username = segments[0]
+                if (username !in listOf("tracks", "sets", "search", "discover", "sessions")) return username
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    /**
+     * Fetches a SoundCloud user profile page and extracts the avatar image URL
+     * from `i1.sndcdn.com/avatars-...`.
+     */
+    private suspend fun lookupSoundCloudAvatar(username: String): String? {
+        val profileUrl = "https://soundcloud.com/$username"
+        soundCloudAvatarCache[username]?.let { return it.ifEmpty { null } }
+        return try {
+            val body = client.get(profileUrl) {
+                headers.append("User-Agent", STREETVOICE_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }.bodyAsText()
+            val matched = extractSoundCloudAvatarFromHtml(body)
+            if (matched != null) {
+                soundCloudAvatarCache[username] = matched
+                return matched
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractSoundCloudAvatarFromHtml(html: String): String? {
+        // SoundCloud avatar images are hosted on i1.sndcdn.com/avatars-...
+        val pattern = Regex("""https://i1\.sndcdn\.com/avatars-[^\s"'<>]+""")
         val match = pattern.find(html)
         val url = match?.value
         if (url == null) return null
