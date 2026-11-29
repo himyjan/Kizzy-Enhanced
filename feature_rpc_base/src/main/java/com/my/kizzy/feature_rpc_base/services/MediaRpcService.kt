@@ -399,9 +399,25 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         val startMs = resolveAppStartTimestamp(runningApp.packageName)
 
+        // Give each clone a distinct activity name so Discord can show them
+        // as separate activities instead of merging identical titles.
+        val presenceName = if (currentInstanceId != null && currentInstanceId != RPC_INSTANCE_MEDIA) {
+            val cloneLabel = Prefs.getHomeRpcInstances()
+                .firstOrNull { it.id == currentInstanceId }
+                ?.label
+                ?.takeIf { it.isNotBlank() }
+            if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
+                "$appLabel • $cloneLabel"
+            } else {
+                appLabel
+            }
+        } else {
+            appLabel
+        }
+
         if (rpcPacer.acquireSendSlot(hasMeaningfulChange = appChanged, forceRefresh = forceRefresh || appChanged)) {
             kizzyRPC?.apply {
-                setName(appLabel)
+                setName(presenceName)
                 setDetails(details)
                 setState(state)
                 setStartTimestamps(startMs)
@@ -411,7 +427,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
             kizzyRPC?.updateRPC(
                 CommonRpc(
-                    name = appLabel,
+                    name = presenceName,
                     type = ActivityTypeResolver.resolve(
                         packageName = runningApp.packageName,
                         fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],

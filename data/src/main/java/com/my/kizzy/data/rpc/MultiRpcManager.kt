@@ -96,7 +96,9 @@ class MultiRpcManager @Inject constructor(
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
-            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            // Use the clone's own app ID when set; otherwise auto-assign a unique
+            // one so Discord does not merge this clone with another RPC.
+            explicitAppId = instance.appId.takeIf { it.isNotBlank() },
             pinIdentity = true,
         )
 
@@ -150,12 +152,11 @@ class MultiRpcManager @Inject constructor(
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
-            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            explicitAppId = null,
             pinIdentity = true,
         )
         val added = synchronized(lock) {
             if (customSessions.containsKey(instanceId)) {
-                appIdAssignments.remove(instanceId)
                 false
             } else {
                 customSessions[instanceId] = candidate
@@ -213,7 +214,6 @@ class MultiRpcManager @Inject constructor(
         )
         val added = synchronized(lock) {
             if (customSessions.containsKey(instanceId)) {
-                appIdAssignments.remove(instanceId)
                 false
             } else {
                 customSessions[instanceId] = candidate
@@ -273,15 +273,18 @@ class MultiRpcManager @Inject constructor(
             if (group.instances.containsKey(instanceId)) return
         }
 
+        val instanceAppId = Prefs.getHomeRpcInstances()
+            .firstOrNull { it.id == instanceId }
+            ?.appId
+            ?.takeIf { it.isNotBlank() }
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
-            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            explicitAppId = instanceAppId,
             pinIdentity = true,
         )
         val added = synchronized(lock) {
             if (group.instances.containsKey(instanceId)) {
-                appIdAssignments.remove(instanceId)
                 false
             } else {
                 group.instances[instanceId] = candidate.rpc
@@ -371,6 +374,12 @@ class MultiRpcManager @Inject constructor(
         pinIdentity: Boolean = false,
     ): BuiltSession {
         val resolvedAppId = explicitAppId ?: synchronized(lock) { assignAppIdLocked(instanceId) }
+        // Record every app ID in use so other instances never reuse it. Discord
+        // merges activities that share an application_id, so distinct instances
+        // must have distinct app IDs to show up as separate RPCs.
+        if (resolvedAppId.isNotBlank()) {
+            synchronized(lock) { appIdAssignments[instanceId] = resolvedAppId }
+        }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
         val socket = createSocket(credential, instanceId)
         val rpc = KizzyRPC(
@@ -428,7 +437,11 @@ class MultiRpcManager @Inject constructor(
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
-            explicitAppId = credential.appId,
+            // Reuse the app ID only when this slot has its own OAuth app.
+            // Falling back to another slot's app ID makes Discord merge them.
+            explicitAppId = Prefs.getOAuthApp(slotIndex(slotId))
+                ?.appId
+                ?.takeIf { it.isNotBlank() },
         )
         val created = synchronized(lock) {
             val existing = groups[slotId]

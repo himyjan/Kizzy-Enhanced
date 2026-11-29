@@ -68,7 +68,15 @@ suspend fun fetchUserInfo(token: String, timeoutMs: Long = 15_000L): User? =
             }
         }
         socket.connect()
-        deferred.await()
+        val user = deferred.await()
+
+        // Bio and avatarDecoration are not in the READY payload — fetch from REST API.
+        val restUser = fetchDiscordUser(token)
+        val merged = user?.copy(
+            bio = restUser?.bio?.takeIf { it.isNotBlank() } ?: user?.bio,
+            avatarDecoration = restUser?.avatarDecoration ?: user?.avatarDecoration,
+        )
+        merged
     }?.also(::persistDiscordUser)
 
 suspend fun getUserInfo(token: String, onInfoSaved: () -> Unit) {
