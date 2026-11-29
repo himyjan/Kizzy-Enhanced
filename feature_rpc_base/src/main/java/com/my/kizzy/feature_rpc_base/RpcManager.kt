@@ -171,9 +171,15 @@ class RpcManager @Inject constructor(
         refreshFromServices()
 
         // Re-check once Prefs finishes async initialization so persisted state is accurate.
+        // Re-read active instance IDs from prefs so clones persisted before a cold start
+        // are restored to _activeInstances and appear in the profile/home UI.
         scope.launch {
             try {
                 Prefs.awaitInitialized()
+                val ids = Prefs.getActiveRpcInstanceIds()
+                if (ids.isNotEmpty()) {
+                    applyActive(sanitizeActiveInstanceIds(ids))
+                }
                 refreshFromServices()
             } catch (e: CancellationException) {
                 throw e
