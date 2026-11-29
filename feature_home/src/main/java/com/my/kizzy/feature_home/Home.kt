@@ -72,6 +72,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,11 +83,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -109,11 +113,8 @@ import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.toVersion
 import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.feature_home.feature.HomeFeature
-import com.my.kizzy.feature_home.feature.HomeFeatureKt
-import com.my.kizzy.feature_home.feature.ToolTipContent
 import com.my.kizzy.feature_home.feature.homeFeaturesProvider
 import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.feature_rpc_base.services.KizzyTileService
 import com.my.kizzy.feature_settings.SettingsDrawer
 import com.my.kizzy.navigation.AppRoute
@@ -127,28 +128,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Main Home screen composable showing RPC feature/clone cards, drag-and-drop reordering,
- * instance renaming/deletion, update checks, and the navigation drawer.
- *
- * @param state Current home screen state
- * @param checkForUpdates Callback to check for app updates
- * @param showBadge Whether to show update badge
- * @param user Current user (nullable)
- * @param navigateToProfile Navigate to profile screen
- * @param navigateToStyleAndAppearance Navigate to style settings
- * @param navigateToLanguages Navigate to languages screen
- * @param navigateToAbout Navigate to about screen
- * @param navigateToRpcSettings Navigate to RPC settings
- * @param navigateToLogsScreen Navigate to logs screen
- * @param navigateTo Navigation callback for AppRoute
- * @param hasUsageAccess Usage access permission state
- * @param hasNotificationAccess Notification listener access state
- * @param onReloadHome Callback to reload home screen data
+ * inline instance renaming/deletion, update prompts, and the navigation drawer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Home(
     state: HomeScreenState,
     checkForUpdates: () -> Unit,
+    updateState: StateFlow<OtaUpdateUiState>,
     showBadge: Boolean,
     user: User?,
     navigateToProfile: () -> Unit,
@@ -164,41 +151,68 @@ fun Home(
 ) {
     val ctx = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val rpcManager = remember(ctx) { RpcManager.getInstance(ctx) }
+
+    // Pre-resolve localized labels in composition so callbacks and dialogs stay clean.
     val updateCheckText = stringResource(R.string.update_check_for_update)
     val noUpdatesText = stringResource(R.string.update_no_updates_available)
     val qsTileLabel = stringResource(R.string.qs_tile_label)
     val mediaRpcLabel = stringResource(R.string.main_mediaRpc)
     val manualRpcLabel = stringResource(R.string.main_ManualRpc)
     val customRpcLabel = stringResource(R.string.main_customRpc)
+    val learnMoreText = stringResource(R.string.learn_more)
+    val saveText = stringResource(R.string.save)
+    val cancelText = stringResource(android.R.string.cancel)
+    val okText = stringResource(android.R.string.ok)
 
-    // Dialog state
+    // Dialog and sheet visibility state.
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAddRpcDialog by remember { mutableStateOf(false) }
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
-    // Drawer state
+    // OTA update state handling.
+    var showInstallDialog by remember { mutableStateOf(false) }
+    var otaError by remember { mutableStateOf<String?>(null) }
+
+    val currentUpdateState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
+
+    LaunchedEffect(currentUpdateState) {
+        val state = currentUpdateState
+        when (state) {
+            is OtaUpdateUiState.ReadyToInstall -> {
+                showInstallDialog = true
+            }
+            is OtaUpdateUiState.Error -> {
+                otaError = state.message
+                showUpdateDialog = false
+            }
+            else -> {}
+        }
+    }
+
+    // Navigation drawer state.
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var drawerOpen by remember { mutableStateOf(false) }
     var isDrawerAnimating by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
-        canScroll = { false }
+        canScroll = { false },
     )
 
-    val rpcManager = RpcManager.getInstance(ctx)
+    // Optimistic local state bridges UI mutations while DataStore persists changes.
+    var prefsRefreshCounter by remember { mutableIntStateOf(0) }
+    val pendingAddedInstances = remember { mutableStateListOf<RpcInstance>() }
+    val deletedInstanceIds = remember { mutableStateListOf<String>() }
+    val labelOverrides = remember { mutableStateMapOf<String, String>() }
 
-    // Preference state collected once; recomposes on DataStore changes
     val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap<String, Any?>())
-    val prefsRefreshCounter by remember { mutableIntStateOf(0) }
-
-    // Read user-created RPC instances from DataStore (built-ins + clones)
     val homeRpcInstances = remember(prefsMap, prefsRefreshCounter) {
         Prefs.getHomeRpcInstances()
     }
 
-    // Sync local optimistic overrides once persisted instances reflect them
+    // Reconcile optimistic overrides once persisted preference state catches up.
     LaunchedEffect(homeRpcInstances) {
         val instanceMap = homeRpcInstances.associateBy { it.id }
         pendingAddedInstances.removeAll { it.id in instanceMap }
@@ -208,7 +222,6 @@ fun Home(
         }
     }
 
-    // Compute visible features from prefs and user overrides
     val features = homeFeaturesProvider(
         prefsMap = prefsMap,
         navigateTo = navigateTo,
@@ -234,11 +247,23 @@ fun Home(
         pendingAddedInstances.toList(),
         prefsRefreshCounter,
     ) {
-        val existingIds = homeRpcInstances.map { it.id }.toSet()
+        val existingIds = homeRpcInstances.mapTo(hashSetOf()) { it.id }
         homeRpcInstances + pendingAddedInstances.filter { it.id !in existingIds }
     }
 
-    // Derived state for visible features - recomputes only when dependencies change
+    // Finds a template feature card when synthesizing a newly added clone instance.
+    fun templateFeatureForType(type: String): HomeFeature? {
+        val lowerTitle = when (type) {
+            "media_rpc" -> mediaRpcLabel.lowercase()
+            "manual_rpc" -> manualRpcLabel.lowercase()
+            "custom_rpc" -> customRpcLabel.lowercase()
+            else -> type.lowercase()
+        }
+        return features.firstOrNull { f ->
+            f.instanceId.isBlank() && f.title.lowercase().contains(lowerTitle)
+        } ?: features.firstOrNull { it.instanceId.isBlank() }
+    }
+
     val visibleFeatures by remember {
         derivedStateOf {
             val instanceById = effectiveInstances.associateBy { it.id }
@@ -247,7 +272,7 @@ fun Home(
             val mappedExisting = features
                 .filter { feature ->
                     feature.instanceId.isBlank() ||
-                        (feature.instanceId !in deletedInstanceIds && feature.instanceId in instanceById)
+                            (feature.instanceId !in deletedInstanceIds && feature.instanceId in instanceById)
                 }
                 .map { feature ->
                     val resolvedLabel = labelOverrides[feature.instanceId]
@@ -259,12 +284,16 @@ fun Home(
                     }
                 }
 
-            val existingInstanceIds = mappedExisting.mapNotNull { it.instanceId.takeIf(String::isNotBlank) }.toSet()
+            val existingInstanceIds = mappedExisting
+                .mapNotNull { it.instanceId.takeIf(String::isNotBlank) }
+                .toSet()
+
             val synthesizedNew = effectiveInstances
                 .filter { inst -> inst.id !in deletedInstanceIds && inst.id !in existingInstanceIds }
                 .mapNotNull { inst ->
                     val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
-                    val resolvedLabel = labelOverrides[inst.id] ?: inst.displayLabel(ctx).ifBlank { tpl.title }
+                    val resolvedLabel = labelOverrides[inst.id]
+                        ?: inst.displayLabel(ctx).ifBlank { tpl.title }
                     tpl.copy(
                         title = resolvedLabel,
                         instanceId = inst.id,
@@ -280,24 +309,34 @@ fun Home(
         }
     }
 
-    // Mutable list backing drag-and-drop reordering - synced from visibleFeatures
+    // Mutable list backing interactive drag-and-drop reordering.
     val displayFeatures = remember { mutableStateListOf<HomeFeature>() }
-    LaunchedEffect(visibleFeatures) {
-        displayFeatures.clear()
-        displayFeatures.addAll(visibleFeatures)
+    var isDraggingItem by remember { mutableStateOf(false) }
+
+    // Pause automatic list resets while dragging so in-flight swaps are not overwritten.
+    LaunchedEffect(visibleFeatures, isDraggingItem) {
+        if (!isDraggingItem) {
+            displayFeatures.clear()
+            displayFeatures.addAll(visibleFeatures)
+        }
     }
 
-    // Drag state - uses derivedStateOf to minimize recomposition
     var draggedKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val itemPitchPx = with(LocalDensity.current) { (84.dp + 12.dp).toPx() }
 
     fun persistCurrentOrder() {
-        val orderedIds = displayFeatures.mapNotNull { it.instanceId.takeIf(String::isNotBlank) }
+        val orderedIds = displayFeatures
+            .mapNotNull { it.instanceId.takeIf(String::isNotBlank) }
+            .distinct()
         if (orderedIds.isEmpty()) return
-        val byId = effectiveInstances.associateBy { it.id }
-        val reordered = orderedIds.mapNotNull { byId[it] } +
-            effectiveInstances.filter { it.id !in orderedIds }
+
+        val latestInstances = Prefs.getHomeRpcInstances()
+        val mergedPool = (latestInstances + effectiveInstances)
+            .associateBy { it.id }
+
+        val reordered = orderedIds.mapNotNull { mergedPool[it] } +
+                mergedPool.values.filter { it.id !in orderedIds }
         Prefs.reorderHomeRpcInstances(reordered)
         prefsRefreshCounter++
     }
@@ -330,6 +369,7 @@ fun Home(
         prefsRefreshCounter++
     }
 
+    // Refresh service status and persisted preferences when returning to Home.
     OnLifecycleEvent { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) {
             rpcManager.refreshFromServices()
@@ -345,15 +385,16 @@ fun Home(
                     user = user,
                     showKizzyQuickieRequestItem = !LocalInspectionMode.current && !KizzyTileService.tileAdded.value,
                     onRequestAddTile = {
-                        val cn = ComponentName(ctx, KizzyTileService::class.java)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val cn = ComponentName(ctx, KizzyTileService::class.java)
                             val sbm = ctx.getSystemService(StatusBarManager::class.java)
-                            sbm.requestAddTileService(
+                            sbm?.requestAddTileService(
                                 cn,
                                 qsTileLabel,
                                 Icon.createWithResource(ctx, R.drawable.ic_tile_play),
                                 {},
-                            ) {}
+                                {},
+                            )
                         }
                     },
                     navigateToProfile = navigateToProfile,
@@ -361,10 +402,10 @@ fun Home(
                     navigateToLanguages = navigateToLanguages,
                     navigateToAbout = navigateToAbout,
                     navigateToRpcSettings = navigateToRpcSettings,
-                    navigateToLogsScreen = navigateToLogsScreen
+                    navigateToLogsScreen = navigateToLogsScreen,
                 )
             }
-        }
+        },
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -374,7 +415,7 @@ fun Home(
                         val displayName = user?.globalName ?: user?.username ?: ""
                         Text(
                             text = stringResource(id = R.string.welcome) +
-                                if (displayName.isNotEmpty()) ", $displayName" else "",
+                                    if (displayName.isNotEmpty()) ", $displayName" else "",
                             style = MaterialTheme.typography.headlineMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -410,11 +451,7 @@ fun Home(
                     },
                     actions = {
                         val onUpdateClick = {
-                            Toast.makeText(
-                                ctx,
-                                updateCheckText,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(ctx, updateCheckText, Toast.LENGTH_SHORT).show()
                             checkForUpdates()
                             showUpdateDialog = true
                         }
@@ -430,26 +467,27 @@ fun Home(
                                         containerColor = MaterialTheme.colorScheme.error,
                                         contentColor = MaterialTheme.colorScheme.onError,
                                     )
-                                }
+                                },
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_update),
                                     contentDescription = "Check for updates",
-                                    modifier = Modifier.clickable(onClick = onUpdateClick)
+                                    modifier = Modifier.clickable(onClick = onUpdateClick),
                                 )
                             }
                         } else {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_update),
                                 contentDescription = "Check for updates",
-                                modifier = Modifier.clickable(onClick = onUpdateClick)
+                                modifier = Modifier.clickable(onClick = onUpdateClick),
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        IconButton(onClick = { navigateToProfile() }) {
-                            if (user != null && user.getAvatarImage() != null) {
+                        IconButton(onClick = navigateToProfile) {
+                            val avatarImage = user?.getAvatarImage()
+                            if (user != null && avatarImage != null) {
                                 AsyncImage(
-                                    model = user.getAvatarImage(),
+                                    model = avatarImage,
                                     modifier = Modifier
                                         .size(52.dp)
                                         .border(
@@ -459,7 +497,7 @@ fun Home(
                                         )
                                         .clip(CircleShape),
                                     placeholder = painterResource(R.drawable.error_avatar),
-                                    contentDescription = user.username
+                                    contentDescription = user.username,
                                 )
                             } else {
                                 Icon(
@@ -471,7 +509,7 @@ fun Home(
                     },
                     scrollBehavior = scrollBehavior,
                 )
-            }
+            },
         ) { paddingValues ->
             LazyColumn(
                 modifier = Modifier
@@ -513,26 +551,23 @@ fun Home(
                 ) { item ->
                     val itemKey = item.instanceId.ifBlank { "${item.title}_${item.route}" }
                     val isDragging = draggedKey == itemKey
-                    val currentIndex = displayFeatures.indexOfFirst { feature ->
-                        (feature.instanceId.ifBlank { "${feature.title}_${feature.route}" }) == itemKey
-                    }
 
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
                         if (item.isDeletable) {
                             val currentIndex = displayFeatures.indexOfFirst { feature ->
-                                (feature.instanceId.ifBlank { "${feature.title}_${feature.route}" }) == itemKey
+                                feature.instanceId.isNotBlank() && feature.instanceId == item.instanceId
                             }
                             if (currentIndex >= 0) {
                                 dragOffsetY += deltaY
                                 val threshold = itemPitchPx * 0.5f
 
+                                // Swap positions in displayFeatures live and adjust offset by one pitch.
                                 if (dragOffsetY > threshold && currentIndex < displayFeatures.lastIndex) {
                                     val targetIndex = currentIndex + 1
                                     if (displayFeatures[targetIndex].isDeletable) {
                                         val moved = displayFeatures.removeAt(currentIndex)
                                         displayFeatures.add(targetIndex, moved)
                                         dragOffsetY -= itemPitchPx
-                                        persistCurrentOrder()
                                     }
                                 } else if (dragOffsetY < -threshold && currentIndex > 0) {
                                     val targetIndex = currentIndex - 1
@@ -540,7 +575,6 @@ fun Home(
                                         val moved = displayFeatures.removeAt(currentIndex)
                                         displayFeatures.add(targetIndex, moved)
                                         dragOffsetY += itemPitchPx
-                                        persistCurrentOrder()
                                     }
                                 }
                             }
@@ -551,6 +585,7 @@ fun Home(
                         if (draggedKey == itemKey) {
                             draggedKey = null
                             dragOffsetY = 0f
+                            isDraggingItem = false
                             persistCurrentOrder()
                         }
                     }
@@ -561,20 +596,17 @@ fun Home(
                             isDragging = isDragging,
                             dragOffsetY = if (isDragging) dragOffsetY else 0f,
                             onDragStart = {
-                                draggedKey = itemKey
-                                dragOffsetY = 0f
+                                if (item.isDeletable) {
+                                    isDraggingItem = true
+                                    draggedKey = itemKey
+                                    dragOffsetY = 0f
+                                }
                             },
                             onDragDelta = handleDragDelta,
                             onDragEnd = finishDrag,
-                            onToggle = {
-                                item.onCheckedChange(!item.isChecked)
-                            },
-                            onRename = {
-                                renamingTarget = item
-                            },
-                            onDelete = {
-                                deleteInstance(item)
-                            },
+                            onToggle = { item.onCheckedChange(!item.isChecked) },
+                            onRename = { renamingTarget = item },
+                            onDelete = { deleteInstance(item) },
                         )
                     }
 
@@ -587,16 +619,13 @@ fun Home(
                             tooltip = {
                                 RichTooltip(
                                     title = {
-                                        Text(
-                                            item.title,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
+                                        Text(item.title, style = MaterialTheme.typography.titleMedium)
                                     },
                                     text = { Text(item.tooltipText) },
                                     action = {
                                         if (item.featureDocsLink.isNotBlank()) {
                                             TextButton(onClick = { uriHandler.openUri(item.featureDocsLink) }) {
-                                                Text(text = stringResource(R.string.learn_more))
+                                                Text(text = learnMoreText)
                                             }
                                         }
                                     },
@@ -628,29 +657,33 @@ fun Home(
                         )
                     },
                     confirmButton = {
-                        TextButton(onClick = {
-                            val updatedName = nameState.text.toString()
-                            val currentTarget = target
-                            renamingTarget = null
-                            renameInstance(currentTarget, updatedName)
-                        }) {
-                            Text(text = stringResource(R.string.save))
+                        TextButton(
+                            onClick = {
+                                val updatedName = nameState.text.toString()
+                                val currentTarget = target
+                                renamingTarget = null
+                                renameInstance(currentTarget, updatedName)
+                            },
+                        ) {
+                            Text(text = saveText)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { renamingTarget = null }) {
-                            Text(text = stringResource(R.string.cancel))
+                            Text(text = cancelText)
                         }
                     },
                 )
             }
 
             if (showAddRpcDialog) {
+                val dismissAddDialog = {
+                    showAddRpcDialog = false
+                    selectedRpcType = null
+                }
+
                 AlertDialog(
-                    onDismissRequest = {
-                        showAddRpcDialog = false
-                        selectedRpcType = null
-                    },
+                    onDismissRequest = dismissAddDialog,
                     title = { Text(text = stringResource(R.string.add_rpc_title)) },
                     text = {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -681,75 +714,124 @@ fun Home(
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = {
-                            val type = selectedRpcType ?: return@TextButton
-                            showAddRpcDialog = false
-                            selectedRpcType = null
-                            val baseLabel = when (type) {
-                                "media_rpc" -> mediaRpcLabel
-                                "manual_rpc" -> manualRpcLabel
-                                "custom_rpc" -> customRpcLabel
-                                else -> type
-                            }
-                            val existingCount = effectiveInstances.count { it.type == type }
-                            val label = if (existingCount > 0) "$baseLabel #${existingCount + 1}" else baseLabel
+                        TextButton(
+                            onClick = {
+                                val type = selectedRpcType ?: return@TextButton
+                                dismissAddDialog()
+                                val baseLabel = when (type) {
+                                    "media_rpc" -> mediaRpcLabel
+                                    "manual_rpc" -> manualRpcLabel
+                                    "custom_rpc" -> customRpcLabel
+                                    else -> type
+                                }
+                                val existingCount = effectiveInstances.count { it.type == type }
+                                val label = if (existingCount > 0) {
+                                    "$baseLabel #${existingCount + 1}"
+                                } else {
+                                    baseLabel
+                                }
 
-                            val newInstance = RpcInstance(
-                                id = RpcInstance.newId(type),
-                                type = type,
-                                label = label,
-                                oauthIndex = Prefs.getRoundRobinOAuthIndex(existingCount),
-                            )
-                            if (pendingAddedInstances.none { it.id == newInstance.id }) {
-                                pendingAddedInstances.add(newInstance)
-                            }
-                            Prefs.addHomeRpcInstance(newInstance)
-                            prefsRefreshCounter++
-                        }) {
-                            Text(text = stringResource(android.R.string.ok))
+                                val newInstance = RpcInstance(
+                                    id = RpcInstance.newId(type),
+                                    type = type,
+                                    label = label,
+                                    oauthIndex = Prefs.getRoundRobinOAuthIndex(existingCount),
+                                )
+                                if (pendingAddedInstances.none { it.id == newInstance.id }) {
+                                    pendingAddedInstances.add(newInstance)
+                                }
+                                Prefs.addHomeRpcInstance(newInstance)
+                                prefsRefreshCounter++
+                            },
+                        ) {
+                            Text(text = okText)
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = {
-                            showAddRpcDialog = false
-                            selectedRpcType = null
-                        }) {
-                            Text(text = stringResource(android.R.string.cancel))
+                        TextButton(onClick = dismissAddDialog) {
+                            Text(text = cancelText)
                         }
                     },
                 )
             }
 
-            when (state) {
-                is HomeScreenState.LoadingCompleted -> {
-                    if (showUpdateDialog) {
-                        if (state.release.toVersion()
-                                .whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
-                        ) {
-                            with(state.release) {
-                                UpdateDialog(
-                                    newVersionPublishDate = publishedAt ?: "",
-                                    newVersionSize = assets?.getOrNull(0)?.size ?: 0,
-                                    newVersionLog = body ?: "",
-                                    apkUrl = assets?.getOrNull(0)?.browserDownloadUrl,
-                                    onDismissRequest = {
-                                        showUpdateDialog = false
-                                    },
-                                )
-                            }
-                        } else {
-                            Toast.makeText(
-                                ctx,
-                                noUpdatesText,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            showUpdateDialog = false
-                        }
+            if (state is HomeScreenState.LoadingCompleted && showUpdateDialog) {
+                if (state.release.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())) {
+                    with(state.release) {
+                        UpdateDialog(
+                            newVersionPublishDate = publishedAt ?: "",
+                            newVersionSize = assets?.getOrNull(0)?.size ?: 0,
+                            newVersionLog = body ?: "",
+                            apkUrl = assets?.getOrNull(0)?.browserDownloadUrl,
+                            onDismissRequest = { showUpdateDialog = false },
+                        )
+                    }
+                } else {
+                    LaunchedEffect(state.release.tagName) {
+                        Toast.makeText(ctx, noUpdatesText, Toast.LENGTH_SHORT).show()
+                        showUpdateDialog = false
                     }
                 }
-
-                else -> {}
             }
+
+            val stateSnapshot = currentUpdateState
+        when (stateSnapshot) {
+            is OtaUpdateUiState.ReadyToInstall -> {
+                if (showInstallDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showInstallDialog = false },
+                        title = { Text(text = "Update Ready") },
+                        text = {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = "${stateSnapshot.versionName} (${stateSnapshot.versionCode}) is ready to install.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = if (stateSnapshot.appliedDelta) "Applied via delta patch." else "Downloaded full APK.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showInstallDialog = false }) {
+                                Text(text = "Install")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showInstallDialog = false }) {
+                                Text(text = stringResource(R.string.cancel))
+                            }
+                        },
+                    )
+                }
+            }
+            is OtaUpdateUiState.Error -> {
+                if (otaError != null) {
+                    AlertDialog(
+                        onDismissRequest = { otaError = null },
+                        title = { Text(text = "Update Error") },
+                        text = {
+                            Text(
+                                text = otaError ?: "",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { otaError = null }) {
+                                Text(text = "OK")
+                            }
+                        },
+                    )
+                }
+            }
+            else -> {}
+        }
         }
     }
 }
@@ -795,28 +877,25 @@ private fun FeatureCard(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val brush = if (feature.isChecked) {
-        Brush.linearGradient(
-            listOf(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-            )
-        )
+    val containerColor = if (feature.isChecked) {
+        MaterialTheme.colorScheme.primaryContainer
     } else {
-        Brush.linearGradient(
-            listOf(
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-            )
-        )
+        MaterialTheme.colorScheme.secondaryContainer
     }
-
     val contentColor = if (feature.isChecked) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    val brush = remember(containerColor) {
+        Brush.linearGradient(
+            listOf(
+                containerColor,
+                containerColor.copy(alpha = 0.8f),
+                containerColor.copy(alpha = 0.6f),
+            ),
+        )
     }
 
     Row(
@@ -861,7 +940,7 @@ private fun FeatureCard(
                 )
             }
         }
-        // Vertically centered rename, drag-and-drop handle, and delete controls for added RPCs
+        // Vertically centered rename, drag-and-drop handle, and delete controls for added RPCs.
         if (feature.isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(4.dp))
             Row(
@@ -931,10 +1010,10 @@ private fun FeatureCard(
 @Composable
 private fun OnLifecycleEvent(onEvent: (owner: LifecycleOwner, event: Lifecycle.Event) -> Unit) {
     val eventHandler = rememberUpdatedState(onEvent)
-    val lifecycleOwner = rememberUpdatedState(LocalLifecycleOwner.current)
+    val lifecycleOwner by rememberUpdatedState(LocalLifecycleOwner.current)
 
-    DisposableEffect(lifecycleOwner.value) {
-        val lifecycle = lifecycleOwner.value.lifecycle
+    DisposableEffect(lifecycleOwner) {
+        val lifecycle = lifecycleOwner.lifecycle
         val observer = LifecycleEventObserver { owner, event ->
             eventHandler.value(owner, event)
         }
@@ -949,9 +1028,11 @@ private fun OnLifecycleEvent(onEvent: (owner: LifecycleOwner, event: Lifecycle.E
 @Preview
 @Composable
 fun HomeScreenPreview() {
+    val previewUpdateState = remember { MutableStateFlow<OtaUpdateUiState>(OtaUpdateUiState.Idle) }
     Home(
         state = HomeScreenState.Loading,
         checkForUpdates = {},
+        updateState = previewUpdateState,
         showBadge = true,
         user = fakeUser,
         navigateToProfile = {},

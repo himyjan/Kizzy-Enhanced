@@ -24,88 +24,111 @@ import jakarta.inject.Inject
 import java.io.File
 
 /**
- * Result of attempting to launch the Android installer for a verified APK file.
+ * Outcome of attempting to start Android's package installer for a staged APK.
  */
 sealed interface InstallLaunchResult {
 
-    /** System installer intent was started successfully. */
+    /** The package installer intent was dispatched successfully. */
     data object Launched : InstallLaunchResult
 
     /**
-     * Android 8.0+ (API 26+) requires the user to enable "Install unknown apps" for this app
-     * before an APK can be installed. The settings screen was opened; retry once granted.
+     * On Android 8.0+ (API 26+), the app lacked permission to install unknown apps.
+     * The system settings screen was opened so the user can grant access and retry.
      */
     data object PermissionSettingsOpened : InstallLaunchResult
 
-    /** Failed to build a `FileProvider` URI or start the installer intent. */
+    /** The APK could not be validated, mapped via [FileProvider], or launched. */
     data class Failed(val reason: String) : InstallLaunchResult
 }
 
 /**
- * Launches Android's package installer for a verified local APK using a
- * [FileProvider] URI.
+ * Launches Android's package installer for a verified local APK using a [FileProvider] URI.
  */
 class ApkInstallLauncher @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     private val authority: String
         get() = "${context.packageName}.fileprovider"
 
     /**
-     * Checks unknown-source permission on API 26+ and launches the installer for [apkFile].
+     * Validates [apkFile], ensures unknown-source install permission on API 26+, and launches
+     * the system package installer.
      *
-     * @param apkFile    Verified APK file ready to install.
-     * @param hostActivity Optional host [Activity]; if `null`, `FLAG_ACTIVITY_NEW_TASK` is added.
+     * @param apkFile Staged and verified APK file to install.
+     * @param hostActivity Optional active [Activity]; falls back to application context with
+     * `FLAG_ACTIVITY_NEW_TASK` when `null`, finishing, or destroyed.
      */
     fun launchInstall(apkFile: File, hostActivity: Activity? = null): InstallLaunchResult {
-        if (!apkFile.exists() || !apkFile.canRead() || apkFile.length() <= 0L) {
+        if (!apkFile.exists() || !apkFile.isFile || !apkFile.canRead() || apkFile.length() <= 0L) {
             return InstallLaunchResult.Failed("APK file is missing or unreadable: ${apkFile.name}")
         }
 
-        // On Android 8.0+ (API 26+), verify REQUEST_INSTALL_PACKAGES is granted by the user.
+        // Prefer a live host Activity when available; otherwise use app context with NEW_TASK.
+        val validActivity = hostActivity?.takeIf { !it.isFinishing && !it.isDestroyed }
+        val launchContext: Context = validActivity ?: context
+        val needsNewTaskFlag = validActivity == null
+
+        // Android 8.0+ (API 26+) requires explicit "Install unknown apps" permission per app.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
-            return try {
-                val settingsIntent = Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:${context.packageName}"),
-                ).apply {
-                    if (hostActivity == null) {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                }
-                (hostActivity ?: context).startActivity(settingsIntent)
-                InstallLaunchResult.PermissionSettingsOpened
-            } catch (e: Exception) {
-                InstallLaunchResult.Failed(
-                    e.message?.takeIf { it.isNotBlank() }
-                        ?: "Unable to open Unknown App Sources settings",
-                )
-            }
+            return openUnknownAppSourcesSettings(
+                targetContext = launchContext,
+                needsNewTaskFlag = needsNewTaskFlag,
+            )
         }
 
         return try {
+            // Expose the cached APK through FileProvider rather than a raw file:// URI.
             val apkUri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(apkUri, APK_MIME_TYPE)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (hostActivity == null) {
+                if (needsNewTaskFlag) {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }
 
-            (hostActivity ?: context).startActivity(installIntent)
+            launchContext.startActivity(installIntent)
             InstallLaunchResult.Launched
         } catch (e: IllegalArgumentException) {
-            // Usually indicates file_paths.xml does not cover apkFile's directory or authority mismatch.
+            // Usually caused by file_paths.xml not covering apkFile's directory or authority mismatch.
             InstallLaunchResult.Failed("FileProvider path error: ${e.message ?: "invalid path"}")
         } catch (_: ActivityNotFoundException) {
             InstallLaunchResult.Failed("No Android package installer available on this device")
+        } catch (e: SecurityException) {
+            InstallLaunchResult.Failed(
+                e.message?.takeIf { it.isNotBlank() }
+                    ?: "Permission denied while launching APK installer",
+            )
         } catch (e: Exception) {
             InstallLaunchResult.Failed(
                 e.message?.takeIf { it.isNotBlank() }
                     ?: "Failed to launch APK installer",
+            )
+        }
+    }
+
+    /**
+     * Opens the system "Install unknown apps" settings page for this package.
+     */
+    private fun openUnknownAppSourcesSettings(
+        targetContext: Context,
+        needsNewTaskFlag: Boolean,
+    ): InstallLaunchResult {
+        return try {
+            val packageUri = Uri.fromParts("package", context.packageName, null)
+            val settingsIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, packageUri).apply {
+                if (needsNewTaskFlag) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            targetContext.startActivity(settingsIntent)
+            InstallLaunchResult.PermissionSettingsOpened
+        } catch (e: Exception) {
+            InstallLaunchResult.Failed(
+                e.message?.takeIf { it.isNotBlank() }
+                    ?: "Unable to open Unknown App Sources settings",
             )
         }
     }
