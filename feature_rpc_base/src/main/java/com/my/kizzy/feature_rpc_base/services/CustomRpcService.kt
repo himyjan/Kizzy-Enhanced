@@ -373,6 +373,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         // in both the RPC object and the RpcConfig data (since build() reads from data).
         // Also don't set applicationId - Discord doesn't need it for Custom Status.
         val effectiveData = if (resolvedType == ActivityTypeResolver.CUSTOM_STATUS) {
+            rpc.setApplicationId(null)
             data.copy(
                 details = "",
                 state = "",
