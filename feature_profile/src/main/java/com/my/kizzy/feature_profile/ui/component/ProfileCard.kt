@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -405,12 +407,14 @@ fun ProfileCard(
                 SectionHeader(text = stringResource(R.string.user_profile_rpc_name))
                 Spacer(Modifier.height(8.dp))
                 rpcConfigs.forEachIndexed { index, cfg ->
-                    if (index > 0) Spacer(Modifier.height(12.dp))
-                    ActivityRow(
-                        rpcConfig = cfg,
-                        showTs = showTs,
-                        special = user.special,
-                    )
+                    key(cfg.instanceId.takeIf { it.isNotEmpty() } ?: cfg.name) {
+                        if (index > 0) Spacer(Modifier.height(12.dp))
+                        ActivityRow(
+                            rpcConfig = cfg,
+                            showTs = showTs,
+                            special = user.special,
+                        )
+                    }
                 }
             }
         }

@@ -1,4 +1,5 @@
 package com.my.kizzy.feature_profile.ui.component
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,11 +20,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +47,6 @@ import com.my.kizzy.ui.theme.DISCORD_GREEN
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
-
-
 
 
 private val MEDIA_ELAPSED_GREEN = DISCORD_GREEN
@@ -94,6 +94,46 @@ private fun computeTimeline(cfg: RpcConfig?, nowMs: Long): Pair<Float, String> {
     return 0f to text
 }
 
+/**
+ * Isolated timeline ticker that updates elapsed text and slider position every 2 seconds.
+ * Runs in its own composable scope so only the timeline text/slider recomposes on tick —
+ * images, buttons, and other static content in [ActivityRow] are never affected.
+ */
+@Composable
+private fun TimelineTicker(
+    rpcConfig: RpcConfig?,
+    showTs: Boolean,
+    isPlayingMedia: Boolean,
+    onTimelineUpdate: (sliderPosition: Float, elapsedText: String) -> Unit,
+) {
+    val configRef = rememberUpdatedState(rpcConfig)
+
+    var sliderPosition by remember { mutableFloatStateOf(0f) }
+    var elapsedText by remember { mutableStateOf("00:00") }
+
+    // Initialize on config change
+    LaunchedEffect(rpcConfig) {
+        val cfg = configRef.value
+        val initial = computeTimeline(cfg, System.currentTimeMillis())
+        sliderPosition = initial.first
+        elapsedText = initial.second
+        onTimelineUpdate(initial.first, initial.second)
+    }
+
+    // Tick every 2 seconds to advance elapsed time
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2000)
+            val cfg = configRef.value
+            if (!showTs || !isPlayingMedia || cfg == null) continue
+            val next = computeTimeline(cfg, System.currentTimeMillis())
+            sliderPosition = next.first
+            elapsedText = next.second
+            onTimelineUpdate(next.first, next.second)
+        }
+    }
+}
+
 @Composable
 fun ActivityRow(
     rpcConfig: RpcConfig?,
@@ -117,25 +157,19 @@ fun ActivityRow(
         rpcConfig?.type?.toIntOrNull()?.equals(2) == true || rpcConfig?.type?.toIntOrNull()
             ?.equals(3) == true
 
-    var latestRpcConfig by remember { mutableStateOf(rpcConfig) }
-    LaunchedEffect(rpcConfig) {
-        latestRpcConfig = rpcConfig
-    }
+    // Timeline state — only touched by TimelineTicker ticks (every 2s) or on config change
+    var sliderPosition by remember(rpcConfig) { mutableFloatStateOf(0f) }
+    var elapsedText by remember(rpcConfig) { mutableStateOf("00:00") }
 
-    val initialTimeline = remember(rpcConfig) {
-        computeTimeline(rpcConfig, System.currentTimeMillis())
-    }
-    var elapsedText by remember(rpcConfig) { mutableStateOf(initialTimeline.second) }
-    var sliderPosition by remember(rpcConfig) { mutableFloatStateOf(initialTimeline.first) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(2000)
-            val next = computeTimeline(latestRpcConfig, System.currentTimeMillis())
-            sliderPosition = next.first
-            elapsedText = next.second
-        }
-    }
+    TimelineTicker(
+        rpcConfig = rpcConfig,
+        showTs = showTs,
+        isPlayingMedia = isPlayingMedia,
+        onTimelineUpdate = { pos, text ->
+            sliderPosition = pos
+            elapsedText = text
+        },
+    )
 
     val activityPrefix = when (rpcConfig?.type?.toIntOrNull()) {
         2 -> stringResource(
