@@ -148,7 +148,7 @@ private fun extractBioFromJson(obj: JsonObject): String? {
         ?: (userObj?.get("about_me") as? JsonPrimitive)?.contentOrNull
     if (!fromUser.isNullOrBlank()) return fromUser
 
-    val profileObj = obj["user_profile"] as? JsonObject
+    val profileObj = obj["profile"] as? JsonObject
     val fromProfile = (profileObj?.get("bio") as? JsonPrimitive)?.contentOrNull
         ?: (profileObj?.get("about_me") as? JsonPrimitive)?.contentOrNull
     return fromProfile?.takeIf { it.isNotBlank() }
