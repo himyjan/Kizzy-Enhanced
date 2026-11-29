@@ -18,7 +18,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -357,14 +357,18 @@ class ManualRpc : Service() {
                 title = getString(R.string.service_enabled),
                 contentText = getString(R.string.rich_presence_active),
             )
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
-            } else {
-                startForeground(
-                    Constants.NOTIFICATION_ID_MANUAL_RPC,
-                    foregroundNotification,
-                    FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                )
+            try {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
+                } else {
+                    startForeground(
+                        Constants.NOTIFICATION_ID_MANUAL_RPC,
+                        foregroundNotification,
+                        FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                    )
+                }
+            } catch (e: Exception) {
+                logger.e(TAG, "Failed to start foreground service: ${e.message}")
             }
 
             refreshCachedPrefs()

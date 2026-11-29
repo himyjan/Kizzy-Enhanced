@@ -25,7 +25,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
@@ -191,14 +191,18 @@ class AppDetectionService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            startForeground(Constants.NOTIFICATION_ID_APP_DETECTION, createDefaultNotification())
-        } else {
-            startForeground(
-                Constants.NOTIFICATION_ID_APP_DETECTION,
-                createDefaultNotification(),
-                FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            )
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                startForeground(Constants.NOTIFICATION_ID_APP_DETECTION, createDefaultNotification())
+            } else {
+                startForeground(
+                    Constants.NOTIFICATION_ID_APP_DETECTION,
+                    createDefaultNotification(),
+                    FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                )
+            }
+        } catch (e: Exception) {
+            Log.e("AppDetectionService", "Failed to start foreground service: ${e.message}")
         }
 
         detectionJob?.cancel()

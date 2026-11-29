@@ -467,17 +467,21 @@ class MediaRpcService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            startForeground(
-                com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
-                basicNotification,
-                FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            )
-        } else {
-            startForeground(
-                com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
-                basicNotification
-            )
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                startForeground(
+                    com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
+                    basicNotification,
+                    FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(
+                    com.my.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
+                    basicNotification
+                )
+            }
+        } catch (e: Exception) {
+            logger.e(MEDIA_RPC, "Failed to start foreground for MediaRpcService: ${e.message}")
         }
 
         val token = Prefs[TOKEN, ""]
