@@ -34,6 +34,7 @@ import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
 import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MultiRpcManager
+import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.data.work.WorkManagerHelper
@@ -361,7 +362,16 @@ class CustomRpcService : Service(), RpcTargetHost {
         } else if (activeBoard != null && activeBoard.applicationId.isNotBlank()) {
             rpc.setApplicationId(activeBoard.applicationId)
         }
-        rpc.setType(data.type.toIntOrNull() ?: 0)
+        // Default to Custom Status (type 4) when no type is set and no app ID is configured.
+        // Discord rejects Playing (type 0) without a Discord Application ID.
+        val resolvedType = when {
+            data.type.isNotBlank() -> data.type.toIntOrNull()
+            Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false] &&
+                    Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].isNotBlank() ->
+                ActivityTypeResolver.PLAYING
+            else -> ActivityTypeResolver.CUSTOM_STATUS
+        } ?: ActivityTypeResolver.CUSTOM_STATUS
+        rpc.setType(resolvedType)
         rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
             rpc.setStartTimestamps(data.timestampsStart.toLongOrNull())
