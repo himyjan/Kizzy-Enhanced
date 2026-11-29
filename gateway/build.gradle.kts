@@ -1,7 +1,12 @@
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
+import org.gradle.api.artifacts.ConfigurablePublishArtifact
+import org.gradle.api.tasks.bundling.Jar
+import org.gradle.api.tasks.compile.JavaCompile
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -9,6 +14,7 @@ plugins {
     `java-library`
 }
 
+// Forced JDK 28 toolchain as requested.
 kotlin {
     jvmToolchain(28)
 }
@@ -20,102 +26,140 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// ============================================================================
-// Manual bytecode patching: Patch major version 72 (JDK 28) class files down
-// to major version 65 (Java 21) in compiled classes and packaged JARs.
-// ============================================================================
+private object ClassVersionPatcher {
+    private const val CLASS_MAGIC_0 = 0xCA.toByte()
+    private const val CLASS_MAGIC_1 = 0xFE.toByte()
+    private const val CLASS_MAGIC_2 = 0xBA.toByte()
+    private const val CLASS_MAGIC_3 = 0xBE.toByte()
+    private const val JDK_28_MAJOR = 72
+    private const val TARGET_MAJOR_70 = 70
 
-private fun patchClassBytesMajorVersion(data: ByteArray, newMajor: Int): ByteArray {
-    if (data.size < 8) return data
-    // Verify JVM class file magic number: 0xCAFEBABE (bytes 0..3)
-    if (
-        data[0] != 0xCA.toByte() ||
-        data[1] != 0xFE.toByte() ||
-        data[2] != 0xBA.toByte() ||
-        data[3] != 0xBE.toByte()
-    ) return data
-    val major = ((data[6].toInt() and 0xFF) shl 8) or (data[7].toInt() and 0xFF)
-    if (major != 72) return data
-    val out = data.copyOf(data.size)
-    out[6] = ((newMajor shr 8) and 0xFF).toByte()
-    out[7] = (newMajor and 0xFF).toByte()
-    return out
-}
+    fun isClassFile(bytes: ByteArray): Boolean =
+        bytes.size >= 8 &&
+                bytes[0] == CLASS_MAGIC_0 &&
+                bytes[1] == CLASS_MAGIC_1 &&
+                bytes[2] == CLASS_MAGIC_2 &&
+                bytes[3] == CLASS_MAGIC_3
 
-private fun patchClassFileMajorVersion(file: File, newMajor: Int) {
-    // Remove corrupt 0-byte class files so they cannot enter dexing/packaging
-    if (!file.exists() || file.length() == 0L) {
-        file.delete()
-        return
+    fun majorVersion(bytes: ByteArray): Int =
+        ((bytes[6].toInt() and 0xFF) shl 8) or (bytes[7].toInt() and 0xFF)
+
+    fun patchBytesIfNeeded(data: ByteArray, targetMajor: Int = TARGET_MAJOR_70): ByteArray {
+        if (!isClassFile(data) || majorVersion(data) != JDK_28_MAJOR) return data
+        return data.copyOf(data.size).apply {
+            this[6] = ((targetMajor shr 8) and 0xFF).toByte()
+            this[7] = (targetMajor and 0xFF).toByte()
+        }
     }
-    file.writeBytes(patchClassBytesMajorVersion(file.readBytes(), newMajor))
-}
 
-private fun patchJarMajorVersion(jarFile: File, newMajor: Int) {
-    if (!jarFile.exists() || jarFile.length() == 0L) return
-    val tmpFile = File(jarFile.parentFile, "${jarFile.name}.patched")
-    JarFile(jarFile).use { src ->
-        JarOutputStream(tmpFile.outputStream().buffered()).use { dst ->
-            val entries = src.entries()
-            while (entries.hasMoreElements()) {
-                val entry: JarEntry = entries.nextElement()
-                val bytes = src.getInputStream(entry).readBytes()
-                if (entry.name.endsWith(".class")) {
-                    // Drop empty class entries rather than writing an invalid classfile
-                    if (bytes.isEmpty()) continue
-                    val outBytes = patchClassBytesMajorVersion(bytes, newMajor)
-                    dst.putNextEntry(JarEntry(entry.name).apply { time = entry.time })
-                    dst.write(outBytes)
-                    dst.closeEntry()
-                } else {
-                    dst.putNextEntry(JarEntry(entry.name).apply { time = entry.time })
-                    dst.write(bytes)
-                    dst.closeEntry()
+    fun patchStandaloneClassFile(file: File, targetMajor: Int = TARGET_MAJOR_70) {
+        if (!file.exists()) return
+        if (file.length() == 0L) {
+            file.delete()
+            return
+        }
+        val original = file.readBytes()
+        val patched = patchBytesIfNeeded(original, targetMajor)
+        if (!patched.contentEquals(original)) {
+            file.writeBytes(patched)
+        }
+    }
+
+    fun patchJarInPlace(targetJar: File, targetMajor: Int = TARGET_MAJOR_70) {
+        if (!targetJar.exists() || targetJar.length() == 0L) return
+        targetJar.parentFile.mkdirs()
+
+        val tmpPath = Files.createTempFile(targetJar.parentFile.toPath(), "${targetJar.name}.", ".patched")
+        val tmpFile = tmpPath.toFile()
+        try {
+            JarFile(targetJar).use { src ->
+                JarOutputStream(tmpFile.outputStream().buffered()).use { dst ->
+                    val entries = src.entries()
+                    while (entries.hasMoreElements()) {
+                        val entry: JarEntry = entries.nextElement()
+                        if (entry.isDirectory) {
+                            dst.putNextEntry(JarEntry(entry.name).apply { time = entry.time })
+                            dst.closeEntry()
+                            continue
+                        }
+                        val bytes = src.getInputStream(entry).readBytes()
+                        if (entry.name.endsWith(".class")) {
+                            if (bytes.isEmpty()) continue
+                            val outBytes = patchBytesIfNeeded(bytes, targetMajor)
+                            dst.putNextEntry(JarEntry(entry.name).apply { time = entry.time })
+                            dst.write(outBytes)
+                            dst.closeEntry()
+                        } else {
+                            dst.putNextEntry(JarEntry(entry.name).apply { time = entry.time })
+                            dst.write(bytes)
+                            dst.closeEntry()
+                        }
+                    }
                 }
             }
+            Files.move(tmpPath, targetJar.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(tmpPath)
         }
     }
-    tmpFile.copyTo(jarFile, overwrite = true)
-    tmpFile.delete()
 }
 
-val classesDirProvider = layout.buildDirectory.dir("classes/kotlin/main")
-val libsDirProvider = layout.buildDirectory.dir("libs")
-val patchedMarkerDir = layout.buildDirectory.dir("patchedJvm28To21")
+val classesRootProvider = layout.buildDirectory.dir("classes")
+val jarTaskProvider = tasks.named<Jar>("jar")
+val patchMarkerFile = layout.buildDirectory.file("patchedJvm28To70/patch.stamp")
 
-val patchJvm28To21 = tasks.register("patchJvm28To21") {
+val patchJvm28To70 = tasks.register("patchJvm28To70") {
     group = "build"
-    description = "Patch JVM 28 class files (major 72) down to JVM 21 (major 65)"
-    inputs.dir(classesDirProvider).optional()
-    outputs.dir(patchedMarkerDir)
+    description = "Patch forced JDK 28 class files (major 72) in classes and output JAR to major 70"
+    inputs.dir(classesRootProvider).optional()
+    inputs.file(jarTaskProvider.flatMap { it.archiveFile }).optional()
+    outputs.file(patchMarkerFile)
+
     doLast {
-        // Patch standalone compiled class files
-        classesDirProvider.get().asFile.takeIf { it.exists() }?.let { dir ->
-            dir.walkTopDown()
+        var classCount = 0
+        classesRootProvider.get().asFile.takeIf { it.exists() }?.let { root ->
+            root.walkTopDown()
                 .filter { it.isFile && it.extension == "class" }
-                .forEach { file -> patchClassFileMajorVersion(file, 65) }
+                .forEach { file ->
+                    ClassVersionPatcher.patchStandaloneClassFile(file)
+                    classCount++
+                }
         }
-        // Patch any existing JARs under build/libs
-        libsDirProvider.get().asFile.takeIf { it.exists() }?.let { dir ->
-            dir.walkTopDown()
-                .filter { it.isFile && it.extension == "jar" }
-                .forEach { jar -> patchJarMajorVersion(jar, 65) }
+
+        var jarCount = 0
+        val outputJar = jarTaskProvider.flatMap { it.archiveFile }.get().asFile
+        if (outputJar.exists() && outputJar.length() > 0L) {
+            ClassVersionPatcher.patchJarInPlace(outputJar)
+            jarCount = 1
         }
+
+        val marker = patchMarkerFile.get().asFile
+        marker.parentFile.mkdirs()
+        marker.writeText("targetMajor=70;classes=$classCount;jars=$jarCount\n")
     }
 }
 
-tasks.named("compileKotlin") {
-    finalizedBy(patchJvm28To21)
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    finalizedBy(patchJvm28To70)
 }
 
-tasks.named("jar") {
-    dependsOn(patchJvm28To21)
-    doLast {
-        // Re-verify JAR artifacts right after jar task produces/updates them
-        libsDirProvider.get().asFile.takeIf { it.exists() }?.let { dir ->
-            dir.walkTopDown()
-                .filter { it.isFile && it.extension == "jar" }
-                .forEach { jar -> patchJarMajorVersion(jar, 65) }
+tasks.withType<JavaCompile>().configureEach {
+    finalizedBy(patchJvm28To70)
+}
+
+jarTaskProvider.configure {
+    finalizedBy(patchJvm28To70)
+}
+
+listOf("apiElements", "runtimeElements").forEach { configName ->
+    configurations.findByName(configName)?.let { cfg ->
+        cfg.outgoing.artifacts.forEach { publishArtifact ->
+            (publishArtifact as? ConfigurablePublishArtifact)?.builtBy(patchJvm28To70)
+        }
+        cfg.outgoing.variants.forEach { variant ->
+            variant.artifacts.forEach { publishArtifact ->
+                (publishArtifact as? ConfigurablePublishArtifact)?.builtBy(patchJvm28To70)
+            }
         }
     }
 }

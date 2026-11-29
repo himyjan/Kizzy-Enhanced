@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * ServiceModule.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.my.kizzy.data.di
 
 import android.util.Log
@@ -23,9 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-/**
- * Service-scoped bindings shared by Android services running RPC and media tracking.
- */
 @Module
 @InstallIn(ServiceComponent::class)
 object ServiceModule {
@@ -36,6 +21,6 @@ object ServiceModule {
         val handler = CoroutineExceptionHandler { _, exception ->
             Log.e("CoroutineExceptionHandler", "Uncaught coroutine exception", exception)
         }
-        return CoroutineScope(SupervisorJob() + handler + Dispatchers.IO)
+        return CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
     }
 }

@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * AppModule.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.my.kizzy.data.di
 
 import com.my.kizzy.data.BuildConfig
@@ -20,29 +8,31 @@ import com.my.kizzy.data.remote.GitHub
 import com.my.kizzy.data.remote.Imgur
 import com.my.kizzy.data.repository.KizzyRepositoryImpl
 import com.my.kizzy.data.repository.RpcConfigRepositoryImpl
+import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.domain.repository.RpcConfigRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import io.ktor.client.*
-import io.ktor.client.engine.okhttp.*
-import io.ktor.client.plugins.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.plugins.logging.*
-import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.HttpHeaders
+import io.ktor.serialization.kotlinx.json.json
 import jakarta.inject.Singleton
 import kotlinx.serialization.json.Json
 
-/**
- * Application-scoped Hilt module providing base endpoint URLs, JSON serialization,
- * shared HTTP client instances, and repository bindings.
- */
+private const val DEFAULT_TIMEOUT_MS = 30_000L
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+
     @Provides
     @Singleton
     @Base
@@ -77,40 +67,39 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideKizzyRepository(impl: KizzyRepositoryImpl): KizzyRepository {
-        return impl
-    }
-
-    @Provides
-    @Singleton
-    fun provideRpcConfigRepository(impl: RpcConfigRepositoryImpl): RpcConfigRepository {
-        return impl
-    }
-
-    @Provides
-    @Singleton
     fun provideHttpClient(
         json: Json,
-        kLogger: com.my.kizzy.domain.interfaces.Logger
-    ): HttpClient {
-        return HttpClient(OkHttp) {
-            install(ContentNegotiation) {
-                json(json)
-            }
-            install(HttpTimeout) {
-                connectTimeoutMillis = 30_000
-                requestTimeoutMillis = 30_000
-                socketTimeoutMillis = 30_000
-            }
-            install(Logging) {
-                level = if (BuildConfig.DEBUG) LogLevel.HEADERS else LogLevel.NONE
-                sanitizeHeader { header -> header == HttpHeaders.Authorization }
-                logger = object : Logger {
-                    override fun log(message: String) {
-                        kLogger.d("Ktor", message)
-                    }
+        kLogger: Logger,
+    ): HttpClient = HttpClient(OkHttp) {
+        install(ContentNegotiation) {
+            json(json)
+        }
+        install(HttpTimeout) {
+            connectTimeoutMillis = DEFAULT_TIMEOUT_MS
+            requestTimeoutMillis = DEFAULT_TIMEOUT_MS
+            socketTimeoutMillis = DEFAULT_TIMEOUT_MS
+        }
+        install(Logging) {
+            level = if (BuildConfig.DEBUG) LogLevel.HEADERS else LogLevel.NONE
+            sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            logger = object : io.ktor.client.plugins.logging.Logger {
+                override fun log(message: String) {
+                    kLogger.d("Ktor", message)
                 }
             }
         }
     }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindKizzyRepository(impl: KizzyRepositoryImpl): KizzyRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRpcConfigRepository(impl: RpcConfigRepositoryImpl): RpcConfigRepository
 }
