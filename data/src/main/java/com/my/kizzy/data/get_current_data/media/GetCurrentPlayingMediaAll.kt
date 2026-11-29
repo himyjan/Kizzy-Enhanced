@@ -214,6 +214,7 @@ class GetCurrentPlayingMediaAll @Inject constructor(
                 when {
                     MediaServiceResolver.isYouTube(pkg) -> metadataResolver.getChannelAvatarUrl(metadata, pkg)
                     MediaServiceResolver.isStreetVoice(pkg) -> metadataResolver.getStreetVoiceChannelAvatarUrl(metadata, pkg)
+                    MediaServiceResolver.isSoundCloud(pkg) -> metadataResolver.getSoundCloudChannelAvatarUrl(metadata, pkg)
                     else -> null
                 }
             } else null
