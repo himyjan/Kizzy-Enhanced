@@ -428,6 +428,14 @@ class KizzyRPC @Inject constructor(
             return
         }
 
+        // For Custom Status (type 4), Discord only uses name. Clear details and images.
+        if (type == ActivityTypeResolver.CUSTOM_STATUS) {
+            details = ""
+            state = ""
+            largeImage = null
+            smallImage = null
+        }
+
         val currentOwner = activeRpcPriority
         if (currentOwner != null && priority > currentOwner && !forceRefresh) {
             logger.d(
