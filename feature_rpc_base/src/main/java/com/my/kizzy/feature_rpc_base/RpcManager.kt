@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_rpc_base
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -178,7 +179,7 @@ class RpcManager @Inject constructor(
             type != null && type != RpcType.None && type !in running
         }
         for (id in toStart) {
-            Log.d(tag, "RPC instance $id is enabled but not running, restarting it")
+            Log.d(LogTags.RPC_MANAGER, "RPC instance $id is enabled but not running, restarting it")
             startInstanceService(id)
         }
     }
@@ -197,7 +198,7 @@ class RpcManager @Inject constructor(
         for (id in _activeInstances.value) {
             val type = typeFor(id) ?: continue
             if (type in running) continue
-            Log.d(tag, "Restoring RPC instance $id after a cold start")
+            Log.d(LogTags.RPC_MANAGER, "Restoring RPC instance $id after a cold start")
             startInstanceService(id)
         }
     }
@@ -212,7 +213,7 @@ class RpcManager @Inject constructor(
         isConsoleRpc: Boolean = false,
     ) {
         val previous = _activeRpc.value
-        Log.d(tag, "Switching RPC: $previous -> $rpcTypes (add=$add)")
+        Log.d(LogTags.RPC_MANAGER, "Switching RPC: $previous -> $rpcTypes (add=$add)")
 
         if (!add) {
             stopAllRpcServices()
@@ -259,7 +260,7 @@ class RpcManager @Inject constructor(
         for (rpcType in typesToStart) {
             startRpcService(rpcType, rpcConfigString, isConsoleRpc)
         }
-        if (typesToStart.isEmpty()) Log.d(tag, "All RPCs stopped")
+        if (typesToStart.isEmpty()) Log.d(LogTags.RPC_MANAGER, "All RPCs stopped")
     }
 
     /**
@@ -322,7 +323,7 @@ class RpcManager @Inject constructor(
         try {
             context.startService(intent)
         } catch (e: Exception) {
-            Log.w(tag, "Failed to dispatch remove-instance intent for $instanceId", e)
+            Log.w(LogTags.RPC_MANAGER, "Failed to dispatch remove-instance intent for $instanceId", e)
         }
 
         // Only stop the underlying Android Service when no other active instance uses it.
@@ -394,11 +395,11 @@ class RpcManager @Inject constructor(
     ) {
         val intent = when (rpcType) {
             RpcType.MediaRpc -> {
-                Log.d(tag, "Starting MediaRpcService")
+                Log.d(LogTags.RPC_MANAGER, "Starting MediaRpcService")
                 Intent(context, MediaRpcService::class.java)
             }
             RpcType.CustomRpc -> {
-                Log.d(tag, "Starting CustomRpcService (custom mode)")
+                Log.d(LogTags.RPC_MANAGER, "Starting CustomRpcService (custom mode)")
                 Intent(context, CustomRpcService::class.java).apply {
                     putExtra(
                         "RPC",
@@ -408,7 +409,7 @@ class RpcManager @Inject constructor(
                 }
             }
             RpcType.ConsoleRpc -> {
-                Log.d(tag, "Starting CustomRpcService (console mode)")
+                Log.d(LogTags.RPC_MANAGER, "Starting CustomRpcService (console mode)")
                 Intent(context, CustomRpcService::class.java).apply {
                     putExtra(
                         "RPC",
@@ -418,15 +419,15 @@ class RpcManager @Inject constructor(
                 }
             }
             RpcType.ManualRpc -> {
-                Log.d(tag, "Starting ManualRpc")
+                Log.d(LogTags.RPC_MANAGER, "Starting ManualRpc")
                 Intent(context, ManualRpc::class.java)
             }
             RpcType.AppDetectionRpc -> {
-                Log.d(tag, "Starting AppDetectionService")
+                Log.d(LogTags.RPC_MANAGER, "Starting AppDetectionService")
                 Intent(context, AppDetectionService::class.java)
             }
             RpcType.DiscordOAuth2Rpc -> {
-                Log.d(tag, "Starting DiscordOAuth2RpcService")
+                Log.d(LogTags.RPC_MANAGER, "Starting DiscordOAuth2RpcService")
                 Intent(context, DiscordOAuth2RpcService::class.java)
             }
             RpcType.None -> return
@@ -444,7 +445,7 @@ class RpcManager @Inject constructor(
                 context.startForegroundService(intent)
             }
         } catch (e: Exception) {
-            Log.e(tag, "Failed to start ${componentName ?: intent.action}", e)
+            Log.e(LogTags.RPC_MANAGER, "Failed to start ${componentName ?: intent.action}", e)
             try {
                 context.startService(intent)
             } catch (_: Exception) {
@@ -458,7 +459,7 @@ class RpcManager @Inject constructor(
     fun stopRpcTypes(rpcTypes: Set<RpcType>) {
         val typesToStop = rpcTypes - setOf(RpcType.None)
         if (typesToStop.isEmpty()) return
-        Log.d(tag, "Stopping RPC services: $typesToStop")
+        Log.d(LogTags.RPC_MANAGER, "Stopping RPC services: $typesToStop")
 
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
         val effectiveStops = if (typesToStop.any {
@@ -496,7 +497,7 @@ class RpcManager @Inject constructor(
      * Stops every RPC service and clears active/persisted RPC state.
      */
     fun stopAllRpcServices() {
-        Log.d(tag, "Stopping all RPC services")
+        Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services")
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
         context.stopService(Intent(context, MediaRpcService::class.java))
         context.stopService(Intent(context, CustomRpcService::class.java))

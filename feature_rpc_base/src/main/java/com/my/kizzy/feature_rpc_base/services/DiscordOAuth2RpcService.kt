@@ -12,6 +12,7 @@
 
 package com.my.kizzy.feature_rpc_base.services
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
@@ -51,11 +52,11 @@ class DiscordOAuth2RpcService : Service() {
     override fun onCreate() {
         super.onCreate()
         AppUtils.registerRpcService(this)
-        Log.d(TAG, "onCreate")
+        Log.d(LogTags.OAUTH, "onCreate")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d(TAG, "onStartCommand")
+        Log.d(LogTags.OAUTH, "onStartCommand")
         kizzyRPC = multiRpc.session("5")
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.DiscordOAuth2Rpc.name
 
@@ -67,7 +68,7 @@ class DiscordOAuth2RpcService : Service() {
     }
 
     override fun onDestroy() {
-        Log.d(TAG, "onDestroy")
+        Log.d(LogTags.OAUTH, "onDestroy")
         val rpc = kizzyRPC
         kizzyRPC = null
         scope.cancel()

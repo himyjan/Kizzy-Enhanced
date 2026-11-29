@@ -12,6 +12,7 @@
 
 package com.my.kizzy.feature_rpc_base.services
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
@@ -139,7 +140,7 @@ class CustomRpcService : Service() {
                 startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             }
         } catch (e: Exception) {
-            Log.e("CustomRpcService", "Failed to start foreground service: ${e.message}")
+            Log.e(LogTags.CUSTOM_RPC, "Failed to start foreground service: ${e.message}")
         }
         foregroundNotificationId = Constants.NOTIFICATION_ID_CUSTOM_RPC
         foregroundStarted = true
@@ -188,7 +189,7 @@ class CustomRpcService : Service() {
                 else RpcManager.RpcType.CustomRpc.name
         }
 
-        Log.d("CustomRpcService", "onStartCommand: intent action=${intent?.action}, hasRPCExtra=${intent?.getStringExtra("RPC")?.isNotBlank() == true}")
+        Log.d(LogTags.CUSTOM_RPC, "onStartCommand: intent action=${intent?.action}, hasRPCExtra=${intent?.getStringExtra("RPC")?.isNotBlank() == true}")
 
         when (intent?.action) {
             Constants.ACTION_ADD_INSTANCE -> {
@@ -198,7 +199,7 @@ class CustomRpcService : Service() {
                         ?.let { raw ->
                             runCatching { Json.decodeFromString<RpcConfig>(raw) }
                                 .getOrElse { e ->
-                                    Log.e("CustomRpcService", "Failed to parse instance RPC config: ${e.message}")
+                                    Log.e(LogTags.CUSTOM_RPC, "Failed to parse instance RPC config: ${e.message}")
                                     null
                                 }
                         } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
@@ -247,7 +248,7 @@ class CustomRpcService : Service() {
                 val string = intent.getStringExtra("RPC")
                 val config = string?.takeIf { it.isNotBlank() }?.let {
                     try { Json.decodeFromString<RpcConfig>(it) } catch (e: Exception) {
-                        Log.e("CustomRpcService", "Failed to parse RPC config JSON: ${e.message}")
+                        Log.e(LogTags.CUSTOM_RPC, "Failed to parse RPC config JSON: ${e.message}")
                         null
                     }
                 } ?: customConfigs[targetId]
@@ -255,7 +256,7 @@ class CustomRpcService : Service() {
                     try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
                 } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
 
-                Log.d("CustomRpcService", "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
+                Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
                 pacerFor(targetId).reset()
                 val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
@@ -273,7 +274,7 @@ class CustomRpcService : Service() {
         val string = intent?.getStringExtra("RPC")
         val config = string?.takeIf { it.isNotBlank() }?.let {
             try { Json.decodeFromString<RpcConfig>(it) } catch (e: Exception) {
-                Log.e("CustomRpcService", "Failed to parse RPC config JSON: ${e.message}")
+                Log.e(LogTags.CUSTOM_RPC, "Failed to parse RPC config JSON: ${e.message}")
                 null
             }
         } ?: customConfigs[targetId]
@@ -282,7 +283,7 @@ class CustomRpcService : Service() {
         } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
 
         customConfigs[targetId] = config
-        Log.d("CustomRpcService", "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
+        Log.d(LogTags.CUSTOM_RPC, "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
         val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
         if (rpc != null) {
             customRpcs[targetId] = rpc
@@ -510,7 +511,7 @@ class CustomRpcService : Service() {
     private suspend fun sendPresenceAndNotification(instanceId: String, forceRefresh: Boolean = false) {
         val activeBoard = boardManager.getActiveBoard()
         val rawRpcData: RpcConfig = if (activeBoard != null) {
-            Log.d("CustomRpcService", "Using active board: ${activeBoard.id} (${activeBoard.label})")
+            Log.d(LogTags.CUSTOM_RPC, "Using active board: ${activeBoard.id} (${activeBoard.label})")
             RpcConfig(
                 name = activeBoard.name,
                 details = activeBoard.details,
@@ -578,7 +579,7 @@ class CustomRpcService : Service() {
     }
 
     override fun onTaskRemoved(intent: Intent?) {
-        Log.d("CustomRpcService", "onTaskRemoved: app swiped from Recents - keeping Custom RPC alive")
+        Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: app swiped from Recents - keeping Custom RPC alive")
         WorkManagerHelper.scheduleRpcRecovery(this)
         super.onTaskRemoved(intent)
     }

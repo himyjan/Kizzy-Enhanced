@@ -1,5 +1,6 @@
 package com.my.kizzy
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Application
 import android.content.Intent
 import android.os.Build
@@ -41,7 +42,7 @@ class App : Application(), Configuration.Provider {
     private val scope = CoroutineScope(
         SupervisorJob() +
                 CoroutineExceptionHandler { _, exception ->
-                    Log.e("AppCoroutineScope", "Uncaught coroutine exception", exception)
+                    Log.e(LogTags.COROUTINE, "Uncaught coroutine exception", exception)
                 } +
                 Dispatchers.Main.immediate
     )
@@ -119,10 +120,10 @@ class App : Application(), Configuration.Provider {
                 }
                 withContext(Dispatchers.Main) {
                     RpcManager.getInstance(appContext).restoreActiveRpc()
-                    Log.d("App", "Restored RPC state after cold start")
+                    Log.d(LogTags.APP, "Restored RPC state after cold start")
                 }
             } catch (e: Exception) {
-                Log.e("App", "Failed during startup RPC restoration", e)
+                Log.e(LogTags.APP, "Failed during startup RPC restoration", e)
             }
         }
 
@@ -139,7 +140,7 @@ class App : Application(), Configuration.Provider {
                 }
                 startActivity(intent)
             } catch (e: Exception) {
-                Log.e("App", "Failed to launch CrashReportActivity", e)
+                Log.e(LogTags.APP, "Failed to launch CrashReportActivity", e)
                 previousHandler?.uncaughtException(thread, throwable)
             } finally {
                 exitProcess(2)

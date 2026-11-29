@@ -1,5 +1,6 @@
 package com.my.kizzy
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
@@ -51,7 +52,7 @@ class MainActivity : AppCompatActivity() {
     // active screen's DiscordOAuth2Auth.onActivityResult handles both browser paths.
     private val authTabLauncher: ActivityResultLauncher<Intent> =
         AuthTabIntent.registerActivityResultLauncher(this) { result ->
-            Log.d(TAG, "AuthTab result: code=${result.resultCode}, uri=${result.resultUri}")
+            Log.d(LogTags.MAIN, "AuthTab result: code=${result.resultCode}, uri=${result.resultUri}")
             val callbackIntent = result.resultUri?.let { uri -> Intent(Intent.ACTION_VIEW, uri) }
             deliverOAuthResult(result.resultCode, callbackIntent)
         }
@@ -109,7 +110,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleOAuthCallbackIntent(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme == "kizzy" && uri.host == "oauth2") {
-            Log.d(TAG, "Received OAuth2 deep link intent: $uri")
+            Log.d(LogTags.MAIN, "Received OAuth2 deep link intent: $uri")
             deliverOAuthResult(Activity.RESULT_OK, Intent(Intent.ACTION_VIEW, uri))
         }
     }

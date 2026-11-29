@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_settings.rpc_settings
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -262,7 +263,7 @@ fun RpcSettings(
                         scope.launch {
                             try {
                                 val result = discordAuth.authorize(currentActivity)
-                                Log.d("RpcSettings", "OAuth2 authorized: bearer_token len=${result.accessToken.length}, refresh_token len=${result.refreshToken.length}, expires_in=${result.expiresInSec}s")
+                                Log.d(LogTags.SETTINGS, "OAuth2 authorized: bearer_token len=${result.accessToken.length}, refresh_token len=${result.refreshToken.length}, expires_in=${result.expiresInSec}s")
                                 gatewayTokenMode = true
                                 showUserLogin = true
                                 oauth2Error = ""
@@ -273,10 +274,10 @@ fun RpcSettings(
                                 ).show()
                             } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
                                 oauth2Error = e.message ?: "Authorization failed"
-                                Log.e("RpcSettings", "OAuth2 authorization failed", e)
+                                Log.e(LogTags.SETTINGS, "OAuth2 authorization failed", e)
                             } catch (e: Exception) {
                                 oauth2Error = "Unexpected error: ${e.message}"
-                                Log.e("RpcSettings", "OAuth2 authorization unexpected failure", e)
+                                Log.e(LogTags.SETTINGS, "OAuth2 authorization unexpected failure", e)
                             }
                         }
                     }
@@ -345,7 +346,7 @@ fun RpcSettings(
                     scope.launch {
                         try {
                             val result = discordAuth.authorize(currentActivity, "2")
-                            Log.d("RpcSettings", "OAuth2 slot 2 authorized: len=${result.accessToken.length}")
+                            Log.d(LogTags.SETTINGS, "OAuth2 slot 2 authorized: len=${result.accessToken.length}")
                             Toast.makeText(context, "RPC App 2 authorized", Toast.LENGTH_SHORT).show()
                         } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
                             oauth2Error = e.message ?: "Authorization failed"
@@ -369,7 +370,7 @@ fun RpcSettings(
                     scope.launch {
                         try {
                             val result = discordAuth.authorize(currentActivity, "3")
-                            Log.d("RpcSettings", "OAuth2 slot 3 authorized: len=${result.accessToken.length}")
+                            Log.d(LogTags.SETTINGS, "OAuth2 slot 3 authorized: len=${result.accessToken.length}")
                             Toast.makeText(context, "RPC App 3 authorized", Toast.LENGTH_SHORT).show()
                         } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
                             oauth2Error = e.message ?: "Authorization failed"
@@ -1001,7 +1002,7 @@ fun RpcSettings(
                     showUserLogin = false
                     gatewayTokenMode = false
                     oauth2Error = ""
-                    Log.d("RpcSettings", "Account token saved (len=${token.length}, parts=${token.count { it == '.' } + 1})")
+                    Log.d(LogTags.SETTINGS, "Account token saved (len=${token.length}, parts=${token.count { it == '.' } + 1})")
                 },
             )
         }

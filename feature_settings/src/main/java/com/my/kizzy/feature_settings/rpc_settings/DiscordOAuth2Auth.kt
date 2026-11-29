@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_settings.rpc_settings
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -140,13 +141,13 @@ class DiscordOAuth2Auth(
             )
 
             if (authTabSupported) {
-                Log.d(TAG, "authorize: launching OAuth2 URL via AuthTabIntent (ephemeral)")
+                Log.d(LogTags.OAUTH, "authorize: launching OAuth2 URL via AuthTabIntent (ephemeral)")
                 val authTabIntent = AuthTabIntent.Builder()
                     .setEphemeralBrowsingEnabled(true)
                     .build()
                 authTabIntent.launch(launcher, authUri, REDIRECT_SCHEME)
             } else {
-                Log.d(TAG, "authorize: launching OAuth2 URL via CustomTabsIntent fallback")
+                Log.d(LogTags.OAUTH, "authorize: launching OAuth2 URL via CustomTabsIntent fallback")
                 val customTabsIntent = CustomTabsIntent.Builder()
                     .setShowTitle(true)
                     .build()
@@ -170,7 +171,7 @@ class DiscordOAuth2Auth(
             throw e
         } catch (e: Exception) {
             pendingAuth = null
-            Log.e(TAG, "authorize: unexpected failure", e)
+            Log.e(LogTags.OAUTH, "authorize: unexpected failure", e)
             throw DiscordOAuth2Exception.NetworkFailure(e)
         }
     }
@@ -187,20 +188,20 @@ class DiscordOAuth2Auth(
                 .setEphemeralBrowsingEnabled(true)
                 .build()
             authTabIntent.launch(launcher, "https://discord.com/login".toUri(), REDIRECT_SCHEME)
-            Log.d(TAG, "launchGatewayLogin: opened Discord login via AuthTabIntent (ephemeral)")
+            Log.d(LogTags.OAUTH, "launchGatewayLogin: opened Discord login via AuthTabIntent (ephemeral)")
         } else {
             val customTabsIntent = CustomTabsIntent.Builder()
                 .setShowTitle(true)
                 .build()
             customTabsIntent.launchUrl(activity, "https://discord.com/login".toUri())
-            Log.d(TAG, "launchGatewayLogin: opened Discord login via CustomTabs fallback")
+            Log.d(LogTags.OAUTH, "launchGatewayLogin: opened Discord login via CustomTabs fallback")
         }
     }
 
     fun onActivityResult(resultCode: Int, data: Intent?) {
         val cont = this.continuation
         val auth = this.pendingAuth
-        Log.d(TAG, "onActivityResult: resultCode=$resultCode, uri=${data?.data}, hasCont=${cont != null}, hasPending=${auth != null}")
+        Log.d(LogTags.OAUTH, "onActivityResult: resultCode=$resultCode, uri=${data?.data}, hasCont=${cont != null}, hasPending=${auth != null}")
 
         if (cont == null) return
         this.continuation = null
@@ -225,7 +226,7 @@ class DiscordOAuth2Auth(
                         ?.replace("+", " ")
                         ?.let { ": $it" }.orEmpty()
                     val message = "$oauthError$description"
-                    Log.w(TAG, "onActivityResult: OAuth error: $message")
+                    Log.w(LogTags.OAUTH, "onActivityResult: OAuth error: $message")
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.OAuthError(message))
                     }
@@ -233,7 +234,7 @@ class DiscordOAuth2Auth(
                 }
 
                 if (state != auth.state) {
-                    Log.w(TAG, "onActivityResult: state mismatch expected=${auth.state} actual=$state")
+                    Log.w(LogTags.OAUTH, "onActivityResult: state mismatch expected=${auth.state} actual=$state")
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.StateMismatch())
                     }
@@ -241,7 +242,7 @@ class DiscordOAuth2Auth(
                 }
 
                 if (code.isNullOrBlank()) {
-                    Log.w(TAG, "onActivityResult: missing authorization code in uri=$callbackUri")
+                    Log.w(LogTags.OAUTH, "onActivityResult: missing authorization code in uri=$callbackUri")
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(IOException("Missing code")))
                     }
@@ -337,7 +338,7 @@ class DiscordOAuth2Auth(
                 val expiresIn = json.optLong("expires_in", 0L)
                 val scope = json.optString("scope", DISCORD_SCOPES)
 
-                Log.d(TAG, "token exchange: success for slot $slot")
+                Log.d(LogTags.OAUTH, "token exchange: success for slot $slot")
 
                 when (slot) {
                     "2" -> {
@@ -369,7 +370,7 @@ class DiscordOAuth2Auth(
                     json.getString("error") + (json.optString("error_description").let { if (it.isNotEmpty()) ": $it" else "" })
                 }.getOrElse { responseBody }
 
-                Log.w(TAG, "token exchange: HTTP $responseCode error body=$responseBody")
+                Log.w(LogTags.OAUTH, "token exchange: HTTP $responseCode error body=$responseBody")
                 throw DiscordOAuth2Exception.NetworkFailure(IOException("HTTP $responseCode: $errorMsg"))
             }
         }
@@ -448,7 +449,7 @@ class DiscordOAuth2Auth(
             val refreshed = refresh(refreshToken, slot)
             refreshed.accessToken
         } catch (e: Exception) {
-            Log.w(TAG, "getValidAccessToken: refresh failed", e)
+            Log.w(LogTags.OAUTH, "getValidAccessToken: refresh failed", e)
             token
         }
     }

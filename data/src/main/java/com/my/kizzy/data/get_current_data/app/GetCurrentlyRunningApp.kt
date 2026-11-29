@@ -12,6 +12,7 @@
 
 
 package com.my.kizzy.data.get_current_data.app
+import com.my.kizzy.domain.interfaces.LogTags
 import android.annotation.SuppressLint
 
 import android.app.usage.UsageEvents
@@ -70,7 +71,7 @@ class GetCurrentlyRunningApp @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Log.w("GetCurrentlyRunningApp", "Failed to query usage events", e)
+            Log.w(LogTags.APP_DETECTION, "Failed to query usage events", e)
             return CommonRpc()
         }
 
@@ -81,7 +82,7 @@ class GetCurrentlyRunningApp @Inject constructor(
         )
 
         if (packageName.isNullOrBlank() || packageName in EXCLUDED_PACKAGES) {
-            Log.d("GetCurrentlyRunningApp", "Returning empty (package null/blank/excluded: $packageName)")
+            Log.d(LogTags.APP_DETECTION, "Returning empty (package null/blank/excluded: $packageName)")
             return CommonRpc()
         }
 
@@ -90,7 +91,7 @@ class GetCurrentlyRunningApp @Inject constructor(
             context.packageManager.getApplicationLabel(appInfo).toString().takeIf { it.isNotBlank() }
         }.getOrNull() ?: packageName
 
-        Log.d("GetCurrentlyRunningApp", "Returning app: $packageName ($appLabel)")
+        Log.d(LogTags.APP_DETECTION, "Returning app: $packageName ($appLabel)")
         return CommonRpc(
             name = appLabel,
             details = null,
