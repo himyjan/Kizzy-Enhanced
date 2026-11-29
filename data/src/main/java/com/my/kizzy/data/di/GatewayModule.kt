@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * GatewayModule.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.my.kizzy.data.di
 
 import com.my.kizzy.data.rpc.Constants
@@ -26,11 +14,8 @@ import jakarta.inject.Singleton
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 
-/**
- * Provides process-wide singletons for the Discord gateway connection, RPC engine,
- * and multi-instance RPC manager so active services share presence state and avoid
- * conflicting gateway sessions.
- */
+private const val DEFAULT_PLATFORM = "android"
+
 @Module
 @InstallIn(SingletonComponent::class)
 object GatewayModule {
@@ -38,20 +23,31 @@ object GatewayModule {
     @Provides
     @Singleton
     fun providesDiscordWebsocket(
-        logger: Logger
+        logger: Logger,
     ): DiscordWebSocket {
-        // Default blank/unset platform values to Android/mobile identify properties.
-        val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, "android"]
+        val rawToken = Prefs[Prefs.TOKEN, ""]
+        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
+        val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
             .trim()
-            .takeIf { it.isNotEmpty() } ?: "android"
+            .takeIf { it.isNotEmpty() }
+            ?: DEFAULT_PLATFORM
         val (browser, os, device) = Constants.spoofIdentifyProperties(platform)
+
         return DiscordWebSocketImpl(
-            token = Prefs[Prefs.TOKEN, ""],
+            token = token,
             logger = logger,
             identifyBrowser = browser,
             identifyOs = os,
-            identifyDevice = device
-        )
+            identifyDevice = device,
+            trackAsPrimaryInstance = true,
+        ).apply {
+            refreshIdentifyProperties(
+                token = token,
+                browser = browser,
+                os = os,
+                device = device,
+            )
+        }
     }
 
     @Provides
@@ -59,20 +55,27 @@ object GatewayModule {
     fun provideKizzyRpc(
         kizzyRepository: KizzyRepository,
         discordWebSocket: DiscordWebSocket,
-        logger: Logger
-    ): KizzyRPC = KizzyRPC(
-        Prefs[Prefs.TOKEN, ""],
-        kizzyRepository,
-        discordWebSocket,
-        logger
-    )
+        logger: Logger,
+    ): KizzyRPC {
+        val rawToken = Prefs[Prefs.TOKEN, ""]
+        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
+        return KizzyRPC(
+            token = token,
+            kizzyRepository = kizzyRepository,
+            discordWebSocket = discordWebSocket,
+            logger = logger,
+        )
+    }
 
     @Provides
     @Singleton
     fun provideMultiRpcManager(
         kizzyRepository: KizzyRepository,
-        logger: Logger
-    ): MultiRpcManager = MultiRpcManager(kizzyRepository, logger).also {
-        it.loadSessionsFromPrefs()
+        logger: Logger,
+    ): MultiRpcManager = MultiRpcManager(
+        kizzyRepository = kizzyRepository,
+        logger = logger,
+    ).apply {
+        loadSessionsFromPrefs()
     }
 }
