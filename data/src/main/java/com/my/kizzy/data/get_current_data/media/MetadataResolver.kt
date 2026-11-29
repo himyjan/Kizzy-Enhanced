@@ -438,6 +438,7 @@ class MetadataResolver @Inject constructor(
         }
 
         // StreetVoice track: streetvoice.com/{user}/songs/{id}
+        // StreetVoice profile: streetvoice.com/{user}/
         if (lower.contains("streetvoice.com")) {
             try {
                 val uri = URI(trimmed)
@@ -445,6 +446,13 @@ class MetadataResolver @Inject constructor(
                 val songsIndex = segments.indexOf("songs")
                 if (songsIndex >= 1 && segments.size > songsIndex + 1) {
                     return "https://streetvoice.com/${segments[songsIndex - 1]}/songs/${segments[songsIndex + 1]}/"
+                }
+                // Profile page without /songs/: streetvoice.com/{username}/
+                if (segments.isNotEmpty()) {
+                    val username = segments[0]
+                    if (username !in listOf("music", "discovery", "activity", "search", "songs")) {
+                        return "https://streetvoice.com/$username/"
+                    }
                 }
             } catch (_: Exception) {}
         }
@@ -1448,33 +1456,36 @@ class MetadataResolver @Inject constructor(
      * [resolveYouTubeVideo] when playing from a YouTube-family package.
      */
     suspend fun getDirectMediaUrl(metadata: MediaMetadata, packageName: String?): String? {
-        if (!MediaServiceResolver.isYouTube(packageName)) return null
-        findVideoIdInMetadata(metadata)?.let { return "https://youtu.be/$it" }
-        firstMetadataUrl(metadata)?.let { url ->
-            if (YouTubeResolver.isYoutubeFamilyUrl(url)) {
-                toRpcMediaUrl(url)?.let { return it }
+        if (MediaServiceResolver.isYouTube(packageName)) {
+            findVideoIdInMetadata(metadata)?.let { return "https://youtu.be/$it" }
+            firstMetadataUrl(metadata)?.let { url ->
+                if (YouTubeResolver.isYoutubeFamilyUrl(url)) {
+                    toRpcMediaUrl(url)?.let { return it }
+                }
             }
+            val mediaId = safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)
+            if (!mediaId.isNullOrEmpty()) {
+                if (YouTubeResolver.isYoutubeFamilyUrl(mediaId)) {
+                    toRpcMediaUrl(mediaId)?.let { return it }
+                }
+                YouTubeResolver.extractVideoId(mediaId)?.let { return "https://youtu.be/$it" }
+                YouTubeResolver.extractChannelUrl(mediaId)?.let { return it }
+                val playlistId = YouTubeResolver.extractPlaylistId(mediaId)
+                if (playlistId != null) return "https://www.youtube.com/playlist?list=$playlistId"
+                val id = mediaId.substringAfterLast(":").substringAfterLast("/")
+                    .substringBefore('?').substringBefore('&')
+                    .takeIf { it.isNotBlank() && it.length >= 11 }?.take(11)
+                if (id != null && YouTubeResolver.isValidVideoId(id)) return "https://youtu.be/$id"
+                val rawId = mediaId.trim()
+                if (YouTubeResolver.isValidVideoId(rawId)) {
+                    return "https://youtu.be/$rawId"
+                }
+            }
+            val video = resolveYouTubeVideo(metadata) ?: return null
+            return toRpcMediaUrl(video.watchUrl)
         }
-        val mediaId = safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)
-        if (!mediaId.isNullOrEmpty()) {
-            if (YouTubeResolver.isYoutubeFamilyUrl(mediaId)) {
-                toRpcMediaUrl(mediaId)?.let { return it }
-            }
-            YouTubeResolver.extractVideoId(mediaId)?.let { return "https://youtu.be/$it" }
-            YouTubeResolver.extractChannelUrl(mediaId)?.let { return it }
-            val playlistId = YouTubeResolver.extractPlaylistId(mediaId)
-            if (playlistId != null) return "https://www.youtube.com/playlist?list=$playlistId"
-            val id = mediaId.substringAfterLast(":").substringAfterLast("/")
-                .substringBefore('?').substringBefore('&')
-                .takeIf { it.isNotBlank() && it.length >= 11 }?.take(11)
-            if (id != null && YouTubeResolver.isValidVideoId(id)) return "https://youtu.be/$id"
-            val rawId = mediaId.trim()
-            if (YouTubeResolver.isValidVideoId(rawId)) {
-                return "https://youtu.be/$rawId"
-            }
-        }
-        val video = resolveYouTubeVideo(metadata) ?: return null
-        return toRpcMediaUrl(video.watchUrl)
+        // Non-YouTube packages (e.g. StreetVoice): resolve via generic URL resolution
+        return getTrackUrl(metadata, packageName)
     }
 
     /**
