@@ -29,7 +29,8 @@
         android:minSdkVersion="34" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
         android:minSdkVersion="34" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" android:minSdkVersion="34" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"
         android:minSdkVersion="34" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -124,8 +125,10 @@
         </activity>
         <service
             android:name="com.my.kizzy.feature_rpc_base.services.AppDetectionService"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Discord Rich Presence gateway connection" />
+        </service>
         <service
             android:name="com.my.kizzy.feature_rpc_base.services.MediaRpcService"
             android:exported="false"
@@ -140,8 +143,9 @@
         </service>
         <service
             android:name="com.my.kizzy.feature_rpc_base.services.CustomRpcService"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false" >
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Discord Rich Presence gateway connection" />
         </service>
 
         <service
@@ -153,14 +157,19 @@
                 android:value="true" />
         </service>
 
-        <service android:name=".feature_rpc_base.services.ManualRpc"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false"/>
+        <service
+            android:name=".feature_rpc_base.services.ManualRpc"
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Discord Rich Presence gateway connection" />
+        </service>
 
         <service
             android:name=".feature_rpc_base.services.DiscordOAuth2RpcService"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Discord Rich Presence gateway connection" />
+        </service>
 
         <service
             android:name=".feature_rpc_base.services.KizzyTileService"

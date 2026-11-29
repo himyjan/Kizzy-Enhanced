@@ -18,7 +18,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -299,15 +299,16 @@ class ManualRpc : Service() {
 
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
-            val remainingTypes = Prefs[Prefs.ACTIVE_RPC_TYPES, ""]
-                .split(',')
-                .mapNotNull { runCatching { RpcManager.RpcType.valueOf(it.trim()) }.getOrNull() }
-                .filter { it != RpcManager.RpcType.ManualRpc }
-            Prefs[Prefs.ACTIVE_RPC_TYPES] = remainingTypes.joinToString(",") { it.name }
-            if (Prefs[Prefs.ACTIVE_RPC_TYPE, ""] == RpcManager.RpcType.ManualRpc.name) {
-                Prefs[Prefs.ACTIVE_RPC_TYPE] = remainingTypes.firstOrNull()?.name ?: ""
+            // Clear built-in notification and all cached presence before stopping.
+            notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
+            rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
+            manualCloneInstanceIds.forEach { id ->
+                CloneNotificationHelper.cancel(notificationManager, id)
+                rpcManager.removePresenceConfig(id)
             }
-            rpcManager.stopRpcTypes(setOf(RpcManager.RpcType.ManualRpc))
+            manualCloneInstanceIds.clear()
+            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -364,7 +365,7 @@ class ManualRpc : Service() {
                     startForeground(
                         Constants.NOTIFICATION_ID_MANUAL_RPC,
                         foregroundNotification,
-                        FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                        FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                     )
                 }
             } catch (e: Exception) {

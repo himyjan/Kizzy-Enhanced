@@ -1654,7 +1654,7 @@ class MediaRpcService : Service() {
                 if (Prefs[Prefs.ACTIVE_RPC_TYPE, ""] == RpcManager.RpcType.MediaRpc.name) {
                     Prefs[Prefs.ACTIVE_RPC_TYPE] = remainingTypes.firstOrNull()?.name ?: ""
                 }
-                rpcManager.stopRpcTypes(setOf(RpcManager.RpcType.MediaRpc))
+                rpcManager.stopAllInstancesOfType(RpcManager.RpcType.MediaRpc)
                 serviceScope.launch {
                     withContext(Dispatchers.IO) {
                         Prefs[Prefs.MEDIA_RPC_ENABLED] = false

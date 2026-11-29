@@ -19,7 +19,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
@@ -137,7 +137,7 @@ class CustomRpcService : Service() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
             } else {
-                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             }
         } catch (e: Exception) {
             Log.e(LogTags.CUSTOM_RPC, "Failed to start foreground service: ${e.message}")
@@ -169,18 +169,20 @@ class CustomRpcService : Service() {
         intent?.let { readConsoleMode(it) }
 
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            val remainingTypes = Prefs[Prefs.ACTIVE_RPC_TYPES, ""]
-                .split(',')
-                .mapNotNull { runCatching { RpcManager.RpcType.valueOf(it.trim()) }.getOrNull() }
-                .filter { it != RpcManager.RpcType.CustomRpc && it != RpcManager.RpcType.ConsoleRpc }
-            Prefs[Prefs.ACTIVE_RPC_TYPES] = remainingTypes.joinToString(",") { it.name }
-            if (
-                Prefs[Prefs.ACTIVE_RPC_TYPE, ""] == RpcManager.RpcType.CustomRpc.name ||
-                Prefs[Prefs.ACTIVE_RPC_TYPE, ""] == RpcManager.RpcType.ConsoleRpc.name
-            ) {
-                Prefs[Prefs.ACTIVE_RPC_TYPE] = remainingTypes.firstOrNull()?.name ?: ""
+            // Stop all Custom/Console instances owned by this service and clear UI state.
+            customRpcs.keys.toList().forEach { id ->
+                multiRpc.closeCustomSession(id)
+                CloneNotificationHelper.cancel(notificationManager, id)
+                rpcManager.removePresenceConfig(id)
             }
-            rpcManager.stopRpcTypes(setOf(RpcManager.RpcType.CustomRpc, RpcManager.RpcType.ConsoleRpc))
+            customRpcs.clear()
+            customConfigs.clear()
+            lastSentConfigs.clear()
+            instancePacers.clear()
+            notificationManager.cancel(Constants.NOTIFICATION_ID_CUSTOM_RPC)
+            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.CustomRpc)
+            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ConsoleRpc)
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         } else {
@@ -388,8 +390,9 @@ class CustomRpcService : Service() {
 
     private suspend fun showInstanceNotification(instanceId: String, data: RpcConfig) {
         val instanceNotificationId = notificationIdFor(instanceId)
+        val isBuiltIn = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
         val stopIntent = Intent(this@CustomRpcService, CustomRpcService::class.java).apply {
-            action = Constants.ACTION_REMOVE_INSTANCE
+            action = if (isBuiltIn) Constants.ACTION_STOP_SERVICE else Constants.ACTION_REMOVE_INSTANCE
             putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
         }
         val stopPendingIntent = PendingIntent.getService(
