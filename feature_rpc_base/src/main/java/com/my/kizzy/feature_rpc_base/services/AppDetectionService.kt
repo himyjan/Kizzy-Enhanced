@@ -27,9 +27,11 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+import android.app.AppOpsManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.os.Process
 import android.util.Log
 import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.rpc.CommonRpc
@@ -98,6 +100,7 @@ class AppDetectionService : Service() {
     private var runningPackage = ""
     private var activeStartTimestampMs: Long? = null
     private var lastSentAtMs: Long = 0L
+    private var usageAccessWarned = false
 
     private fun resolveStartTimestamp(packageName: String): Long {
         if (runningPackage != packageName || activeStartTimestampMs == null) {
@@ -210,6 +213,16 @@ class AppDetectionService : Service() {
         detectionJob = serviceScope.launch {
             while (isActive) {
                 try {
+                    if (!hasUsageAccess()) {
+                        if (!usageAccessWarned) {
+                            usageAccessWarned = true
+                            Log.w(TAG, "Usage Access permission not granted - app detection will not work. " +
+                                "Grant it in Settings > Apps > Kizzy > Usage access.")
+                        }
+                        delay(2000.milliseconds)
+                        continue
+                    }
+
                     val enabledPackages = getEnabledPackages()
                     val rpcButtons = getRpcButtons()
 
@@ -247,6 +260,25 @@ class AppDetectionService : Service() {
     private fun getEnabledPackages(): List<String> {
         val apps = Prefs[Prefs.ENABLED_APPS, "[]"]
         return Json.decodeFromString(apps)
+    }
+
+    /**
+     * Returns true when the "Usage Access" permission is granted, which is required
+     * for [UsageStatsManager] queries used by app detection. Logs a warning on first
+     * check failure so users can diagnose via logcat.
+     */
+    private fun hasUsageAccess(): Boolean {
+        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            ?: return false
+        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(), packageName)
+        val granted = mode == AppOpsManager.MODE_ALLOWED
+        if (!granted && !usageAccessWarned) {
+            usageAccessWarned = true
+            Log.w(TAG, "Usage Access permission not granted - app detection will not work. " +
+                "Grant it in Settings > Apps > Kizzy > Usage access.")
+        }
+        return granted
     }
 
     private fun getRpcButtons(): RpcButtons {

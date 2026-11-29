@@ -11,8 +11,11 @@
 
 package com.my.kizzy.feature_home
 
+import android.app.Activity
 import android.app.StatusBarManager
 import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.widget.Toast
@@ -52,6 +55,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -72,19 +76,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -110,6 +109,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
+import com.my.kizzy.domain.model.release.Release
 import com.my.kizzy.domain.model.toVersion
 import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.feature_home.feature.HomeFeature
@@ -124,18 +124,32 @@ import com.my.kizzy.preference.displayLabel
 import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.KSwitch
 import com.my.kizzy.ui.components.UpdateDialog
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+// Walks wrapped Context instances to find the hosting Activity for installer intents.
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 /**
- * Main Home screen composable showing RPC feature/clone cards, drag-and-drop reordering,
- * inline instance renaming/deletion, update prompts, and the navigation drawer.
+ * Main Home screen composable showing built-in and cloned RPC feature cards,
+ * drag-and-drop clone reordering, inline renaming/deletion, OTA update dialogs,
+ * and the navigation drawer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Home(
     state: HomeScreenState,
     checkForUpdates: () -> Unit,
-    updateState: StateFlow<OtaUpdateUiState>,
+    updateState: StateFlow<OtaUpdateUiState> = MutableStateFlow(OtaUpdateUiState.Idle),
+    onStartDeltaUpdate: (Release, Activity?) -> Unit = { _, _ -> },
+    onInstallApk: (File, Activity?) -> Unit = { _, _ -> },
+    onDismissOtaState: () -> Unit = {},
     showBadge: Boolean,
     user: User?,
     navigateToProfile: () -> Unit,
@@ -150,11 +164,13 @@ fun Home(
     onReloadHome: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
+    val hostActivity = remember(ctx) { ctx.findActivity() }
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val rpcManager = remember(ctx) { RpcManager.getInstance(ctx) }
+    val density = LocalDensity.current
 
-    // Pre-resolve localized labels in composition so callbacks and dialogs stay clean.
+    // Pre-resolve string resources in composition.
     val updateCheckText = stringResource(R.string.update_check_for_update)
     val noUpdatesText = stringResource(R.string.update_no_updates_available)
     val qsTileLabel = stringResource(R.string.qs_tile_label)
@@ -166,31 +182,14 @@ fun Home(
     val cancelText = stringResource(android.R.string.cancel)
     val okText = stringResource(android.R.string.ok)
 
-    // Dialog and sheet visibility state.
+    // Dialog visibility state.
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAddRpcDialog by remember { mutableStateOf(false) }
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
-    // OTA update state handling.
-    var showInstallDialog by remember { mutableStateOf(false) }
-    var otaError by remember { mutableStateOf<String?>(null) }
-
-    val currentUpdateState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
-
-    LaunchedEffect(currentUpdateState) {
-        val state = currentUpdateState
-        when (state) {
-            is OtaUpdateUiState.ReadyToInstall -> {
-                showInstallDialog = true
-            }
-            is OtaUpdateUiState.Error -> {
-                otaError = state.message
-                showUpdateDialog = false
-            }
-            else -> {}
-        }
-    }
+    // Observe OTA update progress, ready-to-install, and error state.
+    val currentOtaState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
 
     // Navigation drawer state.
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -201,24 +200,43 @@ fun Home(
         canScroll = { false },
     )
 
-    // Optimistic local state bridges UI mutations while DataStore persists changes.
-    var prefsRefreshCounter by remember { mutableIntStateOf(0) }
-    val pendingAddedInstances = remember { mutableStateListOf<RpcInstance>() }
-    val deletedInstanceIds = remember { mutableStateListOf<String>() }
-    val labelOverrides = remember { mutableStateMapOf<String, String>() }
-
-    val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap<String, Any?>())
-    val homeRpcInstances = remember(prefsMap, prefsRefreshCounter) {
-        Prefs.getHomeRpcInstances()
+    // Single ordered list of clone RPC instances used as the UI source of truth.
+    val rpcInstances = remember {
+        mutableStateListOf<RpcInstance>().apply {
+            addAll(Prefs.getHomeRpcInstances())
+        }
     }
 
-    // Reconcile optimistic overrides once persisted preference state catches up.
-    LaunchedEffect(homeRpcInstances) {
-        val instanceMap = homeRpcInstances.associateBy { it.id }
-        pendingAddedInstances.removeAll { it.id in instanceMap }
-        deletedInstanceIds.removeAll { it !in instanceMap }
-        labelOverrides.entries.removeAll { (id, label) ->
-            instanceMap[id]?.displayLabel(ctx) == label
+    // Active drag state for clone RPC cards.
+    var isDragging by remember { mutableStateOf(false) }
+    var draggedInstanceId by remember { mutableStateOf<String?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
+    // Card height (84.dp) + LazyColumn verticalArrangement spacing (12.dp).
+    val rowHeightPx = remember(density) { with(density) { 84.dp.toPx() } }
+    val spacingPx = remember(density) { with(density) { 12.dp.toPx() } }
+    val itemPitchPx = rowHeightPx + spacingPx
+    val swapThresholdPx = itemPitchPx * 0.5f
+
+    val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap<String, Any?>())
+
+    // Persists the current ordered clone list to preferences.
+    fun commitInstancesToPrefs() {
+        Prefs.reorderHomeRpcInstances(rpcInstances.toList())
+    }
+
+    // Reloads clone instances from Prefs when not actively dragging.
+    fun syncInstancesFromPrefs() {
+        if (isDragging) return
+        val latest = Prefs.getHomeRpcInstances()
+        rpcInstances.clear()
+        rpcInstances.addAll(latest)
+    }
+
+    // Keep local clone order synced with Prefs flow emissions outside active drag gestures.
+    LaunchedEffect(prefsMap, isDragging) {
+        if (!isDragging) {
+            syncInstancesFromPrefs()
         }
     }
 
@@ -230,28 +248,19 @@ fun Home(
         userVerified = user?.verified == true,
         onAddInstance = { instance ->
             Prefs.addHomeRpcInstance(instance)
-            prefsRefreshCounter++
+            syncInstancesFromPrefs()
         },
         onDeleteInstance = { instanceId ->
             Prefs.deleteHomeRpcInstance(instanceId)
-            prefsRefreshCounter++
+            syncInstancesFromPrefs()
         },
         onReorder = { instances ->
             Prefs.reorderHomeRpcInstances(instances)
-            prefsRefreshCounter++
+            syncInstancesFromPrefs()
         },
     )
 
-    val effectiveInstances = remember(
-        homeRpcInstances,
-        pendingAddedInstances.toList(),
-        prefsRefreshCounter,
-    ) {
-        val existingIds = homeRpcInstances.mapTo(hashSetOf()) { it.id }
-        homeRpcInstances + pendingAddedInstances.filter { it.id !in existingIds }
-    }
-
-    // Finds a template feature card when synthesizing a newly added clone instance.
+    // Resolves a template feature card matching a clone RPC type.
     fun templateFeatureForType(type: String): HomeFeature? {
         val lowerTitle = when (type) {
             "media_rpc" -> mediaRpcLabel.lowercase()
@@ -264,116 +273,73 @@ fun Home(
         } ?: features.firstOrNull { it.instanceId.isBlank() }
     }
 
-    val visibleFeatures by remember {
-        derivedStateOf {
-            val instanceById = effectiveInstances.associateBy { it.id }
-            val orderMap = effectiveInstances.mapIndexed { index, inst -> inst.id to index }.toMap()
-
-            val mappedExisting = features
-                .filter { feature ->
-                    feature.instanceId.isBlank() ||
-                            (feature.instanceId !in deletedInstanceIds && feature.instanceId in instanceById)
-                }
-                .map { feature ->
-                    val resolvedLabel = labelOverrides[feature.instanceId]
-                        ?: instanceById[feature.instanceId]?.displayLabel(ctx)
-                    if (!resolvedLabel.isNullOrBlank() && resolvedLabel != feature.title) {
-                        feature.copy(title = resolvedLabel)
-                    } else {
-                        feature
-                    }
-                }
-
-            val existingInstanceIds = mappedExisting
-                .mapNotNull { it.instanceId.takeIf(String::isNotBlank) }
-                .toSet()
-
-            val synthesizedNew = effectiveInstances
-                .filter { inst -> inst.id !in deletedInstanceIds && inst.id !in existingInstanceIds }
-                .mapNotNull { inst ->
-                    val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
-                    val resolvedLabel = labelOverrides[inst.id]
-                        ?: inst.displayLabel(ctx).ifBlank { tpl.title }
-                    tpl.copy(
-                        title = resolvedLabel,
-                        instanceId = inst.id,
-                        isDeletable = true,
-                        isChecked = false,
-                    )
-                }
-
-            (mappedExisting + synthesizedNew).sortedBy { feature ->
-                if (feature.instanceId.isBlank()) Int.MIN_VALUE
-                else orderMap[feature.instanceId] ?: Int.MAX_VALUE
-            }
+    // Combine non-deletable built-in cards first, followed by ordered clone RPC cards.
+    val displayFeatures = remember(features, rpcInstances.toList()) {
+        val builtIns = features.filter { !it.isDeletable && !it.isAddButton }
+        val clones = rpcInstances.mapNotNull { inst ->
+            val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
+            val resolvedTitle = inst.displayLabel(ctx).ifBlank { tpl.title }
+            tpl.copy(
+                title = resolvedTitle,
+                instanceId = inst.id,
+                isDeletable = true,
+                isChecked = false,
+            )
         }
+        builtIns + clones
     }
 
-    // Mutable list backing interactive drag-and-drop reordering.
-    val displayFeatures = remember { mutableStateListOf<HomeFeature>() }
-    var isDraggingItem by remember { mutableStateOf(false) }
-
-    // Pause automatic list resets while dragging so in-flight swaps are not overwritten.
-    LaunchedEffect(visibleFeatures, isDraggingItem) {
-        if (!isDraggingItem) {
-            displayFeatures.clear()
-            displayFeatures.addAll(visibleFeatures)
+    // Adds a new clone RPC instance and persists it immediately.
+    fun addCloneRpc(type: String) {
+        val baseLabel = when (type) {
+            "media_rpc" -> mediaRpcLabel
+            "manual_rpc" -> manualRpcLabel
+            "custom_rpc" -> customRpcLabel
+            else -> type
         }
+        val existingCount = rpcInstances.count { it.type == type }
+        val label = if (existingCount > 0) {
+            "$baseLabel #${existingCount + 1}"
+        } else {
+            baseLabel
+        }
+        val newInstance = RpcInstance(
+            id = RpcInstance.newId(type),
+            type = type,
+            label = label,
+            oauthIndex = Prefs.getRoundRobinOAuthIndex(existingCount),
+        )
+        rpcInstances.add(newInstance)
+        Prefs.addHomeRpcInstance(newInstance)
+        commitInstancesToPrefs()
     }
 
-    var draggedKey by remember { mutableStateOf<String?>(null) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    val itemPitchPx = with(LocalDensity.current) { (84.dp + 12.dp).toPx() }
-
-    fun persistCurrentOrder() {
-        val orderedIds = displayFeatures
-            .mapNotNull { it.instanceId.takeIf(String::isNotBlank) }
-            .distinct()
-        if (orderedIds.isEmpty()) return
-
-        val latestInstances = Prefs.getHomeRpcInstances()
-        val mergedPool = (latestInstances + effectiveInstances)
-            .associateBy { it.id }
-
-        val reordered = orderedIds.mapNotNull { mergedPool[it] } +
-                mergedPool.values.filter { it.id !in orderedIds }
-        Prefs.reorderHomeRpcInstances(reordered)
-        prefsRefreshCounter++
-    }
-
-    fun renameInstance(target: HomeFeature, newLabel: String) {
+    // Renames an existing clone RPC instance and persists the updated label.
+    fun renameCloneRpc(target: HomeFeature, newLabel: String) {
         val trimmed = newLabel.trim()
         if (trimmed.isEmpty() || target.instanceId.isBlank()) return
 
-        labelOverrides[target.instanceId] = trimmed
-        val idx = displayFeatures.indexOfFirst { it.instanceId == target.instanceId }
+        val idx = rpcInstances.indexOfFirst { it.id == target.instanceId }
         if (idx >= 0) {
-            displayFeatures[idx] = displayFeatures[idx].copy(title = trimmed)
+            rpcInstances[idx] = rpcInstances[idx].copy(label = trimmed)
+            commitInstancesToPrefs()
         }
-
-        val updated = effectiveInstances.map { inst ->
-            if (inst.id == target.instanceId) inst.copy(label = trimmed) else inst
-        }
-        Prefs.reorderHomeRpcInstances(updated)
-        prefsRefreshCounter++
     }
 
-    fun deleteInstance(target: HomeFeature) {
-        if (target.instanceId.isNotBlank() && target.instanceId !in deletedInstanceIds) {
-            deletedInstanceIds.add(target.instanceId)
-        }
-        pendingAddedInstances.removeAll { it.id == target.instanceId }
-        displayFeatures.removeAll { it.instanceId == target.instanceId }
+    // Deletes an existing clone RPC instance and persists the change.
+    fun deleteCloneRpc(target: HomeFeature) {
+        if (target.instanceId.isBlank()) return
+        rpcInstances.removeAll { it.id == target.instanceId }
         target.onDelete()
         Prefs.deleteHomeRpcInstance(target.instanceId)
-        prefsRefreshCounter++
+        commitInstancesToPrefs()
     }
 
-    // Refresh service status and persisted preferences when returning to Home.
+    // Refresh RPC service status and persisted clone instances when returning to Home.
     OnLifecycleEvent { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) {
             rpcManager.refreshFromServices()
-            prefsRefreshCounter++
+            syncInstancesFromPrefs()
         }
     }
 
@@ -549,56 +515,50 @@ fun Home(
                     items = displayFeatures,
                     key = { feature -> feature.instanceId.ifBlank { "${feature.title}_${feature.route}" } },
                 ) { item ->
-                    val itemKey = item.instanceId.ifBlank { "${item.title}_${item.route}" }
-                    val isDragging = draggedKey == itemKey
+                    val isItemDragging = item.isDeletable &&
+                            item.instanceId.isNotBlank() &&
+                            item.instanceId == draggedInstanceId
 
+                    // Swaps clone cards in rpcInstances live once dragged past half a row pitch.
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
-                        if (item.isDeletable) {
-                            val currentIndex = displayFeatures.indexOfFirst { feature ->
-                                feature.instanceId.isNotBlank() && feature.instanceId == item.instanceId
-                            }
-                            if (currentIndex >= 0) {
-                                dragOffsetY += deltaY
-                                val threshold = itemPitchPx * 0.5f
-
-                                // Swap positions in displayFeatures live and adjust offset by one pitch.
-                                if (dragOffsetY > threshold && currentIndex < displayFeatures.lastIndex) {
-                                    val targetIndex = currentIndex + 1
-                                    if (displayFeatures[targetIndex].isDeletable) {
-                                        val moved = displayFeatures.removeAt(currentIndex)
-                                        displayFeatures.add(targetIndex, moved)
-                                        dragOffsetY -= itemPitchPx
-                                    }
-                                } else if (dragOffsetY < -threshold && currentIndex > 0) {
-                                    val targetIndex = currentIndex - 1
-                                    if (displayFeatures[targetIndex].isDeletable) {
-                                        val moved = displayFeatures.removeAt(currentIndex)
-                                        displayFeatures.add(targetIndex, moved)
-                                        dragOffsetY += itemPitchPx
-                                    }
+                        if (isItemDragging) {
+                            dragOffsetY += deltaY
+                            val currentCloneIdx = rpcInstances.indexOfFirst { it.id == item.instanceId }
+                            if (currentCloneIdx >= 0) {
+                                if (dragOffsetY > swapThresholdPx && currentCloneIdx < rpcInstances.lastIndex) {
+                                    val targetIdx = currentCloneIdx + 1
+                                    val moved = rpcInstances.removeAt(currentCloneIdx)
+                                    rpcInstances.add(targetIdx, moved)
+                                    dragOffsetY -= itemPitchPx
+                                } else if (dragOffsetY < -swapThresholdPx && currentCloneIdx > 0) {
+                                    val targetIdx = currentCloneIdx - 1
+                                    val moved = rpcInstances.removeAt(currentCloneIdx)
+                                    rpcInstances.add(targetIdx, moved)
+                                    dragOffsetY += itemPitchPx
                                 }
                             }
                         }
                     }
 
+                    // Clears drag visual state and commits the final clone order.
                     val finishDrag: () -> Unit = {
-                        if (draggedKey == itemKey) {
-                            draggedKey = null
+                        if (isItemDragging) {
+                            draggedInstanceId = null
                             dragOffsetY = 0f
-                            isDraggingItem = false
-                            persistCurrentOrder()
+                            isDragging = false
+                            commitInstancesToPrefs()
                         }
                     }
 
                     val cardContent: @Composable () -> Unit = {
                         FeatureCard(
                             feature = item,
-                            isDragging = isDragging,
-                            dragOffsetY = if (isDragging) dragOffsetY else 0f,
+                            isDragging = isItemDragging,
+                            dragOffsetY = if (isItemDragging) dragOffsetY else 0f,
                             onDragStart = {
-                                if (item.isDeletable) {
-                                    isDraggingItem = true
-                                    draggedKey = itemKey
+                                if (item.isDeletable && item.instanceId.isNotBlank()) {
+                                    isDragging = true
+                                    draggedInstanceId = item.instanceId
                                     dragOffsetY = 0f
                                 }
                             },
@@ -606,7 +566,7 @@ fun Home(
                             onDragEnd = finishDrag,
                             onToggle = { item.onCheckedChange(!item.isChecked) },
                             onRename = { renamingTarget = item },
-                            onDelete = { deleteInstance(item) },
+                            onDelete = { deleteCloneRpc(item) },
                         )
                     }
 
@@ -639,6 +599,7 @@ fun Home(
                 }
             }
 
+            // Dialog for renaming a cloned RPC instance.
             renamingTarget?.let { target ->
                 val nameState = rememberTextFieldState(initialText = target.title)
                 LaunchedEffect(target.instanceId, target.title) {
@@ -662,7 +623,7 @@ fun Home(
                                 val updatedName = nameState.text.toString()
                                 val currentTarget = target
                                 renamingTarget = null
-                                renameInstance(currentTarget, updatedName)
+                                renameCloneRpc(currentTarget, updatedName)
                             },
                         ) {
                             Text(text = saveText)
@@ -676,6 +637,7 @@ fun Home(
                 )
             }
 
+            // Dialog for adding a new Media, Manual, or Custom RPC clone instance.
             if (showAddRpcDialog) {
                 val dismissAddDialog = {
                     showAddRpcDialog = false
@@ -718,30 +680,7 @@ fun Home(
                             onClick = {
                                 val type = selectedRpcType ?: return@TextButton
                                 dismissAddDialog()
-                                val baseLabel = when (type) {
-                                    "media_rpc" -> mediaRpcLabel
-                                    "manual_rpc" -> manualRpcLabel
-                                    "custom_rpc" -> customRpcLabel
-                                    else -> type
-                                }
-                                val existingCount = effectiveInstances.count { it.type == type }
-                                val label = if (existingCount > 0) {
-                                    "$baseLabel #${existingCount + 1}"
-                                } else {
-                                    baseLabel
-                                }
-
-                                val newInstance = RpcInstance(
-                                    id = RpcInstance.newId(type),
-                                    type = type,
-                                    label = label,
-                                    oauthIndex = Prefs.getRoundRobinOAuthIndex(existingCount),
-                                )
-                                if (pendingAddedInstances.none { it.id == newInstance.id }) {
-                                    pendingAddedInstances.add(newInstance)
-                                }
-                                Prefs.addHomeRpcInstance(newInstance)
-                                prefsRefreshCounter++
+                                addCloneRpc(type)
                             },
                         ) {
                             Text(text = okText)
@@ -755,8 +694,11 @@ fun Home(
                 )
             }
 
+            // Release available dialog when an update check succeeds and a newer release exists.
             if (state is HomeScreenState.LoadingCompleted && showUpdateDialog) {
-                if (state.release.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())) {
+                val needUpdate = state.release.toVersion()
+                    .whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
+                if (needUpdate) {
                     with(state.release) {
                         UpdateDialog(
                             newVersionPublishDate = publishedAt ?: "",
@@ -767,71 +709,139 @@ fun Home(
                         )
                     }
                 } else {
-                    LaunchedEffect(state.release.tagName) {
+                    LaunchedEffect(state.release.tagName, showUpdateDialog) {
                         Toast.makeText(ctx, noUpdatesText, Toast.LENGTH_SHORT).show()
                         showUpdateDialog = false
                     }
                 }
             }
 
-            val stateSnapshot = currentUpdateState
-        when (stateSnapshot) {
-            is OtaUpdateUiState.ReadyToInstall -> {
-                if (showInstallDialog) {
+            // Delta / full-APK OTA preparation, ready-to-install, and error dialogs.
+            when (val ota = currentOtaState) {
+                is OtaUpdateUiState.Preparing -> {
                     AlertDialog(
-                        onDismissRequest = { showInstallDialog = false },
+                        onDismissRequest = {
+                            onDismissOtaState()
+                            showUpdateDialog = false
+                        },
+                        title = {
+                            Text(text = if (ota.isDelta) "Delta Update" else "Downloading Update")
+                        },
+                        text = {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = ota.statusLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                val progress = ota.progress
+                                if (progress != null) {
+                                    LinearProgressIndicator(
+                                        progress = { progress.coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        },
+                        confirmButton = {},
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    onDismissOtaState()
+                                    showUpdateDialog = false
+                                },
+                            ) {
+                                Text(text = cancelText)
+                            }
+                        },
+                    )
+                }
+
+                is OtaUpdateUiState.ReadyToInstall -> {
+                    AlertDialog(
+                        onDismissRequest = {
+                            onDismissOtaState()
+                            showUpdateDialog = false
+                        },
                         title = { Text(text = "Update Ready") },
                         text = {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = "${stateSnapshot.versionName} (${stateSnapshot.versionCode}) is ready to install.",
+                                    text = "${ota.versionName} (${ota.versionCode}) is ready to install.",
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = if (stateSnapshot.appliedDelta) "Applied via delta patch." else "Downloaded full APK.",
+                                    text = if (ota.appliedDelta) {
+                                        "Reconstructed via ABI delta patch & verified."
+                                    } else {
+                                        "Full APK downloaded & verified."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         },
                         confirmButton = {
-                            TextButton(onClick = { showInstallDialog = false }) {
+                            TextButton(
+                                onClick = {
+                                    showUpdateDialog = false
+                                    onInstallApk(ota.apkFile, hostActivity)
+                                },
+                            ) {
                                 Text(text = "Install")
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showInstallDialog = false }) {
-                                Text(text = stringResource(R.string.cancel))
+                            TextButton(
+                                onClick = {
+                                    onDismissOtaState()
+                                    showUpdateDialog = false
+                                },
+                            ) {
+                                Text(text = cancelText)
                             }
                         },
                     )
                 }
-            }
-            is OtaUpdateUiState.Error -> {
-                if (otaError != null) {
+
+                is OtaUpdateUiState.Error -> {
                     AlertDialog(
-                        onDismissRequest = { otaError = null },
-                        title = { Text(text = "Update Error") },
+                        onDismissRequest = {
+                            onDismissOtaState()
+                            showUpdateDialog = false
+                        },
+                        title = {
+                            Text(text = if (ota.isRollback) "Rollback Error" else "Update Error")
+                        },
                         text = {
                             Text(
-                                text = otaError ?: "",
+                                text = ota.message,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = { otaError = null }) {
-                                Text(text = "OK")
+                            TextButton(
+                                onClick = {
+                                    onDismissOtaState()
+                                    showUpdateDialog = false
+                                },
+                            ) {
+                                Text(text = okText)
                             }
                         },
                     )
                 }
+
+                else -> Unit
             }
-            else -> {}
-        }
         }
     }
 }
@@ -940,7 +950,7 @@ private fun FeatureCard(
                 )
             }
         }
-        // Vertically centered rename, drag-and-drop handle, and delete controls for added RPCs.
+        // Vertically centered rename, drag-and-drop handle, and delete controls for clone RPCs.
         if (feature.isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(4.dp))
             Row(
@@ -1061,5 +1071,5 @@ val fakeUser = User(
     special = null,
     verified = false,
     nitro = true,
-    bio = "Hello 👋"
+    bio = "Hello 👋",
 )
