@@ -44,8 +44,8 @@ import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.rpc.TemplateProcessor
 import com.my.kizzy.data.rpc.Timestamps
-import com.my.kizzy.data.rpc.PauseRpcHostRegistry
-import com.my.kizzy.data.rpc.RpcTargetHost
+import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.data.utils.toUrlString
@@ -84,7 +84,7 @@ private const val APP_DETECTION_INTERVAL_MS = 2_000L
 
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
-class ManualRpc : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
+class ManualRpc : Service(), RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -290,6 +290,7 @@ class ManualRpc : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
     override fun onCreate() {
         super.onCreate()
         AppUtils.registerRpcService(this)
+        PauseRpcHostRegistry.register(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -1062,6 +1063,7 @@ class ManualRpc : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
 
     override fun onDestroy() {
         AppUtils.unregisterRpcService(this)
+        PauseRpcHostRegistry.unregister(this)
         if (::mediaSessionManager.isInitialized) {
             try {
                 mediaSessionManager.removeOnActiveSessionsChangedListener(activeSessionsChangedListener)
@@ -1098,6 +1100,48 @@ class ManualRpc : Service(), com.my.kizzy.data.rpc.RpcTargetHost {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+
+    override fun isMediaRpcRunning(): Boolean = false
+
+    override suspend fun pauseMediaRpcForPause() {}
+
+    override suspend fun resumeMediaRpcAfterPause() {}
+
+    override fun isManualRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
+
+    override suspend fun pauseManualRpcForMedia() {
+        serviceScope.launch {
+            kizzyRPC?.clearPresence()
+        }
+    }
+
+    override suspend fun resumeManualRpcAfterMedia() {
+        serviceScope.launch {
+            kizzyRPC?.let { rpc ->
+                rpc.build(forceRefresh = true, priority = 1)
+            }
+        }
+    }
+
+    override fun getActiveClonedInstanceIds(): Set<String> = manualCloneInstanceIds.toSet()
+
+    override suspend fun pauseClonedRpcForMedia(instanceId: String) {
+        serviceScope.launch {
+            multiRpc.customSession(instanceId)?.let { rpc ->
+                rpc.clearPresence()
+            }
+        }
+    }
+
+    override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
+        serviceScope.launch {
+            multiRpc.customSession(instanceId)?.let { rpc ->
+                rpc.build(forceRefresh = true, priority = 1)
+            }
+        }
+    }
 
     private fun formatDuration(durationMs: Long): String {
         val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
