@@ -65,6 +65,13 @@ data class RpcConfig(
     // Media RPC only: direct artist/channel URL used when the small image is clicked.
     @SerialName("channelUrl")
     val channelUrl: String = "",
+    // Media RPC only: album/playlist links used by the large artwork/text rows.
+    @SerialName("albumUrl")
+    val albumUrl: String = "",
+    @SerialName("playlistUrl")
+    val playlistUrl: String = "",
+    @SerialName("largeTextIsPlaylist")
+    val largeTextIsPlaylist: Boolean = false,
     @SerialName("partyCurrentSize")
     val partyCurrentSize: String = "",
     @SerialName("partyMaxSize")

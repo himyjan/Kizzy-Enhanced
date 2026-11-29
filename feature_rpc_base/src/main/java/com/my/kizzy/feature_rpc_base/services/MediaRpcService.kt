@@ -1396,6 +1396,9 @@ class MediaRpcService : Service() {
             platform = commonRpc.platform.orEmpty(),
             url = commonRpc.mediaUrl.orEmpty(),
             channelUrl = commonRpc.channelUrl.orEmpty(),
+            albumUrl = commonRpc.albumUrl.orEmpty(),
+            playlistUrl = commonRpc.playlistUrl.orEmpty(),
+            largeTextIsPlaylist = commonRpc.largeTextIsPlaylist,
         )
     }
 
