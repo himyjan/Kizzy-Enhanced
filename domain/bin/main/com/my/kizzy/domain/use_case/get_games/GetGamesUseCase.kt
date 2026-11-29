@@ -16,22 +16,35 @@ import com.my.kizzy.domain.model.Game
 import com.my.kizzy.domain.model.Resource
 import com.my.kizzy.domain.repository.KizzyRepository
 import jakarta.inject.Inject
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import java.io.IOException
 
+/**
+ * Retrieves available [Game] entries from [KizzyRepository] as a cold [Flow] of [Resource].
+ *
+ * Rethrows [CancellationException] so structured coroutine cancellation is preserved.
+ */
 class GetGamesUseCase @Inject constructor(
-    private val kizzyRepository: KizzyRepository
+    private val kizzyRepository: KizzyRepository,
 ) {
     operator fun invoke(): Flow<Resource<List<Game>>> = flow {
+        // Emit Loading first so UI state updates deterministically on collection start.
+        emit(Resource.Loading())
         try {
-            emit(Resource.Loading())
             val games = kizzyRepository.getGames()
             emit(Resource.Success(games))
+        } catch (e: CancellationException) {
+            // Always rethrow cancellation rather than treating it as a runtime failure.
+            throw e
         } catch (e: IOException) {
             emit(Resource.Error("Couldn't reach server. Check your internet connection."))
         } catch (e: Exception) {
-            emit(Resource.Error(e.localizedMessage ?: "An unexpected error occurred"))
+            val message = e.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: e.message?.takeIf { it.isNotBlank() }
+                ?: "An unexpected error occurred"
+            emit(Resource.Error(message))
         }
     }
 }

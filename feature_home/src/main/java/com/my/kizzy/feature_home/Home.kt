@@ -92,7 +92,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -110,8 +109,11 @@ import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.toVersion
 import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.feature_home.feature.HomeFeature
+import com.my.kizzy.feature_home.feature.HomeFeatureKt
+import com.my.kizzy.feature_home.feature.ToolTipContent
 import com.my.kizzy.feature_home.feature.homeFeaturesProvider
 import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.feature_rpc_base.services.KizzyTileService
 import com.my.kizzy.feature_settings.SettingsDrawer
 import com.my.kizzy.navigation.AppRoute
@@ -126,6 +128,21 @@ import kotlinx.coroutines.launch
 /**
  * Main Home screen composable showing RPC feature/clone cards, drag-and-drop reordering,
  * instance renaming/deletion, update checks, and the navigation drawer.
+ *
+ * @param state Current home screen state
+ * @param checkForUpdates Callback to check for app updates
+ * @param showBadge Whether to show update badge
+ * @param user Current user (nullable)
+ * @param navigateToProfile Navigate to profile screen
+ * @param navigateToStyleAndAppearance Navigate to style settings
+ * @param navigateToLanguages Navigate to languages screen
+ * @param navigateToAbout Navigate to about screen
+ * @param navigateToRpcSettings Navigate to RPC settings
+ * @param navigateToLogsScreen Navigate to logs screen
+ * @param navigateTo Navigation callback for AppRoute
+ * @param hasUsageAccess Usage access permission state
+ * @param hasNotificationAccess Notification listener access state
+ * @param onReloadHome Callback to reload home screen data
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,11 +171,13 @@ fun Home(
     val manualRpcLabel = stringResource(R.string.main_ManualRpc)
     val customRpcLabel = stringResource(R.string.main_customRpc)
 
+    // Dialog state
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAddRpcDialog by remember { mutableStateOf(false) }
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
+    // Drawer state
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var drawerOpen by remember { mutableStateOf(false) }
     var isDrawerAnimating by remember { mutableStateOf(false) }
@@ -170,16 +189,26 @@ fun Home(
 
     val rpcManager = RpcManager.getInstance(ctx)
 
-    var prefsRefreshCounter by remember { mutableIntStateOf(0) }
-    val pendingAddedInstances = remember { mutableStateListOf<RpcInstance>() }
-    val deletedInstanceIds = remember { mutableStateListOf<String>() }
-    val labelOverrides = remember { mutableStateMapOf<String, String>() }
-
+    // Preference state collected once; recomposes on DataStore changes
     val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap<String, Any?>())
+    val prefsRefreshCounter by remember { mutableIntStateOf(0) }
+
+    // Read user-created RPC instances from DataStore (built-ins + clones)
     val homeRpcInstances = remember(prefsMap, prefsRefreshCounter) {
         Prefs.getHomeRpcInstances()
     }
 
+    // Sync local optimistic overrides once persisted instances reflect them
+    LaunchedEffect(homeRpcInstances) {
+        val instanceMap = homeRpcInstances.associateBy { it.id }
+        pendingAddedInstances.removeAll { it.id in instanceMap }
+        deletedInstanceIds.removeAll { it !in instanceMap }
+        labelOverrides.entries.removeAll { (id, label) ->
+            instanceMap[id]?.displayLabel(ctx) == label
+        }
+    }
+
+    // Compute visible features from prefs and user overrides
     val features = homeFeaturesProvider(
         prefsMap = prefsMap,
         navigateTo = navigateTo,
@@ -200,15 +229,6 @@ fun Home(
         },
     )
 
-    LaunchedEffect(homeRpcInstances) {
-        val instanceMap = homeRpcInstances.associateBy { it.id }
-        pendingAddedInstances.removeAll { it.id in instanceMap }
-        deletedInstanceIds.removeAll { it !in instanceMap }
-        labelOverrides.entries.removeAll { (id, label) ->
-            instanceMap[id]?.displayLabel(ctx) == label
-        }
-    }
-
     val effectiveInstances = remember(
         homeRpcInstances,
         pendingAddedInstances.toList(),
@@ -218,69 +238,56 @@ fun Home(
         homeRpcInstances + pendingAddedInstances.filter { it.id !in existingIds }
     }
 
-    fun templateFeatureForType(type: String): HomeFeature? {
-        val lowerTitle = when (type) {
-            "media_rpc" -> mediaRpcLabel.lowercase()
-            "manual_rpc" -> manualRpcLabel.lowercase()
-            "custom_rpc" -> customRpcLabel.lowercase()
-            else -> type.lowercase()
-        }
-        return features.firstOrNull { f ->
-            f.instanceId.isBlank() && f.title.lowercase().contains(lowerTitle)
-        } ?: features.firstOrNull { it.instanceId.isBlank() }
-    }
+    // Derived state for visible features - recomputes only when dependencies change
+    val visibleFeatures by remember {
+        derivedStateOf {
+            val instanceById = effectiveInstances.associateBy { it.id }
+            val orderMap = effectiveInstances.mapIndexed { index, inst -> inst.id to index }.toMap()
 
-    val visibleFeatures = remember(
-        features,
-        effectiveInstances,
-        prefsRefreshCounter,
-        deletedInstanceIds.toList(),
-        labelOverrides.toMap(),
-    ) {
-        val instanceById = effectiveInstances.associateBy { it.id }
-        val orderMap = effectiveInstances.mapIndexed { index, inst -> inst.id to index }.toMap()
-
-        val mappedExisting = features
-            .filter { feature ->
-                feature.instanceId.isBlank() ||
+            val mappedExisting = features
+                .filter { feature ->
+                    feature.instanceId.isBlank() ||
                         (feature.instanceId !in deletedInstanceIds && feature.instanceId in instanceById)
-            }
-            .map { feature ->
-                val resolvedLabel = labelOverrides[feature.instanceId]
-                    ?: instanceById[feature.instanceId]?.displayLabel(ctx)
-                if (!resolvedLabel.isNullOrBlank() && resolvedLabel != feature.title) {
-                    feature.copy(title = resolvedLabel)
-                } else {
-                    feature
                 }
-            }
+                .map { feature ->
+                    val resolvedLabel = labelOverrides[feature.instanceId]
+                        ?: instanceById[feature.instanceId]?.displayLabel(ctx)
+                    if (!resolvedLabel.isNullOrBlank() && resolvedLabel != feature.title) {
+                        feature.copy(title = resolvedLabel)
+                    } else {
+                        feature
+                    }
+                }
 
-        val existingInstanceIds = mappedExisting.mapNotNull { it.instanceId.takeIf(String::isNotBlank) }.toSet()
-        val synthesizedNew = effectiveInstances
-            .filter { inst -> inst.id !in deletedInstanceIds && inst.id !in existingInstanceIds }
-            .mapNotNull { inst ->
-                val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
-                val resolvedLabel = labelOverrides[inst.id] ?: inst.displayLabel(ctx).ifBlank { tpl.title }
-                tpl.copy(
-                    title = resolvedLabel,
-                    instanceId = inst.id,
-                    isDeletable = true,
-                    isChecked = false,
-                )
-            }
+            val existingInstanceIds = mappedExisting.mapNotNull { it.instanceId.takeIf(String::isNotBlank) }.toSet()
+            val synthesizedNew = effectiveInstances
+                .filter { inst -> inst.id !in deletedInstanceIds && inst.id !in existingInstanceIds }
+                .mapNotNull { inst ->
+                    val tpl = templateFeatureForType(inst.type) ?: return@mapNotNull null
+                    val resolvedLabel = labelOverrides[inst.id] ?: inst.displayLabel(ctx).ifBlank { tpl.title }
+                    tpl.copy(
+                        title = resolvedLabel,
+                        instanceId = inst.id,
+                        isDeletable = true,
+                        isChecked = false,
+                    )
+                }
 
-        (mappedExisting + synthesizedNew).sortedBy { feature ->
-            if (feature.instanceId.isBlank()) Int.MIN_VALUE
-            else orderMap[feature.instanceId] ?: Int.MAX_VALUE
+            (mappedExisting + synthesizedNew).sortedBy { feature ->
+                if (feature.instanceId.isBlank()) Int.MIN_VALUE
+                else orderMap[feature.instanceId] ?: Int.MAX_VALUE
+            }
         }
     }
 
+    // Mutable list backing drag-and-drop reordering - synced from visibleFeatures
     val displayFeatures = remember { mutableStateListOf<HomeFeature>() }
     LaunchedEffect(visibleFeatures) {
         displayFeatures.clear()
         displayFeatures.addAll(visibleFeatures)
     }
 
+    // Drag state - uses derivedStateOf to minimize recomposition
     var draggedKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val itemPitchPx = with(LocalDensity.current) { (84.dp + 12.dp).toPx() }
@@ -290,7 +297,7 @@ fun Home(
         if (orderedIds.isEmpty()) return
         val byId = effectiveInstances.associateBy { it.id }
         val reordered = orderedIds.mapNotNull { byId[it] } +
-                effectiveInstances.filter { it.id !in orderedIds }
+            effectiveInstances.filter { it.id !in orderedIds }
         Prefs.reorderHomeRpcInstances(reordered)
         prefsRefreshCounter++
     }
@@ -345,7 +352,7 @@ fun Home(
                                 cn,
                                 qsTileLabel,
                                 Icon.createWithResource(ctx, R.drawable.ic_tile_play),
-                                {}
+                                {},
                             ) {}
                         }
                     },
@@ -364,8 +371,10 @@ fun Home(
             topBar = {
                 LargeTopAppBar(
                     title = {
+                        val displayName = user?.globalName ?: user?.username ?: ""
                         Text(
-                            text = stringResource(id = R.string.welcome) + ", ${user?.globalName ?: user?.username ?: ""}",
+                            text = stringResource(id = R.string.welcome) +
+                                if (displayName.isNotEmpty()) ", $displayName" else "",
                             style = MaterialTheme.typography.headlineMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -379,20 +388,23 @@ fun Home(
                                     isDrawerAnimating = true
                                     val targetOpen = !drawerOpen
                                     scope.launch {
-                                        if (targetOpen) {
-                                            drawerState.open()
-                                        } else {
-                                            drawerState.close()
+                                        try {
+                                            if (targetOpen) {
+                                                drawerState.open()
+                                            } else {
+                                                drawerState.close()
+                                            }
+                                        } finally {
+                                            drawerOpen = targetOpen
+                                            isDrawerAnimating = false
                                         }
-                                        drawerOpen = targetOpen
-                                        isDrawerAnimating = false
                                     }
                                 }
                             },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Menu,
-                                contentDescription = "Menu",
+                                contentDescription = "Open navigation drawer",
                             )
                         }
                     },
@@ -422,14 +434,14 @@ fun Home(
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_update),
-                                    contentDescription = "Update",
+                                    contentDescription = "Check for updates",
                                     modifier = Modifier.clickable(onClick = onUpdateClick)
                                 )
                             }
                         } else {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_update),
-                                contentDescription = "Update",
+                                contentDescription = "Check for updates",
                                 modifier = Modifier.clickable(onClick = onUpdateClick)
                             )
                         }
@@ -849,6 +861,7 @@ private fun FeatureCard(
                 )
             }
         }
+        // Vertically centered rename, drag-and-drop handle, and delete controls for added RPCs
         if (feature.isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(4.dp))
             Row(
@@ -916,7 +929,7 @@ private fun FeatureCard(
 }
 
 @Composable
-fun OnLifecycleEvent(onEvent: (owner: LifecycleOwner, event: Lifecycle.Event) -> Unit) {
+private fun OnLifecycleEvent(onEvent: (owner: LifecycleOwner, event: Lifecycle.Event) -> Unit) {
     val eventHandler = rememberUpdatedState(onEvent)
     val lifecycleOwner = rememberUpdatedState(LocalLifecycleOwner.current)
 

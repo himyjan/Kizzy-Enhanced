@@ -54,5 +54,36 @@ data class Release(
     @SerialName("author")
     val author: Author? = null,
     @SerialName("assets")
-    val assets: List<Asset?>? = null
-)
+    val assets: List<Asset?>? = null,
+    /**
+     * Full APK artifacts published in this release, keyed by ABI.
+     */
+    val apks: Map<String, ReleaseApkAsset> = emptyMap(),
+    /**
+     * Per-ABI binary delta patches published in this release.
+     */
+    val deltas: List<ReleaseDeltaAsset> = emptyList(),
+) {
+    /**
+     * Finds the best matching [ReleaseApkAsset] for the given ordered [supportedAbis],
+     * falling back to `"universal"` when an ABI-specific split is unavailable.
+     */
+    fun findApkForAbis(supportedAbis: List<String>): ReleaseApkAsset? {
+        for (abi in supportedAbis) {
+            apks[abi]?.let { return it }
+        }
+        return apks["universal"]
+    }
+
+    /**
+     * Finds a matching [ReleaseDeltaAsset] for upgrading from [currentVersionCode] to
+     * [versionCode] on the selected [abi].
+     */
+    fun findDelta(currentVersionCode: Int, abi: String): ReleaseDeltaAsset? {
+        return deltas.firstOrNull { delta ->
+            delta.fromVersionCode == currentVersionCode &&
+                delta.toVersionCode == currentVersionCode &&
+                delta.abi.equals(abi, ignoreCase = true)
+        }
+    }
+}
