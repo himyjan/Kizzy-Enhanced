@@ -215,6 +215,7 @@ class GetCurrentPlayingMedia @Inject constructor(
             val showChannelIcon = Prefs[channelIconKey, false]
             val showAppIconSmall = Prefs[appIconKey, false]
             val showPlaybackIconSmall = Prefs[playbackIconKey, false]
+            logger.v("MediaImage", "pkg=$pkg isStreetVoice=${MediaServiceResolver.isStreetVoice(pkg)} showChannelIcon=$showChannelIcon pkg contains streetvoice=${pkg.contains("streetvoice")}")
 
             val channelAvatarUrl = if (showChannelIcon) {
                 when {
