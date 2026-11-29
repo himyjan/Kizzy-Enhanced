@@ -90,8 +90,25 @@ object YouTubeResolver {
 
     private val cache = ConcurrentHashMap<String, Video>()
     private val failed = ConcurrentHashMap<String, Boolean>()
-    private val avatarCache = ConcurrentHashMap<String, String>()
-    private val channelAvatarCache = ConcurrentHashMap<String, String>()
+    private val avatarCache = ConcurrentHashMap<String, AvatarCacheEntry>()
+    private val channelAvatarCache = ConcurrentHashMap<String, AvatarCacheEntry>()
+
+    private const val AVATAR_CACHE_TTL_MS = 10L * 60 * 1000 // 10 minutes
+
+    private data class AvatarCacheEntry(val value: String?, val timestamp: Long)
+
+    private fun cacheGet(map: ConcurrentHashMap<String, AvatarCacheEntry>, key: String): String? {
+        val entry = map[key] ?: return null
+        if (System.currentTimeMillis() - entry.timestamp > AVATAR_CACHE_TTL_MS) {
+            map.remove(key)
+            return null
+        }
+        return entry.value
+    }
+
+    private fun cachePut(map: ConcurrentHashMap<String, AvatarCacheEntry>, key: String, value: String?) {
+        map[key] = AvatarCacheEntry(value, System.currentTimeMillis())
+    }
 
     // Ordered from most specific (owner avatar with channel label) to broader fallbacks
     // because YouTube watch page markup varies by experiment and locale.
@@ -433,7 +450,7 @@ object YouTubeResolver {
      * Prefer [lookupChannelAvatarByChannelUrl] when a channel URL is available.
      */
     suspend fun lookupChannelAvatar(videoId: String): String? {
-        avatarCache[videoId]?.let { return it.ifEmpty { null } }
+        cacheGet(avatarCache, videoId)?.let { return it }
         return try {
             val body = client.get(watchUrl(videoId)) {
                 headers.append("User-Agent", USER_AGENT)
@@ -443,9 +460,10 @@ object YouTubeResolver {
 
             val matched = extractAvatarFromHtml(body)
             if (matched != null) {
-                avatarCache[videoId] = matched
+                cachePut(avatarCache, videoId, matched)
                 return matched
             }
+            cachePut(avatarCache, videoId, null)
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: no pattern matched")
             null
         } catch (e: CancellationException) {
@@ -460,7 +478,7 @@ object YouTubeResolver {
      */
     suspend fun lookupChannelAvatarByChannelUrl(channelUrl: String?): String? {
         if (channelUrl.isNullOrBlank()) return null
-        channelAvatarCache[channelUrl]?.let { return it.ifEmpty { null } }
+        cacheGet(channelAvatarCache, channelUrl)?.let { return it }
 
         return try {
             val body = client.get(channelUrl) {
@@ -471,9 +489,10 @@ object YouTubeResolver {
 
             val matched = extractAvatarFromHtml(body)
             if (matched != null) {
-                channelAvatarCache[channelUrl] = matched
+                cachePut(channelAvatarCache, channelUrl, matched)
                 return matched
             }
+            cachePut(channelAvatarCache, channelUrl, null)
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $channelUrl: no pattern matched")
             null
         } catch (e: CancellationException) {
