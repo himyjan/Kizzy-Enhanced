@@ -232,7 +232,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                 else -> null
             }
             val smallTextRpc: String? = when {
-                channelAvatarUrl != null -> author.takeIf { it.isNotBlank() }
+                channelAvatarUrl != null -> rpcDetails.takeIf { it.isNotBlank() }
                 showAppIconSmall -> appName
                 else -> null
             }

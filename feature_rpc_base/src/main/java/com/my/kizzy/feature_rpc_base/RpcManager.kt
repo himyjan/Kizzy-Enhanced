@@ -379,18 +379,7 @@ class RpcManager @Inject constructor(
                     Prefs.getCustomRpcConfig(instanceId)
                         .ifBlank { config ?: instance?.config?.takeIf { it.isNotBlank() } ?: "" }
                 }
-                if (rpcData.isBlank()) {
-                    Log.w(LogTags.RPC_MANAGER, "Skipping $instanceId: no saved Custom RPC config")
-                    applyActive(_activeInstances.value - instanceId)
-                    removePresenceConfig(instanceId)
-                    return
-                }
                 putExtra("RPC", rpcData)
-                putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, rpcType == RpcType.ConsoleRpc)
-            }
-            RpcType.ManualRpc -> Intent(context, ManualRpc::class.java)
-            else -> null
-        } ?: return
 
         val index = oauthIndex.takeIf { it > 0 }
             ?: instance?.oauthIndex?.takeIf { it > 0 }
