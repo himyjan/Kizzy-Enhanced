@@ -40,7 +40,7 @@ slf4j-android = "2.0.20-0"
 slf4j-nop = "2.1.0-alpha1"
 tink-android = "1.24.0"
 tracing = "1.0.1"
-version-code = "14"
+version-code = "2026113002"
 version-name = "6.2-enhanced-0"
 workmanager = "2.12.0"
 
