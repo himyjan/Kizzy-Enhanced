@@ -481,6 +481,7 @@ object CloneNotificationHelper {
         label: String,
         content: String,
         iconRes: Int = R.drawable.ic_rpc_placeholder,
+        force: Boolean = false,
     ) {
         val id = notificationIdFor(instanceId)
 
@@ -533,7 +534,8 @@ object CloneNotificationHelper {
             .build()
 
         val now = System.currentTimeMillis()
-        if (now - (lastNotificationUpdateMs[instanceId] ?: 0L) < 1000) return
+        // Bypass rate-limiting on resume/replay when force = true so notifications restore immediately.
+        if (!force && now - (lastNotificationUpdateMs[instanceId] ?: 0L) < 1000L) return
         lastNotificationUpdateMs[instanceId] = now
 
         notificationManager.notify(id, notification)
