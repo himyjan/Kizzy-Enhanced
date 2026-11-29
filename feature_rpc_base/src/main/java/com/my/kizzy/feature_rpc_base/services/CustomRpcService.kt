@@ -159,10 +159,10 @@ class CustomRpcService : Service(), RpcTargetHost {
         val isBuiltInCustom = targetId == RPC_INSTANCE_CUSTOM || targetId == "console_rpc"
         foregroundNotificationId = notificationIdFor(targetId)
 
-        // Built-in Custom/Console RPC must resolve the stable slot-2 session.
+        // Built-in Custom/Console RPC uses customRpcSession with stable credentials.
         // Clones use customSession(instanceId) so each has an independent socket.
         val resolvedRpc = if (isBuiltInCustom) {
-            multiRpc.session("2")
+            multiRpc.customRpcSession()
         } else {
             multiRpc.customSession(targetId)
         }
@@ -219,7 +219,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     serviceScope.launch { showInstanceNotification(instanceId, config) }
                     startPresenceRefresh()
                 }
-                return START_REDELIVER_INTENT
+                return START_STICKY
             }
 
             Constants.ACTION_REMOVE_INSTANCE -> {
@@ -247,7 +247,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                         }
                     }
                 }
-                return START_REDELIVER_INTENT
+                return START_STICKY
             }
 
             Constants.ACTION_RESTART_SERVICE -> {
@@ -265,7 +265,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
                 pacerFor(targetId).reset()
-                val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(targetId)
+                val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.customRpcSession() else multiRpc.customSession(targetId)
                 if (rpc != null) {
                     customRpcs[targetId] = rpc
                     serviceScope.launch {
@@ -273,7 +273,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     }
                 }
                 startConsoleDetectionIfNeeded()
-                return START_REDELIVER_INTENT
+                return START_STICKY
             }
         }
 
@@ -299,7 +299,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         }
         startPresenceRefresh()
         startConsoleDetectionIfNeeded()
-        return START_REDELIVER_INTENT
+        return START_STICKY
     }
 
     private fun readConsoleMode(intent: Intent) {
@@ -555,7 +555,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         }
 
         val isBuiltInCustom = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
-        val rpc = customRpcs[instanceId] ?: if (isBuiltInCustom) multiRpc.session("2") else multiRpc.customSession(instanceId)
+        val rpc = customRpcs[instanceId] ?: if (isBuiltInCustom) multiRpc.customRpcSession() else multiRpc.customSession(instanceId)
         if (rpc != null) {
             customRpcs[instanceId] = rpc
             sendInstancePresence(instanceId, rpc, rawRpcData, forceRefresh)

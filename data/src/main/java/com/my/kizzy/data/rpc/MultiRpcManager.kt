@@ -7,6 +7,7 @@ import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_1
 import com.my.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_2
 import com.my.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_3
+import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kizzy.gateway.DiscordWebSocketImpl
@@ -172,6 +173,49 @@ class MultiRpcManager @Inject constructor(
             customSessions.remove(instanceId)
         } ?: return
         launch { closeRpcSafely(removed) }
+    }
+
+    /**
+     * Returns or lazily creates an independent session for built-in Custom RPC.
+     * Uses slot "2" credentials but without requiring home instance registration.
+     */
+    fun customRpcSession(): KizzyRPC? {
+        val instanceId = RPC_INSTANCE_CUSTOM
+        synchronized(lock) {
+            customSessions[instanceId]?.let { return it.rpc }
+        }
+
+        val credential = Prefs.getOAuthApp(2)
+            ?: OAuthAppCredential(
+                index = 2,
+                token = mainToken(),
+                appId = defaultAppId(2),
+            )
+        if (credential.token.isBlank()) return null
+
+        val candidate = buildRpcInstance(
+            instanceId = instanceId,
+            credential = credential,
+            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            pinIdentity = true,
+        )
+        val added = synchronized(lock) {
+            if (customSessions.containsKey(instanceId)) {
+                appIdAssignments.remove(instanceId)
+                false
+            } else {
+                customSessions[instanceId] = candidate
+                true
+            }
+        }
+
+        if (!added) {
+            launch { closeRpcSafely(candidate) }
+            return customSessions[instanceId]?.rpc
+        }
+
+        launch { connectSocketSafely(candidate.socket, instanceId) }
+        return candidate.rpc
     }
 
     /**
