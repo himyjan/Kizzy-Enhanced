@@ -111,11 +111,11 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    // Precedence: pinned per-instance app ID > constructor app ID > custom pref > default app ID.
+    // Precedence: pinned per-instance app ID > constructor app ID > custom pref > empty
     private fun resolveApplicationId(): String =
         pinnedApplicationId?.takeIf { it.isNotBlank() }
             ?: applicationId?.takeIf { it.isNotBlank() }
-            ?: Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+            ?: Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
 
     // Snapshot buttons under lock so callers never observe partially mutated lists.
     private fun snapshotButtons(): List<ActivityButton>? = buttonsLock.withLock {
