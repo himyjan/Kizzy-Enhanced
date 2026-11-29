@@ -399,7 +399,7 @@ class KizzyRPC @Inject constructor(
     fun setApplicationId(applicationId: String?): KizzyRPC = apply {
         this.applicationIdNumber = pinnedApplicationId?.takeIf { it.isNotEmpty() }
             ?: applicationId?.takeIf { it.isNotEmpty() }
-                    ?: Constants.APPLICATION_ID
+            ?: ""
     }
 
     fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
@@ -426,14 +426,6 @@ class KizzyRPC @Inject constructor(
         if (activityName.isNullOrBlank()) {
             logger.w(logTag, "Skipping presence: activity name is empty")
             return
-        }
-
-        // For Custom Status (type 4), Discord only uses name. Clear details and images.
-        if (type == ActivityTypeResolver.CUSTOM_STATUS) {
-            details = ""
-            state = ""
-            largeImage = null
-            smallImage = null
         }
 
         val currentOwner = activeRpcPriority
