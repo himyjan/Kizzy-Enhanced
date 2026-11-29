@@ -262,7 +262,19 @@ class AppDetectionService : Service() {
 
     private fun getEnabledPackages(): List<String> {
         val apps = Prefs[Prefs.ENABLED_APPS, "[]"]
-        return Json.decodeFromString(apps)
+        return runCatching {
+            Json.decodeFromString<List<String>>(apps)
+        }.getOrElse { e ->
+            Log.w(TAG, "Failed to decode enabled apps as List: ${e.message}")
+            // Fall back to Map format (pkg -> enabled) used by some UI paths
+            runCatching {
+                val map = Json.decodeFromString<Map<String, Boolean>>(apps)
+                map.entries
+                    .filter { it.value }
+                    .map { it.key }
+                    .toList()
+            }.getOrDefault(emptyList())
+        }
     }
 
     /**
