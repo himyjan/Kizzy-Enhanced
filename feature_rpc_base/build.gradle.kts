@@ -96,6 +96,7 @@ dependencies {
 
     // Unit testing
     testImplementation(libs.junit)
+    testImplementation(libs.slf4j.nop)
 
     // Hilt annotation processor
     ksp(libs.hilt.compiler)
