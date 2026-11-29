@@ -37,6 +37,9 @@ jobs:
       - name: Run Checks (Unit Tests & Lint)
         run: ./gradlew check --no-daemon --max-workers=2
 
+      - name: Run Data Module Unit Tests
+        run: ./gradlew :data:testDebugUnitTest --no-daemon --max-workers=2
+
       - name: Assemble Debug
         run: ./gradlew assembleDebug --no-daemon --max-workers=2
 
@@ -45,3 +48,24 @@ jobs:
         with:
           name: apk-debug
           path: app/build/outputs/apk/debug/**/*.apk
+
+      - name: Upload Lint HTML Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lint-html-report
+          path: app/build/reports/lint-results-debug.html
+
+      - name: Upload Lint SARIF Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lint-sarif-report
+          path: app/build/reports/lint-results-debug.sarif
+
+      - name: Upload Problems Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: problems-report
+          path: build/reports/problems/problems-report.html
