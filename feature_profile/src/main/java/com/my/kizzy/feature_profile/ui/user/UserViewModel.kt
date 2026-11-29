@@ -314,7 +314,9 @@ class UserViewModel @Inject constructor(
             }
 
             if (liveConfigs.isEmpty()) currentRpcConfigs() else liveConfigs
-        }.onEach { newConfigs ->
+        }
+        .distinctUntilChanged()
+        .onEach { newConfigs ->
             viewModelScope.launch(Dispatchers.Main) {
                 val current = _state.value
                 if (current is UserState.LoadingCompleted && current.rpcConfigs != newConfigs) {
