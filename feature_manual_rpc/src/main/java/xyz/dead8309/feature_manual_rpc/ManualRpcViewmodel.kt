@@ -85,6 +85,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
     private val _uiState = MutableStateFlow(
         UiState(
+            instanceId = instanceId,
             isAppsLoading = true,
             isAppsRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_APPS_RPC), true],
             isMediaRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_MEDIA_RPC), true],
@@ -140,10 +141,10 @@ class ManualRpcViewmodel @AssistedInject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val appList = getInstalledApps(
                 context = context,
-                isEnabled = Prefs::isExperimentalAppEnabled
+                isEnabled = { pkg -> Prefs.isExperimentalAppEnabled(pkg, instanceId) }
             )
             val enabledApps = appList.associate { it.pkg to it.isChecked }
-            val savedActivityTypes = Prefs.getAppActivityTypes()
+            val savedActivityTypes = Prefs.getAppActivityTypes(instanceId)
             val appActivityTypes = appList
                 .mapNotNull { app -> savedActivityTypes[app.pkg]?.let { app.pkg to it } }
                 .toMap()
@@ -161,10 +162,15 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
     private fun restartServiceIfRunning() {
         if (!AppUtils.ManualRpcRunning()) return
+        val targetId = instanceId ?: com.my.kizzy.preference.RPC_INSTANCE_MANUAL
         val intent = Intent(context, ManualRpc::class.java).apply {
             action = Constants.ACTION_RESTART_SERVICE
+            putExtra(Constants.EXTRA_INSTANCE_ID, targetId)
         }
-        context.startService(intent)
+        try {
+            context.startService(intent)
+        } catch (_: Exception) {
+        }
     }
 
     fun onEvent(event: UiEvent) {
@@ -207,7 +213,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleAppEnabled -> {
                 val current = _uiState.value.enabledApps[event.packageName] ?: false
-                Prefs.saveExperimentalAppToPrefs(event.packageName)
+                Prefs.saveExperimentalAppToPrefs(event.packageName, instanceId)
                 _uiState.update { state ->
                     state.copy(
                         enabledApps = state.enabledApps.toMutableMap().apply {
@@ -221,7 +227,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
             is UiEvent.SelectAllApps -> {
                 val currentEnabled = _uiState.value.enabledApps.toMutableMap()
                 event.packageNames.forEach { pkg -> currentEnabled[pkg] = true }
-                Prefs.setExperimentalAppsEnabled(currentEnabled.filterValues { it }.keys.toList())
+                Prefs.setExperimentalAppsEnabled(currentEnabled.filterValues { it }.keys.toList(), instanceId)
                 _uiState.update { it.copy(enabledApps = currentEnabled) }
                 restartServiceIfRunning()
             }
@@ -229,7 +235,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
             is UiEvent.DeselectAllApps -> {
                 val currentEnabled = _uiState.value.enabledApps.toMutableMap()
                 event.packageNames.forEach { pkg -> currentEnabled[pkg] = false }
-                Prefs.setExperimentalAppsEnabled(currentEnabled.filterValues { it }.keys.toList())
+                Prefs.setExperimentalAppsEnabled(currentEnabled.filterValues { it }.keys.toList(), instanceId)
                 _uiState.update { it.copy(enabledApps = currentEnabled) }
                 restartServiceIfRunning()
             }
@@ -237,9 +243,9 @@ class ManualRpcViewmodel @AssistedInject constructor(
             is UiEvent.SetAppActivityType -> {
                 val typeInt = event.activityType
                 if (typeInt == null) {
-                    Prefs.clearAppActivityType(event.packageName)
+                    Prefs.clearAppActivityType(event.packageName, instanceId)
                 } else {
-                    Prefs.saveAppActivityType(event.packageName, typeInt)
+                    Prefs.saveAppActivityType(event.packageName, typeInt, instanceId)
                 }
                 ActivityTypeResolver.invalidateCache()
                 _uiState.update { state ->

@@ -39,11 +39,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.my.kizzy.preference.displayLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -128,12 +130,8 @@ fun MediaRPC(
         rpcManager.refreshFromServices()
     }
 
-    var mediaRpcRunning by remember(targetInstanceId) {
-        mutableStateOf(RpcType.MediaRpc in rpcManager.activeRpc.value)
-    }
-    LaunchedEffect(rpcManager.activeRpc, targetInstanceId) {
-        mediaRpcRunning = RpcType.MediaRpc in rpcManager.activeRpc.value
-    }
+    val activeInstances by rpcManager.activeInstances.collectAsState()
+    val mediaRpcRunning = targetInstanceId in activeInstances
 
     var isArtistEnabled by remember(targetInstanceId) {
         mutableStateOf(readBool(MEDIA_RPC_ARTIST_NAME, true))
@@ -180,7 +178,7 @@ fun MediaRPC(
             try {
                 val intent = Intent(context, MediaRpcService::class.java).apply {
                     action = Constants.ACTION_RESTART_SERVICE
-                    instanceId?.let { putExtra(Constants.EXTRA_INSTANCE_ID, it) }
+                    putExtra(Constants.EXTRA_INSTANCE_ID, targetInstanceId)
                 }
                 context.startService(intent)
             } catch (_: Exception) {
@@ -188,7 +186,14 @@ fun MediaRPC(
         }
     }
 
+    val defaultTitle = stringResource(R.string.main_mediaRpc)
+    val screenTitle = remember(targetInstanceId, defaultTitle) {
+        Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context)
+            ?: defaultTitle
+    }
+
     MediaRPCContent(
+        title = screenTitle,
         onBackPressed = onBackPressed,
         state = state,
         hasNotificationAccess = hasNotificationAccess,
@@ -198,13 +203,14 @@ fun MediaRPC(
         mediaRpcRunning = mediaRpcRunning,
         onMediaRpcRunningChanged = {
             val newValue = !mediaRpcRunning
-            mediaRpcRunning = newValue
             scope.launch {
                 if (newValue) {
+                    val inst = Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }
+                    val oauthIndex = inst?.oauthIndex?.takeIf { it > 0 } ?: 1
                     rpcManager.switchToInstance(
                         instanceId = targetInstanceId,
                         rpcType = RpcType.MediaRpc,
-                        oauthIndex = 1,
+                        oauthIndex = oauthIndex,
                     )
                 } else {
                     rpcManager.stopInstance(targetInstanceId, RpcType.MediaRpc)
@@ -314,6 +320,7 @@ fun MediaRPC(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaRPCContent(
+    title: String = stringResource(id = R.string.main_mediaRpc),
     onBackPressed: () -> Unit,
     state: MediaAppsState,
     hasNotificationAccess: Boolean,
@@ -384,7 +391,7 @@ fun MediaRPCContent(
                 LargeTopAppBar(
                     title = {
                         Text(
-                            text = stringResource(id = R.string.main_mediaRpc),
+                            text = title,
                             style = MaterialTheme.typography.headlineMedium,
                         )
                     },

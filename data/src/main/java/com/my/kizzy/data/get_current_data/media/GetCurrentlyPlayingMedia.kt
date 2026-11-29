@@ -83,7 +83,7 @@ class GetCurrentPlayingMedia @Inject constructor(
         for (mediaController in sorted) {
             val pkg = mediaController.packageName
 
-            if (!Prefs.isMediaAppEnabled(pkg)) {
+            if (!Prefs.isMediaAppEnabled(pkg, instanceId)) {
                 logger.d("MediaRPC", "Skipping session $pkg: app not enabled in Media RPC")
                 skipped += "$pkg (app not enabled in Media RPC)"
                 continue
@@ -119,10 +119,10 @@ class GetCurrentPlayingMedia @Inject constructor(
             val author = metadataResolver.formatArtists(metadata)
             val album = metadataResolver.getAlbum(metadata)
 
-            val artistEnabled = Prefs[Prefs.MEDIA_RPC_ARTIST_NAME, true]
-            val albumEnabled = Prefs[Prefs.MEDIA_RPC_ALBUM_NAME, true]
-            val showSongAsTitle = Prefs[Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, true]
-            val showCoverArt = Prefs[Prefs.MEDIA_RPC_SHOW_COVER_ART, true]
+            val artistEnabled = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_ARTIST_NAME, instanceId), true]
+            val albumEnabled = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_ALBUM_NAME, instanceId), true]
+            val showSongAsTitle = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, instanceId), true]
+            val showCoverArt = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_COVER_ART, instanceId), true]
 
             val stateParts = buildList {
                 if (artistEnabled) author.takeIf { it.isNotBlank() }?.let { add(it) }

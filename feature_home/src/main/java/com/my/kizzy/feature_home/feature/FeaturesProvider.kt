@@ -64,9 +64,9 @@ fun homeFeaturesProvider(
         val isClone = instance.id !in builtInIds
 
         val route: AppRoute? = when (instance.type) {
-            "media_rpc" -> AppRoute.MediaRpc(instanceId = if (isClone) instance.id else null)
-            "manual_rpc" -> AppRoute.ManualRpc(instanceId = if (isClone) instance.id else null)
-            "custom_rpc" -> AppRoute.CustomRpc(instanceId = if (isClone) instance.id else null)
+            "media_rpc" -> AppRoute.MediaRpc(instanceId = instance.id)
+            "manual_rpc" -> AppRoute.ManualRpc(instanceId = instance.id)
+            "custom_rpc" -> AppRoute.CustomRpc(instanceId = instance.id)
             else -> null
         }
 
@@ -90,7 +90,7 @@ fun homeFeaturesProvider(
             }
         }
 
-            val usageAccessRequiredMessage = stringResource(R.string.usage_access_required_for_app_detection)
+        val usageAccessRequiredMessage = stringResource(R.string.usage_access_required_for_app_detection)
         HomeFeature(
             title = instance.displayLabel(ctx),
             icon = when (instance.type) {
@@ -119,7 +119,7 @@ fun homeFeaturesProvider(
                         if (enabled && rpcType != null) {
                             val configString = when (instance.type) {
                                 "custom_rpc" -> instance.config.takeIf { it.isNotBlank() }
-                                    ?: Prefs.getCustomRpcConfig(instance.id.takeIf { isClone })
+                                    ?: Prefs.getCustomRpcConfig(instance.id)
                                 else -> ""
                             }
                             rpcManager.switchToInstance(

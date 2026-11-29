@@ -18,9 +18,11 @@ import androidx.lifecycle.viewModelScope
 import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.utils.getInstalledApps
 import com.my.kizzy.preference.Prefs
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import jakarta.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,10 +30,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@HiltViewModel
-class MediaScreenViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = MediaScreenViewModel.Factory::class)
+class MediaScreenViewModel @AssistedInject constructor(
     @ApplicationContext private val context: Context,
+    @Assisted private val instanceId: String?,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(instanceId: String?): MediaScreenViewModel
+    }
+
     private val _state: MutableStateFlow<MediaAppsState> = MutableStateFlow(MediaAppsState())
     val state: StateFlow<MediaAppsState> = _state.asStateFlow()
 
@@ -43,7 +52,7 @@ class MediaScreenViewModel @Inject constructor(
         viewModelScope.launch(context = Dispatchers.Default) {
             val appList = getInstalledApps(
                 context = context,
-                isEnabled = Prefs::isMediaAppEnabled
+                isEnabled = { pkg -> Prefs.isMediaAppEnabled(pkg, instanceId) }
             ).sortedBy { !it.isChecked }
             val enabledApps = appList.associate { it.pkg to it.isChecked }
             _state.update {
@@ -51,7 +60,7 @@ class MediaScreenViewModel @Inject constructor(
                     apps = appList,
                     isLoading = false,
                     enabledApps = enabledApps,
-                    activityTypes = Prefs.getAppActivityTypes()
+                    activityTypes = Prefs.getAppActivityTypes(instanceId)
                 )
             }
         }
@@ -64,7 +73,7 @@ class MediaScreenViewModel @Inject constructor(
             val updated = currentMap.toMutableMap().apply {
                 this[pkg] = newEnabled
             }
-            Prefs.setMediaAppsEnabled(updated.filterValues { it }.keys)
+            Prefs.setMediaAppsEnabled(updated.filterValues { it }.keys, instanceId)
             _state.update { it.copy(enabledApps = updated) }
         }
     }
@@ -72,7 +81,7 @@ class MediaScreenViewModel @Inject constructor(
     fun selectAllMediaApps() {
         viewModelScope.launch(Dispatchers.IO) {
             val allAppPkgs = state.value.apps.map { it.pkg }
-            Prefs.setMediaAppsEnabled(allAppPkgs)
+            Prefs.setMediaAppsEnabled(allAppPkgs, instanceId)
             val updated = allAppPkgs.associate { it to true }
             _state.update { currentState ->
                 currentState.copy(enabledApps = updated)
@@ -82,7 +91,7 @@ class MediaScreenViewModel @Inject constructor(
 
     fun deselectAllMediaApps() {
         viewModelScope.launch(Dispatchers.IO) {
-            Prefs.setMediaAppsEnabled(emptyList())
+            Prefs.setMediaAppsEnabled(emptyList(), instanceId)
             val updated = state.value.apps.associate { it.pkg to false }
             _state.update { currentState ->
                 currentState.copy(enabledApps = updated)
@@ -97,9 +106,9 @@ class MediaScreenViewModel @Inject constructor(
     fun updateAppActivityType(pkg: String, activityType: Int?) {
         viewModelScope.launch(Dispatchers.IO) {
             if (activityType == null) {
-                Prefs.clearAppActivityType(pkg)
+                Prefs.clearAppActivityType(pkg, instanceId)
             } else {
-                Prefs.saveAppActivityType(pkg, activityType)
+                Prefs.saveAppActivityType(pkg, activityType, instanceId)
             }
             ActivityTypeResolver.invalidateCache()
 

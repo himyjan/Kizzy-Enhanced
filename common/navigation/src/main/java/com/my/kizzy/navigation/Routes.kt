@@ -75,7 +75,7 @@ sealed interface AppRoute : NavKey {
     data object Credits : AppRoute
 
     @Serializable
-    data object ManualRpcApps : AppRoute
+    data class ManualRpcApps(val instanceId: String? = null) : AppRoute
 
     @Serializable
     data class RpcPreview(

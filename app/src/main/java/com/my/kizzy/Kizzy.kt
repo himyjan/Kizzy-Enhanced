@@ -177,10 +177,10 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in Custom RPC screen
-                entry<AppRoute.CustomRpc> {
+                // Built-in or cloned Custom RPC screen
+                entry<AppRoute.CustomRpc> { key ->
                     val viewModel = hiltViewModel<CustomScreenViewModel, CustomScreenViewModel.Factory>(
-                        creationCallback = { factory -> factory.create(null) }
+                        creationCallback = { factory -> factory.create(key.instanceId) }
                     )
                     val state by viewModel.uiState.collectAsState()
                     CustomRPC(
@@ -203,9 +203,11 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in Media RPC screen
-                entry<AppRoute.MediaRpc> {
-                    val viewModel = hiltViewModel<MediaScreenViewModel>()
+                // Built-in or cloned Media RPC screen
+                entry<AppRoute.MediaRpc> { key ->
+                    val viewModel = hiltViewModel<MediaScreenViewModel, MediaScreenViewModel.Factory>(
+                        creationCallback = { factory -> factory.create(key.instanceId) }
+                    )
                     val state by viewModel.state.collectAsState()
                     MediaRPC(
                         onBackPressed = { goBack() },
@@ -215,12 +217,15 @@ internal fun Kizzy(
                         selectAllMediaApps = viewModel::selectAllMediaApps,
                         deselectAllMediaApps = viewModel::deselectAllMediaApps,
                         updateAppActivityType = viewModel::updateAppActivityType,
+                        instanceId = key.instanceId,
                     )
                 }
 
                 // Cloned Media RPC instance screen keyed by `key.instanceId`
                 entry<AppRoute.MediaRpcInstance> { key ->
-                    val viewModel = hiltViewModel<MediaScreenViewModel>()
+                    val viewModel = hiltViewModel<MediaScreenViewModel, MediaScreenViewModel.Factory>(
+                        creationCallback = { factory -> factory.create(key.instanceId) }
+                    )
                     val state by viewModel.state.collectAsState()
                     MediaRPC(
                         onBackPressed = { goBack() },
@@ -345,10 +350,10 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in Manual RPC screen
-                entry<AppRoute.ManualRpc> {
+                // Built-in or cloned Manual RPC screen
+                entry<AppRoute.ManualRpc> { key ->
                     val viewModel = hiltViewModel<ManualRpcViewmodel, ManualRpcViewmodel.Factory>(
-                        creationCallback = { factory -> factory.create(null) }
+                        creationCallback = { factory -> factory.create(key.instanceId) }
                     )
                     val state by viewModel.uiState.collectAsState()
                     ManualRpcScreen(
@@ -357,7 +362,7 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
                         hasNotificationAccess = notificationListenerAccess.value,
-                        navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps) },
+                        navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps(key.instanceId)) },
                     )
                 }
 
@@ -373,14 +378,14 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
                         hasNotificationAccess = notificationListenerAccess.value,
-                        navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps) },
+                        navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps(key.instanceId)) },
                     )
                 }
 
                 // App picker for Manual RPC
-                entry<AppRoute.ManualRpcApps> {
+                entry<AppRoute.ManualRpcApps> { key ->
                     val viewModel = hiltViewModel<ManualRpcViewmodel, ManualRpcViewmodel.Factory>(
-                        creationCallback = { factory -> factory.create(null) }
+                        creationCallback = { factory -> factory.create(key.instanceId) }
                     )
                     val state by viewModel.uiState.collectAsState()
                     ManualRpcAppsScreen(

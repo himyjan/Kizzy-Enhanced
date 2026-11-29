@@ -53,12 +53,15 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
+import com.my.kizzy.preference.displayLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -187,6 +190,13 @@ fun CustomRpcScreen(
             rememberTopAppBarState(),
             canScroll = { true })
 
+    val context = LocalContext.current
+    val targetInstanceId = state.instanceId ?: RPC_INSTANCE_CUSTOM
+    val defaultTitle = stringResource(id = R.string.main_customRpc)
+    val screenTitle = remember(targetInstanceId, defaultTitle) {
+        Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context) ?: defaultTitle
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackBarHostState) },
         modifier = Modifier
@@ -196,7 +206,7 @@ fun CustomRpcScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.main_customRpc),
+                        text = screenTitle,
                         style = MaterialTheme.typography.headlineMedium,
                     )
                 },
@@ -274,17 +284,14 @@ private fun RpcTextFieldsColumn(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val rpcManager = RpcManager.getInstance(context)
+    val targetInstanceId = uiState.instanceId ?: RPC_INSTANCE_CUSTOM
+    val activeInstances by rpcManager.activeInstances.collectAsState()
+    val isCustomRpcEnabled = targetInstanceId in activeInstances
     var showLargeCoverArtPreview by remember { mutableStateOf(uiState.showLargeCoverArt) }
     var showSmallCoverArtPreview by remember { mutableStateOf(uiState.showSmallCoverArt) }
 
     LaunchedEffect(Unit) {
         rpcManager.refreshFromServices()
-    }
-    var isCustomRpcEnabled by remember {
-        mutableStateOf(RpcType.CustomRpc in rpcManager.activeRpc.value)
-    }
-    LaunchedEffect(rpcManager.activeRpc) {
-        isCustomRpcEnabled = RpcType.CustomRpc in rpcManager.activeRpc.value
     }
     var consolePlatform by remember {
         mutableStateOf(Prefs[Prefs.CONSOLE_RPC_PLATFORM, "xbox"])
@@ -493,21 +500,19 @@ private fun RpcTextFieldsColumn(
                     isChecked = isCustomRpcEnabled,
                 ) {
                     val newValue = !isCustomRpcEnabled
-                    isCustomRpcEnabled = newValue
-                    when (newValue) {
-                        true -> {
-                            val customConfig = uiState.rpcConfig
-                            scope.launch {
-                                rpcManager.switchTo(
-                                    setOf(RpcType.CustomRpc),
-                                    add = true,
-                                    rpcConfigString = Json.encodeToString(customConfig),
-                                    isConsoleRpc = false
-                                )
-                            }
-                        }
-                        false -> scope.launch {
-                            rpcManager.stopRpcTypes(setOf(RpcType.CustomRpc))
+                    val customConfig = uiState.rpcConfig
+                    scope.launch {
+                        if (newValue) {
+                            val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }
+                            val oauthIndex = instance?.oauthIndex?.takeIf { it > 0 } ?: 2
+                            rpcManager.switchToInstance(
+                                instanceId = targetInstanceId,
+                                rpcType = RpcType.CustomRpc,
+                                oauthIndex = oauthIndex,
+                                config = Json.encodeToString(customConfig),
+                            )
+                        } else {
+                            rpcManager.stopInstance(targetInstanceId, RpcType.CustomRpc)
                         }
                     }
                 }
