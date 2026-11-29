@@ -889,7 +889,7 @@ class ManualRpc : Service(), RpcTargetHost {
             largeUrl = commonRpc.largeUrl.orEmpty(),
             smallUrl = commonRpc.smallUrl.orEmpty(),
             largeImg = resolvedLargeImage.orEmpty(),
-            smallImg = resolvedSmallImage.orEmpty(),
+            smallImg = finalSmallImageChannelUrl.orEmpty(),
             button1 = kizzyRPC?.currentButtons()?.getOrNull(0)?.label.orEmpty(),
             button1link = kizzyRPC?.currentButtons()?.getOrNull(0)?.url.orEmpty(),
             button2 = kizzyRPC?.currentButtons()?.getOrNull(1)?.label.orEmpty(),
