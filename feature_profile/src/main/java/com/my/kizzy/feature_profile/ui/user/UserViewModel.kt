@@ -341,10 +341,12 @@ class UserViewModel @Inject constructor(
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val configs = mutableListOf<RpcConfig>()
 
+        val activeInstanceIds = rpcManager.activeInstances.value
+
         val instances = Prefs.getHomeRpcInstances()
         for (instance in instances) {
             if (instance.type != "custom_rpc") continue
-            if (!AppUtils.customRpcRunning()) continue
+            if (!activeInstanceIds.contains(instance.id)) continue
             val rawJson = Prefs.getCustomRpcConfig(instance.id.takeIf { it != "custom_rpc" })
             if (rawJson.isNotBlank()) {
                 runCatching { json.decodeFromString<RpcConfig>(rawJson) }
@@ -355,15 +357,15 @@ class UserViewModel @Inject constructor(
             }
         }
 
-        if (AppUtils.mediaRpcRunning()) {
+        if (activeInstanceIds.contains("media_rpc") && AppUtils.mediaRpcRunning()) {
             LastPresence.media()?.let { configs.add(it) }
                 ?: configs.add(RpcConfig(name = "Media RPC", details = "Playing media", type = "2"))
         }
-        if (AppUtils.ManualRpcRunning()) {
+        if (activeInstanceIds.contains("manual_rpc") && AppUtils.ManualRpcRunning()) {
             LastPresence.experimental()?.let { configs.add(it) }
                 ?: configs.add(RpcConfig(name = "Manual RPC", details = "Active"))
         }
-        if (AppUtils.appDetectionRunning()) {
+        if (activeInstanceIds.contains("app_detection") && AppUtils.appDetectionRunning()) {
             configs.add(RpcConfig(name = "App Detection", details = "Detecting apps"))
         }
 

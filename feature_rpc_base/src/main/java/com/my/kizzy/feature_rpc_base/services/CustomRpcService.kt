@@ -18,7 +18,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
@@ -132,10 +132,14 @@ class CustomRpcService : Service() {
             .setSmallIcon(R.drawable.ic_rpc_placeholder)
             .setContentIntent(appPendingIntent)
             .build()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
-        } else {
-            startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
+            } else {
+                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            }
+        } catch (e: Exception) {
+            Log.e("CustomRpcService", "Failed to start foreground service: ${e.message}")
         }
         foregroundNotificationId = Constants.NOTIFICATION_ID_CUSTOM_RPC
         foregroundStarted = true
