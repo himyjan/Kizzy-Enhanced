@@ -99,8 +99,41 @@ jobs:
       - name: Install tools and update app icon
         run: |
           set -euo pipefail
-          # Install ImageMagick for mipmap generation and hdiffpatch for binary delta diffing (hdiffz/hpatchz).
-          sudo apt-get update && sudo apt-get install -y imagemagick hdiffpatch
+          # Install ImageMagick for mipmap resizing plus build/download helpers for hdiffz (not in apt on Ubuntu 26.04).
+          sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev
+
+          # Try downloading a prebuilt Linux release binary of hdiffz from sisong/HDiffPatch first.
+          HDIFF_TAG=$(curl -fsSL https://api.github.com/repos/sisong/HDiffPatch/releases/latest \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')
+          INSTALLED_HDIFF=0
+          if [ -n "$HDIFF_TAG" ]; then
+            ASSET_URL=$(curl -fsSL "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}" \
+              | python3 -c 'import json,sys; data=json.load(sys.stdin); print(next((a["browser_download_url"] for a in data.get("assets",[]) if "linux" in a["name"].lower() and ("64" in a["name"].lower() or "x86_64" in a["name"].lower() or a["name"].endswith(".zip") or a["name"].endswith(".tar.gz")), ""))')
+            if [ -n "$ASSET_URL" ]; then
+              curl -fsSL "$ASSET_URL" -o "$RUNNER_TEMP/hdiffpatch_asset"
+              mkdir -p "$RUNNER_TEMP/hdiff_bin"
+              case "$ASSET_URL" in
+                *.zip) unzip -q "$RUNNER_TEMP/hdiffpatch_asset" -d "$RUNNER_TEMP/hdiff_bin" ;;
+                *.tar.gz|*.tgz) tar -xzf "$RUNNER_TEMP/hdiffpatch_asset" -C "$RUNNER_TEMP/hdiff_bin" ;;
+                *) cp "$RUNNER_TEMP/hdiffpatch_asset" "$RUNNER_TEMP/hdiff_bin/hdiffz" ;;
+              esac
+              HDIFFZ_BIN=$(find "$RUNNER_TEMP/hdiff_bin" -type f -name "hdiffz*" | head -n 1 || true)
+              if [ -n "$HDIFFZ_BIN" ]; then
+                chmod +x "$HDIFFZ_BIN"
+                sudo cp "$HDIFFZ_BIN" /usr/local/bin/hdiffz
+                INSTALLED_HDIFF=1
+              fi
+            fi
+          fi
+
+          # Fallback: build hdiffz directly from upstream source if no prebuilt Linux binary matched.
+          if [ "$INSTALLED_HDIFF" -eq 0 ]; then
+            git clone --depth 1 https://github.com/sisong/HDiffPatch.git "$RUNNER_TEMP/HDiffPatch"
+            make -C "$RUNNER_TEMP/HDiffPatch" -j"$(nproc)" hdiffz
+            sudo cp "$RUNNER_TEMP/HDiffPatch/hdiffz" /usr/local/bin/hdiffz
+          fi
+
+          # Generate standard, adaptive foreground/background, and monochrome mipmap densities from source icon.
           SRC="kizzy-fork-icon.png"
           convert "$SRC" -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert "$SRC" -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
