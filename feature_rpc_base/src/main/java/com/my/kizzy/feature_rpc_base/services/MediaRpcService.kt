@@ -1008,7 +1008,7 @@ class MediaRpcService : Service() {
             val primaryInstance = currentInstanceId
             val enableTimestamps = readInstanceBool(primaryInstance, MEDIA_RPC_ENABLE_TIMESTAMPS, true)
             val showCoverArt = readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_SHOW_COVER_ART, true)
-            val playingMedia = getCurrentPlayingMedia(primaryInstance)
+            val playingMedia = getCurrentPlayingMedia(RPC_INSTANCE_MEDIA)
 
             currentMediaTitle = playingMedia.name.takeIf { it.isNotBlank() }
             currentMediaArtist = playingMedia.state?.takeIf { it.isNotBlank() }
