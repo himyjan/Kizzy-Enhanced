@@ -137,7 +137,7 @@ class AppDetectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        kizzyRPC = multiRpc.session("4")
+        kizzyRPC = multiRpc.appDetectionSession()
 
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {

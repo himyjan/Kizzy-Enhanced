@@ -121,6 +121,49 @@ class MultiRpcManager @Inject constructor(
     }
 
     /**
+     * Returns or lazily creates an independent session for app detection RPC.
+     * Uses slot "4" with main token credentials.
+     */
+    fun appDetectionSession(): KizzyRPC? {
+        val instanceId = "app_detection_rpc"
+        synchronized(lock) {
+            customSessions[instanceId]?.let { return it.rpc }
+        }
+
+        val credential = Prefs.getOAuthApp(4)
+            ?: OAuthAppCredential(
+                index = 4,
+                token = mainToken(),
+                appId = defaultAppId(4),
+            )
+        if (credential.token.isBlank()) return null
+
+        val candidate = buildRpcInstance(
+            instanceId = instanceId,
+            credential = credential,
+            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            pinIdentity = true,
+        )
+        val added = synchronized(lock) {
+            if (customSessions.containsKey(instanceId)) {
+                appIdAssignments.remove(instanceId)
+                false
+            } else {
+                customSessions[instanceId] = candidate
+                true
+            }
+        }
+
+        if (!added) {
+            launch { closeRpcSafely(candidate) }
+            return customSessions[instanceId]?.rpc
+        }
+
+        launch { connectSocketSafely(candidate.socket, instanceId) }
+        return candidate.rpc
+    }
+
+    /**
      * Closes and removes an independent session for [instanceId][cite: 11].
      */
     fun closeCustomSession(instanceId: String) {

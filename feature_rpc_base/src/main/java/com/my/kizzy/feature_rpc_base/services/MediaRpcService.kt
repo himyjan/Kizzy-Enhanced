@@ -348,20 +348,12 @@ class MediaRpcService : Service(), RpcTargetHost {
             return false
         }
 
-        if (!Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]) {
+        if (!Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, true]) {
             if (activeAppOverride) {
                 activeAppOverride = false
                 detectedAppPackage = null
                 detectedAppStartMs = null
             }
-            return false
-        }
-
-        val activeRpcTypes = rpcManager.activeRpc.value
-        val customOrManualRpcActive = activeRpcTypes.contains(RpcManager.RpcType.CustomRpc) ||
-            activeRpcTypes.contains(RpcManager.RpcType.ConsoleRpc) ||
-            activeRpcTypes.contains(RpcManager.RpcType.ManualRpc)
-        if (customOrManualRpcActive) {
             return false
         }
 
