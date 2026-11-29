@@ -38,7 +38,7 @@ import kotlinx.serialization.json.Json
  * Centralized RPC state coordinator for independent built-in and clone RPC instances.
  *
  * Tracks active instance IDs, RPC types, and per-instance presence configurations while
- * coordinating Android foreground/background service lifecycles.
+ * coordinating Android foreground/background service lifecycles[cite: 17].
  */
 @Singleton
 class RpcManager @Inject constructor(
@@ -66,31 +66,21 @@ class RpcManager @Inject constructor(
     /**
      * Until this timestamp the service list is not trusted for the active state.
      * `stopService` is asynchronous, so right after a switch or stop the old service
-     * can still appear in running services momentarily.
+     * can still appear in running services momentarily[cite: 17].
      */
     @Volatile
     private var ignoreServiceDetectionUntil = 0L
 
     private val _activeRpc = MutableStateFlow<Set<RpcType>>(emptySet())
-    /** Active RPC types (type-level), exposed as [StateFlow]. */
     val activeRpc: StateFlow<Set<RpcType>> = _activeRpc.asStateFlow()
 
     private val _activeInstances = MutableStateFlow<Set<String>>(Prefs.getActiveRpcInstanceIds())
-    /** Active instance IDs, exposed as [StateFlow]. */
     val activeInstances: StateFlow<Set<String>> = _activeInstances.asStateFlow()
 
     private val _presenceConfigs = MutableStateFlow(emptyMap<String, RpcConfig>())
-    /** Per-instance presence configs, exposed as [StateFlow]. */
-    val presenceConfigs: StateFlow<Map<String, RpcConfig>> = _activeInstances.asStateFlow()
-        .map { ids ->
-            _presenceConfigs.value.filter { (id, _) -> id in ids }
-        }
-        .distinctUntilChanged()
+    val presenceConfigs = _presenceConfigs.asStateFlow()
 
-    /**
-     * Exposes a single primary config for UI consumers that render one summary card.
-     * Priority: MediaRpc > ManualRpc > CustomRpc > first available.
-     */
+    // Exposes a single primary config for UI consumers that render one summary card.
     private val _singleConfig = _presenceConfigs
         .map { configs ->
             configs[RPC_INSTANCE_MANUAL]
@@ -102,43 +92,27 @@ class RpcManager @Inject constructor(
                 ?: configs.values.firstOrNull()
         }
         .distinctUntilChanged()
-    /** Current presence config for UI display, exposed as [StateFlow]. */
     val currentPresenceConfig: StateFlow<RpcConfig?> = _singleConfig
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /**
-     * Persists the complete active set; keeps legacy mirrors in sync.
-     */
     fun setCurrentPresenceConfig(config: RpcConfig, instanceId: String) {
         if (instanceId.isBlank()) return
         _presenceConfigs.update { current -> current + (instanceId to config) }
     }
 
-    /**
-     * Removes the presence config for [instanceId].
-     */
     fun removePresenceConfig(instanceId: String) {
         if (instanceId.isBlank()) return
         _presenceConfigs.update { current -> current - instanceId }
     }
 
-    /**
-     * Clears all presence configs.
-     */
     fun clearAllPresenceConfigs() {
         _presenceConfigs.value = emptyMap()
     }
 
-    /**
-     * Copies [config] to the legacy Custom RPC preference key for backward compatibility.
-     */
     fun copyToCustomRpc(config: RpcConfig) {
         Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = json.encodeToString(config)
     }
 
-    /**
-     * Maps an [RpcType] to its corresponding instance ID.
-     */
     private fun instanceIdFor(type: RpcType): String = when (type) {
         RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
         RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
@@ -149,9 +123,6 @@ class RpcManager @Inject constructor(
         RpcType.None -> ""
     }
 
-    /**
-     * Maps an instance ID to its [RpcType].
-     */
     private fun typeFor(id: String): RpcType? = when (id) {
         RPC_INSTANCE_MEDIA -> RpcType.MediaRpc
         RPC_INSTANCE_CUSTOM -> RpcType.CustomRpc
@@ -167,9 +138,6 @@ class RpcManager @Inject constructor(
         }
     }
 
-    /**
-     * Sanitizes active instance IDs, keeping only those that correspond to known instances.
-     */
     private fun sanitizeActiveInstanceIds(ids: Set<String>): Set<String> {
         val knownIds = Prefs.getHomeRpcInstances().map { it.id }.toSet() + setOf(
             RPC_INSTANCE_MEDIA,
@@ -187,9 +155,6 @@ class RpcManager @Inject constructor(
         }.toSet()
     }
 
-    /**
-     * Applies a new set of active instance IDs, updating persisted state and RPC type set.
-     */
     private fun applyActive(ids: Set<String>) {
         val filtered = ids - ""
         _activeInstances.value = filtered
@@ -342,10 +307,9 @@ class RpcManager @Inject constructor(
         persistActiveRpcTypes(_activeInstances.value.mapNotNull(::typeFor).toSet())
 
         val effectiveConfig = if (rpcType == RpcType.CustomRpc) {
-            // Clones: use their own stored config, fall back to empty (not built-in config)
-            config
-                ?: instance?.config?.takeIf { it.isNotBlank() }
-                ?: ""
+            Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
+                .takeIf { it.isNotBlank() }
+                ?: config
         } else {
             config
         }
@@ -359,6 +323,15 @@ class RpcManager @Inject constructor(
      * Removes a single [instanceId], stopping its backing service only when no other active
      * instance uses that same [rpcType].
      */
+    fun stopAllInstancesOfType(rpcType: RpcType) {
+        if (rpcType == RpcType.None) return
+        ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
+        val ids = _activeInstances.value.filter { typeFor(it) == rpcType }.toSet()
+        applyActive(_activeInstances.value - ids)
+        ids.forEach(::removePresenceConfig)
+        serviceClassFor(rpcType)?.let { context.stopService(Intent(context, it)) }
+    }
+
     fun stopInstance(instanceId: String, rpcType: RpcType) {
         if (instanceId.isBlank()) return
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
@@ -403,10 +376,8 @@ class RpcManager @Inject constructor(
                                 ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""]
                         }
                 } else {
-                    // Clones: use their own stored config, fall back to empty (not built-in config)
-                    config
-                        ?: instance?.config?.takeIf { it.isNotBlank() }
-                        ?: ""
+                    Prefs.getCustomRpcConfig(instanceId)
+                        .ifBlank { config ?: instance?.config?.takeIf { it.isNotBlank() } ?: "" }
                 }
                 putExtra("RPC", rpcData)
                 putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, rpcType == RpcType.ConsoleRpc)
@@ -518,8 +489,9 @@ class RpcManager @Inject constructor(
 
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
         val effectiveStops = if (typesToStop.any {
-            it == RpcType.CustomRpc || it == RpcType.ConsoleRpc
-        }) {
+                it == RpcType.CustomRpc || it == RpcType.ConsoleRpc
+            }
+        ) {
             typesToStop + setOf(RpcType.CustomRpc, RpcType.ConsoleRpc)
         } else {
             typesToStop
@@ -549,7 +521,7 @@ class RpcManager @Inject constructor(
     }
 
     /**
-     * Stops all instances and services and clears active/persisted RPC state.
+     * Stops every RPC service and clears active/persisted RPC state.
      */
     fun stopAllRpcServices() {
         Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services")
