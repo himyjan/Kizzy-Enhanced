@@ -170,14 +170,14 @@ class GetCurrentPlayingMediaAll @Inject constructor(
                                 packageName = pkg,
                                 title = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
                             )
-                            logger.d("MediaImage", "'$title': coverBitmap=bitmap, chosenCover=BitmapImage(decoded from artworkUri=$artworkUri)")
+                            logger.v("MediaImage", "'$title': coverBitmap=bitmap, chosenCover=BitmapImage(decoded from artworkUri=$artworkUri)")
                         } else {
                             coverArt = artworkUri.toRpcImage()
-                            logger.d("MediaImage", "'$title': coverBitmap=null, artworkUri=$artworkUri, chosenCover=ImageUrl")
+                            logger.v("MediaImage", "'$title': coverBitmap=null, artworkUri=$artworkUri, chosenCover=ImageUrl")
                         }
                     } else {
                         coverArt = artworkUri.toRpcImage()
-                        logger.d("MediaImage", "'$title': coverBitmap=null, artworkUri=$artworkUri, chosenCover=ImageUrl")
+                        logger.v("MediaImage", "'$title': coverBitmap=null, artworkUri=$artworkUri, chosenCover=ImageUrl")
                     }
                 } else {
                     val bmp = metadataResolver.getCoverArt(metadata)
@@ -189,9 +189,9 @@ class GetCurrentPlayingMediaAll @Inject constructor(
                             packageName = pkg,
                             title = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
                         )
-                        logger.i("MediaImage", "'$title': coverBitmap=bitmap, chosenCover=BitmapImage(from embedded bitmap)")
+                        logger.v("MediaImage", "'$title': coverBitmap=bitmap, chosenCover=BitmapImage(from embedded bitmap)")
                     } else {
-                        logger.d("MediaImage", "'$title': coverBitmap=null, chosenCover=null")
+                        logger.v("MediaImage", "'$title': coverBitmap=null, chosenCover=null")
                     }
                 }
             }
