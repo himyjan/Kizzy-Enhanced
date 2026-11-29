@@ -349,8 +349,24 @@ class CustomRpcService : Service(), RpcTargetHost {
 
         val activeBoard = boardManager.getActiveBoard()
 
+        // Give each clone a distinct activity name so Discord can show them
+        // as separate activities instead of merging identical titles.
+        val cloneLabel = if (instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc") {
+            null
+        } else {
+            Prefs.getHomeRpcInstances()
+                .firstOrNull { it.id == instanceId }
+                ?.label
+                ?.takeIf { it.isNotBlank() }
+        }
+        val presenceName = if (cloneLabel != null && !data.name.contains(cloneLabel)) {
+            "${data.name} • $cloneLabel"
+        } else {
+            data.name
+        }
+
         rpc.clearButtons()
-        rpc.setName(data.name)
+        rpc.setName(presenceName)
         rpc.setPartySize(data.partyCurrentSize.toIntOrNull(), data.partyMaxSize.toIntOrNull())
         rpc.setStatus(data.status.ifEmpty { "online" })
         // Empty type means a normal "Playing" activity. Custom Status (4) only
