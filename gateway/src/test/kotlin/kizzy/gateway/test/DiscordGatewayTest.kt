@@ -39,6 +39,9 @@ class DiscordGatewayTest {
             override fun w(tag: String, event: String) {
                 println("[$tag]\t\t\t: $event")
             }
+            override fun v(tag: String, event: String) {
+                println("[$tag]\t\t\t: $event")
+            }
 
         }
         val token = System.getenv("DISCORD_TOKEN")
