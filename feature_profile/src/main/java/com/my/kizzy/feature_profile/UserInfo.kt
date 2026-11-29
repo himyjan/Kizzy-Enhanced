@@ -71,10 +71,10 @@ suspend fun fetchUserInfo(token: String, timeoutMs: Long = 15_000L): User? =
         val user = deferred.await()
 
         // Bio and avatarDecoration are not in the READY payload — fetch from REST API.
-        val restUser = fetchDiscordUser(token)
+        val profileBio = fetchDiscordUserProfile(token)
         val merged = user?.copy(
-            bio = restUser?.bio?.takeIf { it.isNotBlank() } ?: user?.bio,
-            avatarDecoration = restUser?.avatarDecoration ?: user?.avatarDecoration,
+            bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio,
+            avatarDecoration = user.avatarDecoration,
         )
         merged
     }?.also(::persistDiscordUser)
