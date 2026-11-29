@@ -12,6 +12,7 @@
 
 package com.my.kizzy.data.rpc
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -438,14 +439,14 @@ object YouTubeResolver {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
             }.bodyAsText()
-            Log.d("YouTubeResolver", "lookupChannelAvatar $videoId: watch page body length=${body.length}")
+            Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: watch page body length=${body.length}")
 
             val matched = extractAvatarFromHtml(body)
             if (matched != null) {
                 avatarCache[videoId] = matched
                 return matched
             }
-            Log.d("YouTubeResolver", "lookupChannelAvatar $videoId: no pattern matched")
+            Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: no pattern matched")
             null
         } catch (e: CancellationException) {
             throw e
@@ -466,14 +467,14 @@ object YouTubeResolver {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
             }.bodyAsText()
-            Log.d("YouTubeResolver", "lookupChannelAvatarByChannelUrl $channelUrl: body length=${body.length}")
+            Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $channelUrl: body length=${body.length}")
 
             val matched = extractAvatarFromHtml(body)
             if (matched != null) {
                 channelAvatarCache[channelUrl] = matched
                 return matched
             }
-            Log.d("YouTubeResolver", "lookupChannelAvatarByChannelUrl $channelUrl: no pattern matched")
+            Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $channelUrl: no pattern matched")
             null
         } catch (e: CancellationException) {
             throw e

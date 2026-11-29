@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_rpc_base.services
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.app.Notification
 import android.content.Intent
 import android.os.Build
@@ -25,13 +26,13 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        Log.d("NotificationListener", "Listener connected")
+        Log.d(LogTags.NOTIFICATION_LISTENER, "Listener connected")
         startWatchdog()
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        Log.d("NotificationListener", "Listener disconnected")
+        Log.d(LogTags.NOTIFICATION_LISTENER, "Listener disconnected")
         stopWatchdog()
     }
 
@@ -62,7 +63,7 @@ class NotificationListener : NotificationListenerService() {
         if (!Prefs[Prefs.MEDIA_RPC_ENABLED, false]) return
         if (AppUtils.mediaRpcRunning()) return
 
-        Log.d("NotificationListener", "Media RPC is enabled but not running - starting it")
+        Log.d(LogTags.NOTIFICATION_LISTENER, "Media RPC is enabled but not running - starting it")
         val intent = Intent(this, MediaRpcService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
@@ -83,7 +84,7 @@ class NotificationListener : NotificationListenerService() {
             subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
         )
         ActiveGameTracker.update(packageName, title)
-        Log.d("NotificationListener", "Console notification from $packageName: game='${title ?: ""}'")
+        Log.d(LogTags.NOTIFICATION_LISTENER, "Console notification from $packageName: game='${title ?: ""}'")
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {

@@ -15,6 +15,7 @@
 
 package com.my.kizzy.feature_rpc_base.services
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
@@ -120,7 +121,7 @@ class AppDetectionService : Service() {
     }
 
     override fun onTaskRemoved(intent: Intent?) {
-        Log.d(TAG, "onTaskRemoved: app swiped from Recents - keeping App Detection alive")
+        Log.d(LogTags.APP_DETECTION, "onTaskRemoved: app swiped from Recents - keeping App Detection alive")
         WorkManagerHelper.scheduleRpcRecovery(this)
         super.onTaskRemoved(intent)
     }
@@ -202,7 +203,7 @@ class AppDetectionService : Service() {
                 )
             }
         } catch (e: Exception) {
-            Log.e("AppDetectionService", "Failed to start foreground service: ${e.message}")
+            Log.e(LogTags.APP_DETECTION, "Failed to start foreground service: ${e.message}")
         }
 
         detectionJob?.cancel()
@@ -228,7 +229,7 @@ class AppDetectionService : Service() {
                         )
                         handleValidPackage(packageName, enabledPackages, rpcButtons)
                     } else if (packageName == null && runningPackage != "") {
-                        Log.d(TAG, "No foreground package detected, clearing old presence for: $runningPackage")
+                        Log.d(LogTags.APP_DETECTION, "No foreground package detected, clearing old presence for: $runningPackage")
                         handleDisabledPackage()
                         runningPackage = ""
                         activeStartTimestampMs = null
@@ -236,7 +237,7 @@ class AppDetectionService : Service() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.e(TAG, "Detection cycle failed: ${e.message}")
+                    Log.e(LogTags.APP_DETECTION, "Detection cycle failed: ${e.message}")
                 }
                 delay(2000.milliseconds)
             }
@@ -349,7 +350,7 @@ class AppDetectionService : Service() {
             ?: this.packageManager.getApplicationLabel(
                 this.packageManager.getApplicationInfo(packageName, 0)
             ).toString()
-        Log.d(TAG, "Sending RPC for: $packageName (label=$appLabel, isGame=$isGameApp, isAI=$isAiApp)")
+        Log.d(LogTags.APP_DETECTION, "Sending RPC for: $packageName (label=$appLabel, isGame=$isGameApp, isAI=$isAiApp)")
         val iconUrl = detectedApp?.iconUrl
         val details = if (isAiApp) "Chatting with AI" else if (isGameApp) "Playing game" else null
         val state = if (isAiApp) "Thinking..." else if (isGameApp) "In-game" else null

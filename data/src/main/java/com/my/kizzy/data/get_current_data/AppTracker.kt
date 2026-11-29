@@ -12,6 +12,7 @@
 
 package com.my.kizzy.data.get_current_data
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.util.Log
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia
@@ -54,7 +55,7 @@ class AppTracker @Inject constructor(
     }.distinctUntilChanged()
         .catch { exception ->
             if (exception is CancellationException) throw exception
-            Log.e(TAG, "Error while tracking current app/media data", exception)
+            Log.e(LogTags.APP_DETECTION, "Error while tracking current app/media data", exception)
         }
 
     private companion object {

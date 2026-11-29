@@ -1,5 +1,6 @@
 package com.my.kizzy.data.di
 
+import com.my.kizzy.domain.interfaces.LogTags
 import android.util.Log
 import dagger.Module
 import dagger.Provides
@@ -19,7 +20,7 @@ object ServiceModule {
     @ServiceScoped
     fun providesCoroutineScope(): CoroutineScope {
         val handler = CoroutineExceptionHandler { _, exception ->
-            Log.e("CoroutineExceptionHandler", "Uncaught coroutine exception", exception)
+            Log.e(LogTags.COROUTINE, "Uncaught coroutine exception", exception)
         }
         return CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
     }
