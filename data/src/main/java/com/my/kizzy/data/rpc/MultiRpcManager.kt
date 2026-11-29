@@ -163,6 +163,13 @@ class MultiRpcManager @Inject constructor(
             )
         if (credential.token.isBlank()) return
 
+        val label = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }?.label
+        val nameSuffix = if (instanceId == builtInInstanceId(slotId) || label.isNullOrBlank()) {
+            ""
+        } else {
+            label
+        }
+
         synchronized(lock) {
             if (group.instances.containsKey(instanceId)) return
         }
