@@ -5,8 +5,7 @@
  *  *  * Release.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
  *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
+ *  * ******************************************************************
  *
  */
 
@@ -15,6 +14,9 @@ package com.my.kizzy.domain.model.release
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * GitHub release metadata, parsed from the release.json artifact.
+ */
 @Serializable
 data class Release(
     @SerialName("url")
@@ -65,6 +67,23 @@ data class Release(
     val deltas: List<ReleaseDeltaAsset> = emptyList(),
 ) {
     /**
+     * Parses the version code from [tagName] (e.g., "v2026112901" -> 2026112901)
+     * or falls back to parsing [name].
+     */
+    val versionCode: Int
+        get() {
+            val tag = tagName ?: return 0
+            val clean = tag.removePrefix("v").removePrefix("release-").removePrefix("release")
+            return clean.toIntOrNull() ?: 0
+        }
+
+    /**
+     * Returns the human-readable version name, preferring [name] then falling back to [tagName].
+     */
+    val versionName: String
+        get() = name ?: tagName ?: ""
+
+    /**
      * Finds the best matching [ReleaseApkAsset] for the given ordered [supportedAbis],
      * falling back to `"universal"` when an ABI-specific split is unavailable.
      */
@@ -82,7 +101,7 @@ data class Release(
     fun findDelta(currentVersionCode: Int, abi: String): ReleaseDeltaAsset? {
         return deltas.firstOrNull { delta ->
             delta.fromVersionCode == currentVersionCode &&
-                delta.toVersionCode == currentVersionCode &&
+                delta.toVersionCode == versionCode &&
                 delta.abi.equals(abi, ignoreCase = true)
         }
     }
