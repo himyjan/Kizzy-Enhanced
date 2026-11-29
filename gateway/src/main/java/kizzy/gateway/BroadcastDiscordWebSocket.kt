@@ -118,6 +118,10 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
 
     override fun isWebSocketConnected(): Boolean = hasConnectedSocket()
 
+    override fun getSessionId(): String? = synchronized(lock) {
+        entries.values.firstOrNull { it.socket.isWebSocketConnected() }?.socket?.getSessionId()
+    }
+
     override fun close() {
         flushJob?.cancel()
         flushJob = null
