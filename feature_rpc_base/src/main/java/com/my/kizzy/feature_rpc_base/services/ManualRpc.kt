@@ -512,7 +512,7 @@ class ManualRpc : Service() {
         val currentUseMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
         if (richMediaInfo != null &&
-            Prefs[Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false] &&
+            Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_HIDE_ON_PAUSE, RPC_INSTANCE_MANUAL), false] &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
                     richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
