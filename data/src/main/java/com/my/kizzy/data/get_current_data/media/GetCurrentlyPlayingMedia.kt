@@ -216,8 +216,12 @@ class GetCurrentPlayingMedia @Inject constructor(
             val showAppIconSmall = Prefs[appIconKey, false]
             val showPlaybackIconSmall = Prefs[playbackIconKey, false]
 
-            val channelAvatarUrl = if (showChannelIcon && MediaServiceResolver.isYouTube(pkg)) {
-                metadataResolver.getChannelAvatarUrl(metadata, pkg)
+            val channelAvatarUrl = if (showChannelIcon) {
+                when {
+                    MediaServiceResolver.isYouTube(pkg) -> metadataResolver.getChannelAvatarUrl(metadata, pkg)
+                    MediaServiceResolver.isStreetVoice(pkg) -> metadataResolver.getStreetVoiceChannelAvatarUrl(metadata, pkg)
+                    else -> null
+                }
             } else null
 
             val smallImageRpc: RpcImage? = when {
