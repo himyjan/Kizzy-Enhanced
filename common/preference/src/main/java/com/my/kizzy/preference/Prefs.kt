@@ -896,12 +896,17 @@ object Prefs {
     fun cloneInstanceSettings(sourceId: String?, targetId: String, type: String) {
         when (type) {
             "custom_rpc" -> {
-                val sourceConfig = getCustomRpcConfig(sourceId).ifBlank {
-                    get(LAST_RUN_CUSTOM_RPC, "")
+                if (sourceId != null) {
+                    val sourceConfig = getCustomRpcConfig(sourceId).ifBlank {
+                        get(LAST_RUN_CUSTOM_RPC, "")
+                    }
+                    if (sourceConfig.isNotBlank()) {
+                        saveCustomRpcConfig(targetId, sourceConfig)
+                    }
                 }
-                if (sourceConfig.isNotBlank()) {
-                    saveCustomRpcConfig(targetId, sourceConfig)
-                }
+                // Clones starting from built-in (sourceId == null) begin with empty
+                // config and use their own scoped key custom_rpc_instance_config_<id>.
+                // Do not copy LAST_RUN_CUSTOM_RPC into clones.
             }
             "media_rpc" -> {
                 val keysToCopy = listOf(
