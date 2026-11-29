@@ -18,13 +18,15 @@ import androidx.compose.ui.unit.dp
 import com.my.kizzy.navigation.AppRoute
 
 /**
- * UI model for a single feature or action item on the Home screen.
- * Uses [AppRoute] (`NavKey`) for type-safe Navigation 3 routing.
+ * Immutable UI model representing a single RPC card or action item on the Home screen.
+ *
+ * Marked [@Immutable] so Compose can skip recomposing unchanged cards when sibling
+ * instances update or reorder.
  */
 @Immutable
 data class HomeFeature(
     val title: String,
-    @DrawableRes val icon: Int,
+    @param:DrawableRes val icon: Int,
     val route: AppRoute? = null,
     val isChecked: Boolean = false,
     val onClick: (AppRoute) -> Unit = {},
