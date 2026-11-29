@@ -5,10 +5,17 @@ import android.media.MediaMetadata
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.domain.interfaces.Logger
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
 import jakarta.inject.Inject
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 
 /**
  * Resolves media metadata fields, cover art, collaborating artists, and canonical
@@ -40,7 +47,21 @@ class MetadataResolver @Inject constructor(
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_HEIGHT_PX",
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",
         )
+
+        // Desktop User-Agent avoids stripped mobile/consent HTML responses.
+        private const val STREETVOICE_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                    "Chrome/120.0.0.0 Safari/537.36"
     }
+
+    private val client by lazy {
+        HttpClient(OkHttp) {
+            expectSuccess = false
+            followRedirects = true
+        }
+    }
+
+    private val streetVoiceAvatarCache = ConcurrentHashMap<String, String>()
 
     /**
      * Safely reads a string value for [key] from [metadata], skipping known
@@ -1495,6 +1516,87 @@ class MetadataResolver @Inject constructor(
         val avatar = YouTubeResolver.lookupChannelAvatar(id)
         logger.d("MediaImage", "Channel avatar for $id: ${avatar ?: "null - no avatar found in watch page HTML"}")
         return avatar
+    }
+
+    /**
+     * Resolves the user's channel avatar URL for StreetVoice sessions.
+     *
+     * Extracts the username from the metadata source URL
+     * (e.g. `https://streetvoice.com/{username}/songs/{id}`),
+     * then fetches the profile page and parses the avatar image URL
+     * from `akstatic.streetvoice.com/profile_images/...`.
+     */
+    suspend fun getStreetVoiceChannelAvatarUrl(
+        metadata: MediaMetadata,
+        packageName: String?,
+    ): String? {
+        if (!MediaServiceResolver.isStreetVoice(packageName)) return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
+        val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
+        val username = extractStreetVoiceUsername(sourceUrl) ?: extractStreetVoiceUsername(artist)
+        if (username == null || username.isEmpty()) {
+            logger.d("MediaImage", "StreetVoice avatar: no username found for title='$title' artist=$artist sourceUrl=$sourceUrl")
+            return null
+        }
+        logger.d("MediaImage", "StreetVoice avatar: username=$username title=$title artist=$artist")
+        val avatar = lookupStreetVoiceAvatar(username)
+        logger.d("MediaImage", "StreetVoice avatar for $username: ${avatar ?: "null - no avatar found in profile page HTML"}")
+        return avatar
+    }
+
+    /**
+     * Extracts a StreetVoice username from a URL like
+     * `https://streetvoice.com/{username}/songs/{id}` or `https://streetvoice.com/{username}/`.
+     */
+    private fun extractStreetVoiceUsername(url: String?): String? {
+        if (url.isNullOrBlank()) return null
+        if (!url.contains("streetvoice.com")) return null
+        try {
+            val uri = URI(url)
+            val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
+            if (segments.isNotEmpty()) {
+                val username = segments[0]
+                if (username !in listOf("music", "discovery", "activity", "search")) return username
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    /**
+     * Fetches a StreetVoice user profile page and extracts the avatar image URL
+     * from `akstatic.streetvoice.com/profile_images/...`.
+     */
+    private suspend fun lookupStreetVoiceAvatar(username: String): String? {
+        val profileUrl = "https://streetvoice.com/$username"
+        streetVoiceAvatarCache[username]?.let { return it.ifEmpty { null } }
+        return try {
+            val body = client.get(profileUrl) {
+                headers.append("User-Agent", STREETVOICE_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }.bodyAsText()
+            val matched = extractStreetVoiceAvatarFromHtml(body)
+            if (matched != null) {
+                streetVoiceAvatarCache[username] = matched
+                return matched
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
+        // StreetVoice avatar images are hosted on akstatic.streetvoice.com/profile_images/...
+        val pattern = Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+""")
+        val match = pattern.find(html)
+        val url = match?.value
+        if (url == null) return null
+        // Strip query parameters for a clean image URL
+        return url.substringBefore('?')
     }
 
     /**

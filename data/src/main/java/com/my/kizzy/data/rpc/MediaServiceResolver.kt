@@ -167,6 +167,15 @@ object MediaServiceResolver {
     }
 
     /**
+     * Returns true when [packageName] represents StreetVoice or a StreetVoice wrapper client.
+     */
+    fun isStreetVoice(packageName: String?): Boolean {
+        if (packageName.isNullOrBlank()) return false
+        val pkg = packageName.lowercase()
+        return pkg.contains("streetvoice")
+    }
+
+    /**
      * Returns true when [packageName] matches a third-party or modded YouTube wrapper client.
      */
     fun isYouTubeWrapper(packageName: String?): Boolean {
