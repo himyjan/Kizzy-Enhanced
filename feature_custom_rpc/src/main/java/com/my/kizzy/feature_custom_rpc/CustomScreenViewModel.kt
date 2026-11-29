@@ -97,7 +97,7 @@ class CustomScreenViewModel @AssistedInject constructor(
     private suspend fun uploadImage(file: File, result: (String) -> Unit) {
         uploadGalleryImageUseCase(file)?.let { uploadedUrl ->
             withContext(Dispatchers.Main) {
-                result(uploadedUrl.drop(3))
+                result(uploadedUrl)
             }
         }
     }
