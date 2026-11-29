@@ -75,3 +75,24 @@ jobs:
         with:
           name: problems-report
           path: build/reports/problems/problems-report.html
+
+      - name: Upload Data Module Test Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: data-test-report
+          path: data/build/reports/tests/testDebugUnitTest/index.html
+
+      - name: Upload Feature RPC Base Test Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: feature-rpc-base-test-report
+          path: feature_rpc_base/build/reports/tests/testDebugUnitTest/index.html
+
+      - name: Upload Gateway Test Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gateway-test-report
+          path: gateway/build/reports/tests/testDebugUnitTest/index.html
