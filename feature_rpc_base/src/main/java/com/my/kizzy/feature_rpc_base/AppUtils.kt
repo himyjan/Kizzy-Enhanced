@@ -43,6 +43,32 @@ object AppUtils {
     fun init(context: Context) {
         activityManager = context.applicationContext
             .getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        createNotificationChannels(context.applicationContext)
+    }
+
+    fun createNotificationChannels(context: Context) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+            val channel1 = android.app.NotificationChannel(
+                Constants.CHANNEL_ID,
+                Constants.CHANNEL_NAME,
+                android.app.NotificationManager.IMPORTANCE_LOW
+            ).apply { description = Constants.CHANNEL_DESCRIPTION }
+            val channel2 = android.app.NotificationChannel(
+                Constants.CHANNEL_ID_RPC_INSTANCES,
+                Constants.CHANNEL_NAME,
+                android.app.NotificationManager.IMPORTANCE_LOW
+            ).apply { description = Constants.CHANNEL_DESCRIPTION }
+            val channel3 = android.app.NotificationChannel(
+                Constants.NOTIFICATION_CHANNEL_ID,
+                "Kizzy Media RPC",
+                android.app.NotificationManager.IMPORTANCE_LOW
+            ).apply { description = "Media Rich Presence notification channel" }
+
+            notificationManager.createNotificationChannel(channel1)
+            notificationManager.createNotificationChannel(channel2)
+            notificationManager.createNotificationChannel(channel3)
+        }
     }
 
     /**
@@ -86,6 +112,16 @@ object AppUtils {
         checkForRunningService<CustomRpcService>() && Prefs[Prefs.CUSTOM_RPC_CONSOLE_MODE, false]
 
     fun ManualRpcRunning(): Boolean = checkForRunningService<ManualRpc>()
+
+    fun isServiceClassRunning(className: String): Boolean {
+        if (activeRpcServices.contains(className)) {
+            return true
+        }
+        if (!isActivityManagerInitialized()) {
+            return false
+        }
+        return runningServiceNames().contains(className)
+    }
 
     private fun isActivityManagerInitialized(): Boolean = ::activityManager.isInitialized
 

@@ -349,8 +349,14 @@ class RpcManager @Inject constructor(
             Constants.EXTRA_NOTIFICATION_ID,
             abs(instanceId.hashCode()),
         )
+        val serviceClass = serviceClassFor(rpcType)
+        val isRunning = serviceClass != null && AppUtils.isServiceClassRunning(serviceClass.name)
         try {
-            context.startForegroundService(intent)
+            if (isRunning) {
+                context.startService(intent)
+            } else {
+                context.startForegroundService(intent)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start foreground instance $instanceId", e)
             try {
@@ -419,8 +425,14 @@ class RpcManager @Inject constructor(
             }
             RpcType.None -> return
         }
+        val serviceClass = serviceClassFor(rpcType)
+        val isRunning = serviceClass != null && AppUtils.isServiceClassRunning(serviceClass.name)
         try {
-            context.startForegroundService(intent)
+            if (isRunning) {
+                context.startService(intent)
+            } else {
+                context.startForegroundService(intent)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start ${intent.component?.className}", e)
             try {
