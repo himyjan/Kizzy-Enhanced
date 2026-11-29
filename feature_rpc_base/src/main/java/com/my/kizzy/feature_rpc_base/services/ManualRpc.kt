@@ -12,6 +12,7 @@
 
 package com.my.kizzy.feature_rpc_base.services
 
+import android.app.AppOpsManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -20,7 +21,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-import android.app.AppOpsManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -44,14 +44,14 @@ import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.rpc.TemplateProcessor
 import com.my.kizzy.data.rpc.Timestamps
-import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
-import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.model.rpc.RpcConfig
+import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.RpcManager
@@ -61,6 +61,8 @@ import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.my.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import java.util.Calendar
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,8 +73,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.util.Calendar
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "ManualRPC"
 private const val MIN_RPC_INTERVAL_MS = 500L
@@ -82,6 +82,10 @@ private const val MEDIA_RETRY_BASE_DELAY_MS = 500L
 private const val MAX_MEDIA_RETRY_ATTEMPTS = 4
 private const val APP_DETECTION_INTERVAL_MS = 2_000L
 
+/**
+ * Foreground service driving Manual RPC presence from active media sessions,
+ * running apps, and custom templates across built-in and cloned instances.
+ */
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
 class ManualRpc : Service(), RpcTargetHost {
@@ -147,20 +151,26 @@ class ManualRpc : Service(), RpcTargetHost {
     }
 
     /**
-     * Returns true when the "Usage Access" permission is granted, which is required
-     * for [UsageStatsManager] queries used by app detection. Logs a warning on first
-     * check failure so users can diagnose via logcat.
+     * Checks whether Usage Access (`PACKAGE_USAGE_STATS`) is granted on this [Context]
+     * so foreground app detection can query usage stats.
      */
     private fun hasUsageAccess(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+        val ctx: Context = this
+        val appOps = ctx.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
             ?: return false
-        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(), packageName)
+        val mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            ctx.packageName,
+        )
         val granted = mode == AppOpsManager.MODE_ALLOWED
         if (!granted && !usageAccessWarned) {
             usageAccessWarned = true
-            logger.w(TAG, "Usage Access permission not granted - app detection will not work. " +
-                "Grant it in Settings > Apps > Kizzy > Usage access.")
+            logger.w(
+                TAG,
+                "Usage Access permission not granted - app detection will not work. " +
+                        "Grant it in Settings > Apps > Kizzy > Usage access.",
+            )
         }
         return granted
     }
@@ -325,7 +335,6 @@ class ManualRpc : Service(), RpcTargetHost {
 
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
-            // Clear built-in notification and all cached presence before stopping.
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
             rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
             manualCloneInstanceIds.forEach { id ->
@@ -471,11 +480,6 @@ class ManualRpc : Service(), RpcTargetHost {
                     }
 
                     if (!hasUsageAccess()) {
-                        if (!usageAccessWarned) {
-                            usageAccessWarned = true
-                            logger.w(TAG, "Usage Access permission not granted - app detection will not work. " +
-                                "Grant it in Settings > Apps > Kizzy > Usage access.")
-                        }
                         delay(APP_DETECTION_INTERVAL_MS.milliseconds)
                         continue
                     }
