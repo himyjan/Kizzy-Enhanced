@@ -237,31 +237,34 @@ fun ActivityRow(
                     Modifier
                         .size(88.dp)
                 ) {
-                    // Large image clickable overlay — covers full 88dp area
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .clickable { openLink(cfg?.largeUrl) }
-                    ) {}
                     val rawLargeImg = cfg?.largeImg?.trim()?.takeIf { it.isNotEmpty() }
                     val strippedLargeImg = rawLargeImg?.removePrefix("mp:")
-                    AsyncImage(
-                        model = resolveDiscordImageUrl(rawLargeImg, strippedLargeImg),
-                        error = painterResource(id = R.drawable.editing_rpc_pencil),
-                        placeholder = painterResource(R.drawable.editing_rpc_pencil),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillHeight,
-                        modifier = if (rawLargeImg != null)
-                            Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .align(Alignment.TopStart)
-                        else
-                            Modifier
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .align(Alignment.TopStart)
+                            .clickable { openLink(cfg?.largeUrl) },
+                    ) {
+                        AsyncImage(
+                            model = resolveDiscordImageUrl(rawLargeImg, strippedLargeImg),
+                            error = painterResource(id = R.drawable.editing_rpc_pencil),
+                            placeholder = painterResource(R.drawable.editing_rpc_pencil),
+                            contentDescription = null,
+                            contentScale = ContentScale.FillHeight,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    // Placeholder when no large image
+                    if (rawLargeImg == null) {
+                        Box(
+                            modifier = Modifier
                                 .size(48.dp)
                                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
-                                .align(Alignment.TopStart),
-                    )
+                                .align(Alignment.TopStart)
+                                .clickable { openLink(cfg?.largeUrl) },
+                        ) {}
+                    }
                     val rawSmallImg = cfg?.smallImg?.trim()?.takeIf { it.isNotEmpty() }
                     if (rawSmallImg != null) {
                         val strippedSmallImg = rawSmallImg.removePrefix("mp:")
