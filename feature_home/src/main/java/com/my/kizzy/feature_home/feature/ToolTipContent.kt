@@ -12,7 +12,7 @@
 package com.my.kizzy.feature_home.feature
 
 /**
- * Documentation descriptions and URLs shown inside Home feature tooltips.
+ * Centralized documentation copy and URLs displayed inside Home feature tooltips.
  */
 object ToolTipContent {
     private const val BASE_DOCS_URL = "https://kizzydocs.vercel.app/rpc"

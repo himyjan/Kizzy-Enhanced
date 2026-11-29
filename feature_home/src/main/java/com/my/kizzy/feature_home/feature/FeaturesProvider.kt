@@ -11,15 +11,18 @@
 
 package com.my.kizzy.feature_home.feature
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,138 +39,174 @@ import com.my.kizzy.resources.R
 import kotlinx.coroutines.launch
 
 /**
- * Builds the list of [HomeFeature] cards from persisted RPC instances and live [RpcManager] state.
- *
- * This composable collects preference state reactively, so adding/removing/reordering RPC
- * instances triggers immediate recomposition without requiring navigation.
- *
- * @param prefsMap Preference state map collected via [Prefs.prefsState.collectAsState]
- * @param navigateTo Navigation callback for [AppRoute] destinations
- * @param hasUsageAccess Usage access permission state
- * @param hasNotificationAccess Notification listener access state
- * @param userVerified Whether the user is verified on Discord
- * @param onAddInstance Callback when adding a new RPC instance
- * @param onDeleteInstance Callback when deleting an RPC instance
- * @param onReorder Callback when reordering RPC instances
+ * Static metadata describing how a persisted [RpcInstance.type] behaves on the Home screen.
+ */
+private data class RpcTypeSpec(
+    val rpcType: RpcType?,
+    val routeFactory: (String) -> AppRoute?,
+    @param:DrawableRes val iconRes: Int,
+    @param:StringRes val tooltipRes: Int?,
+    val docsLink: String,
+)
+
+/**
+ * Maps an [RpcInstance.type] identifier to its runtime [RpcType], destination route, icon,
+ * tooltip string resource, and documentation URL.
+ */
+private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
+    "media_rpc" -> RpcTypeSpec(
+        rpcType = RpcType.MediaRpc,
+        routeFactory = { id -> AppRoute.MediaRpc(instanceId = id) },
+        iconRes = R.drawable.ic_media_rpc,
+        tooltipRes = R.string.main_mediaRpc_details,
+        docsLink = ToolTipContent.MEDIA_RPC_DOCS_LINK,
+    )
+
+    "manual_rpc" -> RpcTypeSpec(
+        rpcType = RpcType.ManualRpc,
+        routeFactory = { id -> AppRoute.ManualRpc(instanceId = id) },
+        iconRes = R.drawable.ic_manual_rpc,
+        tooltipRes = R.string.main_ManualRpc_details,
+        docsLink = ToolTipContent.MANUAL_RPC_DOCS_LINK,
+    )
+
+    "custom_rpc" -> RpcTypeSpec(
+        rpcType = RpcType.CustomRpc,
+        routeFactory = { id -> AppRoute.CustomRpc(instanceId = id) },
+        iconRes = R.drawable.ic_custom_rpc,
+        tooltipRes = R.string.main_customRpc_details,
+        docsLink = ToolTipContent.CUSTOM_RPC_DOCS_LINK,
+    )
+
+    "app_detection_rpc" -> RpcTypeSpec(
+        rpcType = RpcType.AppDetectionRpc,
+        routeFactory = { null },
+        iconRes = R.drawable.ic_media_rpc,
+        tooltipRes = R.string.main_appDetection_details,
+        docsLink = ToolTipContent.APP_DETECTION_DOCS_LINK,
+    )
+
+    else -> RpcTypeSpec(
+        rpcType = null,
+        routeFactory = { null },
+        iconRes = R.drawable.ic_media_rpc,
+        tooltipRes = null,
+        docsLink = "",
+    )
+}
+
+/**
+ * Opens Usage Access settings safely, adding `FLAG_ACTIVITY_NEW_TASK` when outside an [Activity].
+ */
+private fun Context.launchUsageAccessSettings() {
+    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+        if (this@launchUsageAccessSettings !is Activity) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+    runCatching { startActivity(intent) }
+}
+
+/**
+ * Builds [HomeFeature] cards from persisted RPC instances and live [RpcManager] state.
  */
 @Composable
 fun homeFeaturesProvider(
     prefsMap: Map<String, Any?>,
     navigateTo: (AppRoute) -> Unit,
-    hasUsageAccess: MutableState<Boolean>,
-    hasNotificationAccess: MutableState<Boolean>,
+    hasUsageAccess: State<Boolean>,
+    hasNotificationAccess: State<Boolean>,
     userVerified: Boolean,
     onAddInstance: (RpcInstance) -> Unit = {},
     onDeleteInstance: (String) -> Unit = {},
     onReorder: (List<RpcInstance>) -> Unit = {},
 ): List<HomeFeature> {
-    val ctx: Context = LocalContext.current
-    val rpcManager = RpcManager.getInstance(ctx)
+    val context: Context = LocalContext.current
+    val rpcManager = remember(context) { RpcManager.getInstance(context) }
     val scope = rememberCoroutineScope()
 
-    // Collect active instances from RpcManager - recomposes only when active set changes
+    // Collect running instance IDs and recompute persisted instances when prefsMap updates.
     val activeInstances by rpcManager.activeInstances.collectAsState()
+    val instances: List<RpcInstance> = remember(prefsMap) { Prefs.getHomeRpcInstances() }
+    val builtInIds: Set<String> = remember { BUILT_IN_INSTANCES.mapTo(hashSetOf()) { it.id } }
 
-    // Read instances from prefs - recomposes when DataStore changes
-    val instances by remember(prefsMap) {
-        Prefs.getHomeRpcInstances()
-    }
+    // Resolve localized strings at composition scope so event lambdas remain pure Kotlin.
+    val usageAccessRequiredText = stringResource(R.string.usage_access_required_for_app_detection)
+    val mediaRpcTooltip = stringResource(R.string.main_mediaRpc_details)
+    val manualRpcTooltip = stringResource(R.string.main_ManualRpc_details)
+    val customRpcTooltip = stringResource(R.string.main_customRpc_details)
+    val appDetectionTooltip = stringResource(R.string.main_appDetection_details)
 
-    // Built-in instance IDs never change - compute once
-    val builtInIds = remember {
-        BUILT_IN_INSTANCES.map { it.id }.toSet()
-    }
+    // Keep latest callback and state values accessible inside async event handlers.
+    val latestNavigateTo by rememberUpdatedState(navigateTo)
+    val latestOnDeleteInstance by rememberUpdatedState(onDeleteInstance)
+    val latestActiveInstances by rememberUpdatedState(activeInstances)
 
-    // LaunchedEffect for one-time sync on entry
-    LaunchedEffect(Unit) {
+    // Sync background service state once on entry.
+    LaunchedEffect(rpcManager) {
         rpcManager.refreshFromServices()
     }
 
     return instances.map { instance ->
         val isClone = instance.id !in builtInIds
-
-        val route: AppRoute? = when (instance.type) {
-            "media_rpc" -> AppRoute.MediaRpc(instanceId = instance.id)
-            "manual_rpc" -> AppRoute.ManualRpc(instanceId = instance.id)
-            "custom_rpc" -> AppRoute.CustomRpc(instanceId = instance.id)
-            else -> null
-        }
-
-        val rpcType = when (instance.type) {
-            "media_rpc" -> RpcType.MediaRpc
-            "manual_rpc" -> RpcType.ManualRpc
-            "custom_rpc" -> RpcType.CustomRpc
-            "app_detection_rpc" -> RpcType.AppDetectionRpc
-            else -> null
-        }
-
         val isRunning = instance.id in activeInstances
-        val requiresUsageAccess = rpcType == RpcType.AppDetectionRpc
+        val spec = resolveRpcTypeSpec(instance.type)
+        val requiresUsageAccess = spec.rpcType == RpcType.AppDetectionRpc
+
+        val tooltipText = when (spec.tooltipRes) {
+            R.string.main_mediaRpc_details -> mediaRpcTooltip
+            R.string.main_ManualRpc_details -> manualRpcTooltip
+            R.string.main_customRpc_details -> customRpcTooltip
+            R.string.main_appDetection_details -> appDetectionTooltip
+            else -> ""
+        }
 
         HomeFeature(
-            title = instance.displayLabel(ctx),
-            icon = when (instance.type) {
-                "media_rpc" -> R.drawable.ic_media_rpc
-                "manual_rpc" -> R.drawable.ic_manual_rpc
-                "custom_rpc" -> R.drawable.ic_custom_rpc
-                else -> R.drawable.ic_media_rpc
-            },
-            route = route,
+            title = instance.displayLabel(context),
+            icon = spec.iconRes,
+            route = spec.routeFactory(instance.id),
             instanceId = instance.id,
             isChecked = isRunning,
             isDeletable = isClone,
-            onClick = { key ->
-                navigateTo(key)
-            },
+            onClick = { destination -> latestNavigateTo(destination) },
             onCheckedChange = { enabled ->
+                val targetRpcType = spec.rpcType ?: return@HomeFeature
+
+                // Require Usage Access before starting App Detection RPC.
                 if (enabled && requiresUsageAccess && !hasUsageAccess.value) {
-                    Toast.makeText(
-                        ctx,
-                        stringResource(R.string.usage_access_required_for_app_detection),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                } else {
-                    scope.launch {
-                        if (enabled && rpcType != null) {
-                            val configString = when (instance.type) {
-                                "custom_rpc" -> instance.config.takeIf { it.isNotBlank() }
-                                    ?: Prefs.getCustomRpcConfig(instance.id.takeIf { it !in builtInIds })
-                                else -> ""
-                            }
-                            rpcManager.switchToInstance(
-                                instanceId = instance.id,
-                                rpcType = rpcType,
-                                oauthIndex = instance.oauthIndex,
-                                config = configString.takeIf { it.isNotBlank() },
-                            )
-                        } else if (!enabled && rpcType != null) {
-                            rpcManager.stopInstance(instance.id, rpcType)
+                    Toast.makeText(context, usageAccessRequiredText, Toast.LENGTH_LONG).show()
+                    context.launchUsageAccessSettings()
+                    return@HomeFeature
+                }
+
+                scope.launch {
+                    if (enabled) {
+                        val configString = when (instance.type) {
+                            "custom_rpc" -> instance.config.takeIf { it.isNotBlank() }
+                                ?: Prefs.getCustomRpcConfig(instance.id.takeIf { isClone })
+                            else -> ""
                         }
+                        rpcManager.switchToInstance(
+                            instanceId = instance.id,
+                            rpcType = targetRpcType,
+                            oauthIndex = instance.oauthIndex,
+                            config = configString.takeIf { it.isNotBlank() },
+                        )
+                    } else {
+                        rpcManager.stopInstance(instance.id, targetRpcType)
                     }
                 }
             },
             showSwitch = true,
-            tooltipText = when (instance.type) {
-                "media_rpc" -> stringResource(R.string.main_mediaRpc_details)
-                "manual_rpc" -> stringResource(R.string.main_ManualRpc_details)
-                "custom_rpc" -> stringResource(R.string.main_customRpc_details)
-                "app_detection_rpc" -> stringResource(R.string.main_appDetection_details)
-                else -> ""
-            },
-            featureDocsLink = when (instance.type) {
-                "media_rpc" -> ToolTipContent.MEDIA_RPC_DOCS_LINK
-                "manual_rpc" -> ToolTipContent.MANUAL_RPC_DOCS_LINK
-                "custom_rpc" -> ToolTipContent.CUSTOM_RPC_DOCS_LINK
-                "app_detection_rpc" -> ToolTipContent.APP_DETECTION_DOCS_LINK
-                else -> ""
-            },
+            tooltipText = tooltipText,
+            featureDocsLink = spec.docsLink,
             onDelete = {
                 scope.launch {
-                    if (rpcType != null && isRunning) {
-                        rpcManager.stopInstance(instance.id, rpcType)
+                    val targetRpcType = spec.rpcType
+                    if (targetRpcType != null && instance.id in latestActiveInstances) {
+                        rpcManager.stopInstance(instance.id, targetRpcType)
                     }
-                    onDeleteInstance(instance.id)
+                    latestOnDeleteInstance(instance.id)
                 }
             },
         )

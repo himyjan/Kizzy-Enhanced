@@ -55,8 +55,8 @@ import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.KSwitch
 
 /**
- * Renders a vertical list of [HomeFeature] cards, an "Add RPC" action card,
- * and a dialog for creating new RPC instance clones.
+ * Renders a list of [HomeFeature] cards, an "Add RPC" action card, and a dialog
+ * for creating new RPC instance clones.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +76,7 @@ fun Features(
     val mediaRpcLabel = stringResource(R.string.main_mediaRpc)
     val manualRpcLabel = stringResource(R.string.main_ManualRpc)
     val customRpcLabel = stringResource(R.string.main_customRpc)
+    val learnMoreText = stringResource(R.string.learn_more)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -84,26 +85,18 @@ fun Features(
         homeItems.forEachIndexed { idx, item ->
             val isBuiltIn = !item.isDeletable
 
+            // Built-in items stay anchored; only user-created clone items can move up/down.
             val canMoveUp = !isBuiltIn && idx > 0 && homeItems[idx - 1].isDeletable
-            val canMoveDown = !isBuiltIn && idx < homeItems.lastIndex - 1 && homeItems[idx + 1].isDeletable
+            val canMoveDown = !isBuiltIn && idx < homeItems.lastIndex && homeItems[idx + 1].isDeletable
 
-            val moveUp: () -> Unit = {
-                val newInstances = instances.toMutableList()
-                val instanceIdx = newInstances.indexOfFirst { it.id == item.instanceId }
-                if (instanceIdx > 0) {
-                    val moved = newInstances.removeAt(instanceIdx)
-                    newInstances.add(instanceIdx - 1, moved)
-                    onReorder(newInstances)
-                }
-            }
-
-            val moveDown: () -> Unit = {
-                val newInstances = instances.toMutableList()
-                val instanceIdx = newInstances.indexOfFirst { it.id == item.instanceId }
-                if (instanceIdx >= 0 && instanceIdx < newInstances.lastIndex) {
-                    val moved = newInstances.removeAt(instanceIdx)
-                    newInstances.add(instanceIdx + 1, moved)
-                    onReorder(newInstances)
+            val moveItemBy: (Int) -> Unit = { delta ->
+                val updatedInstances = instances.toMutableList()
+                val currentIdx = updatedInstances.indexOfFirst { it.id == item.instanceId }
+                val targetIdx = currentIdx + delta
+                if (currentIdx >= 0 && targetIdx in updatedInstances.indices) {
+                    val moved = updatedInstances.removeAt(currentIdx)
+                    updatedInstances.add(targetIdx, moved)
+                    onReorder(updatedInstances)
                 }
             }
 
@@ -112,10 +105,28 @@ fun Features(
                 onDeleteInstance(item.instanceId)
             }
 
+            val toggleAction: () -> Unit = {
+                item.onCheckedChange(!item.isChecked)
+                onValueUpdate(idx)
+            }
+
+            val card: @Composable () -> Unit = {
+                FeatureCard(
+                    feature = item,
+                    onToggle = toggleAction,
+                    onDelete = deleteAction,
+                    isDeletable = item.isDeletable,
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown,
+                    onMoveUp = { moveItemBy(-1) },
+                    onMoveDown = { moveItemBy(1) },
+                )
+            }
+
             if (item.tooltipText.isNotBlank()) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                        positioning = TooltipAnchorPosition.Above
+                        positioning = TooltipAnchorPosition.Above,
                     ),
                     state = rememberTooltipState(),
                     tooltip = {
@@ -127,41 +138,16 @@ fun Features(
                             action = {
                                 if (item.featureDocsLink.isNotBlank()) {
                                     TextButton(onClick = { uriHandler.openUri(item.featureDocsLink) }) {
-                                        Text(text = stringResource(R.string.learn_more))
+                                        Text(text = learnMoreText)
                                     }
                                 }
                             },
                         )
                     },
-                ) {
-                    FeatureCard(
-                        feature = item,
-                        onToggle = {
-                            item.onCheckedChange(!item.isChecked)
-                            onValueUpdate(idx)
-                        },
-                        onDelete = deleteAction,
-                        isDeletable = item.isDeletable,
-                        canMoveUp = canMoveUp,
-                        canMoveDown = canMoveDown,
-                        onMoveUp = moveUp,
-                        onMoveDown = moveDown,
-                    )
-                }
-            } else {
-                FeatureCard(
-                    feature = item,
-                    onToggle = {
-                        item.onCheckedChange(!item.isChecked)
-                        onValueUpdate(idx)
-                    },
-                    onDelete = deleteAction,
-                    isDeletable = item.isDeletable,
-                    canMoveUp = canMoveUp,
-                    canMoveDown = canMoveDown,
-                    onMoveUp = moveUp,
-                    onMoveDown = moveDown,
+                    content = card,
                 )
+            } else {
+                card()
             }
         }
 
@@ -186,19 +172,20 @@ fun Features(
                 canMoveDown = false,
                 onMoveUp = {},
                 onMoveDown = {},
-                onClick = {
-                    showAddRpcDialog = true
-                },
+                onClick = { showAddRpcDialog = true },
+
             )
         }
     }
 
     if (showAddRpcDialog) {
+        val dismissAddDialog = {
+            showAddRpcDialog = false
+            selectedRpcType = null
+        }
+
         AlertDialog(
-            onDismissRequest = {
-                showAddRpcDialog = false
-                selectedRpcType = null
-            },
+            onDismissRequest = dismissAddDialog,
             title = { Text(text = stringResource(R.string.add_rpc_title)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -214,32 +201,31 @@ fun Features(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val type = selectedRpcType ?: return@TextButton
-                    showAddRpcDialog = false
-                    selectedRpcType = null
-                    val label = when (type) {
-                        "media_rpc" -> mediaRpcLabel
-                        "manual_rpc" -> manualRpcLabel
-                        "custom_rpc" -> customRpcLabel
-                        else -> type
-                    }
-                    onAddInstance(
-                        RpcInstance(
-                            id = RpcInstance.newId(type),
-                            type = type,
-                            label = label,
+                TextButton(
+                    enabled = selectedRpcType != null,
+                    onClick = {
+                        val type = selectedRpcType ?: return@TextButton
+                        dismissAddDialog()
+                        val label = when (type) {
+                            "media_rpc" -> mediaRpcLabel
+                            "manual_rpc" -> manualRpcLabel
+                            "custom_rpc" -> customRpcLabel
+                            else -> type
+                        }
+                        onAddInstance(
+                            RpcInstance(
+                                id = RpcInstance.newId(type),
+                                type = type,
+                                label = label,
+                            ),
                         )
-                    )
-                }) {
+                    },
+                ) {
                     Text(text = stringResource(android.R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showAddRpcDialog = false
-                    selectedRpcType = null
-                }) {
+                TextButton(onClick = dismissAddDialog) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
             },
@@ -288,21 +274,24 @@ private fun FeatureCard(
     onMoveDown: () -> Unit,
     onClick: () -> Unit = {},
 ) {
-    val brush = if (feature.isChecked) {
-        Brush.linearGradient(
-            listOf(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-            )
-        )
+    val containerColor = if (feature.isChecked) {
+        MaterialTheme.colorScheme.primaryContainer
     } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (feature.isChecked) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    val brush = remember(containerColor) {
         Brush.linearGradient(
             listOf(
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-            )
+                containerColor,
+                containerColor.copy(alpha = 0.8f),
+                containerColor.copy(alpha = 0.6f),
+            ),
         )
     }
 
@@ -331,9 +320,8 @@ private fun FeatureCard(
         Text(
             text = feature.title,
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W500),
-            color = if (feature.isChecked) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.weight(1f)
+            color = contentColor,
+            modifier = Modifier.weight(1f),
         )
         if (feature.showSwitch) {
             Spacer(modifier = Modifier.width(12.dp))
