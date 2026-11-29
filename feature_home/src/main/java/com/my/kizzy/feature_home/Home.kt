@@ -506,25 +506,30 @@ fun Home(
                     }
 
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
-                        if (item.isDeletable && currentIndex >= 0) {
-                            dragOffsetY += deltaY
-                            val threshold = itemPitchPx * 0.5f
+                        if (item.isDeletable) {
+                            val currentIndex = displayFeatures.indexOfFirst { feature ->
+                                (feature.instanceId.ifBlank { "${feature.title}_${feature.route}" }) == itemKey
+                            }
+                            if (currentIndex >= 0) {
+                                dragOffsetY += deltaY
+                                val threshold = itemPitchPx * 0.5f
 
-                            if (dragOffsetY > threshold && currentIndex < displayFeatures.lastIndex) {
-                                val targetIndex = currentIndex + 1
-                                if (displayFeatures[targetIndex].isDeletable) {
-                                    val moved = displayFeatures.removeAt(currentIndex)
-                                    displayFeatures.add(targetIndex, moved)
-                                    dragOffsetY -= itemPitchPx
-                                    persistCurrentOrder()
-                                }
-                            } else if (dragOffsetY < -threshold && currentIndex > 0) {
-                                val targetIndex = currentIndex - 1
-                                if (displayFeatures[targetIndex].isDeletable) {
-                                    val moved = displayFeatures.removeAt(currentIndex)
-                                    displayFeatures.add(targetIndex, moved)
-                                    dragOffsetY += itemPitchPx
-                                    persistCurrentOrder()
+                                if (dragOffsetY > threshold && currentIndex < displayFeatures.lastIndex) {
+                                    val targetIndex = currentIndex + 1
+                                    if (displayFeatures[targetIndex].isDeletable) {
+                                        val moved = displayFeatures.removeAt(currentIndex)
+                                        displayFeatures.add(targetIndex, moved)
+                                        dragOffsetY -= itemPitchPx
+                                        persistCurrentOrder()
+                                    }
+                                } else if (dragOffsetY < -threshold && currentIndex > 0) {
+                                    val targetIndex = currentIndex - 1
+                                    if (displayFeatures[targetIndex].isDeletable) {
+                                        val moved = displayFeatures.removeAt(currentIndex)
+                                        displayFeatures.add(targetIndex, moved)
+                                        dragOffsetY += itemPitchPx
+                                        persistCurrentOrder()
+                                    }
                                 }
                             }
                         }
