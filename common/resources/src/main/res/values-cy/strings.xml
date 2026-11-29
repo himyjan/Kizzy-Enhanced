@@ -31,10 +31,10 @@
     <string name="login_with_discord">Mewed â Discord</string>
     <string name="rich_presence_active">Rich Presence yn weithredo</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Edrych ar y rhestr storio Github</string>
+    <string name="github_readme_desc">Edrych ar y rhestr storio GitHub</string>
     <string name="github_latest_release">&amp;quot;Rhyddhad diweddaraf &amp;quot;</string>
     <string name="github_latest_release_desc">Edrych am fersiwn newydd a hanes newidiadau</string>
-    <string name="github_issue">Issue Github</string>
+    <string name="github_issue">Issue GitHub</string>
     <string name="github_issue_desc">"Cyflwyno issue ar gyfer adrodd bug neu geiriad o\'r system"</string>
     <string name="credits">Credo</string>
     <string name="credits_desc">"Credo i\'r llyfrgelloedd a\'r cyfrannwyr a ddefnyddiwyd"</string>

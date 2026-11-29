@@ -31,10 +31,10 @@
     <string name="login_with_discord">Hyr me Discord</string>
     <string name="rich_presence_active">Rich Presence aktiv</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Shikoni repositorin e Github</string>
+    <string name="github_readme_desc">Shikoni repositorin e GitHub</string>
     <string name="github_latest_release">&quot;Versioni më i ri &quot;</string>
     <string name="github_latest_release_desc">Kërkoni version të ri dhe histori ndryshimesh</string>
-    <string name="github_issue">Problem në Github</string>
+    <string name="github_issue">Problem në GitHub</string>
     <string name="github_issue_desc">Dërgo një problem për raportim të gabimit ose kërkesë funksioni</string>
     <string name="credits">Falënderime</string>
     <string name="credits_desc">Falënderime bibliotekave të përdorura dhe kontribuesve</string>

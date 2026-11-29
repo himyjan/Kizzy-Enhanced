@@ -31,10 +31,10 @@
     <string name="login_with_discord">Discord මගින් පිවිසින් වීම</string>
     <string name="rich_presence_active">Rich Presence සක්‍රිය</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Github ගබඩාව බලන්න</string>
+    <string name="github_readme_desc">GitHub ගබඩාව බලන්න</string>
     <string name="github_latest_release">&quot;නවතම නිකුතුව &quot;</string>
     <string name="github_latest_release_desc">නව අනුවාදය සහ වෙනස් ලෝඛය සොයන්න</string>
-    <string name="github_issue">Github ගැට්ටලුව</string>
+    <string name="github_issue">GitHub ගැට්ටලුව</string>
     <string name="github_issue_desc">දෝෂ වාර්තා හෝ නව විශේෂතාවක් සඳහා ගැට්ටලුවක් ඉදිරි කරන්න</string>
     <string name="credits">ඇතුත්ත</string>
     <string name="credits_desc">භාවිත පුවතුරු සහ දායකතුම්න් ඇතුත්ත</string>

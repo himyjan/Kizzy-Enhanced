@@ -31,10 +31,10 @@
     <string name="login_with_discord">Ngena ng Discord</string>
     <string name="rich_presence_active">I-Rich Presence isisebenzi</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Buka indawo ye-Github</string>
+    <string name="github_readme_desc">Buka indawo ye-GitHub</string>
     <string name="github_latest_release">&quot;Ukukhululwa okusezingeni eliphezulu &quot;</string>
     <string name="github_latest_release_desc">Bheka inguqulo emva kushintshwa</string>
-    <string name="github_issue">Isinkinga se-Github</string>
+    <string name="github_issue">Isinkinga se-GitHub</string>
     <string name="github_issue_desc">Thumela isinkinga sokubika iphutha noma ucelo lomsebenzi</string>
     <string name="credits">Ukwabonakazi</string>
     <string name="credits_desc">Ukwabonakazi izincwadi ezisetshenzisiwe nabab contribute</string>

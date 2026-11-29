@@ -31,10 +31,10 @@
     <string name="login_with_discord">Takiuru ki a Discord</string>
     <string name="rich_presence_active">Kua whakahere a Rich Presence</string>
     <string name="github_readme">PĀNUI (README)</string>
-    <string name="github_readme_desc">Tirohia te putunga Github</string>
+    <string name="github_readme_desc">Tirohia te putunga GitHub</string>
     <string name="github_latest_release">&quot;Tukunga hōu rawa atu &quot;</string>
     <string name="github_latest_release_desc">Rapua he putanga hōu me te rārangi huringa</string>
-    <string name="github_issue">Take Github</string>
+    <string name="github_issue">Take GitHub</string>
     <string name="github_issue_desc">Tukuna he take mō te purongo pepeke, te tono āhuatanga rānei</string>
     <string name="credits">Ngā Mihi</string>
     <string name="credits_desc">Whakawhetai ki ngā whare pukapuka i whakamahia me ngā kaitātai</string>

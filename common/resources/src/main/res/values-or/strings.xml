@@ -31,10 +31,10 @@
     <string name="login_with_discord">Discord ରେ ଲଗଇନ କରନ୍ତୁ</string>
     <string name="rich_presence_active">Rich Presence ସକ୍ରିୟ</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Github ରିପୋଜ଼ଟରୀ ଦେଖନ୍ତୁ</string>
+    <string name="github_readme_desc">GitHub ରିପୋଜ଼ଟରୀ ଦେଖନ୍ତୁ</string>
     <string name="github_latest_release">&quot;ନବୀନତମ ପ୍ରକାଶ &quot;</string>
     <string name="github_latest_release_desc">ନୂଆ ସଂସର୍ସନ ଓ ପରିବର୍ତ୍ତନ ଲୌଗ ଖୋଜନ୍ତୁ</string>
-    <string name="github_issue">Github ସମସ୍ୟା</string>
+    <string name="github_issue">GitHub ସମସ୍ୟା</string>
     <string name="github_issue_desc">ବଗ ରିପୋର୍ଟ କରିବା କିମ୍ବା ନୂଆ ବୈପଟିଗଲପ ପାଇଁ issue ଅନୁରୋଧ</string>
     <string name="credits">ସମ୍ମାନ</string>
     <string name="credits_desc">ବ୍ୟବହାର ହୋଇଥିବା ଲାଇବ୍ରେରୀ ଓ ଅଶରଣୀଦାତାଙ୍କୁ</string>

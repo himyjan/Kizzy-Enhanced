@@ -31,7 +31,7 @@
     <string name="login_with_discord">Mat Discord umellen</string>
     <string name="rich_presence_active">Rich Presence aktiv</string>
     <string name="github_readme">LIESMICH (README)</string>
-    <string name="github_readme_desc">De Github-Repository kucken</string>
+    <string name="github_readme_desc">De GitHub-Repository kucken</string>
     <string name="github_latest_release">&quot;Lescht Versioun &quot;</string>
     <string name="github_latest_release_desc">No neier Versioun an Ännerungsprotokoll sichen</string>
     <string name="github_issue">GitHub-Problem</string>
@@ -507,7 +507,7 @@
     <string name="github_issueDesc">En Problem fir Bugreporten oder Fonctiounsufroen ofginn</string>
     <string name="github_latestRelease">Lescht Versioun</string>
     <string name="github_latestReleaseDesc">No neien Android-Versiounen an Ännerungsprotokoll sichen</string>
-    <string name="github_readmeDesc">De Github-Repository kucken</string>
+    <string name="github_readmeDesc">De GitHub-Repository kucken</string>
     <string name="grantPermission">Permissioun ginn</string>
     <string name="hide_onPause">RPC bei Paus verstoppen</string>
     <string name="idlingNotiification">Rouwt…</string>

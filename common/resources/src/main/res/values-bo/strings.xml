@@ -31,7 +31,7 @@
     <string name="login_with_discord">Discord དང་ལྟོས་འཛུལ།</string>
     <string name="rich_presence_active">Rich Presence སྤྲོད</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Github ཀླུང་གཞིའི་ཉིན་ཁང་ལྟ་བ།</string>
+    <string name="github_readme_desc">GitHub ཀླུང་གཞིའི་ཉིན་ཁང་ལྟ་བ།</string>
     <string name="github_latest_release">ཐོན་མའི་ཐོན་སྤེལ </string>
     <string name="github_latest_release_desc">གསར་བཟོའི་དངུལ་དང་དེ་སྟངས་ཀྱི་ཐོན་ཐང་ལྟ་བ།</string>
     <string name="github_issue">GitHub་ནོར་འཁྲུལ་མཆན།</string>

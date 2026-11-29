@@ -34,7 +34,7 @@
     <string name="github_readme_desc">بررسی مخزن گیت هاب</string>
     <string name="github_latest_release">"آخرین نسخه "</string>
     <string name="github_latest_release_desc">بررسی برای نسخه جدید و گذارش تغییرات</string>
-    <string name="github_issue">موضوعات Github</string>
+    <string name="github_issue">موضوعات GitHub</string>
     <string name="github_issue_desc">گذارش اشکال یا درخواست یک ویژگی جدید</string>
     <string name="credits">سازندگان</string>
     <string name="credits_desc">سازندگان کتابخانه ها و مشارکت کنندگان</string>

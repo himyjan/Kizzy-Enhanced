@@ -31,10 +31,10 @@
     <string name="login_with_discord">Meld aan met Discord</string>
     <string name="rich_presence_active">Rich Presence aktief</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Ky die Github-bewaar</string>
+    <string name="github_readme_desc">Ky die GitHub-bewaar</string>
     <string name="github_latest_release">&quot;Nuutste vrystelling &quot;</string>
     <string name="github_latest_release_desc">Kyk vir nuwe weergawe en wysigingslog</string>
-    <string name="github_issue">Github-probleem</string>
+    <string name="github_issue">GitHub-probleem</string>
     <string name="github_issue_desc">Dien \'n probleem in vir foutverslag of funksieversoek</string>
     <string name="credits">Erkenning</string>
     <string name="credits_desc">Erkenning aan gebruikte biblioteke en bydraers</string>

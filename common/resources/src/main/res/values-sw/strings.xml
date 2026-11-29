@@ -31,10 +31,10 @@
     <string name="login_with_discord">Ingia kwa Discord</string>
     <string name="rich_presence_active">Rich Presence iko hai</string>
     <string name="github_readme">README</string>
-    <string name="github_readme_desc">Angalia hifadhi ya Github</string>
+    <string name="github_readme_desc">Angalia hifadhi ya GitHub</string>
     <string name="github_latest_release">&quot;Toleo jipya &quot;</string>
     <string name="github_latest_release_desc">Tafuta toleo jipya na kumbukumbu ya mabadiliko</string>
-    <string name="github_issue">Swali la Github</string>
+    <string name="github_issue">Swali la GitHub</string>
     <string name="github_issue_desc">Wasilisha swali kwa ripoti ya hitilafu au ombi la Kipengele</string>
     <string name="credits">Shukrani</string>
     <string name="credits_desc">Shukrani kwa maktaba zilizotumika na wachangiaji</string>

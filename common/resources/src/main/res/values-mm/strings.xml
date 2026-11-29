@@ -31,10 +31,10 @@
     <string name="login_with_discord">Discord နှင့် လော့ဂ်အင် ဝင်ရန်</string>
     <string name="rich_presence_active">Rich Presence အသုံးပြုနေသည်</string>
     <string name="github_readme">ဖတ်ရှုရန်</string>
-    <string name="github_readme_desc">Github repository အားကြည့်ရှုပါ</string>
+    <string name="github_readme_desc">GitHub repository အားကြည့်ရှုပါ</string>
     <string name="github_latest_release">"နောက်ဆုံးပေါ် release "</string>
     <string name="github_latest_release_desc">နောက်ဆုံးပေါ် version နှင့် changelog အားကြည့်ရှုပါ</string>
-    <string name="github_issue">Github ပြဿနာ</string>
+    <string name="github_issue">GitHub ပြဿနာ</string>
     <string name="github_issue_desc">Bug report (သို့) feature request အတွက် issue တင်ပါ</string>
     <string name="credits">ခရက်ဒစ်</string>
     <string name="credits_desc">ယူသုံးထားသော libraries နှင့် contributors အတွက် ခရက်ဒစ်</string>
