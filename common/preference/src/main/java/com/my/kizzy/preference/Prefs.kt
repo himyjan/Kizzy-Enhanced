@@ -325,6 +325,11 @@ object Prefs {
         set(LATEST_RELEASE, Json.encodeToString(release))
     }
 
+    fun getLastUpdateCheckMillis(): Long = get(LAST_UPDATE_CHECK_MILLIS, 0L)
+    fun saveLastUpdateCheckMillis(millis: Long) {
+        set(LAST_UPDATE_CHECK_MILLIS, millis)
+    }
+
     fun checkAndAutoDeleteSavedImages() {
         val lastDeleted = get(
             key = LAST_DELETED,
@@ -494,6 +499,9 @@ object Prefs {
     const val IMGUR_CLIENT_ID = "imgur_client_id"
     const val SAVED_IMAGES = "saved_images"
     const val SAVED_ARTWORK = "saved_artwork"
+
+    // Timestamp (elapsedRealtime) of the last update check, used for cooldown.
+    const val LAST_UPDATE_CHECK_MILLIS = "last_update_check_millis"
 
     // When enabled, Kizzy automatically checks for app updates on startup.
     // When disabled, updates are only checked when the user taps "Check for Update".

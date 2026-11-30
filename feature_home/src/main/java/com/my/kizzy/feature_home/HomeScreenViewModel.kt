@@ -78,10 +78,14 @@ class HomeScreenViewModel @Inject constructor(
     /**
      * Triggers a remote release check and updates [homeScreenState] as loading,
      * success, or error results arrive.
+     *
+     * @param force When `true`, bypasses the cooldown and always fetches from the network.
+     *              Used for manual "Check for Update" taps. When `false` (default),
+     *              the repository's cooldown guards against redundant checks.
      */
-    fun getLatestUpdate() {
+    fun getLatestUpdate(force: Boolean = false) {
         activeUpdateCheckJob?.cancel()
-        activeUpdateCheckJob = checkForUpdateUseCase()
+        activeUpdateCheckJob = checkForUpdateUseCase(forceRefresh = force)
             .onEach { result ->
                 _homeScreenState.value = when (result) {
                     is Resource.Success -> HomeScreenState.LoadingCompleted(result.data ?: Release())

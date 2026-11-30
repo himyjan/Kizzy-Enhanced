@@ -133,7 +133,11 @@ internal fun Kizzy(
 
                 // Home screen with RPC toggles, clones, and update check
                 entry<AppRoute.Home> {
-                    val release = remember(Prefs.getSavedLatestRelease()) {
+                    // Use Unit as remember key so release is read once per composition
+                    // entry, not every time the user navigates back to Home. This
+                    // prevents the LaunchedEffect below from re-triggering
+                    // downloadAndPrepareUpdate on every focus.
+                    val release = remember(Unit) {
                         Prefs.getSavedLatestRelease()
                     }
                     val user = Prefs.getUser()
@@ -144,9 +148,9 @@ internal fun Kizzy(
                         ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
                         ?: false
 
-                    // When a newer release is already cached, drive the full OTA flow.
-                    // Otherwise fall back to checking for updates from scratch.
-                    // Only auto-check when the user has enabled it in settings.
+                    // Auto-check for update only once when this entry composes
+                    // (app start or when auto-check setting changes). Not on every
+                    // navigation back to Home — users tap "Check for Update" manually.
                     LaunchedEffect(release, Prefs[Prefs.AUTO_CHECK_UPDATE, true]) {
                         if (Prefs[Prefs.AUTO_CHECK_UPDATE, true]
                             && release != null
@@ -162,7 +166,7 @@ internal fun Kizzy(
                     Home(
                         state = state,
                         checkForUpdates = {
-                            viewModel.getLatestUpdate()
+                            viewModel.getLatestUpdate(force = true)
                         },
                         updateState = viewModel.updateState,
                         onDismissOtaState = {
