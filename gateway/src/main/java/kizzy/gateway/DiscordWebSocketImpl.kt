@@ -346,8 +346,11 @@ open class DiscordWebSocketImpl(
                     if (isOurActivityPresent(jsonString)) {
                         logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
                     } else {
-                        logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — re-applying presence")
-                        onPresenceDropped?.invoke()
+                        logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — skipping reactive re-apply")
+                        // Reactive re-apply on every SESSIONS_REPLACE makes multiple
+                        // local sessions ping-pong presence updates and Discord ends
+                        // up discarding the activity entirely. Scheduled refresh
+                        // from the service keeps presence alive instead.
                     }
                 }
             }
