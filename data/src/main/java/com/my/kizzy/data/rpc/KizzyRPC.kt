@@ -38,6 +38,16 @@ import kotlinx.coroutines.withContext
  * Supports both builder-style manual updates ([build]) and media/session updates ([updateRPC])
  * while honoring per-instance pinned tokens/application IDs and priority ownership[cite: 9].
  */
+/**
+ * Discord rejects an entire activity when it contains an unresolved
+ * `mp:external/...` asset key. Drop those keys so the presence itself is
+ * delivered; properly hosted `mp:attachments/...` keys are preserved.
+ */
+private fun String.safeDiscordAsset(): String? = takeIf {
+    !startsWith("mp:external/", ignoreCase = true) &&
+        !startsWith("external/", ignoreCase = true)
+}
+
 class KizzyRPC @Inject constructor(
     private var token: String,
     private val kizzyRepository: KizzyRepository,
@@ -439,8 +449,8 @@ class KizzyRPC @Inject constructor(
         activeRpcPriority = priority
 
         val cleanButtons = sanitizeButtons(snapshotButtons())
-        val resolvedLarge = largeImage?.resolveImage(kizzyRepository)
-        val resolvedSmall = smallImage?.resolveImage(kizzyRepository)
+        val resolvedLarge = largeImage?.resolveImage(kizzyRepository)?.safeDiscordAsset()
+        val resolvedSmall = smallImage?.resolveImage(kizzyRepository)?.safeDiscordAsset()
         val currentParty = party
 
         val built = Presence(
@@ -632,8 +642,13 @@ class KizzyRPC @Inject constructor(
                 }
             }
 
-            val resolvedLargeImage = commonRpc.largeImage?.resolveImage(kizzyRepository)
-            val resolvedSmallImage = commonRpc.smallImage?.resolveImage(kizzyRepository)
+            // Discord rejects the whole activity when an asset key is an
+            // unresolved `mp:external/...` reference. The fallback payload with
+            // no assets is accepted, so drop those keys rather than losing the
+            // presence entirely. Proper Discord-hosted `mp:attachments/...` keys
+            // are kept as-is.
+            val resolvedLargeImage = commonRpc.largeImage?.resolveImage(kizzyRepository)?.safeDiscordAsset()
+            val resolvedSmallImage = commonRpc.smallImage?.resolveImage(kizzyRepository)?.safeDiscordAsset()
 
             val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
             val finalLargeImage = if (hideCoverArt) null else resolvedLargeImage
