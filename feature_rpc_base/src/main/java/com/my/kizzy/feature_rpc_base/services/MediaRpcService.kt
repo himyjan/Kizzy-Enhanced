@@ -1264,9 +1264,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             null
         }
 
-        val smallImage = if (showCoverArtGlobal && showCoverArt) {
-            playingMedia.smallImage
-                ?: Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
+        val smallImage = playingMedia.smallImage
+            ?: if (showCoverArtGlobal && showCoverArt) {
+            Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
         } else {
             null
         }
@@ -1377,6 +1377,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         if (artistLinkEnabled) {
             currentMediaController?.metadata?.let { metadata ->
                 val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
+                    ?: MediaServiceResolver.artistUrl(playingMedia.appPackage, channelName)
                 artistUrl?.let { url ->
                     targetRpc?.setButton2(
                         MediaServiceResolver.artistButtonLabel(playingMedia.appPackage),
