@@ -1361,6 +1361,8 @@ fun RpcSettings(
                                                 }
                                                 if (session != null && session.key.isNotEmpty()) {
                                                     Prefs[Prefs.LIBREFM_SESSION_KEY] = session.key
+                                                    Prefs[Prefs.LIBREFM_ENABLED] = true
+                                                    isLibreFmEnabled = true
                                                     Toast.makeText(context, "Logged in to Libre.fm", Toast.LENGTH_SHORT).show()
                                                 } else {
                                                     Toast.makeText(context, "Libre.fm login failed", Toast.LENGTH_SHORT).show()
