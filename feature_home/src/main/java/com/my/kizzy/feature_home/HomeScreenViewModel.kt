@@ -147,6 +147,7 @@ class HomeScreenViewModel @Inject constructor(
         release: Release,
         autoLaunchInstaller: Boolean = false,
         hostActivity: Activity? = null,
+        force: Boolean = false,
     ) {
         activeOtaJob?.cancel()
         activeOtaJob = viewModelScope.launch {
@@ -156,6 +157,7 @@ class HomeScreenViewModel @Inject constructor(
                 val result = releaseUpdateRepository.checkForUpdate(
                     currentVersionCode = currentVersionCode,
                     supportedAbis = Build.SUPPORTED_ABIS.orEmpty().toList(),
+                    force = force,
                 )
 
                 when (result) {
