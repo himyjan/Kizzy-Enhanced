@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Device/screen outline (hollow via evenOdd) -->
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M11,7h26v34H11z M14,10h20v28H14z" />
+    <!-- Active-detection indicator badge -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M38,10a3,3 0,1 1,-6 0 3,3 0,0 1,6 0z" />
+</vector>
