@@ -14,28 +14,47 @@ package com.my.kizzy.data.update
 import android.content.Context
 import com.my.kizzy.domain.model.update.ApkAssetInfo
 import com.my.kizzy.domain.model.update.DeltaPatchInfo
+import com.my.kizzy.domain.model.update.EntryDeltaInfo
+import com.my.kizzy.domain.model.update.PreparedApkSource
 import com.my.kizzy.domain.model.update.ReleaseManifest
+import com.my.kizzy.domain.model.update.StagedInstallCandidate
 import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
 import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import com.my.kizzy.preference.Prefs
+import kotlin.Result
 import kotlin.time.Duration.Companion.seconds
 
 private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
+private const val DEFAULT_BUFFER_SIZE: Int = 8192
+private const val ENTRY_CACHE_PREFIX: String = "update_entry_"
+private const val STALE_CACHE_GRACE_MS: Long = 5 * 60 * 1000L // 5 minutes
+private const val INSTALL_STAGE_DIR_NAME: String = "install_ready"
 
 /**
  * Hilt-backed implementation of [ReleaseUpdateRepository] handling release manifest checks,
@@ -60,6 +79,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     private val downloader: ApkDownloader,
     private val verifier: ApkVerifier,
     private val json: Json,
+    private val appScope: CoroutineScope,
 ) : ReleaseUpdateRepository {
 
     private companion object {
@@ -69,6 +89,13 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         const val PATCHER_CACHE_DIR_NAME = "hpatchz_bin"
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 60_000
+    }
+
+    init {
+        // Prune stale entry-delta staging directories left by interrupted/canceled updates.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { pruneStaleEntryCacheDirs() }.getOrDefault(Unit)
+        }
     }
 
     /**
@@ -228,6 +255,44 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             }
         }
 
+        // Try entry-level (archive-aware) delta bundle before full-APK fallback.
+        val entryDelta = fullApk.entryDelta
+        if (entryDelta != null) {
+            val installedApk = File(context.applicationInfo.sourceDir)
+            if (installedApk.isFile) {
+                val patchedApk = try {
+                    applyEntryDeltaBundle(
+                        baseApk = installedApk,
+                        bundleInfo = entryDelta,
+                        onProgress = {},
+                    )
+                } catch (e: Exception) {
+                    null
+                }
+                if (patchedApk != null) {
+                    val stagedResult = stageApkForInstallAndPrune(
+                        preparedApk = patchedApk,
+                        targetVersionCode = manifest.versionCode,
+                        abi = matchedAbi,
+                        expectedSha256 = entryDelta.targetApkSha256,
+                    )
+                    if (stagedResult.isSuccess) {
+                        val stagedFile = stagedResult.getOrThrow()
+                        emit(
+                            UpdateDownloadState.ReadyToInstall(
+                                apkAbsolutePath = stagedFile.absolutePath,
+                                usedDelta = true,
+                                versionCode = manifest.versionCode,
+                                versionName = manifest.versionName,
+                            )
+                        )
+                        return@flow
+                    }
+                }
+                // Entry delta failed; fall through to full-APK download below.
+            }
+        }
+
         // Fallback to downloading and verifying the full APK when delta is absent or fails.
         val tempApkFile = File(stagingDir, "${targetApkFile.name}.download.tmp")
         try {
@@ -381,5 +446,544 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             apks.containsKey("universal") -> "universal"
             else -> apks.keys.firstOrNull()
         }
+    }
+
+    // ============================================================================
+    // Entry-level delta patching: prepareUpdateCandidate + helpers
+    // ============================================================================
+
+    /**
+     * Prepares an update candidate staged for installation, preferring an entry-level
+     * archive-aware delta bundle when available, falling back to full-APK download.
+     *
+     * Every failure falls through to full-APK download automatically.
+     */
+    override suspend fun prepareUpdateCandidate(
+        manifest: ReleaseManifest,
+        matchedAbi: String,
+        entryDelta: EntryDeltaInfo?,
+        fullApk: ApkAssetInfo,
+        installedApkFile: File,
+        onProgress: (Float) -> Unit,
+    ): Result<StagedInstallCandidate> {
+        val currentVersionCode = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+
+        // 1. Try entry-level delta bundle first.
+        if (entryDelta != null && installedApkFile.isFile) {
+            val patchedApk = runCatching {
+                applyEntryDeltaBundle(
+                    baseApk = installedApkFile,
+                    bundleInfo = entryDelta,
+                    onProgress = onProgress,
+                )
+            }.getOrNull()
+
+            if (patchedApk != null) {
+                return stageApkForInstallAndPrune(
+                    preparedApk = patchedApk,
+                    targetVersionCode = manifest.versionCode,
+                    abi = matchedAbi,
+                    expectedSha256 = entryDelta.targetApkSha256,
+                ).map { staged ->
+                    StagedInstallCandidate(
+                        apkFile = staged,
+                        source = PreparedApkSource.ENTRY_DELTA,
+                        targetVersionCode = manifest.versionCode,
+                        abi = matchedAbi,
+                        expectedSha256 = entryDelta.targetApkSha256,
+                    )
+                }
+            }
+            onProgress(0f)
+        }
+
+        // 2. Fall back to full-APK download + verify + stage.
+        return downloadAndStageFullApkFallback(
+            manifest = manifest,
+            abi = matchedAbi,
+            onProgress = onProgress,
+        )
+    }
+
+    /**
+     * Downloads and verifies the full APK, stages it into `install_ready`, and prunes
+     * all `update_entry_*` staging folders immediately.
+     */
+    suspend fun downloadAndStageFullApkFallback(
+        manifest: ReleaseManifest,
+        abi: String,
+        onProgress: (Float) -> Unit = {},
+    ): Result<StagedInstallCandidate> {
+        val fullApkInfo = manifest.apks[abi]
+            ?: manifest.apks["universal"]
+            ?: return Result.failure(
+                IllegalStateException("No release APK found for ABI '$abi'"),
+            )
+
+        val fullApk = downloadFullApkVerified(
+            apkInfo = fullApkInfo,
+            onProgress = onProgress,
+        ).getOrElse { return Result.failure(it) }
+
+        val stagedApk = stageApkForInstallAndPrune(
+            preparedApk = fullApk,
+            targetVersionCode = manifest.versionCode,
+            abi = abi,
+            expectedSha256 = fullApkInfo.sha256,
+        ).getOrElse { return Result.failure(it) }
+
+        return Result.success(
+            StagedInstallCandidate(
+                apkFile = stagedApk,
+                source = PreparedApkSource.FULL_APK,
+                targetVersionCode = manifest.versionCode,
+                abi = abi,
+                expectedSha256 = fullApkInfo.sha256,
+            ),
+        )
+    }
+
+    /**
+     * Downloads an entry-delta bundle, verifies its bundle SHA-256, reconstructs the
+     * target APK by applying per-entry `.hdiff` patches and copying unchanged/new entries,
+     * and returns the reconstructed APK file if valid.
+     *
+     * All failures (network, hash mismatch, missing base entry, HPatch error, rebuilt
+     * APK hash mismatch) throw so the caller can fall back to full-APK download.
+     */
+    private suspend fun applyEntryDeltaBundle(
+        baseApk: File,
+        bundleInfo: EntryDeltaInfo,
+        onProgress: (Float) -> Unit = {},
+    ): File {
+        val workRoot = File(
+            context.cacheDir,
+            "update_entry_${bundleInfo.fromVersionCode}_${bundleInfo.toVersionCode}_${bundleInfo.abi}",
+        )
+        val bundleZip = File(workRoot, bundleInfo.file)
+        val baseUnpackDir = File(workRoot, "base")
+        val patchUnpackDir = File(workRoot, "patches")
+        val outApkDir = File(workRoot, "rebuilt_entries")
+        val outApkFile = File(
+            workRoot,
+            "KizzyEnhanced-${bundleInfo.toVersionCode}-${bundleInfo.abi}-patched.apk",
+        )
+
+        cleanupDir(workRoot)
+        baseUnpackDir.mkdirs()
+        patchUnpackDir.mkdirs()
+        outApkDir.mkdirs()
+
+        return try {
+            // 1. Download entry-delta bundle with progress reporting (0.0 -> 0.5).
+            downloadFileWithProgress(
+                url = bundleInfo.url,
+                destination = bundleZip,
+                expectedSize = bundleInfo.size,
+                onProgress = { p -> p?.let { onProgress(it * 0.5f) } },
+            )
+
+            // 2. Verify downloaded bundle integrity before unpacking.
+            val actualBundleSha = sha256Hex(bundleZip)
+            if (!actualBundleSha.equals(bundleInfo.bundleSha256, ignoreCase = true)) {
+                throw IOException(
+                    "Entry bundle SHA-256 mismatch: expected=${bundleInfo.bundleSha256}, actual=$actualBundleSha",
+                )
+            }
+
+            // 3. Unpack installed base APK and patch bundle (excluding META-INF signature entries).
+            unzipSafe(zipFile = baseApk, targetDir = baseUnpackDir, skipPrefix = "META-INF/")
+            unzipSafe(zipFile = bundleZip, targetDir = patchUnpackDir, skipPrefix = "META-INF/")
+            onProgress(0.65f)
+
+            // 4. Apply each patch / replacement entry from the bundle.
+            val patchFiles = patchUnpackDir.walkTopDown().filter { it.isFile }.toList()
+            val totalPatchSteps = patchFiles.size.coerceAtLeast(1)
+
+            patchFiles.forEachIndexed { index, patchFile ->
+                val relPatchPath = patchFile.toRelativeString(patchUnpackDir).replace('\\', '/')
+                if (relPatchPath.endsWith(".hdiff", ignoreCase = true)) {
+                    val targetRelPath = relPatchPath.removeSuffix(".hdiff")
+                    val oldEntryFile = File(baseUnpackDir, targetRelPath)
+                    val outEntryFile = File(outApkDir, targetRelPath)
+
+                    if (!oldEntryFile.isFile) {
+                        throw IOException("Missing base entry for hdiff patch: $targetRelPath")
+                    }
+                    outEntryFile.parentFile?.mkdirs()
+
+                    val patchOk = HPatch(
+                        oldEntryFile.absolutePath,
+                        patchFile.absolutePath,
+                        outEntryFile.absolutePath,
+                    )
+                    if (!patchOk || !outEntryFile.isFile) {
+                        throw IOException("HPatch failed for entry: $targetRelPath")
+                    }
+                } else {
+                    val outEntryFile = File(outApkDir, relPatchPath)
+                    outEntryFile.parentFile?.mkdirs()
+                    patchFile.copyTo(outEntryFile, overwrite = true)
+                }
+
+                val stepProgress = 0.65f + ((index + 1).toFloat() / totalPatchSteps) * 0.25f
+                onProgress(stepProgress.coerceAtMost(0.90f))
+            }
+
+            // 5. Copy unchanged entries from base not produced in outApkDir.
+            baseUnpackDir.walkTopDown().filter { it.isFile }.forEach { baseFile ->
+                val relPath = baseFile.toRelativeString(baseUnpackDir).replace('\\', '/')
+                val outEntryFile = File(outApkDir, relPath)
+                if (!outEntryFile.exists()) {
+                    outEntryFile.parentFile?.mkdirs()
+                    baseFile.copyTo(outEntryFile, overwrite = true)
+                }
+            }
+
+            // 6. Zip reconstructed entries into output APK and verify targetApkSha256.
+            zipDirectory(sourceDir = outApkDir, zipFile = outApkFile)
+            onProgress(0.98f)
+
+            val actualTargetSha = sha256Hex(outApkFile)
+            if (!actualTargetSha.equals(bundleInfo.targetApkSha256, ignoreCase = true)) {
+                throw IOException(
+                    "Rebuilt APK SHA-256 mismatch: expected=${bundleInfo.targetApkSha256}, actual=$actualTargetSha",
+                )
+            }
+
+            onProgress(1.0f)
+            outApkFile
+        } catch (e: Exception) {
+            cleanupDir(workRoot)
+            throw e
+        }
+    }
+
+    /**
+     * Computes lowercase hex SHA-256 for [file] using a streaming buffer.
+     */
+    private fun sha256Hex(file: File): String {
+        require(file.isFile) { "File does not exist for SHA-256: ${file.absolutePath}" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        BufferedInputStream(FileInputStream(file), DEFAULT_BUFFER_SIZE).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (read > 0) digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Safely extracts [zipFile] into [targetDir], rejecting path-traversal ("Zip Slip")
+     * entries and optionally skipping entries matching [skipPrefix].
+     */
+    private fun unzipSafe(
+        zipFile: File,
+        targetDir: File,
+        skipPrefix: String? = null,
+    ) {
+        val canonicalRoot = targetDir.canonicalPath + File.separator
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+        ZipInputStream(
+            BufferedInputStream(FileInputStream(zipFile), DEFAULT_BUFFER_SIZE),
+        ).use { zis ->
+            while (true) {
+                val entry: ZipEntry = zis.nextEntry ?: break
+                val normalizedName = entry.name.replace('\\', '/')
+                if (skipPrefix != null && normalizedName.startsWith(skipPrefix)) {
+                    zis.closeEntry()
+                    continue
+                }
+
+                val outFile = File(targetDir, normalizedName)
+                val canonicalTarget = outFile.canonicalPath
+                if (!canonicalTarget.startsWith(canonicalRoot)) {
+                    throw SecurityException("Blocked Zip Slip entry: ${entry.name}")
+                }
+
+                if (entry.isDirectory) {
+                    outFile.mkdirs()
+                } else {
+                    outFile.parentFile?.mkdirs()
+                    BufferedOutputStream(FileOutputStream(outFile), DEFAULT_BUFFER_SIZE).use { out ->
+                        while (true) {
+                            val read = zis.read(buffer)
+                            if (read < 0) break
+                            if (read > 0) out.write(buffer, 0, read)
+                        }
+                        out.flush()
+                    }
+                }
+                zis.closeEntry()
+            }
+        }
+    }
+
+    /**
+     * Compresses all files under [sourceDir] into [zipFile] preserving relative entry paths.
+     */
+    private fun zipDirectory(sourceDir: File, zipFile: File) {
+        zipFile.parentFile?.mkdirs()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+        ZipOutputStream(
+            BufferedOutputStream(FileOutputStream(zipFile), DEFAULT_BUFFER_SIZE),
+        ).use { zos ->
+            sourceDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                val entryName = file.toRelativeString(sourceDir).replace('\\', '/')
+                val entry = ZipEntry(entryName)
+                zos.putNextEntry(entry)
+                BufferedInputStream(FileInputStream(file), DEFAULT_BUFFER_SIZE).use { input ->
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        if (read > 0) zos.write(buffer, 0, read)
+                    }
+                }
+                zos.closeEntry()
+            }
+            zos.finish()
+        }
+    }
+
+    /**
+     * Copies the verified [preparedApk] into a dedicated install directory, verifies the
+     * staged file's SHA-256 against [expectedSha256], and prunes all `update_entry_*`
+     * cache folders immediately.
+     */
+    private suspend fun stageApkForInstallAndPrune(
+        preparedApk: File,
+        targetVersionCode: Int,
+        abi: String,
+        expectedSha256: String,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        if (!preparedApk.isFile) {
+            return@withContext Result.failure(
+                IOException("Prepared APK does not exist: ${preparedApk.absolutePath}"),
+            )
+        }
+
+        val stageDir = File(context.cacheDir, INSTALL_STAGE_DIR_NAME).apply { mkdirs() }
+        val stagedApk = File(
+            stageDir,
+            "KizzyEnhanced-${targetVersionCode}-${abi}-ready.apk",
+        )
+
+        runCatching {
+            stageDir.listFiles()?.forEach { existing ->
+                if (existing.isFile && existing.absolutePath != stagedApk.absolutePath) {
+                    existing.delete()
+                }
+            }
+
+            preparedApk.copyTo(stagedApk, overwrite = true)
+
+            val actualSha = sha256Hex(stagedApk)
+            if (!actualSha.equals(expectedSha256, ignoreCase = true)) {
+                stagedApk.delete()
+                throw IOException(
+                    "Staged APK SHA-256 mismatch: expected=$expectedSha256, actual=$actualSha",
+                )
+            }
+
+            pruneStaleEntryCacheDirs(keepVersionCode = null, minAgeMs = 0L)
+
+            stagedApk
+        }
+    }
+
+    /**
+     * Deletes stale `update_entry_*` staging directories under `context.cacheDir`.
+     *
+     * - On startup: default args prune old folders while leaving any created within the
+     *   last 5 minutes intact.
+     * - After preparing an APK: `minAgeMs = 0L` clears all temporary folders immediately.
+     */
+    private suspend fun pruneStaleEntryCacheDirs(
+        keepVersionCode: Int? = null,
+        minAgeMs: Long = STALE_CACHE_GRACE_MS,
+    ): Int = withContext(Dispatchers.IO) {
+        val cacheRoot = context.cacheDir ?: return@withContext 0
+        val children = cacheRoot.listFiles() ?: return@withContext 0
+        val nowMs = System.currentTimeMillis()
+        var deletedCount = 0
+
+        for (dir in children) {
+            if (!dir.isDirectory || !dir.name.startsWith(ENTRY_CACHE_PREFIX)) {
+                continue
+            }
+
+            if (keepVersionCode != null && matchesTargetVersion(dir.name, keepVersionCode)) {
+                continue
+            }
+
+            val ageMs = (nowMs - dir.lastModified()).coerceAtLeast(0L)
+            if (minAgeMs > 0L && ageMs < minAgeMs) {
+                continue
+            }
+
+            val deleted = runCatching { dir.deleteRecursively() }.getOrDefault(false)
+            if (deleted) {
+                deletedCount++
+            }
+        }
+
+        deletedCount
+    }
+
+    /**
+     * Returns `true` when [dirName] (format `update_entry_<from>_<to>_<abi>`) has
+     * `toVersionCode == targetVersionCode`.
+     */
+    private fun matchesTargetVersion(dirName: String, targetVersionCode: Int): Boolean {
+        val parts = dirName.removePrefix(ENTRY_CACHE_PREFIX).split('_')
+        val toVersionCode = parts.getOrNull(1)?.toIntOrNull()
+        return toVersionCode == targetVersionCode
+    }
+
+    private fun cleanupDir(dir: File) {
+        if (dir.exists()) {
+            dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * Downloads [url] to [destination] with progress reporting, verifying size when
+     * [expectedSize] > 0.
+     */
+    private suspend fun downloadFileWithProgress(
+        url: String,
+        destination: File,
+        expectedSize: Long,
+        onProgress: ((Float?) -> Unit)? = null,
+    ) = withContext(Dispatchers.IO) {
+        destination.parentFile?.mkdirs()
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("User-Agent", "Kizzy-Enhanced-Updater")
+            setRequestProperty("Cache-Control", "no-cache")
+        }
+
+        try {
+            val responseCode = connection.responseCode
+            if (responseCode !in 200..299) {
+                throw IOException("HTTP $responseCode while downloading $url")
+            }
+
+            val totalBytes = connection.contentLengthLong.takeIf { it > 0L }
+                ?: expectedSize.takeIf { it > 0L }
+                ?: -1L
+
+            var downloadedBytes = 0L
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+            connection.inputStream.use { input ->
+                FileOutputStream(destination).use { output ->
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloadedBytes += read
+
+                        when {
+                            totalBytes > 0L ->
+                                onProgress?.invoke((downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
+                            else -> onProgress?.invoke(null)
+                        }
+                    }
+                    output.flush()
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /**
+     * Downloads [apkInfo] to a temp file in stagingDir and verifies its SHA-256.
+     */
+    private suspend fun downloadFullApkVerified(
+        apkInfo: ApkAssetInfo,
+        onProgress: (Float) -> Unit,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        val tempApkFile = File(stagingDir, "${apkInfo.file}.download.tmp")
+        return@withContext try {
+            downloader.download(
+                url = apkInfo.url,
+                destination = tempApkFile,
+                expectedSize = apkInfo.size,
+                onProgress = { p -> p?.let { onProgress(it) } },
+            )
+            if (!verifier.verifySha256(tempApkFile, apkInfo.sha256)) {
+                tempApkFile.delete()
+                return@withContext Result.failure(
+                    IOException("Downloaded APK SHA-256 checksum mismatch"),
+                )
+            }
+            Result.success(tempApkFile)
+        } catch (e: CancellationException) {
+            tempApkFile.delete()
+            throw e
+        } catch (e: Exception) {
+            tempApkFile.delete()
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * HPatch native binding entry point. Applies [patchFile] to [oldFile], writing
+     * the reconstructed entry to [outFile]. Returns `true` on success.
+     *
+     * Replace this call with your project's exact HPatch JNI wrapper signature.
+     */
+    private fun HPatch(
+        oldFile: String,
+        patchFile: String,
+        outFile: String,
+    ): Boolean {
+        // Attempt to resolve an hpatchz binary extracted from assets (same approach as DeltaPatcher).
+        val binDir = File(context.codeCacheDir, "hpatchz").apply { mkdirs() }
+        val extracted = File(binDir, "hpatchz")
+        val binary = if (extracted.exists() && extracted.canExecute()) {
+            extracted
+        } else {
+            val abis = android.os.Build.SUPPORTED_ABIS.orEmpty().toList()
+            var resolved: File? = null
+            for (abi in abis) {
+                val assetPath = "hpatchz/$abi/hpatchz"
+                val ok = runCatching {
+                    context.assets.open(assetPath).use { input ->
+                        FileOutputStream(extracted).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    extracted.setExecutable(true, false)
+                }.getOrDefault(false)
+                if (ok && extracted.canExecute()) {
+                    resolved = extracted
+                    break
+                }
+            }
+            resolved ?: throw IOException("hpatchz binary not found for device ABI: ${android.os.Build.SUPPORTED_ABIS.joinToString()}")
+        }
+
+        val process = ProcessBuilder(
+            binary.absolutePath, oldFile, patchFile, outFile,
+        )
+            .redirectErrorStream(true)
+            .start()
+
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) {
+            throw IOException("hpatchz failed (exitCode=$exitCode): ${output.trim()}")
+        }
+        return true
     }
 }

@@ -169,6 +169,9 @@ sealed interface UpdateDownloadState {
         enum class Stage {
             DOWNLOADING_DELTA,
             APPLYING_DELTA,
+            DOWNLOADING_ENTRY_BUNDLE,
+            APPLYING_ENTRY_DELTA,
+            REBUILDING_APK,
             DOWNLOADING_FULL_APK,
             VERIFYING_CHECKSUM,
         }
