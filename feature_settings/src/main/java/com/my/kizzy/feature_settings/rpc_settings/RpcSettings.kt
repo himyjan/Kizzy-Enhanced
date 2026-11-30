@@ -622,8 +622,8 @@ fun RpcSettings(
                     title = stringResource(id = R.string.librefm_settings_title),
                     description = stringResource(id = R.string.librefm_enabled) + "  •  $libreFmStatus",
                 ) {
-                    librefmApiKey = Prefs[Prefs.LIBREFM_API_KEY, ""]
-                    librefmSecret = Prefs[Prefs.LIBREFM_SECRET, ""]
+                    librefmApiKey = Prefs[Prefs.LIBREFM_API_KEY, DEFAULT_LIBREFM_API_KEY]
+                    librefmSecret = Prefs[Prefs.LIBREFM_SECRET, DEFAULT_LIBREFM_SECRET]
                     librefmUsername = Prefs[Prefs.LIBREFM_USERNAME, ""]
                     librefmPassword = Prefs[Prefs.LIBREFM_PASSWORD, ""]
                     isLibreFmEnabled = Prefs[Prefs.LIBREFM_ENABLED, false]
