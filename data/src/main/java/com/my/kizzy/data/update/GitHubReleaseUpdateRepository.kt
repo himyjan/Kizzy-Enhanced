@@ -54,7 +54,7 @@ import com.my.kizzy.preference.Prefs
 import kotlin.Result
 import kotlin.time.Duration.Companion.seconds
 
-private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
+private const val UPDATE_CHECK_COOLDOWN_MS: Long = 60 * 60 * 1000 // 60 minutes (1 hour)
 private const val DEFAULT_BUFFER_SIZE: Int = 8192
 
 /**
