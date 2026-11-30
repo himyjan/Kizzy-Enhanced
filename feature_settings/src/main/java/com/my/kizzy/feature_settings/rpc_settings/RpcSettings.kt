@@ -1406,6 +1406,7 @@ fun RpcSettings(
 
                         ListenBrainzTokenSetupSection(
                             viewModel = listenBrainzViewModel,
+                            authTabLauncher = authTabLauncher,
                             onTokenSaved = { token, username ->
                                 listenbrainzUserToken = token
                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
