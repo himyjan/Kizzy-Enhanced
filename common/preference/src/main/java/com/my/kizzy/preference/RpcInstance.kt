@@ -54,13 +54,17 @@ const val RPC_INSTANCE_MEDIA = "media_rpc"
 const val RPC_INSTANCE_MANUAL = "manual_rpc"
 /** The fixed id of the built-in Custom RPC instance. */
 const val RPC_INSTANCE_CUSTOM = "custom_rpc"
+/** The fixed id of the built-in App Detection RPC instance. */
+const val RPC_INSTANCE_APP_DETECTION = "app_detection_rpc"
 
-/** The 3 built-in instances that always exist and cannot be deleted. */
+/** The built-in instances that always exist and cannot be deleted. */
 val BUILT_IN_INSTANCES: List<RpcInstance> = listOf(
     // Keep the historical slot mapping: Media -> app 1, Custom -> app 2, Manual -> app 3.
     RpcInstance(id = RPC_INSTANCE_MEDIA, type = "media_rpc", label = "Media RPC", oauthIndex = 1),
-    RpcInstance(id = RPC_INSTANCE_MANUAL, type = "manual_rpc", label = "Manual RPC", oauthIndex = 3),
     RpcInstance(id = RPC_INSTANCE_CUSTOM, type = "custom_rpc", label = "Custom RPC", oauthIndex = 2),
+    RpcInstance(id = RPC_INSTANCE_MANUAL, type = "manual_rpc", label = "Manual RPC", oauthIndex = 3),
+    // App Detection uses slot-4 OAuth app when available.
+    RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = 4),
 )
 
 /** Resolves the display label for an RPC instance. Built-in instances use translated
@@ -70,6 +74,7 @@ fun RpcInstance.displayLabel(context: Context): String {
         RPC_INSTANCE_MEDIA -> context.getString(com.my.kizzy.resources.R.string.main_mediaRpc)
         RPC_INSTANCE_MANUAL -> context.getString(com.my.kizzy.resources.R.string.main_ManualRpc)
         RPC_INSTANCE_CUSTOM -> context.getString(com.my.kizzy.resources.R.string.main_customRpc)
+        RPC_INSTANCE_APP_DETECTION -> context.getString(com.my.kizzy.resources.R.string.main_appDetection)
         else -> label
     }
 }

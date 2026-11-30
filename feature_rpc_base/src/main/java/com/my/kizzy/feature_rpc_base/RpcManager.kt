@@ -389,6 +389,7 @@ class RpcManager @Inject constructor(
                 putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, rpcType == RpcType.ConsoleRpc)
             }
             RpcType.ManualRpc -> Intent(context, ManualRpc::class.java)
+            RpcType.AppDetectionRpc -> Intent(context, AppDetectionService::class.java)
             else -> null
         } ?: return
 
