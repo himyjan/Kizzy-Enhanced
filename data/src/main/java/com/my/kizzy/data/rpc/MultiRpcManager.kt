@@ -89,7 +89,7 @@ class MultiRpcManager @Inject constructor(
 
         val credential = instance.oauthIndex.takeIf { it > 0 }
             ?.let { Prefs.getOAuthApp(it) }
-            ?: credentialForSlot(slotId)
+            ?: firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
 
@@ -141,13 +141,7 @@ class MultiRpcManager @Inject constructor(
         // Dynamic slot assignment: prefer any configured OAuth app.
         // If only one app is configured, all RPC types share it.
         // Fall back to the main account token when no OAuth app exists.
-        val credential = Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
-            OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
-        } ?: OAuthAppCredential(
-            index = 1,
-            token = mainToken(),
-            appId = defaultAppId(1),
-        )
+        val credential = firstConfiguredCredential() ?: return null
         if (credential.token.isBlank()) {
             logger.w("MultiRpcManager", "App detection session: no OAuth token available — configure an OAuth2 app or legacy token")
             return null
@@ -199,15 +193,12 @@ class MultiRpcManager @Inject constructor(
             // Reuse a built-in custom session if a slot group was created earlier,
             // otherwise two sockets would identify with the same account and
             // Discord would keep replacing our presence.
-            groups["2"]?.instances?.get(instanceId)?.let { return it }
+            groups.values.firstOrNull { it.instances.containsKey(instanceId) }
+                ?.instances?.get(instanceId)?.let { return it }
         }
 
-        val credential = Prefs.getOAuthApp(2)
-            ?: OAuthAppCredential(
-                index = 2,
-                token = mainToken(),
-                appId = defaultAppId(2),
-            )
+        val credential = firstConfiguredCredential()
+            ?: return null
         if (credential.token.isBlank()) return null
 
         val candidate = buildRpcInstance(
@@ -256,13 +247,12 @@ class MultiRpcManager @Inject constructor(
     fun addInstance(slotId: String, instanceId: String, oauthIndex: Int) {
         if (instanceId.isBlank()) return
         val group = synchronized(lock) { groups[slotId] } ?: createGroup(slotId) ?: return
-        val index = slotIndex(slotId)
         val credential = oauthIndex.takeIf { it > 0 }?.let { Prefs.getOAuthApp(it) }
-            ?: Prefs.getOAuthApp(index)
+            ?: firstConfiguredCredential()
             ?: OAuthAppCredential(
-                index = index,
+                index = 1,
                 token = mainToken(),
-                appId = defaultAppId(index),
+                appId = DEFAULT_OAUTH_APP_ID_1,
             )
         if (credential.token.isBlank()) return
 
@@ -436,18 +426,18 @@ class MultiRpcManager @Inject constructor(
         synchronized(lock) {
             groups[slotId]?.let { return it }
         }
-        val credential = credentialForSlot(slotId)
+        val credential = firstConfiguredCredential()
         if (credential == null || credential.token.isBlank()) return null
 
         val builtInId = builtInInstanceId(slotId)
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
-            // Reuse the app ID only when this slot has its own OAuth app.
-            // Falling back to another slot's app ID makes Discord merge them.
-            explicitAppId = Prefs.getOAuthApp(slotIndex(slotId))
-                ?.appId
-                ?.takeIf { it.isNotBlank() },
+            // Use the configured app's own app ID so Discord identifies this
+            // instance with the right application. All slots share the same
+            // first configured app; each instance gets a unique Discord
+            // application ID assignment via appIdPool().
+            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
         )
         val created = synchronized(lock) {
             val existing = groups[slotId]
@@ -470,25 +460,25 @@ class MultiRpcManager @Inject constructor(
         return created.first
     }
 
-    private fun credentialForSlot(slotId: String): OAuthAppCredential? {
-        val index = slotIndex(slotId)
-        return Prefs.getOAuthApp(index)
-            ?: Prefs.getConfiguredOAuthApps().firstOrNull()
-            ?: OAuthAppCredential(index, mainToken(), defaultAppId(index))
-                .takeIf { it.token.isNotBlank() }
-    }
+    /**
+     * Returns the first configured OAuth2 application credential, or falls back
+     * to the main account token. All RPC types (built-in and clone) use this
+     * same credential when no per-instance oauthIndex is assigned — so if only
+     * one OAuth2 app is configured, every RPC type shares it, and each instance
+     * still gets its own Discord application ID via [appIdPool].
+     */
+    private fun firstConfiguredCredential(): OAuthAppCredential? =
+        Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
+            OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
+        } ?: OAuthAppCredential(
+            index = 1,
+            token = mainToken(),
+            appId = DEFAULT_OAUTH_APP_ID_1,
+        ).takeIf { it.token.isNotBlank() }
 
     private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
         .takeIf { it.isNotBlank() }
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
-
-    private fun slotIndex(slotId: String): Int = slotId.toIntOrNull() ?: 1
-
-    private fun defaultAppId(index: Int): String = when (index) {
-        2 -> DEFAULT_OAUTH_APP_ID_2
-        3 -> DEFAULT_OAUTH_APP_ID_3
-        else -> DEFAULT_OAUTH_APP_ID_1
-    }
 
     private fun appIdPool(): List<String> = (
             Prefs.getConfiguredOAuthApps().map { it.appId } +
