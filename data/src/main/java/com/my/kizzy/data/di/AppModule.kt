@@ -6,6 +6,7 @@ import com.my.kizzy.data.remote.Discord
 import com.my.kizzy.data.remote.GamesApi
 import com.my.kizzy.data.remote.GitHub
 import com.my.kizzy.data.remote.Imgur
+import com.my.kizzy.data.di.ApplicationScope
 import com.my.kizzy.data.repository.KizzyRepositoryImpl
 import com.my.kizzy.data.repository.RpcConfigRepositoryImpl
 import com.my.kizzy.data.update.GitHubReleaseUpdateRepository
@@ -72,6 +73,7 @@ object AppModule {
 
     @Provides
     @Singleton
+    @ApplicationScope
     fun provideAppScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

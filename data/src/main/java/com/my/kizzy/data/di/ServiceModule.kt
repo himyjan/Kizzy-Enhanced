@@ -18,6 +18,7 @@ object ServiceModule {
 
     @Provides
     @ServiceScoped
+    @ServiceScope
     fun providesCoroutineScope(): CoroutineScope {
         val handler = CoroutineExceptionHandler { _, exception ->
             Log.e(LogTags.COROUTINE, "Uncaught coroutine exception", exception)

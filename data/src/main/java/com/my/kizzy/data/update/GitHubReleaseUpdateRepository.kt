@@ -22,6 +22,7 @@ import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
 import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.my.kizzy.data.di.ApplicationScope
 import jakarta.inject.Inject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -79,7 +80,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     private val downloader: ApkDownloader,
     private val verifier: ApkVerifier,
     private val json: Json,
-    private val appScope: CoroutineScope,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ReleaseUpdateRepository {
 
     private companion object {
