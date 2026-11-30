@@ -25,7 +25,6 @@ import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.domain.use_case.get_games.GetGamesUseCase
 import com.my.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
 import com.my.kizzy.feature_custom_rpc.components.sheet.stringToData
-import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.services.CustomRpcService
 import com.my.kizzy.preference.Prefs
@@ -120,20 +119,18 @@ class CustomScreenViewModel @AssistedInject constructor(
 
                 // Restart running Custom RPC service so field changes apply live
                 // without the user having to close and reopen the app.
-                if (AppUtils.customRpcRunning()) {
-                    val intent = Intent(context, CustomRpcService::class.java).apply {
-                        action = Constants.ACTION_RESTART_SERVICE
-                        putExtra("RPC", Json.encodeToString(event.config))
-                        putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, false)
-                        // Target ONLY this instance. Without this a clone's edit
-                        // restarted the built-in Custom RPC with the clone's config.
-                        instanceId?.let { putExtra(Constants.EXTRA_INSTANCE_ID, it) }
-                    }
-                    try {
-                        context.startService(intent)
-                    } catch (_: Exception) {
-                        // Ignore background start restrictions if service is already running or restricted
-                    }
+                val intent = Intent(context, CustomRpcService::class.java).apply {
+                    action = Constants.ACTION_RESTART_SERVICE
+                    putExtra("RPC", Json.encodeToString(event.config))
+                    putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, false)
+                    // Target ONLY this instance. Without this a clone's edit
+                    // restarted the built-in Custom RPC with the clone's config.
+                    instanceId?.let { putExtra(Constants.EXTRA_INSTANCE_ID, it) }
+                }
+                try {
+                    context.startService(intent)
+                } catch (_: Exception) {
+                    // Ignore background start restrictions if service is already running or restricted
                 }
             }
 
