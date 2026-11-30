@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- Internal app files directory -->
     <files-path
         name="files"
         path="." />
 
+    <!-- Public Downloads directory for user-selected/saved APKs -->
     <external-path
         name="downloads"
         path="Download/" />
+
+    <!-- Cache staging directory used by OTA delta/full APK upgrader -->
+    <cache-path
+        name="ota"
+        path="ota_updates/" />
 </paths>

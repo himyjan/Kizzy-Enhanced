@@ -8,8 +8,10 @@ import com.my.kizzy.data.remote.GitHub
 import com.my.kizzy.data.remote.Imgur
 import com.my.kizzy.data.repository.KizzyRepositoryImpl
 import com.my.kizzy.data.repository.RpcConfigRepositoryImpl
+import com.my.kizzy.data.update.GitHubReleaseUpdateRepository
 import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.repository.KizzyRepository
+import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import com.my.kizzy.domain.repository.RpcConfigRepository
 import dagger.Binds
 import dagger.Module
@@ -102,4 +104,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRpcConfigRepository(impl: RpcConfigRepositoryImpl): RpcConfigRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReleaseUpdateRepository(impl: GitHubReleaseUpdateRepository): ReleaseUpdateRepository
 }
