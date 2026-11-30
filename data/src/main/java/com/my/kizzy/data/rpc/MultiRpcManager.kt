@@ -49,6 +49,16 @@ class MultiRpcManager @Inject constructor(
     private val groups = LinkedHashMap<String, RpcGroup>()
     private val customSessions = LinkedHashMap<String, BuiltSession>()
     private val appIdAssignments = LinkedHashMap<String, String>()
+    /** Distinct name suffix per instance (e.g. " • Clone 1") so Discord renders clones separately. */
+    private val instanceNameSuffixes = LinkedHashMap<String, String>()
+
+    /**
+     * Returns the stored name suffix for [instanceId], or empty string if none.
+     * Presence builders can append this to the activity name so Discord shows
+     * each clone as a separate activity (e.g. "Media RPC • Clone 1").
+     */
+    fun instanceNameSuffix(instanceId: String): String =
+        synchronized(lock) { instanceNameSuffixes[instanceId] ?: "" }
 
     /**
      * Returns the built-in [KizzyRPC] session for [slotId], creating the slot group if needed[cite: 11].
@@ -81,17 +91,33 @@ class MultiRpcManager @Inject constructor(
             "media_rpc" -> "1"
             else -> return null
         }
+        val slotIndex = slotId.toIntOrNull() ?: 1
 
         synchronized(lock) {
             groups[slotId]?.instances?.get(instanceId)?.let { return it }
             customSessions[instanceId]?.let { return it.rpc }
         }
 
+        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
+        // slot 3 -> app 3). Fall back to the first configured app when that
+        // slot has none configured, so all RPC types still work with a single
+        // OAuth2 app. Clones also get a unique Discord application ID via
+        // [appIdPool] so Discord never merges them with another RPC.
         val credential = instance.oauthIndex.takeIf { it > 0 }
             ?.let { Prefs.getOAuthApp(it) }
+            ?: Prefs.getOAuthApp(slotIndex)
             ?: firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
+
+        // Give each clone a distinct suffix so Discord renders them as separate
+        // activities instead of merging identical titles.
+        val label = instance.label.takeIf { it.isNotBlank() }
+        val nameSuffix = if (instanceId == builtInInstanceId(slotId) || label.isNullOrBlank()) {
+            ""
+        } else {
+            " • $label"
+        }
 
         val candidate = buildRpcInstance(
             instanceId = instanceId,
@@ -109,6 +135,7 @@ class MultiRpcManager @Inject constructor(
                 current
             } else {
                 customSessions[instanceId] = candidate
+                instanceNameSuffixes[instanceId] = nameSuffix
                 null
             }
         }
@@ -197,7 +224,10 @@ class MultiRpcManager @Inject constructor(
                 ?.instances?.get(instanceId)?.let { return it }
         }
 
-        val credential = firstConfiguredCredential()
+        // Built-in Custom RPC uses slot 2's OAuth2 app, falling back to the
+        // first configured app when slot 2 has none configured.
+        val credential = Prefs.getOAuthApp(2)
+            ?: firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
 
@@ -247,7 +277,13 @@ class MultiRpcManager @Inject constructor(
     fun addInstance(slotId: String, instanceId: String, oauthIndex: Int) {
         if (instanceId.isBlank()) return
         val group = synchronized(lock) { groups[slotId] } ?: createGroup(slotId) ?: return
-        val credential = oauthIndex.takeIf { it > 0 }?.let { Prefs.getOAuthApp(it) }
+        val slotIndex = slotId.toIntOrNull() ?: 1
+        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
+        // slot 3 -> app 3). Fall back to the first configured app when that
+        // slot has none configured.
+        val credential = oauthIndex.takeIf { it > 0 }
+            ?.let { Prefs.getOAuthApp(it) }
+            ?: Prefs.getOAuthApp(slotIndex)
             ?: firstConfiguredCredential()
             ?: OAuthAppCredential(
                 index = 1,
@@ -257,10 +293,13 @@ class MultiRpcManager @Inject constructor(
         if (credential.token.isBlank()) return
 
         val label = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }?.label
+        // Give each clone a distinct suffix so Discord renders them as separate
+        // activities instead of merging identical titles. Built-ins keep their
+        // canonical name; clones append their label (e.g. "Media RPC • Clone 1").
         val nameSuffix = if (instanceId == builtInInstanceId(slotId) || label.isNullOrBlank()) {
             ""
         } else {
-            label
+            " • $label"
         }
 
         synchronized(lock) {
@@ -274,6 +313,8 @@ class MultiRpcManager @Inject constructor(
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
+            // Use the clone's own app ID when set; otherwise auto-assign a unique
+            // one so Discord does not merge this clone with another RPC.
             explicitAppId = instanceAppId,
             pinIdentity = true,
         )
@@ -291,6 +332,10 @@ class MultiRpcManager @Inject constructor(
             return
         }
         launch { connectSocketSafely(candidate.socket, instanceId) }
+
+        // Store the distinct suffix so presence/payload builders can append it
+        // to the activity name (e.g. "YouTube Music • Clone 1").
+        instanceNameSuffixes[instanceId] = nameSuffix
     }
 
     /**
@@ -426,8 +471,14 @@ class MultiRpcManager @Inject constructor(
         synchronized(lock) {
             groups[slotId]?.let { return it }
         }
-        val credential = firstConfiguredCredential()
-        if (credential == null || credential.token.isBlank()) return null
+        val slotIndex = slotId.toIntOrNull() ?: 1
+        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
+        // slot 3 -> app 3). Fall back to the first configured app when that
+        // slot has none configured.
+        val credential = Prefs.getOAuthApp(slotIndex)
+            ?: firstConfiguredCredential()
+            ?: return null
+        if (credential.token.isBlank()) return null
 
         val builtInId = builtInInstanceId(slotId)
         val candidate = buildRpcInstance(
