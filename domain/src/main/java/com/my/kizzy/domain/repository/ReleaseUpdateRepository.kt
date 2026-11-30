@@ -44,10 +44,13 @@ interface ReleaseUpdateRepository {
      *
      * @param currentVersionCode Installed app `versionCode` (`YYYYMMDDNN`).
      * @param supportedAbis Device ABIs in preference order (e.g. `["arm64-v8a", "armeabi-v7a"]`).
+     * @param force When `true`, bypasses the update-check cooldown and always fetches from the network.
+     *              Used for manual "Check for Update" taps and retry-after-missing-file scenarios.
      */
     suspend fun checkForUpdate(
         currentVersionCode: Int,
         supportedAbis: List<String>,
+        force: Boolean = false,
     ): UpdateCheckResult
 
     /**

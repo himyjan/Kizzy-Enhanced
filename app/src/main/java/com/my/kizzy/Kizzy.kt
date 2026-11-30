@@ -174,7 +174,20 @@ internal fun Kizzy(
                             viewModel.dismissUpdateState()
                         },
                         onInstallApk = { apkFile, activity ->
-                            viewModel.launchApkInstaller(apkFile, activity)
+                            // If the staged APK is missing (e.g. cache was cleared after a
+                            // process restart), re-trigger update preparation with force to
+                            // bypass the cooldown and re-download before installing.
+                            if (release != null
+                                && (!apkFile.exists() || !apkFile.isFile || apkFile.length() <= 0L))
+                            {
+                                viewModel.downloadAndPrepareUpdate(
+                                    release = release,
+                                    hostActivity = activity,
+                                    force = true,
+                                )
+                            } else if (release != null) {
+                                viewModel.launchApkInstaller(apkFile, activity)
+                            }
                         },
                         showBadge = showBadge,
                         user = user,

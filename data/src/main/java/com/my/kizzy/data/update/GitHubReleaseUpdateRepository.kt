@@ -144,11 +144,12 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     override suspend fun checkForUpdate(
         currentVersionCode: Int,
         supportedAbis: List<String>,
+        force: Boolean,
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
-        // Cooldown guard: skip network fetch if checked recently.
+        // Cooldown guard: skip network fetch if checked recently (unless forced).
         val lastCheck = Prefs.getLastUpdateCheckMillis()
         val now = SystemClock.elapsedRealtime()
-        if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
+        if (!force && lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
             val cached = Prefs.getSavedLatestRelease()
             if (cached != null && cached.versionCode > currentVersionCode) {
                 return@withContext UpdateCheckResult.UpdateAvailable(
