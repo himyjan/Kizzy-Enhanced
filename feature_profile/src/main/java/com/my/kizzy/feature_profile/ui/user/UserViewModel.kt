@@ -22,6 +22,7 @@ import com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
 import com.my.kizzy.feature_rpc_base.services.ManualRpc
 import com.my.kizzy.feature_rpc_base.services.MediaRpcService
 import com.my.kizzy.preference.Prefs
+import com.my.kizzy.preference.RPC_INSTANCE_APP_DETECTION
 import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
@@ -353,7 +354,28 @@ class UserViewModel @Inject constructor(
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val configs = mutableListOf<RpcConfig>()
         val liveConfigs = rpcManager.presenceConfigs.value
+        val activeRpcTypes = rpcManager.activeRpc.value
         val instances = Prefs.getHomeRpcInstances().associateBy { it.id }
+
+        // Include built-in RPCs that are toggled ON even without live presence data.
+        activeRpcTypes.forEach { rpcType ->
+            val instanceId = when (rpcType) {
+                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
+                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.ManualRpc -> RPC_INSTANCE_MANUAL
+                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
+                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.AppDetectionRpc -> RPC_INSTANCE_APP_DETECTION
+                else -> null
+            }
+            if (instanceId != null && instanceId !in instances.keys) {
+                configs += kizzyDefault(when (rpcType) {
+                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.MediaRpc -> "Media RPC"
+                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.ManualRpc -> "Manual RPC"
+                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.CustomRpc -> "Custom RPC"
+                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.AppDetectionRpc -> "App Detection"
+                    else -> "RPC"
+                }).copy(instanceId = instanceId)
+            }
+        }
 
         // Source of truth: configs actively published by each RPC service.
         for (instanceId in instances.keys) {
