@@ -353,6 +353,14 @@ class CustomRpcService : Service(), RpcTargetHost {
         config: RpcConfig,
         forceRefresh: Boolean,
     ) {
+        // Console RPC shares the built-in Custom RPC session. An empty console config
+        // must not send a placeholder presence: it overwrites the activity name/details
+        // the user configured in the Custom RPC tab, making their text never appear on
+        // Discord. Skip it entirely until a real console preset is selected.
+        if (instanceId == "console_rpc" &&
+            (config.name.isBlank() || (config.name == "Custom RPC" && config.details == "Kizzy Enhanced"))
+        ) return
+
         val baseData = if (config.name.isBlank()) {
             config.copy(name = "Custom RPC", details = "Kizzy Enhanced")
         } else config

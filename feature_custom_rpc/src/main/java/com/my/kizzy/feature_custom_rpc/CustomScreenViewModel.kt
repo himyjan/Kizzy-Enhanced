@@ -26,7 +26,10 @@ import com.my.kizzy.domain.use_case.get_games.GetGamesUseCase
 import com.my.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
 import com.my.kizzy.feature_custom_rpc.components.sheet.stringToData
 import com.my.kizzy.feature_rpc_base.Constants
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.feature_rpc_base.services.CustomRpcService
+import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.my.kizzy.preference.Prefs
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -49,6 +52,7 @@ class CustomScreenViewModel @AssistedInject constructor(
     @ApplicationContext private val context: Context,
     private val uploadGalleryImageUseCase: UploadGalleryImageUseCase,
     private val getGamesUseCase: GetGamesUseCase,
+    private val rpcManager: RpcManager,
     /** Null for the built-in Custom RPC; a clone passes its own instance id. */
     @Assisted private val instanceId: String?,
 ) : ViewModel() {
@@ -116,6 +120,15 @@ class CustomScreenViewModel @AssistedInject constructor(
                 // Persist immediately so the RPC config survives navigation away
                 // and re-open of the screen.
                 Prefs[configKey] = Json.encodeToString(event.config)
+
+                // Console RPC shares the built-in Custom RPC Discord session. If a
+                // console preset was left running, its presence overwrites the text
+                // the user just entered in the Custom RPC tab. Stop it before
+                // re-applying the edited Custom RPC config.
+                val isBuiltInCustom = instanceId == null || instanceId == RPC_INSTANCE_CUSTOM
+                if (isBuiltInCustom && RpcType.ConsoleRpc in rpcManager.activeRpc.value) {
+                    rpcManager.stopInstance("console_rpc", RpcType.ConsoleRpc)
+                }
 
                 // Restart running Custom RPC service so field changes apply live
                 // without the user having to close and reopen the app.
