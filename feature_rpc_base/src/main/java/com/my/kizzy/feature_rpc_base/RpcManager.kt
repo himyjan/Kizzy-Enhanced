@@ -311,9 +311,9 @@ class RpcManager @Inject constructor(
         if (instanceId.isBlank() || rpcType == RpcType.None) return
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
         applyActive(_activeInstances.value + instanceId)
-        persistActiveRpcTypes(_activeInstances.value.mapNotNull(::typeFor).toSet())
 
         // Add instance to Home RPC instances so it appears in Home RPC list.
+        // Must be done before persistActiveRpcTypes so typeFor() can resolve the clone's type.
         if (rpcType == RpcType.CustomRpc || rpcType == RpcType.AppDetectionRpc) {
             val currentInstances = Prefs.getHomeRpcInstances()
             if (!currentInstances.any { it.id == instanceId }) {
@@ -327,6 +327,7 @@ class RpcManager @Inject constructor(
                 )
             }
         }
+        persistActiveRpcTypes(_activeInstances.value.mapNotNull(::typeFor).toSet())
 
         val effectiveConfig = if (rpcType == RpcType.CustomRpc) {
             Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
