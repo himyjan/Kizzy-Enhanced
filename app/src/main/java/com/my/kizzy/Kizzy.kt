@@ -152,7 +152,6 @@ internal fun Kizzy(
                         {
                             viewModel.downloadAndPrepareUpdate(
                                 release = release,
-                                currentVersionCode = BuildConfig.VERSION_CODE,
                                 hostActivity = null,
                             )
                         }

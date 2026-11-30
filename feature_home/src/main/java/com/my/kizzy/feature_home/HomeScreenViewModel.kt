@@ -1,27 +1,31 @@
 /*
  *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * HomeScreenViewModel.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  * *****************************************************************
+ * ******************************************************************
+ * *  * Copyright (C) 2022
+ * *  * HomeScreenViewModel.kt is part of Kizzy
+ * *  *  and can not be copied and/or distributed without the express
+ * *  * permission of yzziK(Vaibhav)
+ * * ******************************************************************
  *
  */
 
 package com.my.kizzy.feature_home
 
 import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.my.kizzy.data.update.GitHubReleaseUpdater
 import com.my.kizzy.domain.model.Resource
 import com.my.kizzy.domain.model.release.Release
-import com.my.kizzy.domain.model.release.UpdatePreparationResult
+import com.my.kizzy.domain.model.update.UpdateCheckResult
+import com.my.kizzy.domain.model.update.UpdateDownloadState
+import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import com.my.kizzy.domain.use_case.check_for_update.CheckForUpdateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -39,8 +43,9 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 class HomeScreenViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val checkForUpdateUseCase: CheckForUpdateUseCase,
-    private val releaseUpdater: GitHubReleaseUpdater,
+    private val releaseUpdateRepository: ReleaseUpdateRepository,
     private val installLauncher: ApkInstallLauncher,
 ) : ViewModel() {
 
@@ -49,16 +54,26 @@ class HomeScreenViewModel @Inject constructor(
     /** Current release-check state observed by the Home screen. */
     val homeScreenState: StateFlow<HomeScreenState> = _homeScreenState.asStateFlow()
 
-    private val _updateState = MutableStateFlow<OtaUpdateUiState>(OtaUpdateUiState.Idle)
+    private val _updateState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
 
     /** Current OTA download/delta-patch/install state observed by the Home screen. */
-    val updateState: StateFlow<OtaUpdateUiState> = _updateState.asStateFlow()
+    val updateState: StateFlow<UpdateDownloadState> = _updateState.asStateFlow()
 
     // Tracks the active OTA preparation coroutine so a new check or dismiss cancels stale work.
     private var activeOtaJob: Job? = null
 
     // Tracks the active release-check collection job so repeated triggers do not stack collectors.
     private var activeUpdateCheckJob: Job? = null
+
+    /** Installed app version code (`YYYYMMDDNN`), resolved from PackageManager. */
+    private val currentVersionCode: Int
+        get() {
+            return try {
+                context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+            } catch (_: PackageManager.NameNotFoundException) {
+                0
+            }
+        }
 
     /**
      * Triggers a remote release check and updates [homeScreenState] as loading,
@@ -92,80 +107,87 @@ class HomeScreenViewModel @Inject constructor(
      * Prepares an update for [release] using an ABI-matched `.hdiff` delta patch when
      * available, falling back to a full APK download, SHA-256 verification, and cache staging.
      *
+     * Emits progress through [updateState] as the update is downloaded, patched, and verified.
+     *
      * @param release Target release metadata from the remote manifest.
-     * @param currentVersionCode Installed app `versionCode` used to check upgrade eligibility.
      * @param autoLaunchInstaller When `true`, immediately invokes [launchApkInstaller] once ready.
      * @param hostActivity Optional active [Activity] forwarded to [ApkInstallLauncher].
      */
     fun downloadAndPrepareUpdate(
         release: Release,
-        currentVersionCode: Int,
         autoLaunchInstaller: Boolean = false,
         hostActivity: Activity? = null,
     ) {
         activeOtaJob?.cancel()
         activeOtaJob = viewModelScope.launch {
-            _updateState.value = OtaUpdateUiState.Checking
+            _updateState.value = UpdateDownloadState.Idle
 
             try {
-                if (release.versionCode <= currentVersionCode) {
-                    _updateState.value = OtaUpdateUiState.UpToDate(
-                        versionCode = release.versionCode,
-                        versionName = release.versionName,
-                    )
-                    return@launch
-                }
-
-                val selectedAbi = resolveMatchingAbi(release)
-                val isDelta = release.deltas.any { it.abi.equals(selectedAbi, ignoreCase = true) }
-
-                _updateState.value = OtaUpdateUiState.Preparing(
-                    progress = 0f,
-                    isDelta = isDelta,
-                    statusLabel = if (isDelta) "Preparing delta update…" else "Downloading update…",
-                )
-
-                val result = releaseUpdater.prepareUpdate(
-                    release = release,
+                val result = releaseUpdateRepository.checkForUpdate(
                     currentVersionCode = currentVersionCode,
-                    onProgress = { progress ->
-                        _updateState.value = OtaUpdateUiState.Preparing(
-                            progress = progress?.coerceIn(0f, 1f),
-                            isDelta = isDelta,
-                            statusLabel = if (isDelta) "Applying delta patch…" else "Downloading update…",
-                        )
-                    },
+                    supportedAbis = Build.SUPPORTED_ABIS.orEmpty().toList(),
                 )
 
                 when (result) {
-                    is UpdatePreparationResult.ReadyToInstall -> {
-                        val readyState = OtaUpdateUiState.ReadyToInstall(
-                            apkFile = result.apkFile,
-                            versionCode = result.versionCode,
-                            versionName = result.versionName,
-                            appliedDelta = result.appliedDelta,
-                        )
-                        _updateState.value = readyState
-
-                        if (autoLaunchInstaller) {
-                            launchApkInstaller(result.apkFile, hostActivity)
-                        }
-                    }
-
-                    is UpdatePreparationResult.UpToDate -> {
-                        _updateState.value = OtaUpdateUiState.UpToDate(
+                    is UpdateCheckResult.UpToDate -> {
+                        _updateState.value = UpdateDownloadState.ReadyToInstall(
+                            apkAbsolutePath = "",
+                            usedDelta = false,
                             versionCode = result.latestVersionCode,
                             versionName = result.latestVersionName,
+                        )
+                        return@launch
+                    }
+
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        val selectedAbi = result.matchedAbi
+                        val isDelta = result.delta != null
+
+                        _updateState.value = UpdateDownloadState.Progress(
+                            stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA,
+                            bytesRead = 0L,
+                            totalBytes = null,
+                        )
+
+                        releaseUpdateRepository.prepareUpdateApk(
+                            manifest = result.manifest,
+                            matchedAbi = selectedAbi,
+                            delta = result.delta,
+                            fullApk = result.fullApk,
+                        ).onEach { state ->
+                            when (state) {
+                                is UpdateDownloadState.Progress -> {
+                                    _updateState.value = state
+                                }
+                                is UpdateDownloadState.ReadyToInstall -> {
+                                    _updateState.value = state
+                                    if (autoLaunchInstaller) {
+                                        launchApkInstaller(java.io.File(state.apkAbsolutePath), hostActivity)
+                                    }
+                                }
+                                is UpdateDownloadState.Failed -> {
+                                    _updateState.value = state
+                                }
+                                is UpdateDownloadState.Idle -> {
+                                    // No-op
+                                }
+                            }
+                        }.launchIn(viewModelScope)
+                    }
+
+                    is UpdateCheckResult.Failed -> {
+                        _updateState.value = UpdateDownloadState.Failed(
+                            reason = result.reason,
+                            cause = result.cause,
                         )
                     }
                 }
             } catch (e: CancellationException) {
-                // Preserve coroutine cancellation semantics rather than treating cancel as an error.
                 throw e
             } catch (e: Exception) {
-                _updateState.value = OtaUpdateUiState.Error(
-                    message = e.message?.takeIf { it.isNotBlank() } ?: "Update preparation failed",
-                    isRollback = false,
+                _updateState.value = UpdateDownloadState.Failed(
+                    reason = e.message?.takeIf { it.isNotBlank() } ?: "Update preparation failed",
+                    cause = e,
                 )
             }
         }
@@ -178,51 +200,33 @@ class HomeScreenViewModel @Inject constructor(
     fun launchApkInstaller(apkFile: File, hostActivity: Activity? = null) {
         when (val launchResult = installLauncher.launchInstall(apkFile, hostActivity)) {
             is InstallLaunchResult.Launched -> {
-                _updateState.value = OtaUpdateUiState.Idle
+                _updateState.value = UpdateDownloadState.Idle
             }
 
             is InstallLaunchResult.PermissionSettingsOpened -> {
-                _updateState.value = OtaUpdateUiState.Error(
-                    message = "Please enable 'Install unknown apps' for Kizzy, then retry.",
-                    isRollback = false,
+                _updateState.value = UpdateDownloadState.Failed(
+                    reason = "Please enable 'Install unknown apps' for Kizzy, then retry.",
+                    cause = null,
                 )
             }
 
             is InstallLaunchResult.Failed -> {
-                _updateState.value = OtaUpdateUiState.Error(
-                    message = launchResult.reason.takeIf { it.isNotBlank() }
+                _updateState.value = UpdateDownloadState.Failed(
+                    reason = launchResult.reason.takeIf { it.isNotBlank() }
                         ?: "Failed to launch APK installer",
-                    isRollback = false,
+                    cause = null,
                 )
             }
         }
     }
 
     /**
-     * Cancels any running OTA download/patching job and resets [updateState] to [OtaUpdateUiState.Idle].
+     * Cancels any running OTA download/patching job and resets [updateState] to [UpdateDownloadState.Idle].
      */
     fun dismissUpdateState() {
         activeOtaJob?.cancel()
         activeOtaJob = null
-        _updateState.value = OtaUpdateUiState.Idle
-    }
-
-    /**
-     * Picks the best ABI key present in [release.apks] for the current device,
-     * falling back to `"universal"` when available.
-     */
-    private fun resolveMatchingAbi(release: Release): String {
-        val deviceAbis = Build.SUPPORTED_ABIS.orEmpty().toList()
-        for (abi in deviceAbis) {
-            if (release.apks.containsKey(abi)) {
-                return abi
-            }
-        }
-        return if (release.apks.containsKey("universal")) {
-            "universal"
-        } else {
-            deviceAbis.firstOrNull() ?: "universal"
-        }
+        _updateState.value = UpdateDownloadState.Idle
     }
 }
 

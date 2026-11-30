@@ -111,6 +111,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.release.Release
 import com.my.kizzy.domain.model.toVersion
+import com.my.kizzy.domain.model.update.UpdateDownloadState
 import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.feature_home.feature.HomeFeature
 import com.my.kizzy.feature_home.feature.homeFeaturesProvider
@@ -147,7 +148,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 fun Home(
     state: HomeScreenState,
     checkForUpdates: () -> Unit,
-    updateState: StateFlow<OtaUpdateUiState> = MutableStateFlow(OtaUpdateUiState.Idle),
+    updateState: StateFlow<UpdateDownloadState> = MutableStateFlow(UpdateDownloadState.Idle),
     onStartDeltaUpdate: (Release, Activity?) -> Unit = { _, _ -> },
     onInstallApk: (File, Activity?) -> Unit = { _, _ -> },
     onDismissOtaState: () -> Unit = {},
@@ -189,7 +190,7 @@ fun Home(
     var selectedRpcType by remember { mutableStateOf<String?>(null) }
     var renamingTarget by remember { mutableStateOf<HomeFeature?>(null) }
 
-    val currentOtaState by updateState.collectAsState(initial = OtaUpdateUiState.Idle)
+    val currentOtaState by updateState.collectAsState(initial = UpdateDownloadState.Idle)
 
     // Navigation drawer state.
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -719,14 +720,19 @@ fun Home(
 
             // Delta / full-APK OTA preparation, ready-to-install, and error dialogs.
             when (val ota = currentOtaState) {
-                is OtaUpdateUiState.Preparing -> {
+                is UpdateDownloadState.Progress -> {
                     AlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false
                         },
                         title = {
-                            Text(text = if (ota.isDelta) "Delta Update" else "Downloading Update")
+                            Text(text = when (ota.stage) {
+                                UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
+                                UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
+                                UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
+                                UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
+                            })
                         },
                         text = {
                             Column(
@@ -734,10 +740,15 @@ fun Home(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = ota.statusLabel,
+                                    text = when (ota.stage) {
+                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
+                                        UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
+                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
+                                        UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
-                                val progress = ota.progress
+                                val progress = ota.totalBytes?.let { total -> ota.bytesRead.toFloat() / total.toFloat() }
                                 if (progress != null) {
                                     LinearProgressIndicator(
                                         progress = { progress.coerceIn(0f, 1f) },
@@ -762,7 +773,7 @@ fun Home(
                     )
                 }
 
-                is OtaUpdateUiState.ReadyToInstall -> {
+                is UpdateDownloadState.ReadyToInstall -> {
                     AlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
@@ -780,7 +791,7 @@ fun Home(
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Text(
-                                    text = if (ota.appliedDelta) {
+                                    text = if (ota.usedDelta) {
                                         "Reconstructed via ABI delta patch & verified."
                                     } else {
                                         "Full APK downloaded & verified."
@@ -794,7 +805,7 @@ fun Home(
                             TextButton(
                                 onClick = {
                                     showUpdateDialog = false
-                                    onInstallApk(ota.apkFile, hostActivity)
+                                    onInstallApk(java.io.File(ota.apkAbsolutePath), hostActivity)
                                 },
                             ) {
                                 Text(text = "Install")
@@ -813,18 +824,18 @@ fun Home(
                     )
                 }
 
-                is OtaUpdateUiState.Error -> {
+                is UpdateDownloadState.Failed -> {
                     AlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false
                         },
                         title = {
-                            Text(text = if (ota.isRollback) "Rollback Error" else "Update Error")
+                            Text(text = "Update Error")
                         },
                         text = {
                             Text(
-                                text = ota.message,
+                                text = ota.reason,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         },
@@ -1044,7 +1055,7 @@ private fun OnLifecycleEvent(onEvent: (owner: LifecycleOwner, event: Lifecycle.E
 @Preview
 @Composable
 fun HomeScreenPreview() {
-    val previewUpdateState = remember { MutableStateFlow<OtaUpdateUiState>(OtaUpdateUiState.Idle) }
+    val previewUpdateState = remember { MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle) }
     Home(
         state = HomeScreenState.Loading,
         checkForUpdates = {},
