@@ -1112,10 +1112,11 @@ fun RpcSettings(
                                 color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                             )
-                            TextButton(
+                                TextButton(
                                 onClick = {
                                     scope.launch {
                                         Prefs[Prefs.LASTFM_SESSION_KEY] = ""
+                                        Prefs[Prefs.LASTFM_ENABLED] = false
                                         Prefs[Prefs.LASTFM_PASSWORD] = ""
                                         Prefs[Prefs.LASTFM_USERNAME] = ""
                                         Prefs[Prefs.LASTFM_API_KEY] = DEFAULT_LASTFM_API_KEY
@@ -1124,6 +1125,7 @@ fun RpcSettings(
                                         lastfmUsername = ""
                                         lastfmApiKey = DEFAULT_LASTFM_API_KEY
                                         lastfmSecret = DEFAULT_LASTFM_SECRET
+                                        isLastFmEnabled = false
                                     }
                                 }
                             ) {
@@ -1171,6 +1173,8 @@ fun RpcSettings(
                                                     if (session != null && session.key.isNotEmpty()) {
                                                         LastFMandLibreFM.sessionKey = session.key
                                                         Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
+                                                        Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        isLastFmEnabled = true
                                                         lastfmPendingToken = null
                                                         Toast.makeText(context, "Logged in to Last.fm", Toast.LENGTH_SHORT).show()
                                                     } else {
@@ -1198,6 +1202,8 @@ fun RpcSettings(
                                                     }
                                                     if (session != null && session.key.isNotEmpty()) {
                                                         Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
+                                                        Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        isLastFmEnabled = true
                                                         Toast.makeText(context, "Logged in to Last.fm as ${session.name}", Toast.LENGTH_SHORT).show()
                                                     } else {
                                                         Toast.makeText(context, "Last.fm login failed", Toast.LENGTH_SHORT).show()
@@ -1421,6 +1427,8 @@ fun RpcSettings(
                             onTokenSaved = { token, username ->
                                 listenbrainzUserToken = token
                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
+                                Prefs[Prefs.LISTENBRAINZ_ENABLED] = true
+                                listenbrainzEnabled = true
                                 ListenBrainz.init(token)
                             },
                         )
