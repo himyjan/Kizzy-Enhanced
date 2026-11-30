@@ -44,8 +44,13 @@ import kotlinx.coroutines.withContext
  * delivered; properly hosted `mp:attachments/...` keys are preserved.
  */
 private fun String.safeDiscordAsset(): String? = takeIf {
-    !startsWith("mp:external/", ignoreCase = true) &&
-        !startsWith("external/", ignoreCase = true)
+    when {
+        startsWith("mp:attachments/", ignoreCase = true) -> true
+        // A clean external fallback is allowed; malformed keys with the source
+        // URL appended are not.
+        startsWith("mp:external/", ignoreCase = true) -> !contains("/http", ignoreCase = true)
+        else -> false
+    }
 }
 
 class KizzyRPC @Inject constructor(
