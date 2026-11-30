@@ -29,4 +29,6 @@ dependencies {
     implementation(projects.theme)
     implementation(projects.featureRpcBase)
     implementation(projects.common.components)
+
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
 }

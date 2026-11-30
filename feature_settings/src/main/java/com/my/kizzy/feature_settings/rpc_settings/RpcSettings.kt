@@ -57,7 +57,11 @@ import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
 import com.my.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFM
 import com.my.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
+import com.my.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
+import com.my.kizzy.feature_settings.rpc_settings.ListenBrainzTokenSetupSection
+import com.my.kizzy.feature_settings.rpc_settings.ListenBrainzViewModel
 import com.my.kizzy.preference.Prefs
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.RpcField
 import com.my.kizzy.ui.components.SettingItem
@@ -185,6 +189,8 @@ fun RpcSettings(
     var listenbrainzShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]) }
     var listenbrainzShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]) }
     var listenbrainzShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]) }
+
+    val listenBrainzViewModel = hiltViewModel<ListenBrainzViewModel>()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -1398,12 +1404,14 @@ fun RpcSettings(
                             listenbrainzEnabled = !listenbrainzEnabled
                         }
 
-                        RpcField(
-                            value = listenbrainzUserToken,
-                            label = R.string.listenbrainz_user_token,
-                        ) {
-                            listenbrainzUserToken = it
-                        }
+                        ListenBrainzTokenSetupSection(
+                            viewModel = listenBrainzViewModel,
+                            onTokenSaved = { token, username ->
+                                listenbrainzUserToken = token
+                                Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
+                                ListenBrainz.init(token)
+                            },
+                        )
 
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
