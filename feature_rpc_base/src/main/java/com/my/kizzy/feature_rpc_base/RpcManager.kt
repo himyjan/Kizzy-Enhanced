@@ -11,6 +11,7 @@ import com.my.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
 import com.my.kizzy.feature_rpc_base.services.ManualRpc
 import com.my.kizzy.feature_rpc_base.services.MediaRpcService
 import com.my.kizzy.preference.Prefs
+import com.my.kizzy.preference.RpcInstance
 import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
@@ -311,6 +312,21 @@ class RpcManager @Inject constructor(
         ignoreServiceDetectionUntil = System.currentTimeMillis() + SERVICE_GRACE_PERIOD_MS
         applyActive(_activeInstances.value + instanceId)
         persistActiveRpcTypes(_activeInstances.value.mapNotNull(::typeFor).toSet())
+
+        // Add instance to Home RPC instances so it appears in Home RPC list.
+        if (rpcType == RpcType.CustomRpc) {
+            val currentInstances = Prefs.getHomeRpcInstances()
+            if (!currentInstances.any { it.id == instanceId }) {
+                Prefs.addHomeRpcInstance(
+                    RpcInstance(
+                        id = instanceId,
+                        type = rpcType.name,
+                        label = instanceId,
+                        oauthIndex = oauthIndex,
+                    )
+                )
+            }
+        }
 
         val effectiveConfig = if (rpcType == RpcType.CustomRpc) {
             Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
