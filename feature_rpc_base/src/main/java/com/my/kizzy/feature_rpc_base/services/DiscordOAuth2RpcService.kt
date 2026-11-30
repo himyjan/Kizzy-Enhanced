@@ -22,6 +22,7 @@ import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.preference.Prefs
+import com.my.kizzy.data.di.ServiceScope
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,7 @@ class DiscordOAuth2RpcService : Service() {
     lateinit var multiRpc: MultiRpcManager
 
     @Inject
+    @ServiceScope
     lateinit var scope: CoroutineScope
 
     private val TAG = "DiscordOAuth2Rpc"
