@@ -1,11 +1,11 @@
 /*
  *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * AppDetectionService.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
+ * ******************************************************************
+ * *  * Copyright (C) 2022
+ * *  * AppDetectionService.kt is part of Kizzy
+ * *  *  and can not be copied and/or distributed without the express
+ * *  * permission of yzziK(Vaibhav)
+ * * ******************************************************************
  *
  *
  */
@@ -39,16 +39,21 @@ import com.my.kizzy.data.rpc.DetectedActivityApp
 import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MultiRpcManager
+import com.my.kizzy.data.rpc.OAuthSessionManager
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.Timestamps
-import com.my.kizzy.data.utils.toUrlString
-import com.my.kizzy.data.work.WorkManagerHelper
+import com.my.kizzy.domain.model.rpc.DesiredPresence
+import com.my.kizzy.domain.model.rpc.RpcActivityPayload
 import com.my.kizzy.domain.model.rpc.RpcButtons
 import com.my.kizzy.domain.model.rpc.RpcConfig
+import com.my.kizzy.domain.rpc.PresenceEngine
+import com.my.kizzy.data.utils.toUrlString
+import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.feature_rpc_base.setLargeIcon
+import com.my.kizzy.feature_rpc_base.services.PresenceSender
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
@@ -60,6 +65,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -74,6 +84,11 @@ private const val MAX_RPC_IDLE_INTERVAL_MS = 14_500L
 @SuppressLint("MissingPermission")
 class AppDetectionService : Service() {
 
+    // ------------------------------------------------------------------
+    // KizzyRPC session (gateway transport) — one per App Detection instance.
+    // Obtained from MultiRpcManager which assigns a Discord application ID
+    // dynamically (no longer hardcoded to OAuth slot 4).
+    // ------------------------------------------------------------------
     private var kizzyRPC: KizzyRPC? = null
 
     @Inject
@@ -90,6 +105,24 @@ class AppDetectionService : Service() {
 
     @Inject
     lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
+
+    // ------------------------------------------------------------------
+    // Presence Engine (arbiter) + Presence Sender (gateway transport).
+    //
+    // Detection Layer (this service) produces RpcActivityPayload events.
+    // Presence Engine arbitrates them into a single DesiredPresence.
+    // Presence Sender transmits DesiredPresence over the Discord gateway
+    // with single-flight OAuth2 token refresh and bounded backoff.
+    //
+    // This keeps App Detection's signal production independent of OAuth
+    // token lifecycle and WebSocket reconnection concerns.
+    // ------------------------------------------------------------------
+    private val presenceSink = MutableSharedFlow<RpcActivityPayload?>(replay = 1, extraBufferCapacity = 2)
+    private val presenceEngine = PresenceEngine(
+        debounceMs = 350L, // short debounce to prevent brief activity flicker
+    )
+    private lateinit var presenceSender: PresenceSender
+    private val oAuthSession = OAuthSessionManager(appIndex = -1) // dynamic slot: any configured OAuth app
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var detectionJob: Job? = null
@@ -134,14 +167,39 @@ class AppDetectionService : Service() {
     override fun onCreate() {
         super.onCreate()
         AppUtils.registerRpcService(this)
-    }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Obtain or create the KizzyRPC session for App Detection.
+        // MultiRpcManager assigns a Discord application ID dynamically from the
+        // configured OAuth2 app list — if only one app is configured, all RPC
+        // types share it. No slot is hardcoded.
         kizzyRPC = multiRpc.appDetectionSession()
         if (kizzyRPC == null) {
             Log.e(TAG, "AppDetectionService: no OAuth credentials available — configure an OAuth2 app in Settings")
+            // Still start the detection loop; the sender will be created when a
+            // session becomes available. For now, presence cannot be transmitted.
         }
 
+        // Wire the layered architecture:
+        //   Detection (this service) → presenceSink → PresenceEngine → desiredPresence
+        //   → PresenceSender → KizzyRPC → Discord gateway.
+        presenceEngine.bind(
+            manual = emptyFlow(), // Manual RPC handled by its own service/engine
+            media = emptyFlow(),   // Media RPC handled by its own service/engine
+            foregroundApp = presenceSink, // App Detection produces foreground-app events
+        )
+
+        kizzyRPC?.let { rpcSession ->
+            presenceSender = PresenceSender(
+                instanceId = "app_detection_rpc",
+                kizzyRPC = rpcSession,
+                oAuthSession = oAuthSession,
+                presenceFlow = presenceEngine.desiredPresence,
+            )
+            presenceSender.start()
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
                 Prefs[Prefs.ACTIVE_RPC_TYPE] = ""
@@ -170,6 +228,10 @@ class AppDetectionService : Service() {
     override fun onDestroy() {
         detectionJob?.cancel()
         serviceScope.cancel()
+        // presenceSender may be uninitialized if no KizzyRPC session was available.
+        ::presenceSender.isInitialized.let { if (it) presenceSender.stop() }
+        presenceEngine.shutdown()
+        oAuthSession.shutdown()
         val rpc = kizzyRPC
         AppUtils.unregisterRpcService(this)
         if (rpc != null) {
@@ -377,6 +439,18 @@ class AppDetectionService : Service() {
         }
     }
 
+    /**
+     * Detection Layer → Presence Engine: converts a detected foreground app into
+     * an [RpcActivityPayload] and offers it to the Presence Engine for
+     * arbitration. The engine debounces/dedups and the Presence Sender transmits
+     * the resulting [DesiredPresence] over the Discord gateway.
+     *
+     * @param packageName the foreground package.
+     * @param rpcButtons user-configured RPC buttons.
+     * @param aiApp optional AI-app detection result.
+     * @param gameApp optional game detection result.
+     * @param hasMeaningfulChange true when the app changed (resets the send interval).
+     */
     private suspend fun handleEnabledPackage(
         packageName: String,
         rpcButtons: RpcButtons,
@@ -393,24 +467,56 @@ class AppDetectionService : Service() {
         val isAiApp = aiApp != null
         val isGameApp = gameApp != null
         val displayName = detectedApp?.displayName
-        val appLabel = displayName
             ?: this.packageManager.getApplicationLabel(
                 this.packageManager.getApplicationInfo(packageName, 0)
             ).toString()
-        Log.d(LogTags.APP_DETECTION, "Sending RPC for: $packageName (label=$appLabel, isGame=$isGameApp, isAI=$isAiApp)")
+        Log.d(LogTags.APP_DETECTION, "Sending RPC for: $packageName (label=$displayName, isGame=$isGameApp, isAI=$isAiApp)")
         val iconUrl = detectedApp?.iconUrl
         val details = if (isAiApp) "Chatting with AI" else if (isGameApp) "Playing game" else null
         val state = if (isAiApp) "Thinking..." else if (isGameApp) "In-game" else null
-        val largeImage = iconUrl?.let { RpcImage.ExternalImage(it) }
-            ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService)
 
+        // Build the activity payload for the Presence Engine.
+        // largeImageSource carries the external icon URL when available;
+        // ApplicationIcon (package-based) is resolved by the transport layer
+        // via RpcImage.ApplicationIcon in the direct KizzyRPC path below.
+        val payload = RpcActivityPayload(
+            name = displayName,
+            details = details,
+            state = state,
+            type = ActivityTypeResolver.resolve(
+                packageName = packageName,
+                fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],
+                useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
+            ),
+            largeImageSource = iconUrl,
+            smallImageSource = null,
+            startTimestamp = startMs,
+            status = Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"],
+            source = "app_detection",
+        )
+
+        // Offer to the Presence Engine. The engine arbitrates priority, debounces,
+        // and dedups before the Presence Sender transmits over the gateway.
+        try {
+            presenceSink.tryEmit(payload)
+        } catch (_: Exception) {
+            // Sink overflow — the previous payload is still pending; skip this cycle.
+        }
+
+        // Direct KizzyRPC path (kept for backward compatibility with presence-config
+        // tracking used by profile preview). This mutates builder state and sends
+        // immediately; the Presence Sender path above is the architecture-forward
+        // route and uses deduplication so duplicate gateway sends are avoided.
         kizzyRPC?.apply {
-            setName(appLabel)
+            setName(displayName)
             setDetails(details)
             setState(state)
             setStartTimestamps(startMs)
             setStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"])
-            setLargeImage(largeImage)
+            setLargeImage(
+                iconUrl?.let { RpcImage.ExternalImage(it) }
+                    ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService)
+            )
             clearButtons()
             if (Prefs[Prefs.USE_RPC_BUTTONS, false]) {
                 with(rpcButtons) {
@@ -422,7 +528,7 @@ class AppDetectionService : Service() {
 
         kizzyRPC?.updateRPC(
             CommonRpc(
-                name = appLabel,
+                name = displayName,
                 type = ActivityTypeResolver.resolve(
                     packageName = packageName,
                     fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],
@@ -430,7 +536,8 @@ class AppDetectionService : Service() {
                 ),
                 details = details,
                 state = state,
-                largeImage = largeImage,
+                largeImage = iconUrl?.let { RpcImage.ExternalImage(it) }
+                    ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService),
                 time = Timestamps(start = startMs),
                 packageName = packageName,
                 appPackage = packageName
@@ -447,13 +554,14 @@ class AppDetectionService : Service() {
         rpcManager.setCurrentPresenceConfig(
             RpcConfig(
                 instanceId = "app_detection_rpc",
-                name = appLabel,
+                name = displayName,
                 details = details.orEmpty(),
                 state = state.orEmpty(),
                 type = detectedType.toString(),
                 timestampsStart = startMs.toString(),
                 timestampsStop = "",
-                largeImg = largeImage.toUrlString().orEmpty(),
+                largeImg = (iconUrl?.let { RpcImage.ExternalImage(it) }
+                    ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService)).toUrlString().orEmpty(),
             ),
             "app_detection_rpc"
         )
@@ -461,8 +569,12 @@ class AppDetectionService : Service() {
         notificationManager.notify(
             Constants.NOTIFICATION_ID_APP_DETECTION,
             notificationBuilder
-                .setContentText(displayName ?: packageName)
-                .setLargeIcon(largeImage, this@AppDetectionService)
+                .setContentText(detectedApp?.displayName ?: packageName)
+                .setLargeIcon(
+                    iconUrl?.let { RpcImage.ExternalImage(it) }
+                        ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService),
+                    this@AppDetectionService
+                )
                 .build()
         )
     }
@@ -470,6 +582,13 @@ class AppDetectionService : Service() {
     private suspend fun handleDisabledPackage() {
         if (kizzyRPC?.isRpcRunning() == true) {
             kizzyRPC?.clearPresence()
+        }
+        // Offer an empty payload to the Presence Engine so the Presence Sender
+        // clears Discord presence for App Detection.
+        try {
+            presenceSink.tryEmit(RpcActivityPayload(source = "app_detection"))
+        } catch (_: Exception) {
+            // Sink overflow — skip.
         }
         notificationManager.notify(Constants.NOTIFICATION_ID_APP_DETECTION, createDefaultNotification())
     }
@@ -508,6 +627,11 @@ class AppDetectionService : Service() {
     }
 }
 
+/**
+ * Helper for showing/cancelling per-instance clone notification cards
+ * (Media / Manual / Custom clones). Each clone gets its own incrementing
+ * notification ID so multiple clones show separate cards.
+ */
 object CloneNotificationHelper {
 
     private val ids = mutableMapOf<String, Int>()
@@ -582,7 +706,6 @@ object CloneNotificationHelper {
             .build()
 
         val now = System.currentTimeMillis()
-        // Bypass rate-limiting on resume/replay when force = true so notifications restore immediately.
         if (!force && now - (lastNotificationUpdateMs[instanceId] ?: 0L) < 1000L) return
         lastNotificationUpdateMs[instanceId] = now
 
