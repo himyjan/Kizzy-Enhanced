@@ -1203,6 +1203,8 @@ fun RpcSettings(
                                                     if (session != null && session.key.isNotEmpty()) {
                                                         Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
                                                         Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
+                                                        Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
                                                         isLastFmEnabled = true
                                                         Toast.makeText(context, "Logged in to Last.fm as ${session.name}", Toast.LENGTH_SHORT).show()
                                                     } else {
@@ -1368,6 +1370,8 @@ fun RpcSettings(
                                                 if (session != null && session.key.isNotEmpty()) {
                                                     Prefs[Prefs.LIBREFM_SESSION_KEY] = session.key
                                                     Prefs[Prefs.LIBREFM_ENABLED] = true
+                                                    Prefs[Prefs.LIBREFM_USERNAME] = user
+                                                    Prefs[Prefs.LIBREFM_PASSWORD] = pass
                                                     isLibreFmEnabled = true
                                                     Toast.makeText(context, "Logged in to Libre.fm", Toast.LENGTH_SHORT).show()
                                                 } else {
