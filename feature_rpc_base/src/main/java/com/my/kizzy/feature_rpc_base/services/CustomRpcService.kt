@@ -173,22 +173,51 @@ class CustomRpcService : Service(), RpcTargetHost {
         intent?.let { readConsoleMode(it) }
 
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            // Stop all Custom/Console instances owned by this service and clear UI state.
-            customRpcs.keys.toList().forEach { id ->
-                multiRpc.closeCustomSession(id)
-                CloneNotificationHelper.cancel(notificationManager, id)
-                rpcManager.removePresenceConfig(id)
+            val stopInstanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+                ?.takeIf { it.isNotBlank() }
+
+            if (stopInstanceId != null && stopInstanceId != RPC_INSTANCE_CUSTOM && stopInstanceId != "console_rpc") {
+                // Stop only the specific clone instance, not all instances
+                multiRpc.closeCustomSession(stopInstanceId)
+                customRpcs.remove(stopInstanceId)
+                customConfigs.remove(stopInstanceId)
+                lastSentConfigs.remove(stopInstanceId)
+                instancePacers.remove(stopInstanceId)
+                rpcManager.removePresenceConfig(stopInstanceId)
+                CloneNotificationHelper.cancel(notificationManager, stopInstanceId)
+                if (foregroundNotificationId == notificationIdFor(stopInstanceId)) {
+                    foregroundNotificationId = customRpcs.keys.firstOrNull()?.let(::notificationIdFor)
+                        ?: Constants.NOTIFICATION_ID_CUSTOM_RPC
+                }
+                if (customRpcs.isEmpty()) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                } else {
+                    customRpcs.forEach { (id, rpc) ->
+                        serviceScope.launch {
+                            sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = true)
+                        }
+                    }
+                }
+                return START_STICKY
+            } else {
+                // Stop all Custom/Console instances owned by this service and clear UI state.
+                customRpcs.keys.toList().forEach { id ->
+                    multiRpc.closeCustomSession(id)
+                    CloneNotificationHelper.cancel(notificationManager, id)
+                    rpcManager.removePresenceConfig(id)
+                }
+                customRpcs.clear()
+                customConfigs.clear()
+                lastSentConfigs.clear()
+                instancePacers.clear()
+                notificationManager.cancel(Constants.NOTIFICATION_ID_CUSTOM_RPC)
+                rpcManager.stopAllInstancesOfType(RpcManager.RpcType.CustomRpc)
+                rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ConsoleRpc)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
             }
-            customRpcs.clear()
-            customConfigs.clear()
-            lastSentConfigs.clear()
-            instancePacers.clear()
-            notificationManager.cancel(Constants.NOTIFICATION_ID_CUSTOM_RPC)
-            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.CustomRpc)
-            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ConsoleRpc)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
         } else {
             Prefs[Prefs.ACTIVE_RPC_TYPE] =
                 if (consoleMode) RpcManager.RpcType.ConsoleRpc.name
