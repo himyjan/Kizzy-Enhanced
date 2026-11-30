@@ -13,10 +13,13 @@ package com.my.kizzy.domain.repository
 
 import com.my.kizzy.domain.model.update.ApkAssetInfo
 import com.my.kizzy.domain.model.update.DeltaPatchInfo
+import com.my.kizzy.domain.model.update.EntryDeltaInfo
 import com.my.kizzy.domain.model.update.ReleaseManifest
+import com.my.kizzy.domain.model.update.StagedInstallCandidate
 import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
 import kotlinx.coroutines.flow.Flow
+import kotlin.Result
 
 /**
  * Repository for over-the-air (OTA) update checks and delta/full APK preparation.
@@ -24,7 +27,8 @@ import kotlinx.coroutines.flow.Flow
  * Implementations handle:
  *   • Fetching the release manifest (`release.json`)
  *   • Selecting the correct APK asset for the device ABI
- *   • Downloading and applying per-ABI `.hdiff` delta patches
+ *   • Downloading and applying per-ABI `.hdiff` delta patches (whole-APK legacy)
+ *   • Downloading and applying per-entry archive-aware delta bundles (entry-level)
  *   • Falling back to full-APK download when deltas are unavailable
  *   • SHA-256 verification at every step
  *   • Staging the verified APK for the system package installer
@@ -53,7 +57,7 @@ interface ReleaseUpdateRepository {
      *
      * @param manifest Release metadata from [checkForUpdate].
      * @param matchedAbi ABI resolved by [checkForUpdate].
-     * @param delta Optional delta patch from [checkForUpdate].
+     * @param delta Optional whole-APK delta patch from [checkForUpdate].
      * @param fullApk Full APK asset from [checkForUpdate].
      */
     fun prepareUpdateApk(
@@ -62,4 +66,31 @@ interface ReleaseUpdateRepository {
         delta: DeltaPatchInfo?,
         fullApk: ApkAssetInfo,
     ): Flow<UpdateDownloadState>
+
+    /**
+     * Prepares an update candidate staged for installation, preferring an entry-level
+     * archive-aware delta bundle when available, falling back to full-APK download.
+     *
+     * Returns [Result.success] with a [StagedInstallCandidate] indicating how the APK
+     * was produced ([PreparedApkSource.ENTRY_DELTA] or [PreparedApkSource.FULL_APK]).
+     * Returns [Result.failure] when neither path can produce a verified APK.
+     *
+     * Every failure (network error, SHA-256 mismatch, missing base entry, HPatch error,
+     * bundle size over cap) falls through to full-APK download automatically.
+     *
+     * @param manifest Release metadata from [checkForUpdate].
+     * @param matchedAbi ABI resolved by [checkForUpdate].
+     * @param entryDelta Optional per-entry delta bundle from the manifest.
+     * @param fullApk Full APK asset from [checkForUpdate].
+     * @param installedApkFile Currently installed APK (defaults to app source APK in impl).
+     * @param onProgress Progress callback `0f..1f`.
+     */
+    suspend fun prepareUpdateCandidate(
+        manifest: ReleaseManifest,
+        matchedAbi: String,
+        entryDelta: EntryDeltaInfo?,
+        fullApk: ApkAssetInfo,
+        installedApkFile: java.io.File,
+        onProgress: (Float) -> Unit = {},
+    ): Result<StagedInstallCandidate>
 }
