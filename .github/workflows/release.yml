@@ -368,6 +368,7 @@ jobs:
           set -euo pipefail
           VER="${VERSION_CODE}"
           VNAME="${VERSION_NAME}"
+          TAG="${TAG_NAME}"
           {
             echo "| File | Architecture / Type | Size | SHA-256 |"
             echo "| :--- | :--- | :--- | :--- |"
@@ -426,7 +427,9 @@ jobs:
             printf "| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n"
             printf -- "---\n\n"
             printf "## Installation\n\n"
-            printf "1. Download **KizzyEnhanced-%s-arm64-v8a.apk** (or `universal.apk` if you are unsure of your device'\''s CPU).\n" "$VER"
+            printf "1. Download [**KizzyEnhanced-%s-arm64-v8a.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-arm64-v8a.apk) (or [**KizzyEnhanced-%s-universal.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-universal.apk) if you are unsure of your device's CPU).\n" \
+              "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER" \
+              "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER"
             printf "2. Open the APK file on your Android device.\n"
             printf "3. If prompted, allow \"Install from unknown sources\".\n"
             printf "4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n"
