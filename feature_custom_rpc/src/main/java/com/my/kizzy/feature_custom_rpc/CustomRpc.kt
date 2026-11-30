@@ -433,7 +433,8 @@ private fun RpcTextFieldsColumn(
         val endTs = if (preset.timestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(
             name = presetName,
-            details = presetName,
+            // Do not overwrite Activity Details — keep the user's existing value.
+            // Selecting a preset should only set name/type/status/images, not clobber details.
             type = preset.activityType,
             status = preset.status,
             timestampsStart = startTs,
@@ -466,7 +467,9 @@ private fun RpcTextFieldsColumn(
         consolePlatform = game.platform
         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(
             name = game.game_title,
-            details = game.platform,
+            // Do not overwrite Activity Details — keep the user's existing value.
+            // Selecting a game preset should only set name/type/images, not clobber
+            // details with platform text or image URLs (e.g. XBOX_LINK).
             timestampsStart = startTs,
             timestampsStop = endTs,
             largeText = game.game_title,
