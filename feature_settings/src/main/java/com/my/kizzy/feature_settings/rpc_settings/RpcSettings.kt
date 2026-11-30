@@ -1341,13 +1341,17 @@ fun RpcSettings(
                             if (!isAuthenticated) {
                                 TextButton(
                                     onClick = {
-                                        if (librefmUsername.isBlank() || librefmPassword.isBlank()) {
-                                            Toast.makeText(context, "Enter username and password first", Toast.LENGTH_SHORT).show()
+                                        val key = librefmApiKey.trim()
+                                        val secret = librefmSecret.trim()
+                                        val user = librefmUsername.trim()
+                                        val pass = librefmPassword.trim()
+                                        if (key.isBlank() || secret.isBlank() || user.isBlank() || pass.isBlank()) {
+                                            Toast.makeText(context, "Enter API key, secret, username and password first", Toast.LENGTH_SHORT).show()
                                         } else {
                                             scope.launch {
-                                                LibreFMandLibreFM.init(librefmApiKey, librefmSecret)
+                                                LibreFMandLibreFM.init(key, secret)
                                                 val session = try {
-                                                    LibreFMandLibreFM.getMobileSession(librefmUsername, librefmPassword)
+                                                    LibreFMandLibreFM.getMobileSession(user, pass)
                                                 } catch (e: Exception) {
                                                     Toast.makeText(context, "Libre.fm login failed: ${e.message}", Toast.LENGTH_LONG).show()
                                                     null
