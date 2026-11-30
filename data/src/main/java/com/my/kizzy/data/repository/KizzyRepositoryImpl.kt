@@ -38,7 +38,7 @@ import java.io.File
 import android.os.SystemClock
 import kotlin.time.Duration.Companion.seconds
 
-private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
+private const val UPDATE_CHECK_COOLDOWN_MS: Long = 60 * 60 * 1000 // 60 minutes (1 hour)
 
 /**
  * Default implementation of [KizzyRepository] backed by Ktor remote services,
