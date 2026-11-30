@@ -56,6 +56,17 @@ class RpcManager @Inject constructor(
         DiscordOAuth2Rpc,
     }
 
+    /** Returns the canonical lowercase string identifier used in Prefs (e.g. "custom_rpc"). */
+    internal fun RpcType.typeInstanceString(): String = when (this) {
+        RpcType.MediaRpc -> "media_rpc"
+        RpcType.CustomRpc -> "custom_rpc"
+        RpcType.ConsoleRpc -> "console_rpc"
+        RpcType.ManualRpc -> "manual_rpc"
+        RpcType.AppDetectionRpc -> "app_detection_rpc"
+        RpcType.DiscordOAuth2Rpc -> "discord_oauth2_rpc"
+        RpcType.None -> ""
+    }
+
     private val tag = "RpcManager"
     private val json = Json {
         ignoreUnknownKeys = true
@@ -135,6 +146,7 @@ class RpcManager @Inject constructor(
             "media_rpc" -> RpcType.MediaRpc
             "custom_rpc" -> RpcType.CustomRpc
             "manual_rpc" -> RpcType.ManualRpc
+            "app_detection_rpc" -> RpcType.AppDetectionRpc
             else -> null
         }
     }
@@ -320,7 +332,7 @@ class RpcManager @Inject constructor(
                 Prefs.addHomeRpcInstance(
                     RpcInstance(
                         id = instanceId,
-                        type = rpcType.name,
+                        type = rpcType.typeInstanceString(),
                         label = instanceId,
                         oauthIndex = oauthIndex,
                     )
