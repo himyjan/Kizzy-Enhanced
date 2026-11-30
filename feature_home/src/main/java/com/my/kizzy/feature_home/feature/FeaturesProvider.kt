@@ -81,7 +81,7 @@ private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
     "app_detection_rpc" -> RpcTypeSpec(
         rpcType = RpcType.AppDetectionRpc,
         routeFactory = { null },
-        iconRes = R.drawable.ic_media_rpc,
+        iconRes = R.drawable.ic_app_detection,
         tooltipRes = R.string.main_appDetection_details,
         docsLink = ToolTipContent.APP_DETECTION_DOCS_LINK,
     )
