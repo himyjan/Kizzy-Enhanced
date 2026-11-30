@@ -1,5 +1,9 @@
 package com.my.kizzy.feature_settings.rpc_settings
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,22 +27,24 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.my.kizzy.feature_rpc_base.services.listenbrainz.TokenValidationResult
-import com.my.kizzy.feature_settings.rpc_settings.LISTENBRAINZ_PROFILE_URL
 
 /**
- * ListenBrainz token setup card with Custom Tabs launch, clipboard paste, token
+ * ListenBrainz token setup card with AuthTabIntent launch, clipboard paste, token
  * validation, and verified username display.
  *
- * Uses `collectAsStateWithLifecycle()` so collection pauses when the composable stops,
- * while the ViewModel's background validation keeps running.
+ * Uses `collectAsStateWithLifecycle()` so collection pauses when the composable
+ * stops, while the ViewModel's background validation keeps running.
  *
  * @param viewModel The [ListenBrainzViewModel] exposing [uiState].
+ * @param authTabLauncher Optional ActivityResultLauncher for AuthTabIntent browser
+ *   sessions. When null, falls back to a direct CustomTabsIntent launch.
  * @param onTokenSaved Callback invoked when a token is successfully validated.
  * @param modifier Optional modifier.
  */
 @Composable
 fun ListenBrainzTokenSetupSection(
     viewModel: ListenBrainzViewModel,
+    authTabLauncher: ActivityResultLauncher<Intent>? = null,
     onTokenSaved: (token: String, username: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,14 +64,24 @@ fun ListenBrainzTokenSetupSection(
         )
 
         Text(
-            text = "Open your ListenBrainz profile in Custom Tabs, copy your User Token, then paste it below.",
+            text = "Open your ListenBrainz profile via AuthTabIntent, copy your User Token, then paste it below.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         OutlinedButton(
-            onClick = { openListenBrainzProfileInCustomTab(context, LISTENBRAINZ_PROFILE_URL) },
-            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                authTabLauncher?.let { launcher ->
+                    openListenBrainzProfile(launcher = launcher, context = context)
+                } ?: run {
+                    // Fallback when no launcher was provided: launch CustomTabsIntent directly.
+                    val customTabsIntent = androidx.browser.customtabs.CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .setUrlBarHidingEnabled(true)
+                        .build()
+                    customTabsIntent.launchUrl(context, Uri.parse(LISTENBRAINZ_PROFILE_URL))
+                }
+            },
         ) {
             Text("Open ListenBrainz Profile")
         }
