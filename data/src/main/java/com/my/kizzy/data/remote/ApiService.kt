@@ -13,6 +13,7 @@ package com.my.kizzy.data.remote
 
 import io.ktor.client.*
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.request.forms.*
 import io.ktor.http.*
 import jakarta.inject.Inject
@@ -33,6 +34,33 @@ class ApiService @Inject constructor(
         client.get {
             url("$baseUrl/image")
             parameter("url", url)
+        }
+    }
+
+    /**
+     * Downloads [url] and uploads it as a Discord attachment. The `/image`
+     * endpoint returns `mp:external/...` keys which Discord rejects inside a
+     * presence activity; this endpoint returns a valid `mp:attachments/...`
+     * key so cover art actually renders.
+     */
+    suspend fun uploadImageUrl(url: String) = runCatching {
+        val bytes = client.get(url).bodyAsBytes()
+        client.post {
+            url("$baseUrl/upload")
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append(
+                            "temp",
+                            bytes,
+                            Headers.build {
+                                append(HttpHeaders.ContentType, "image/*")
+                                append(HttpHeaders.ContentDisposition, "filename=\"image\"")
+                            }
+                        )
+                    }
+                )
+            )
         }
     }
 
