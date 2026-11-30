@@ -12,7 +12,6 @@
 package com.my.kizzy.data.update
 
 import android.content.Context
-import android.os.Build
 import com.my.kizzy.domain.model.update.ApkAssetInfo
 import com.my.kizzy.domain.model.update.DeltaPatchInfo
 import com.my.kizzy.domain.model.update.ReleaseManifest
@@ -25,26 +24,30 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.serialization.json.Json
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 /**
- * Hilt-backed implementation of [ReleaseUpdateRepository].
+ * Hilt-backed implementation of [ReleaseUpdateRepository] handling release manifest checks,
+ * per-ABI `hdiffz`/`hpatchz` delta patching, SHA-256 verification, full-APK fallback,
+ * and aggressive staging cache cleanup to prevent disk bloat.
  *
  * Pipeline:
- *   1. Fetch release manifest from GitHub.
- *   2. Compare `versionCode` against installed `currentVersionCode`.
- *   3. Select best-matching APK asset for device ABI.
- *   4. Try matching per-ABI `.hdiff` delta patch:
- *        a. Download patch, verify SHA-256 (`patchSha256`).
- *        b. Patch installed APK → temp file via `DeltaPatcher`.
- *        c. Verify reconstructed APK SHA-256 (`targetApkSha256`).
- *   5. On delta failure or absence, download full APK and verify SHA-256.
- *   6. Stage verified APK in cache for package installer.
+ *   1. Fetch and decode `release.json` from GitHub Releases.
+ *   2. Compare `manifest.versionCode` against the installed `currentVersionCode`.
+ *   3. Select the best-matching ABI (`supportedAbis` -> `universal` -> first available).
+ *   4. Attempt a matching delta patch (`fromVersionCode == currentVersionCode` and `toVersionCode == manifest.versionCode`):
+ *        a. Download `.hdiff` patch and verify `patchSha256`.
+ *        b. Patch currently installed APK into a temporary output file via [DeltaPatcher].
+ *        c. Verify reconstructed APK SHA-256 against `targetApkSha256` and atomically promote.
+ *        d. Delete intermediate `.hdiff` and temporary files immediately.
+ *   5. Fall back to full APK download + SHA-256 verification if no delta applies or patching fails.
+ *   6. Stage the verified APK in `cacheDir/ota_updates` (exposed via `FileProvider`) and purge stale files.
  */
 class GitHubReleaseUpdateRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -57,12 +60,45 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     private companion object {
         const val RELEASE_JSON_URL =
             "https://github.com/himyjan/Kizzy-Enhanced/releases/latest/download/release.json"
+        const val STAGING_DIR_NAME = "ota_updates"
+        const val PATCHER_CACHE_DIR_NAME = "hpatchz_bin"
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 60_000
     }
 
+    /**
+     * Directory inside app cache used to stage downloaded/patched APKs for `FileProvider` handoff.
+     * Kept in `cacheDir` so Android can reclaim it under storage pressure and we can purge old builds.
+     */
     private val stagingDir: File
-        get() = File(context.cacheDir, "ota_updates").apply { mkdirs() }
+        get() = File(context.cacheDir, STAGING_DIR_NAME).apply { mkdirs() }
+
+    /**
+     * Purges staged update files in `ota_updates` so outdated APKs and intermediate patch
+     * artifacts do not linger and consume device disk space.
+     *
+     * @param keepFileName Optional file name inside `stagingDir` to keep (for example, an already
+     *   verified target APK currently being prepared/installed). Pass `null` to delete everything.
+     * @param includePatcherCache When `true`, also removes extracted `hpatchz` binaries from `codeCacheDir`.
+     */
+    fun purgeStagedArtifacts(
+        keepFileName: String? = null,
+        includePatcherCache: Boolean = false,
+    ) {
+        if (stagingDir.exists()) {
+            stagingDir.listFiles()?.forEach { file ->
+                if (file.name != keepFileName) {
+                    file.deleteRecursively()
+                }
+            }
+            if (keepFileName == null && stagingDir.listFiles()?.isEmpty() == true) {
+                stagingDir.delete()
+            }
+        }
+        if (includePatcherCache) {
+            File(context.codeCacheDir, PATCHER_CACHE_DIR_NAME).deleteRecursively()
+        }
+    }
 
     override suspend fun checkForUpdate(
         currentVersionCode: Int,
@@ -71,6 +107,8 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         try {
             val manifest = fetchReleaseManifest()
             if (manifest.versionCode <= currentVersionCode) {
+                // Already on the latest release or newer: purge any leftover staged artifacts.
+                purgeStagedArtifacts(keepFileName = null, includePatcherCache = true)
                 UpdateCheckResult.UpToDate(
                     latestVersionCode = manifest.versionCode,
                     latestVersionName = manifest.versionName,
@@ -89,8 +127,8 @@ class GitHubReleaseUpdateRepository @Inject constructor(
 
                 val delta = manifest.deltas.firstOrNull {
                     it.fromVersionCode == currentVersionCode &&
-                        it.toVersionCode == manifest.versionCode &&
-                        it.abi.equals(matchedAbi, ignoreCase = true)
+                            it.toVersionCode == manifest.versionCode &&
+                            it.abi.equals(matchedAbi, ignoreCase = true)
                 }
 
                 UpdateCheckResult.UpdateAvailable(
@@ -100,6 +138,8 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     fullApk = fullApk,
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             UpdateCheckResult.Failed("Failed to check release manifest: ${e.message}", e)
         }
@@ -113,7 +153,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     ): Flow<UpdateDownloadState> = flow {
         val targetApkFile = File(stagingDir, fullApk.file)
 
-        // Reuse an already verified target APK if present on disk.
+        // Remove any prior or unrelated staged APKs, patches, or temp files before preparing this build.
+        purgeStagedArtifacts(keepFileName = targetApkFile.name, includePatcherCache = false)
+
+        // Reuse an already-verified target APK only when it matches the exact target SHA-256.
         if (targetApkFile.exists() && verifier.verifySha256(targetApkFile, fullApk.sha256)) {
             emit(
                 UpdateDownloadState.ReadyToInstall(
@@ -126,12 +169,11 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             return@flow
         }
 
-        // Attempt delta patch first.
+        // Attempt per-ABI delta patching first when a matching patch is available.
         if (delta != null) {
             val deltaSucceeded = tryApplyDelta(
                 delta = delta,
                 targetApkFile = targetApkFile,
-                manifest = manifest,
             )
             if (deltaSucceeded) {
                 emit(
@@ -146,14 +188,15 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             }
         }
 
-        // Full-APK fallback when no delta matches or delta patching/verification fails.
+        // Fallback to downloading and verifying the full APK when delta is absent or fails.
+        val tempApkFile = File(stagingDir, "${targetApkFile.name}.download.tmp")
         try {
-            val tempApkFile = File(stagingDir, "${targetApkFile.name}.download.tmp")
             downloader.download(
                 url = fullApk.url,
                 destination = tempApkFile,
                 expectedSize = fullApk.size,
             )
+
             if (!verifier.verifySha256(tempApkFile, fullApk.sha256)) {
                 tempApkFile.delete()
                 emit(
@@ -163,13 +206,9 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                 )
                 return@flow
             }
-            if (targetApkFile.exists()) {
-                targetApkFile.delete()
-            }
-            if (!tempApkFile.renameTo(targetApkFile)) {
-                tempApkFile.copyTo(targetApkFile, overwrite = true)
-                tempApkFile.delete()
-            }
+
+            promoteTempFile(tempApkFile, targetApkFile)
+
             emit(
                 UpdateDownloadState.ReadyToInstall(
                     apkAbsolutePath = targetApkFile.absolutePath,
@@ -178,7 +217,11 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     versionName = manifest.versionName,
                 ),
             )
+        } catch (e: CancellationException) {
+            tempApkFile.delete()
+            throw e
         } catch (e: Exception) {
+            tempApkFile.delete()
             emit(
                 UpdateDownloadState.Failed(
                     "Failed to download full APK: ${e.message}",
@@ -188,19 +231,25 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    /**
+     * Fetches and decodes `release.json` from the latest GitHub release.
+     */
     private suspend fun fetchReleaseManifest(): ReleaseManifest {
         val rawJson = downloadText(RELEASE_JSON_URL)
-        return json.decodeFromString(rawJson)
+        return json.decodeFromString<ReleaseManifest>(rawJson)
     }
 
-    private suspend fun downloadText(urlString: String): String {
+    /**
+     * Performs an HTTP GET request with explicit timeouts and redirect handling.
+     */
+    private suspend fun downloadText(urlString: String): String = withContext(Dispatchers.IO) {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             requestMethod = "GET"
             instanceFollowRedirects = true
         }
-        return try {
+        try {
             if (conn.responseCode !in 200..299) {
                 throw IOException("HTTP ${conn.responseCode} fetching $urlString")
             }
@@ -210,59 +259,77 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         }
     }
 
+    /**
+     * Downloads a delta patch, verifies its checksum, patches the currently installed APK into a
+     * temporary file, verifies the resulting APK checksum, and promotes it to [targetApkFile].
+     * Always cleans up intermediate patch and temporary files in `finally`.
+     */
     private suspend fun tryApplyDelta(
         delta: DeltaPatchInfo,
         targetApkFile: File,
-        manifest: ReleaseManifest,
     ): Boolean {
         val patchFile = File(stagingDir, delta.file)
         val tempPatchedFile = File(stagingDir, "${targetApkFile.name}.patched.tmp")
 
         return try {
-            // 1. Download delta patch and verify its SHA-256.
+            // 1. Download delta patch and verify its SHA-256 before patching.
             downloader.download(
                 url = delta.url,
                 destination = patchFile,
                 expectedSize = delta.size,
             )
             if (!verifier.verifySha256(patchFile, delta.patchSha256)) {
-                patchFile.delete()
                 return false
             }
 
-            // 2. Patch against the currently installed APK.
+            // 2. Patch against the currently installed APK source path.
             val installedApk = File(context.applicationInfo.sourceDir)
+            if (!installedApk.exists() || !installedApk.isFile) {
+                return false
+            }
             deltaPatcher.applyPatch(
                 oldApkFile = installedApk,
                 patchFile = patchFile,
                 outputApkFile = tempPatchedFile,
             )
 
-            // 3. Verify the reconstructed APK SHA-256.
+            // 3. Verify the reconstructed target APK SHA-256 before exposing it for install.
             if (!verifier.verifySha256(tempPatchedFile, delta.targetApkSha256)) {
-                tempPatchedFile.delete()
                 return false
             }
 
-            // 4. Promote temp file to final target.
-            if (targetApkFile.exists()) {
-                targetApkFile.delete()
-            }
-            if (!tempPatchedFile.renameTo(targetApkFile)) {
-                tempPatchedFile.copyTo(targetApkFile, overwrite = true)
-                tempPatchedFile.delete()
-            }
-
-            // Clean up intermediate patch file.
-            patchFile.delete()
+            // 4. Atomically promote patched APK to the final staged target file.
+            promoteTempFile(tempPatchedFile, targetApkFile)
             true
-        } catch (e: Exception) {
-            tempPatchedFile.delete()
-            patchFile.delete()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             false
+        } finally {
+            // Always remove intermediate patch and temporary patched files so disk space is reclaimed.
+            patchFile.delete()
+            tempPatchedFile.delete()
         }
     }
 
+    /**
+     * Replaces [destination] with [tempFile] via atomic rename when possible,
+     * falling back to overwrite copy + delete when needed across filesystems or OEMs.
+     */
+    private fun promoteTempFile(tempFile: File, destination: File) {
+        if (destination.exists()) {
+            destination.delete()
+        }
+        if (!tempFile.renameTo(destination)) {
+            tempFile.copyTo(destination, overwrite = true)
+            tempFile.delete()
+        }
+    }
+
+    /**
+     * Picks the first supported ABI present in [apks], falling back to `"universal"`
+     * or the first available entry.
+     */
     private fun resolveMatchingAbi(
         supportedAbis: List<String>,
         apks: Map<String, ApkAssetInfo>,
