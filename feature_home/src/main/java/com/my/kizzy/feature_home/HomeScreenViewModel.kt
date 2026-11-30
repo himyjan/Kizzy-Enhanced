@@ -20,8 +20,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.my.kizzy.domain.model.Resource
 import com.my.kizzy.domain.model.release.Release
+import com.my.kizzy.domain.model.update.ApkAssetInfo
+import com.my.kizzy.domain.model.update.EntryDeltaInfo
+import com.my.kizzy.domain.model.update.PreparedApkSource
+import com.my.kizzy.domain.model.update.ReleaseManifest
+import com.my.kizzy.domain.model.update.StagedInstallCandidate
+import com.my.kizzy.domain.model.update.UpdateCacheCleanupMode
 import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
+import com.my.kizzy.domain.model.update.UpdateStage
+import com.my.kizzy.domain.model.update.UpdateUiEvent
+import com.my.kizzy.domain.model.update.UpdateUiState
 import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import com.my.kizzy.domain.use_case.check_for_update.CheckForUpdateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,12 +39,15 @@ import jakarta.inject.Inject
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ViewModel backing the Home screen's release checks, delta/full OTA package
@@ -64,6 +76,20 @@ class HomeScreenViewModel @Inject constructor(
 
     // Tracks the active release-check collection job so repeated triggers do not stack collectors.
     private var activeUpdateCheckJob: Job? = null
+
+    // One-shot UI events shared flow (no replay on configuration change).
+    private val _events = MutableSharedFlow<UpdateUiEvent>(0, 64)
+    /** One-shot update UI events (e.g., entry-delta fallback started, install failed). */
+    val events: Flow<UpdateUiEvent> = _events
+
+    // Aggregated UI state for the update status card.
+    private val _uiState = MutableStateFlow<UpdateUiState>(UpdateUiState())
+    /** Current update UI state observed by the Home screen's status card. */
+    val uiState: StateFlow<UpdateUiState> = _uiState.asStateFlow()
+
+    // Tracks "<versionCode>:<abi>" keys that already failed when installed from an entry delta.
+    private val failedEntryDeltaKeys = mutableSetOf<String>()
+    private var activeCandidate: StagedInstallCandidate? = null
 
     /** Installed app version code (`YYYYMMDDNN`), resolved from PackageManager. */
     private val currentVersionCode: Int
@@ -231,6 +257,180 @@ class HomeScreenViewModel @Inject constructor(
         activeOtaJob?.cancel()
         activeOtaJob = null
         _updateState.value = UpdateDownloadState.Idle
+    }
+
+    // ============================================================================
+    // Update candidate preparation (entry-delta + full-APK fallback)
+    // ============================================================================
+
+    /**
+     * Prepares an update candidate using [ReleaseUpdateRepository.prepareUpdateCandidate],
+     * which tries an entry-level delta bundle first and falls back to full-APK download.
+     *
+     * Emits progress through [_uiState] and records the result as a staged candidate
+     * ready for installation.
+     *
+     * @param manifest Release metadata from [checkForUpdate].
+     * @param matchedAbi ABI resolved by [checkForUpdate].
+     * @param entryDelta Optional per-entry delta bundle from the manifest.
+     * @param fullApk Full APK asset from [checkForUpdate].
+     * @param installedApkFile Currently installed APK.
+     * @param onProgress Progress callback `0f..1f`.
+     */
+    fun prepareUpdate(
+        manifest: ReleaseManifest,
+        matchedAbi: String,
+        entryDelta: EntryDeltaInfo?,
+        fullApk: ApkAssetInfo,
+        installedApkFile: File,
+        onProgress: (Float) -> Unit = {},
+    ) {
+        _uiState.value = _uiState.value.copy(
+            stage = UpdateStage.PREPARING_ENTRY_DELTA,
+            source = null,
+            progress = 0f,
+            stagedCandidate = null,
+            fallbackReason = null,
+            errorMessage = null,
+        )
+
+        viewModelScope.launch {
+            releaseUpdateRepository.prepareUpdateCandidate(
+                manifest = manifest,
+                matchedAbi = matchedAbi,
+                entryDelta = entryDelta,
+                fullApk = fullApk,
+                installedApkFile = installedApkFile,
+                onProgress = { value ->
+                    _uiState.value = _uiState.value.copy(progress = value.coerceIn(0f, 1f))
+                },
+            ).onSuccess { candidate ->
+                _uiState.value = _uiState.value.copy(
+                    stage = UpdateStage.READY_TO_INSTALL,
+                    source = candidate.source,
+                    progress = 1f,
+                    stagedCandidate = candidate,
+                    errorMessage = null,
+                )
+                activeCandidate = candidate
+            }.onFailure { throwable ->
+                _uiState.value = _uiState.value.copy(
+                    stage = UpdateStage.FAILED,
+                    errorMessage = throwable.message ?: "Failed to prepare update",
+                )
+                _events.tryEmit(UpdateUiEvent.InstallFailed(throwable.message ?: "Failed to prepare update"))
+            }
+        }
+    }
+
+    /**
+     * Tracks the active install candidate before launching the package installer.
+     */
+    fun trackPendingCandidate(candidate: StagedInstallCandidate) {
+        activeCandidate = candidate
+        _uiState.value = _uiState.value.copy(
+            stagedCandidate = candidate,
+            source = candidate.source,
+            errorMessage = null,
+        )
+    }
+
+    /**
+     * Marks the UI as [UpdateStage.INSTALLING] right before launching the installer.
+     */
+    fun markInstallLaunching() {
+        _uiState.value = _uiState.value.copy(
+            stage = UpdateStage.INSTALLING,
+            errorMessage = null,
+        )
+    }
+
+    /**
+     * Marks the UI as [UpdateStage.FAILED] with [message] and sends an install-failed event.
+     */
+    fun markInstallLaunchFailed(message: String) {
+        activeCandidate = null
+        _uiState.value = _uiState.value.copy(
+            stage = UpdateStage.FAILED,
+            errorMessage = message,
+        )
+        _events.tryEmit(UpdateUiEvent.InstallFailed(message))
+    }
+
+    /**
+     * Starts the package installer for the staged [activeCandidate].
+     */
+    fun startInstall(activity: Activity, requestCode: Int): Boolean {
+        val candidate = activeCandidate ?: return false
+        _uiState.value = _uiState.value.copy(
+            stage = UpdateStage.INSTALLING,
+            errorMessage = null,
+        )
+
+        return when (val launchResult = installLauncher.launchInstall(candidate.apkFile, activity)) {
+            is InstallLaunchResult.Launched -> true
+            is InstallLaunchResult.PermissionSettingsOpened -> {
+                _uiState.value = _uiState.value.copy(
+                    stage = UpdateStage.FAILED,
+                    errorMessage = "Please enable 'Install unknown apps' for Kizzy, then retry.",
+                )
+                false
+            }
+            is InstallLaunchResult.Failed -> {
+                markInstallLaunchFailed(launchResult.reason.takeIf { it.isNotBlank() }
+                    ?: "Failed to launch APK installer")
+                false
+            }
+        }
+    }
+
+    /**
+     * Handles the installer activity result. If an entry-patched APK did not complete
+     * installation, falls back to full-APK download once per versionCode + abi.
+     */
+    fun onInstallerResult(
+        activity: Activity,
+        resultCode: Int,
+        installerRequestCode: Int,
+    ) {
+        val candidate = activeCandidate ?: return
+        activeCandidate = null
+
+        if (resultCode == Activity.RESULT_OK) {
+            _uiState.value = _uiState.value.copy(
+                stage = UpdateStage.IDLE,
+                progress = 0f,
+                stagedCandidate = null,
+                fallbackReason = null,
+                errorMessage = null,
+            )
+            viewModelScope.launch {
+                releaseUpdateRepository.cleanupUpdateCaches(
+                    mode = UpdateCacheCleanupMode.POST_INSTALL,
+                )
+            }
+            return
+        }
+
+        if (candidate.source == PreparedApkSource.ENTRY_DELTA) {
+            val failureKey = "${candidate.targetVersionCode}:${candidate.abi}"
+            if (failedEntryDeltaKeys.add(failureKey)) {
+                val reason = "Entry-delta install did not complete; downloading full APK."
+                _uiState.value = _uiState.value.copy(
+                    stage = UpdateStage.FALLING_BACK_TO_FULL_APK,
+                    source = PreparedApkSource.FULL_APK,
+                    progress = 0f,
+                    fallbackReason = reason,
+                    errorMessage = null,
+                )
+                _events.tryEmit(UpdateUiEvent.EntryDeltaFallbackStarted(reason))
+            }
+        } else {
+            _uiState.value = _uiState.value.copy(
+                stage = UpdateStage.READY_TO_INSTALL,
+                errorMessage = null,
+            )
+        }
     }
 }
 

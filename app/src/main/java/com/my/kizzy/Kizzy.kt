@@ -169,6 +169,7 @@ internal fun Kizzy(
                             viewModel.getLatestUpdate(force = true)
                         },
                         updateState = viewModel.updateState,
+                        viewModel = viewModel,
                         onDismissOtaState = {
                             viewModel.dismissUpdateState()
                         },

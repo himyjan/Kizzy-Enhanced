@@ -16,6 +16,8 @@ import com.my.kizzy.domain.model.update.DeltaPatchInfo
 import com.my.kizzy.domain.model.update.EntryDeltaInfo
 import com.my.kizzy.domain.model.update.ReleaseManifest
 import com.my.kizzy.domain.model.update.StagedInstallCandidate
+import com.my.kizzy.domain.model.update.UpdateCacheCleanupMode
+import com.my.kizzy.domain.model.update.UpdateCacheCleanupSummary
 import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
 import kotlinx.coroutines.flow.Flow
@@ -93,4 +95,17 @@ interface ReleaseUpdateRepository {
         installedApkFile: java.io.File,
         onProgress: (Float) -> Unit = {},
     ): Result<StagedInstallCandidate>
+
+    /**
+     * Coordinates cleanup across `update_entry_*`, `full_apk_downloads/`, and
+     * `install_ready/` directories according to [mode].
+     *
+     * @param mode Cleanup mode determining which directories to prune.
+     * @param minAgeMs Minimum age in milliseconds for entries to be pruned
+     *   (used by [UpdateCacheCleanupMode.STARTUP_STALE]).
+     */
+    suspend fun cleanupUpdateCaches(
+        mode: UpdateCacheCleanupMode,
+        minAgeMs: Long = 0L,
+    ): UpdateCacheCleanupSummary
 }

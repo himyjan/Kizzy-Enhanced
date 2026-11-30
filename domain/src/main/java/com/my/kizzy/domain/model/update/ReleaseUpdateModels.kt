@@ -188,3 +188,73 @@ sealed interface UpdateDownloadState {
     /** Preparation failed. */
     data class Failed(val reason: String, val cause: Throwable? = null) : UpdateDownloadState
 }
+
+/**
+ * UI-level update stage, observed by the Home screen's update status card.
+ */
+enum class UpdateStage {
+    IDLE,
+    PREPARING_ENTRY_DELTA,
+    READY_TO_INSTALL,
+    INSTALLING,
+    FALLING_BACK_TO_FULL_APK,
+    FAILED,
+}
+
+/**
+ * One-shot UI events delivered via Channel (no replay on configuration change).
+ */
+sealed interface UpdateUiEvent {
+    data class EntryDeltaFallbackStarted(val reason: String) : UpdateUiEvent
+    data class InstallFailed(val message: String) : UpdateUiEvent
+}
+
+/**
+ * Aggregated UI state for the update status card.
+ */
+data class UpdateUiState(
+    val stage: UpdateStage = UpdateStage.IDLE,
+    val source: PreparedApkSource? = null,
+    val progress: Float = 0f,
+    val stagedCandidate: StagedInstallCandidate? = null,
+    val fallbackReason: String? = null,
+    val errorMessage: String? = null,
+)
+
+/**
+ * Cleanup modes for coordinating pruning across `update_entry_*`, `full_apk_downloads/`,
+ * and `install_ready/` directories.
+ */
+enum class UpdateCacheCleanupMode {
+    /**
+     * Right after staging succeeds into `install_ready/`:
+     * immediately wipes all `update_entry_*` and `full_apk_downloads/` artifacts,
+     * while leaving `install_ready/` untouched for the upcoming installer launch.
+     */
+    POST_STAGE,
+
+    /**
+     * After installation completes or the update flow is dismissed:
+     * clears `install_ready/` as well as any remaining `update_entry_*` or `full_apk_downloads/` files.
+     */
+    POST_INSTALL,
+
+    /**
+     * On repository startup:
+     * prunes only entries older than [minAgeMs] across all three locations so active
+     * downloads, patching, or pending installer reads are not interrupted.
+     */
+    STARTUP_STALE,
+}
+
+/**
+ * Summary of a cache cleanup operation.
+ */
+data class UpdateCacheCleanupSummary(
+    val prunedEntryCacheDirs: Int = 0,
+    val clearedFullApkItems: Int = 0,
+    val clearedInstallReadyItems: Int = 0,
+) {
+    val totalRemoved: Int
+        get() = prunedEntryCacheDirs + clearedFullApkItems + clearedInstallReadyItems
+}
