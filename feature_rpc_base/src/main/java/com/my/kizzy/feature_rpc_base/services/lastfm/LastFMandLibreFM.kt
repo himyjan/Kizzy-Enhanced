@@ -1,6 +1,5 @@
 package com.my.kizzy.feature_rpc_base.services.lastfm
 
-import com.my.kizzy.feature_rpc_base.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -26,8 +25,8 @@ private const val LASTFM_API_BASE_URL = "https://ws.audioscrobbler.com/2.0/"
 private const val LIBREFM_API_BASE_URL = "https://libre.fm/2.0/"
 private const val MAX_API_RETRIES = 3
 
-val DEFAULT_LASTFM_API_KEY: String = BuildConfig.LASTFM_API_KEY
-val DEFAULT_LASTFM_SECRET: String = BuildConfig.LASTFM_SECRET
+const val DEFAULT_LASTFM_API_KEY = "d678407da0340da567478a3e5645f864"
+const val DEFAULT_LASTFM_SECRET = "7c3200d4a626f3d546da37eecd0849a2"
 
 // Libre.fm does not issue API keys via a web portal.
 // Define your own identifier string here for Last.fm-style endpoint compatibility.
