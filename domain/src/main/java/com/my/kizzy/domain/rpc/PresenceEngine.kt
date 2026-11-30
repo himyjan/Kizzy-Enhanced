@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +66,7 @@ class PresenceEngine(
      * The launched collection lives as long as [scope] is active; call
      * [shutdown] to stop it.
      */
+    @OptIn(FlowPreview::class)
     fun bind(
         manual: Flow<RpcActivityPayload?>,
         media: Flow<RpcActivityPayload?>,
