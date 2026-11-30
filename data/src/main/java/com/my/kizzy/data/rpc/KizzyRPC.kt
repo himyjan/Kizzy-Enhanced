@@ -474,7 +474,7 @@ class KizzyRPC @Inject constructor(
                         smallText = smallText?.sanitize(),
                         largeUrl = if (type != 1) sanitizeFieldUrl(url) else null,
                         smallUrl = smallUrl?.sanitize(),
-                    ).takeIf { largeImage != null || smallImage != null },
+                    ).takeIf { resolvedLarge != null || resolvedSmall != null },
                     buttons = cleanButtons?.map { it.label },
                     metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
                     applicationId = applicationIdNumber.takeIf { it.isNotEmpty() },
