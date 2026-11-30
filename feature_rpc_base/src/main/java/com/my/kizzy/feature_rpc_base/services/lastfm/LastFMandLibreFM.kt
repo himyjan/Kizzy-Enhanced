@@ -28,10 +28,9 @@ private const val MAX_API_RETRIES = 3
 const val DEFAULT_LASTFM_API_KEY = "d678407da0340da567478a3e5645f864"
 const val DEFAULT_LASTFM_SECRET = "7c3200d4a626f3d546da37eecd0849a2"
 
-// Libre.fm does not issue API keys via a web portal.
-// Define your own identifier string here for Last.fm-style endpoint compatibility.
-const val DEFAULT_LIBREFM_API_KEY = "kizzy_librefm_client"
-const val DEFAULT_LIBREFM_SECRET = "kizzy_librefm_secret"
+// Libre.fm API credentials (registered for Kizzy Enhanced).
+const val DEFAULT_LIBREFM_API_KEY = "8158e915047740ec314737cd452febe1"
+const val DEFAULT_LIBREFM_SECRET = "14e44a74da6fdca8ca708b716d1e2b39"
 
 open class LastFMandLibreFMApiClient(
     private val apiBaseUrl: String,
