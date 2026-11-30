@@ -170,7 +170,11 @@ sealed class RpcImage {
                     trimmed.startsWith("https://", ignoreCase = true) ->
                     kizzyRepository.getImage(trimmed)
 
-                else -> "mp:$trimmed"
+                else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
+                    com.my.kizzy.data.utils.normalizeExternalAsset(
+                        if (trimmed.startsWith("mp:")) trimmed else "mp:$trimmed"
+                    )
+                } else "mp:$trimmed"
             }
         }
     }

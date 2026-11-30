@@ -93,7 +93,7 @@ suspend fun HttpResponse.toExternalAsset(): String? {
         }?.trim()
 
         if (!path.isNullOrEmpty()) {
-            if (path.startsWith("mp:")) path else "mp:$path"
+            normalizeExternalAsset(if (path.startsWith("mp:")) path else "mp:$path")
         } else {
             null
         }
@@ -104,11 +104,24 @@ suspend fun HttpResponse.toExternalAsset(): String? {
     }
 }
 
+/**
+ * Discord accepts only `mp:external/<asset-id>`. Some upstream responses append
+ * the original URL to that path (e.g. `external/<id>/https/...`), which makes
+ * Discord reject the whole activity payload. Keep just the asset ID.
+ */
+fun normalizeExternalAsset(path: String): String {
+    val withoutPrefix = path.removePrefix("mp:").removePrefix("external/")
+    val assetId = withoutPrefix.substringBefore("/")
+    return if (assetId.isBlank()) path else "mp:external/$assetId"
+}
+
 /** Extracts the uploaded attachment ID from a successful Kizzy worker response. */
 suspend fun HttpResponse.toAttachmentAsset(): String? {
     return try {
         if (this.status == HttpStatusCode.OK) {
-            this.body<ApiResponse>().id.takeIf { it.isNotBlank() }
+            this.body<ApiResponse>().id.takeIf { it.isNotBlank() }?.let {
+                if (it.startsWith("mp:external/")) normalizeExternalAsset(it) else it
+            }
         } else {
             null
         }
