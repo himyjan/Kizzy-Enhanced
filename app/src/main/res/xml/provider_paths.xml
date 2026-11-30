@@ -14,4 +14,9 @@
     <cache-path
         name="ota"
         path="ota_updates/" />
+
+    <!-- Staged verified APKs ready for package installer handoff -->
+    <cache-path
+        name="install_ready"
+        path="install_ready/" />
 </paths>

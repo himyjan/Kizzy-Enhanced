@@ -730,6 +730,9 @@ fun Home(
                             Text(text = when (ota.stage) {
                                 UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
                                 UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
+                                UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE -> "Downloading Entry Bundle"
+                                UpdateDownloadState.Progress.Stage.APPLYING_ENTRY_DELTA -> "Applying Entry Delta"
+                                UpdateDownloadState.Progress.Stage.REBUILDING_APK -> "Rebuilding APK"
                                 UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
                                 UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
                             })
@@ -743,6 +746,9 @@ fun Home(
                                     text = when (ota.stage) {
                                         UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
                                         UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
+                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE -> "Downloading Entry Bundle"
+                                        UpdateDownloadState.Progress.Stage.APPLYING_ENTRY_DELTA -> "Applying Entry Delta"
+                                        UpdateDownloadState.Progress.Stage.REBUILDING_APK -> "Rebuilding APK"
                                         UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
                                         UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
                                     },

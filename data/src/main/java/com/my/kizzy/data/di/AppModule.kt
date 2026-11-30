@@ -27,6 +27,9 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 
 private const val DEFAULT_TIMEOUT_MS = 30_000L
@@ -66,6 +69,11 @@ object AppModule {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
+
+    @Provides
+    @Singleton
+    fun provideAppScope(): CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @Singleton
