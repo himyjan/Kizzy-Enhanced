@@ -869,7 +869,8 @@ object Prefs {
         instanceId.isNullOrBlank() ||
                 instanceId == RPC_INSTANCE_MEDIA ||
                 instanceId == RPC_INSTANCE_MANUAL ||
-                instanceId == RPC_INSTANCE_CUSTOM
+                instanceId == RPC_INSTANCE_CUSTOM ||
+                instanceId == RPC_INSTANCE_APP_DETECTION
 
     /**
      * Instance-scoped preference key. Clones keep their own copy of a setting;
