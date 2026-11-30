@@ -600,8 +600,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                 )
             }
 
-            // 3. Unpack installed base APK and patch bundle (excluding META-INF signature entries).
-            unzipSafe(zipFile = baseApk, targetDir = baseUnpackDir, skipPrefix = "META-INF/")
+            // 3. Unpack installed base APK and patch bundle (excluding META-INF signature entries
+            //    from the patch bundle only — the base APK's META-INF is preserved so the rebuilt
+            //    APK retains its signature structure).
+            unzipSafe(zipFile = baseApk, targetDir = baseUnpackDir)
             unzipSafe(zipFile = bundleZip, targetDir = patchUnpackDir, skipPrefix = "META-INF/")
             onProgress(0.65f)
 

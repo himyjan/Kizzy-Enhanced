@@ -173,6 +173,9 @@ internal fun Kizzy(
                         onDismissOtaState = {
                             viewModel.dismissUpdateState()
                         },
+                        onInstallApk = { apkFile, activity ->
+                            viewModel.launchApkInstaller(apkFile, activity)
+                        },
                         showBadge = showBadge,
                         user = user,
                         navigateToProfile = { navigateTo(AppRoute.Profile) },
