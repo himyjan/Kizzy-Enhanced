@@ -24,6 +24,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import com.my.kizzy.preference.Prefs
+import kotlin.time.Duration.Companion.seconds
+
+private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
 
 /**
  * Hilt-backed implementation of [ReleaseUpdateRepository] handling release manifest checks,
@@ -104,6 +109,35 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         currentVersionCode: Int,
         supportedAbis: List<String>,
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
+        // Cooldown guard: skip network fetch if checked recently.
+        val lastCheck = Prefs.getLastUpdateCheckMillis()
+        val now = SystemClock.elapsedRealtime()
+        if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
+            val cached = Prefs.getSavedLatestRelease()
+            if (cached != null && cached.versionCode > currentVersionCode) {
+                return@withContext UpdateCheckResult.UpdateAvailable(
+                    manifest = ReleaseManifest(
+                        versionCode = cached.versionCode,
+                        versionName = cached.versionName,
+                        apks = emptyMap(),
+                        deltas = emptyList(),
+                    ),
+                    matchedAbi = supportedAbis.firstOrNull() ?: "universal",
+                    delta = null,
+                    fullApk = ApkAssetInfo(
+                        file = "",
+                        url = "",
+                        size = 0L,
+                        sha256 = "",
+                    ),
+                )
+            }
+            return@withContext UpdateCheckResult.UpToDate(
+                latestVersionCode = cached?.versionCode ?: currentVersionCode,
+                latestVersionName = cached?.versionName ?: "",
+            )
+        }
+
         try {
             val manifest = fetchReleaseManifest()
             if (manifest.versionCode <= currentVersionCode) {
@@ -112,7 +146,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                 UpdateCheckResult.UpToDate(
                     latestVersionCode = manifest.versionCode,
                     latestVersionName = manifest.versionName,
-                )
+                ).also {
+                    // Record successful check time.
+                    Prefs.saveLastUpdateCheckMillis(SystemClock.elapsedRealtime())
+                }
             } else {
                 val matchedAbi = resolveMatchingAbi(supportedAbis, manifest.apks)
                     ?: return@withContext UpdateCheckResult.Failed(
@@ -136,7 +173,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     matchedAbi = matchedAbi,
                     delta = delta,
                     fullApk = fullApk,
-                )
+                ).also {
+                    // Record successful check time.
+                    Prefs.saveLastUpdateCheckMillis(SystemClock.elapsedRealtime())
+                }
             }
         } catch (e: CancellationException) {
             throw e

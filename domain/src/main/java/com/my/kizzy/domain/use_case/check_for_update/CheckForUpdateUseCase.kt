@@ -39,7 +39,7 @@ class CheckForUpdateUseCase @Inject constructor(
         emit(Resource.Loading())
         try {
             // Default parameters preserve backwards compatibility with existing zero-arg calls.
-            val release = repository.checkForUpdate()
+            val release = repository.checkForUpdate(force = forceRefresh)
             emit(Resource.Success(release))
         } catch (e: CancellationException) {
             // Never catch-and-wrap CancellationException; propagate it up the coroutine hierarchy.

@@ -35,6 +35,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
+import android.os.SystemClock
+import kotlin.time.Duration.Companion.seconds
+
+private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
 
 /**
  * Default implementation of [KizzyRepository] backed by Ktor remote services,
@@ -125,11 +129,30 @@ class KizzyRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun checkForUpdate(): Release = withContext(Dispatchers.IO) {
+    override suspend fun checkForUpdate(force: Boolean): Release = withContext(Dispatchers.IO) {
+        // Cooldown guard: skip network fetch if checked recently (unless forced).
+        val result: Release = if (!force) {
+            val lastCheck = Prefs.getLastUpdateCheckMillis()
+            val now = SystemClock.elapsedRealtime()
+            if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
+                Prefs.getSavedLatestRelease() ?: Release()
+            } else {
+                fetchAndSaveUpdate()
+            }
+        } else {
+            fetchAndSaveUpdate()
+        }
+        result
+    }
+
+    private suspend fun fetchAndSaveUpdate(): Release = withContext(Dispatchers.IO) {
         try {
-            api.checkForUpdate().getOrNull()?.releaseBody()
+            val release = api.checkForUpdate().getOrNull()?.releaseBody()
                 ?: Prefs.getSavedLatestRelease()
                 ?: Release()
+            // Record successful check time.
+            Prefs.saveLastUpdateCheckMillis(SystemClock.elapsedRealtime())
+            release
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
