@@ -495,6 +495,10 @@ object Prefs {
     const val SAVED_IMAGES = "saved_images"
     const val SAVED_ARTWORK = "saved_artwork"
 
+    // When enabled, Kizzy automatically checks for app updates on startup.
+    // When disabled, updates are only checked when the user taps "Check for Update".
+    const val AUTO_CHECK_UPDATE = "auto_check_update"
+
     // Default cover art for all RPC types when notification has no cover art
     const val RPC_DEFAULT_COVER_ART_LARGE = "rpc_default_cover_art_large"
     const val RPC_DEFAULT_COVER_ART_SMALL = "rpc_default_cover_art_small"
