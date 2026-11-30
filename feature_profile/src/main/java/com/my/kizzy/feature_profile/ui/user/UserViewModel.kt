@@ -1,5 +1,6 @@
 package com.my.kizzy.feature_profile.ui.user
 
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
@@ -13,8 +14,8 @@ import com.my.kizzy.feature_profile.fetchDiscordUser
 import com.my.kizzy.feature_profile.fetchDiscordUserProfile
 import com.my.kizzy.feature_profile.fetchUserInfo
 import com.my.kizzy.feature_profile.persistDiscordUser
-import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.feature_rpc_base.security.KizzyStateRepository
 import com.my.kizzy.feature_rpc_base.services.AppDetectionService
 import com.my.kizzy.feature_rpc_base.services.CustomRpcService
@@ -24,8 +25,8 @@ import com.my.kizzy.feature_rpc_base.services.MediaRpcService
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.RPC_INSTANCE_APP_DETECTION
 import com.my.kizzy.preference.RPC_INSTANCE_CUSTOM
-import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
+import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -42,17 +43,20 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
+/**
+ * ViewModel for the profile screen, coordinating authenticated Discord user state
+ * and currently active/enabled RPC instance previews.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UserViewModel @Inject constructor(
     private val getUserUseCase: GetUserUseCase,
     private val stateRepository: KizzyStateRepository,
-    private val rpcManager: RpcManager
+    private val rpcManager: RpcManager,
 ) : ViewModel() {
 
     private val logger: Logger = LoggerFactory.getLogger("UserViewModel")
@@ -65,12 +69,14 @@ class UserViewModel @Inject constructor(
     private val _state = MutableStateFlow<UserState>(UserState.Loading)
     val state: StateFlow<UserState> = _state.asStateFlow()
 
+    // Tracks the active identity fetch so rapid preference changes cancel stale work.
     private var identityJob: Job? = null
 
     @Volatile
     private var lastIdentityKey: String? = null
 
     private companion object {
+        // Refresh full user profile metadata at most once every 6 hours unless forced.
         const val IDENTITY_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
     }
 
@@ -78,67 +84,71 @@ class UserViewModel @Inject constructor(
         observeLoginState()
         observeRpcState()
 
-        val currentConfigs = currentRpcConfigs()
-        when (val currentState = _state.value) {
-            is UserState.Error -> _state.value = UserState.Error(
-                error = currentState.error,
-                user = currentState.user,
-                rpcConfigs = currentConfigs
-            )
-            is UserState.LoadingCompleted -> _state.value = UserState.LoadingCompleted(
-                user = currentState.user,
-                rpcConfigs = currentConfigs
-            )
+        // Seed initial RPC configs if state is already non-loading when init runs.
+        val initialConfigs = currentRpcConfigs()
+        when (val current = _state.value) {
+            is UserState.Error -> _state.value = current.copy(rpcConfigs = initialConfigs)
+            is UserState.LoadingCompleted -> _state.value = current.copy(rpcConfigs = initialConfigs)
             UserState.Loading -> Unit
         }
     }
 
+    /**
+     * Reacts to changes in auth tokens, user ID, and cached profile JSON.
+     */
     private fun observeLoginState() {
         Prefs.prefsState
-            .map { state ->
-                val token = (state[Prefs.TOKEN] as? String ?: "").ifBlank {
-                    state[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String ?: ""
+            .map { prefMap ->
+                val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
+                    (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
                 }
-                val userId = state[Prefs.USER_ID] as? String ?: ""
-                val cached = state[Prefs.USER_DATA] as? String ?: ""
+                val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
+                val cached = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
                 Triple(token, userId, cached)
             }
             .distinctUntilChanged()
             .onEach { (token, userId, cachedJson) ->
-                val key = "$token|$userId"
-                if (key == lastIdentityKey) return@onEach
-                lastIdentityKey = key
+                val identityKey = "$token|$userId"
+                if (identityKey == lastIdentityKey) return@onEach
+                lastIdentityKey = identityKey
 
                 identityJob?.cancel()
                 identityJob = viewModelScope.launch {
-                    loadIdentity(token, userId, cachedJson)
+                    loadIdentity(token = token, userId = userId, cachedJson = cachedJson)
                 }
             }
             .launchIn(viewModelScope)
     }
 
+    /**
+     * Fetches the user's profile bio in the background and merges it into cached and UI state.
+     */
     private fun refreshBioInBackground(token: String, baseUser: User) {
         viewModelScope.launch {
             val bio = fetchDiscordUserProfile(token)?.takeIf { it.isNotBlank() } ?: return@launch
-            val current = _state.value
-            val currentUser = when (current) {
-                is UserState.LoadingCompleted -> current.user
-                is UserState.Error -> current.user
-                UserState.Loading -> baseUser
-            }
-            if (currentUser?.bio == bio) return@launch
-            val merged = (currentUser ?: baseUser).copy(bio = bio)
+            val currentUser = currentUserOrNull() ?: baseUser
+            if (currentUser.bio == bio) return@launch
+
+            val merged = currentUser.copy(bio = bio)
             persistDiscordUser(merged)
-            _state.value = UserState.LoadingCompleted(merged, currentRpcConfigs())
+            updateCompletedUser(merged)
         }
     }
 
+    /**
+     * Checks whether the cached user profile has exceeded the periodic sync interval.
+     */
     private fun shouldRefreshIdentity(): Boolean {
-        val last = Prefs[Prefs.USER_PROFILE_SYNCED_AT, 0L]
-        return System.currentTimeMillis() - last >= IDENTITY_REFRESH_INTERVAL_MS
+        val lastSyncedAt = Prefs[Prefs.USER_PROFILE_SYNCED_AT, 0L]
+        return System.currentTimeMillis() - lastSyncedAt >= IDENTITY_REFRESH_INTERVAL_MS
     }
 
+    /**
+     * Refreshes full Gateway/account profile metadata (such as Nitro status and bio)
+     * in the background when authenticated via an account token.
+     */
     private fun refreshIdentityInBackground(token: String, baseUser: User) {
+        // Account/user tokens typically contain JWT segments or start with "mfa.".
         val isAccountToken = token.count { it == '.' } >= 2 || token.startsWith("mfa.")
         if (!isAccountToken) return
 
@@ -146,33 +156,29 @@ class UserViewModel @Inject constructor(
             val fresh = fetchUserInfo(token) ?: return@launch
             Prefs[Prefs.USER_PROFILE_SYNCED_AT] = System.currentTimeMillis()
 
-            val current = _state.value
-            val currentUser = when (current) {
-                is UserState.LoadingCompleted -> current.user
-                is UserState.Error -> current.user
-                UserState.Loading -> baseUser
-            } ?: baseUser
-
+            val currentUser = currentUserOrNull() ?: baseUser
             val merged = fresh.copy(
                 bio = fresh.bio?.takeIf { it.isNotBlank() } ?: currentUser.bio,
                 nitro = (fresh.nitro == true) || (currentUser.nitro == true),
             )
             if (merged == currentUser) return@launch
+
             persistDiscordUser(merged)
-            _state.value = UserState.LoadingCompleted(merged, currentRpcConfigs())
+            updateCompletedUser(merged)
         }
     }
 
+    /**
+     * Resolves user identity from cache first, then network, and finally local use-case fallback.
+     */
     private suspend fun loadIdentity(token: String, userId: String, cachedJson: String) {
-        val cachedUser = runCatching {
-            if (cachedJson.isNotBlank()) json.decodeFromString<User>(cachedJson) else null
-        }.getOrNull()
+        val cachedUser = decodeCachedUser(cachedJson)
 
         if (token.isBlank()) {
             _state.value = UserState.Error(
                 error = "Not logged in",
                 user = User(),
-                rpcConfigs = currentRpcConfigs()
+                rpcConfigs = currentRpcConfigs(),
             )
             return
         }
@@ -189,64 +195,65 @@ class UserViewModel @Inject constructor(
         }
 
         val isAccountToken = token.count { it == '.' } >= 2 || token.startsWith("mfa.")
-        if (!isAccountToken) {
-            val fresh = fetchDiscordUser(token)
-            if (fresh != null) {
-                val withBio = fetchDiscordUserProfile(token)?.takeIf { it.isNotBlank() }?.let { profileBio ->
-                    fresh.copy(bio = profileBio)
-                } ?: fresh
-                persistDiscordUser(withBio)
-                _state.value = UserState.LoadingCompleted(withBio, currentRpcConfigs())
-                return
-            }
+        val fetchedUser = if (!isAccountToken) {
+            fetchDiscordUser(token)
         } else {
-            val fresh = fetchUserInfo(token)
-                ?: fetchDiscordUser(token)
-                ?: cachedUser?.takeIf { !it.id.isNullOrBlank() }
-            if (fresh != null) {
-                val withBio = fetchDiscordUserProfile(token)?.takeIf { it.isNotBlank() }?.let { profileBio ->
-                    fresh.copy(bio = profileBio)
-                } ?: fresh
-                persistDiscordUser(withBio)
-                _state.value = UserState.LoadingCompleted(withBio, currentRpcConfigs())
-                return
-            }
+            fetchUserInfo(token) ?: fetchDiscordUser(token) ?: cachedUser?.takeIf { !it.id.isNullOrBlank() }
         }
 
-        val fallback = runCatching {
-            var result: User? = null
-            getUserUseCase(userId).collect { resource ->
-                if (resource is Resource.Success) result = resource.data
+        if (fetchedUser != null) {
+            val profileBio = fetchDiscordUserProfile(token)?.takeIf { it.isNotBlank() }
+            val enrichedUser = if (profileBio != null) {
+                fetchedUser.copy(bio = profileBio)
+            } else {
+                fetchedUser
             }
-            result
+            persistDiscordUser(enrichedUser)
+            _state.value = UserState.LoadingCompleted(enrichedUser, currentRpcConfigs())
+            return
+        }
+
+        val fallbackUser = runCatching {
+            var collected: User? = null
+            getUserUseCase(userId).collect { resource ->
+                if (resource is Resource.Success) {
+                    collected = resource.data
+                }
+            }
+            collected
         }.getOrNull()
 
-        _state.value = if (fallback != null) {
-            UserState.LoadingCompleted(fallback, currentRpcConfigs())
+        _state.value = if (fallbackUser != null) {
+            UserState.LoadingCompleted(fallbackUser, currentRpcConfigs())
         } else {
             UserState.Error(
                 error = "Could not load profile",
                 user = User(),
-                rpcConfigs = currentRpcConfigs()
+                rpcConfigs = currentRpcConfigs(),
             )
         }
     }
 
+    /**
+     * Stops active RPC services, clears stored credentials/cache, and resets UI state.
+     */
     fun logout(ctx: Context, scope: CoroutineScope = viewModelScope) {
         scope.launch {
             logger.info("Logging out user")
 
-            runCatching { rpcManager.switchTo(RpcManager.RpcType.None) }.onFailure { }
+            // Explicitly consume Result from runCatching via helper calls to satisfy Kotlin 2.x return-value checks.
+            trySwitchRpcType(RpcType.None)
             listOf(
                 MediaRpcService::class.java,
                 CustomRpcService::class.java,
                 ManualRpc::class.java,
                 AppDetectionService::class.java,
                 DiscordOAuth2RpcService::class.java,
-            ).forEach { service ->
-                runCatching { ctx.stopService(Intent(ctx, service)) }.onFailure { }
+            ).forEach { serviceClass ->
+                tryStopService(ctx, serviceClass)
             }
 
+            // Clear OAuth2 and legacy auth keys.
             Prefs.remove(Prefs.TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_REFRESH_TOKEN)
@@ -255,11 +262,13 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.DISCORD_OAUTH2_USERNAME)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
 
+            // Clear cached user profile fields.
             Prefs.remove(Prefs.USER_ID)
             Prefs.remove(Prefs.USER_DATA)
             Prefs.remove(Prefs.USER_BIO)
             Prefs.remove(Prefs.USER_NITRO)
 
+            // Clear optional scrobbling credentials.
             Prefs.remove(Prefs.LASTFM_API_KEY)
             Prefs.remove(Prefs.LASTFM_SECRET)
             Prefs.remove(Prefs.LASTFM_USERNAME)
@@ -272,42 +281,73 @@ class UserViewModel @Inject constructor(
             _state.value = UserState.Error(
                 error = "Not logged in",
                 user = User(),
-                rpcConfigs = currentRpcConfigs()
+                rpcConfigs = currentRpcConfigs(),
             )
             logger.info("User logged out successfully")
         }
     }
 
+    /**
+     * Switches the active RPC mode and explicitly handles any failure result.
+     */
+    private fun trySwitchRpcType(rpcType: RpcType) {
+        runCatching { rpcManager.switchTo(rpcType) }
+            .getOrElse { ex -> logger.warn("Failed to switch RPC type to $rpcType", ex) }
+    }
+
+    /**
+     * Stops a running RPC service and explicitly handles any failure result.
+     */
+    private fun tryStopService(ctx: Context, serviceClass: Class<out Service>) {
+        runCatching { ctx.stopService(Intent(ctx, serviceClass)) }
+            .getOrElse { ex -> logger.warn("Failed to stop service ${serviceClass.simpleName}", ex) }
+    }
+
+    /**
+     * Merges enabled RPC instance configs with live presence and media metadata.
+     */
     private fun observeRpcState() {
         val mediaStateFlow: Flow<MediaLiveState> = combine(
             stateRepository.currentTrackTitle,
             stateRepository.currentArtist,
             stateRepository.isPaused,
             stateRepository.currentTimestampStart,
-            stateRepository.currentTimestampStop
+            stateRepository.currentTimestampStop,
         ) { title, artist, isPaused, tsStart, tsStop ->
             MediaLiveState(title, artist, isPaused, tsStart, tsStop)
         }
+
         val mediaImagesFlow: Flow<MediaImagesLiveState> = combine(
             stateRepository.currentLargeImageUrl,
             stateRepository.currentSmallImageUrl,
-            stateRepository.pausedPositionMs
+            stateRepository.pausedPositionMs,
         ) { largeImg, smallImg, pausedPosition ->
             MediaImagesLiveState(largeImg, smallImg, pausedPosition)
         }
 
-        combine(rpcManager.activeInstances, rpcManager.presenceConfigs, mediaStateFlow, mediaImagesFlow) { activeIds, configs, media, images ->
-            // Build cards from the active instance set so every built-in/clone gets one card.
-            val liveConfigs = currentRpcConfigs().toMutableList()
+        combine(
+            rpcManager.activeInstances,
+            rpcManager.presenceConfigs,
+            mediaStateFlow,
+            mediaImagesFlow,
+        ) { activeIds, configs, media, images ->
+            val byId = currentRpcConfigs()
+                .associateBy { it.instanceId }
+                .toMutableMap()
 
-            // Merge live presence entries keyed by instanceId.
-            val byId = liveConfigs.associateBy { it.instanceId }.toMutableMap()
+            // Overlay live presence payloads for currently active instances.
             configs.forEach { (id, cfg) ->
-                if (id in activeIds) byId[id] = cfg.copy(instanceId = id)
+                if (id in activeIds) {
+                    byId[id] = cfg.copy(instanceId = id)
+                }
             }
-            var merged = byId.values.toMutableList()
 
-            val mediaIdx = merged.indexOfFirst { it.instanceId == RPC_INSTANCE_MEDIA || (it.type == "2" || it.type == "3") }
+            val merged = byId.values.toMutableList()
+
+            // Enrich media presence cards with live track metadata and playback state.
+            val mediaIdx = merged.indexOfFirst {
+                it.instanceId == RPC_INSTANCE_MEDIA || it.type == "2" || it.type == "3"
+            }
             if (mediaIdx >= 0) {
                 val mediaEntry = merged[mediaIdx]
                 merged[mediaIdx] = mediaEntry.copy(
@@ -319,22 +359,22 @@ class UserViewModel @Inject constructor(
                     largeImg = images.large ?: mediaEntry.largeImg,
                     smallImg = images.small ?: mediaEntry.smallImg,
                     paused = media.isPaused,
-                    pausedPositionMs = images.pausedPosition
+                    pausedPositionMs = images.pausedPosition,
                 )
             }
 
-            merged = merged.distinctBy { it.instanceId.ifBlank { it.name } }.toMutableList()
-            merged
+            merged.distinctBy { it.instanceId.ifBlank { it.name } }
         }
-        .distinctUntilChanged()
-        .onEach { newConfigs ->
-            viewModelScope.launch(Dispatchers.Main) {
-                val current = _state.value
-                if (current is UserState.LoadingCompleted && current.rpcConfigs != newConfigs) {
-                    _state.value = UserState.LoadingCompleted(current.user, newConfigs)
+            .distinctUntilChanged()
+            .onEach { newConfigs ->
+                viewModelScope.launch(Dispatchers.Main) {
+                    val current = _state.value
+                    if (current is UserState.LoadingCompleted && current.rpcConfigs != newConfigs) {
+                        _state.value = current.copy(rpcConfigs = newConfigs)
+                    }
                 }
             }
-        }.launchIn(viewModelScope)
+            .launchIn(viewModelScope)
     }
 
     private data class MediaLiveState(
@@ -351,34 +391,42 @@ class UserViewModel @Inject constructor(
         val pausedPosition: Long?,
     )
 
+    /**
+     * Returns configurations only for RPCs that are currently enabled/active,
+     * hiding built-in or cloned instances that have been toggled off.
+     */
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val configs = mutableListOf<RpcConfig>()
         val liveConfigs = rpcManager.presenceConfigs.value
         val activeRpcTypes = rpcManager.activeRpc.value
+        val activeTypeNames = activeRpcTypes.map { it.typeName() }.toSet()
         val instances = Prefs.getHomeRpcInstances().associateBy { it.id }
 
-        // Include built-in RPCs that are toggled ON even without live presence data.
+        val enabledInstanceIds = linkedSetOf<String>()
+
+        // Include built-in RPCs whose RpcType is active.
         activeRpcTypes.forEach { rpcType ->
             val instanceId = when (rpcType) {
-                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
-                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.ManualRpc -> RPC_INSTANCE_MANUAL
-                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
-                com.my.kizzy.feature_rpc_base.RpcManager.RpcType.AppDetectionRpc -> RPC_INSTANCE_APP_DETECTION
+                RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
+                RpcType.ManualRpc -> RPC_INSTANCE_MANUAL
+                RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
+                RpcType.AppDetectionRpc -> RPC_INSTANCE_APP_DETECTION
                 else -> null
             }
-            if (instanceId != null && instanceId !in instances.keys) {
-                configs += kizzyDefault(when (rpcType) {
-                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.MediaRpc -> "Media RPC"
-                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.ManualRpc -> "Manual RPC"
-                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.CustomRpc -> "Custom RPC"
-                    com.my.kizzy.feature_rpc_base.RpcManager.RpcType.AppDetectionRpc -> "App Detection"
-                    else -> "RPC"
-                }).copy(instanceId = instanceId)
+            if (instanceId != null) {
+                enabledInstanceIds += instanceId
             }
         }
 
-        // Source of truth: configs actively published by each RPC service.
-        for (instanceId in instances.keys) {
+        // Include user-created/cloned instances matching an active RPC type.
+        instances.keys.forEach { instanceId ->
+            val instance = instances[instanceId] ?: return@forEach
+            if (instance.type in activeTypeNames) {
+                enabledInstanceIds += instanceId
+            }
+        }
+
+        for (instanceId in enabledInstanceIds) {
             val live = liveConfigs[instanceId]
             if (live != null) {
                 configs += live.copy(instanceId = instanceId)
@@ -389,14 +437,17 @@ class UserViewModel @Inject constructor(
             val saved = when (instance.type) {
                 "custom_rpc" -> Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
                     .takeIf { it.isNotBlank() }
-                    ?.let { runCatching { json.decodeFromString<RpcConfig>(it) }.getOrNull() }
+                    ?.let { raw -> runCatching { json.decodeFromString<RpcConfig>(raw) }.getOrNull() }
+
                 "manual_rpc" -> if (instanceId == RPC_INSTANCE_MANUAL) {
                     LastPresence.experimental()
                 } else {
-                    Prefs.getCustomRpcConfig(instanceId).takeIf { it.isNotBlank() }
-                        ?.let { runCatching { json.decodeFromString<RpcConfig>(it) }.getOrNull() }
+                    Prefs.getCustomRpcConfig(instanceId)
+                        .takeIf { it.isNotBlank() }
+                        ?.let { raw -> runCatching { json.decodeFromString<RpcConfig>(raw) }.getOrNull() }
                         ?: LastPresence.experimental()
                 }
+
                 "media_rpc" -> LastPresence.media()
                 else -> null
             }
@@ -410,10 +461,52 @@ class UserViewModel @Inject constructor(
         listOf(kizzyDefault())
     }
 
+    private fun decodeCachedUser(cachedJson: String): User? = runCatching {
+        if (cachedJson.isNotBlank()) json.decodeFromString<User>(cachedJson) else null
+    }.getOrNull()
+
+    private fun currentUserOrNull(): User? = when (val current = _state.value) {
+        is UserState.LoadingCompleted -> current.user
+        is UserState.Error -> current.user
+        UserState.Loading -> null
+    }
+
+    private fun updateCompletedUser(user: User) {
+        if (_state.value is UserState.LoadingCompleted) {
+            _state.value = UserState.LoadingCompleted(user, currentRpcConfigs())
+        }
+    }
+
     private fun kizzyDefault(name: String = "Kizzy") = RpcConfig(name = name, details = "Using $name")
 
     private fun String?.copyIfNotEmpty(newValue: String?): String {
         if (newValue?.isNotBlank() == true) return newValue
         return this ?: ""
+    }
+
+    private fun RpcType.typeName(): String = when (this) {
+        RpcType.MediaRpc -> "media_rpc"
+        RpcType.ManualRpc -> "manual_rpc"
+        RpcType.CustomRpc -> "custom_rpc"
+        RpcType.AppDetectionRpc -> "app_detection_rpc"
+        else -> ""
+    }
+
+    /**
+     * Forces a fresh identity reload using the latest stored preferences.
+     */
+    fun refresh() {
+        val prefMap = Prefs.prefsState.value
+        val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
+            (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+        }
+        val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
+        val cachedJson = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
+
+        lastIdentityKey = null
+        identityJob?.cancel()
+        identityJob = viewModelScope.launch {
+            loadIdentity(token = token, userId = userId, cachedJson = cachedJson)
+        }
     }
 }
