@@ -238,6 +238,8 @@
     <string name="type_toInsertVariable">Type to Insert Variable</string>
     <string name="update_check_forUpdate">Check for Update</string>
     <string name="update_noUpdatesAvailable">No Updates Available</string>
+    <string name="auto_check_update">Auto Check for Update</string>
+    <string name="auto_check_update_desc">Automatically check for new app versions on startup</string>
     <string name="usageAccess">Usage Access</string>
     <string name="usageAccessDesc">Usage Access Description</string>
     <string name="usage_accessDesc">Usage Access Description</string>

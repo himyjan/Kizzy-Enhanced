@@ -91,6 +91,7 @@ fun RpcSettings(
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     var isLowResIconsEnabled by remember { mutableStateOf(Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) }
+    var autoCheckUpdateEnabled by remember { mutableStateOf(Prefs[Prefs.AUTO_CHECK_UPDATE, true]) }
     var useImgur by remember { mutableStateOf(Prefs[Prefs.USE_IMGUR, false]) }
     var configsDir by remember { mutableStateOf(Prefs[Prefs.CONFIGS_DIRECTORY, ""]) }
     var showDirConfigDialog by remember { mutableStateOf(false) }
@@ -563,6 +564,17 @@ fun RpcSettings(
                 ) {
                     isLowResIconsEnabled = !isLowResIconsEnabled
                     Prefs[Prefs.RPC_USE_LOW_RES_ICON] = isLowResIconsEnabled
+                }
+            }
+            item(key = "auto_check_update") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.auto_check_update),
+                    description = stringResource(id = R.string.auto_check_update_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_update),
+                    isChecked = autoCheckUpdateEnabled,
+                ) {
+                    autoCheckUpdateEnabled = !autoCheckUpdateEnabled
+                    Prefs[Prefs.AUTO_CHECK_UPDATE] = autoCheckUpdateEnabled
                 }
             }
             item(key = "delete_saved_icon_urls") {

@@ -146,8 +146,10 @@ internal fun Kizzy(
 
                     // When a newer release is already cached, drive the full OTA flow.
                     // Otherwise fall back to checking for updates from scratch.
-                    LaunchedEffect(release) {
-                        if (release != null
+                    // Only auto-check when the user has enabled it in settings.
+                    LaunchedEffect(release, Prefs[Prefs.AUTO_CHECK_UPDATE, true]) {
+                        if (Prefs[Prefs.AUTO_CHECK_UPDATE, true]
+                            && release != null
                             && release.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion()))
                         {
                             viewModel.downloadAndPrepareUpdate(
