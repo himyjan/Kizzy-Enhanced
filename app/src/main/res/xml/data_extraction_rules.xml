@@ -3,11 +3,11 @@
     <!-- Cloud backup is disabled via android:allowBackup="false"; keep this rule
          explicit so the encrypted preferences file is never backed up. -->
     <cloud-backup>
-        <exclude domain="shared-pref" path="com.my.kizzy_preferences.xml" />
+        <exclude domain="sharedpref" path="com.my.kizzy_preferences.xml" />
     </cloud-backup>
     <!-- Device transfer: exclude the encrypted preferences file so the ListenBrainz
          token and other secrets are not transferred to another device. -->
     <device-transfer>
-        <exclude domain="shared-pref" path="com.my.kizzy_preferences.xml" />
+        <exclude domain="sharedpref" path="com.my.kizzy_preferences.xml" />
     </device-transfer>
 </data-extraction-rules>
