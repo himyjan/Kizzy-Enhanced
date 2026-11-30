@@ -11,6 +11,7 @@
 
 package com.my.kizzy.domain.model.update
 
+import java.io.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,6 +24,13 @@ data class ApkAssetInfo(
     @SerialName("url") val url: String = "",
     @SerialName("size") val size: Long = 0L,
     @SerialName("sha256") val sha256: String = "",
+
+    /**
+     * Entry-level delta bundle artifact published alongside full APKs.
+     * When present, the client reconstructs the target APK by applying per-entry
+     * `.hdiff` patches against the installed APK instead of downloading the full APK.
+     */
+    @SerialName("entryDelta") val entryDelta: EntryDeltaInfo? = null,
 )
 
 /**
@@ -50,12 +58,43 @@ data class DeltaPatchInfo(
 )
 
 /**
+ * Per-entry (archive-aware) delta bundle published alongside full APKs in `release.json`.
+ *
+ * The CI unpacks old/new APKs entry-by-entry, generates per-entry `.hdiff` patches for
+ * changed entries, and bundles them into a `.zip`. The client downloads this bundle,
+ * applies each `.hdiff` patch against the corresponding entry in the installed APK,
+ * copies unchanged/new entries directly, zips the result into a target APK, and verifies
+ * SHA-256 against `targetApkSha256`.
+ *
+ * @property fromVersionCode Installed `YYYYMMDDNN` version code this bundle applies to.
+ * @property toVersionCode Target `YYYYMMDDNN` version code produced after patching.
+ * @property abi Target Android ABI.
+ * @property file Bundle filename (`.zip`) published as a release asset.
+ * @property url Direct download URL for the entry-delta bundle.
+ * @property size Expected byte size of the bundle.
+ * @property bundleSha256 Lowercase hex SHA-256 digest of the bundle `.zip` itself.
+ * @property targetApkSha256 Lowercase hex SHA-256 digest expected on the reconstructed full APK.
+ */
+@Serializable
+data class EntryDeltaInfo(
+    @SerialName("fromVersionCode") val fromVersionCode: Int = 0,
+    @SerialName("toVersionCode") val toVersionCode: Int = 0,
+    @SerialName("abi") val abi: String = "",
+    @SerialName("file") val file: String = "",
+    @SerialName("url") val url: String = "",
+    @SerialName("size") val size: Long = 0L,
+    @SerialName("bundleSha256") val bundleSha256: String = "",
+    @SerialName("targetApkSha256") val targetApkSha256: String = "",
+)
+
+/**
  * GitHub release metadata, parsed from the release manifest.
  *
  * @property versionCode Latest release `versionCode` (`YYYYMMDDNN`).
  * @property versionName Human-readable version name.
  * @property apks Full APK artifacts keyed by ABI.
- * @property deltas Per-ABI binary delta patches.
+ * @property deltas Per-ABI whole-APK binary delta patches (legacy fallback).
+ * @property entryDeltas Per-entry archive-aware delta bundles (preferred when available).
  */
 @Serializable
 data class ReleaseManifest(
@@ -63,6 +102,7 @@ data class ReleaseManifest(
     @SerialName("versionName") val versionName: String = "",
     @SerialName("apks") val apks: Map<String, ApkAssetInfo> = emptyMap(),
     @SerialName("deltas") val deltas: List<DeltaPatchInfo> = emptyList(),
+    @SerialName("entryDeltas") val entryDeltas: List<EntryDeltaInfo> = emptyList(),
 )
 
 /**
@@ -87,6 +127,30 @@ sealed interface UpdateCheckResult {
     /** The update check failed. */
     data class Failed(val reason: String, val cause: Throwable? = null) : UpdateCheckResult
 }
+
+/**
+ * Source of a staged install candidate — whether it came from an entry-delta bundle
+ * or a full-APK download fallback. Used by the UI/coordinator to decide retry behavior
+ * when installation fails (signature mismatch etc.).
+ */
+enum class PreparedApkSource {
+    /** Staged APK was reconstructed from a per-entry delta bundle. */
+    ENTRY_DELTA,
+    /** Staged APK was downloaded as a complete full APK. */
+    FULL_APK,
+}
+
+/**
+ * Candidate APK staged for installation, with metadata about how it was produced
+ * and what SHA-256 it must match.
+ */
+data class StagedInstallCandidate(
+    val apkFile: File,
+    val source: PreparedApkSource,
+    val targetVersionCode: Int,
+    val abi: String,
+    val expectedSha256: String,
+)
 
 /**
  * Progress states emitted while preparing an update APK.
