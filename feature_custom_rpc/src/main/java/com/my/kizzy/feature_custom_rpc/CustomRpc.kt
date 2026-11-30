@@ -507,7 +507,7 @@ private fun RpcTextFieldsColumn(
                     scope.launch {
                         if (newValue) {
                             val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }
-                            val oauthIndex = instance?.oauthIndex?.takeIf { it > 0 } ?: 2
+                            val oauthIndex = instance?.oauthIndex?.takeIf { it > 0 } ?: -1
                             rpcManager.switchToInstance(
                                 instanceId = targetInstanceId,
                                 rpcType = RpcType.CustomRpc,
