@@ -163,6 +163,9 @@ internal fun Kizzy(
                             viewModel.getLatestUpdate()
                         },
                         updateState = viewModel.updateState,
+                        onDismissOtaState = {
+                            viewModel.dismissUpdateState()
+                        },
                         showBadge = showBadge,
                         user = user,
                         navigateToProfile = { navigateTo(AppRoute.Profile) },
