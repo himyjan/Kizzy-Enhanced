@@ -91,21 +91,18 @@ class MultiRpcManager @Inject constructor(
             "media_rpc" -> "1"
             else -> return null
         }
-        val slotIndex = slotId.toIntOrNull() ?: 1
-
         synchronized(lock) {
             groups[slotId]?.instances?.get(instanceId)?.let { return it }
             customSessions[instanceId]?.let { return it.rpc }
         }
 
-        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
-        // slot 3 -> app 3). Fall back to the first configured app when that
-        // slot has none configured, so all RPC types still work with a single
-        // OAuth2 app. Clones also get a unique Discord application ID via
-        // [appIdPool] so Discord never merges them with another RPC.
+        // Dynamic slot assignment: honor a per-instance oauthIndex when set,
+        // otherwise use the first configured app. All RPC types share the same
+        // credential when only one app is configured; each instance still gets
+        // its own Discord application ID via [appIdPool] so Discord never
+        // merges their presence.
         val credential = instance.oauthIndex.takeIf { it > 0 }
             ?.let { Prefs.getOAuthApp(it) }
-            ?: Prefs.getOAuthApp(slotIndex)
             ?: firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
@@ -211,7 +208,7 @@ class MultiRpcManager @Inject constructor(
 
     /**
      * Returns or lazily creates an independent session for built-in Custom RPC.
-     * Uses slot "2" credentials but without requiring home instance registration.
+     * Uses the first configured OAuth2 app without requiring home instance registration.
      */
     fun customRpcSession(): KizzyRPC? {
         val instanceId = RPC_INSTANCE_CUSTOM
@@ -224,10 +221,8 @@ class MultiRpcManager @Inject constructor(
                 ?.instances?.get(instanceId)?.let { return it }
         }
 
-        // Built-in Custom RPC uses slot 2's OAuth2 app, falling back to the
-        // first configured app when slot 2 has none configured.
-        val credential = Prefs.getOAuthApp(2)
-            ?: firstConfiguredCredential()
+        // Dynamic slot assignment: all RPC types use the first configured app.
+        val credential = firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
 
@@ -277,13 +272,10 @@ class MultiRpcManager @Inject constructor(
     fun addInstance(slotId: String, instanceId: String, oauthIndex: Int) {
         if (instanceId.isBlank()) return
         val group = synchronized(lock) { groups[slotId] } ?: createGroup(slotId) ?: return
-        val slotIndex = slotId.toIntOrNull() ?: 1
-        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
-        // slot 3 -> app 3). Fall back to the first configured app when that
-        // slot has none configured.
+        // Dynamic slot assignment: honor an explicit per-instance app, else
+        // use the first configured OAuth2 app for every RPC type.
         val credential = oauthIndex.takeIf { it > 0 }
             ?.let { Prefs.getOAuthApp(it) }
-            ?: Prefs.getOAuthApp(slotIndex)
             ?: firstConfiguredCredential()
             ?: OAuthAppCredential(
                 index = 1,
@@ -471,12 +463,9 @@ class MultiRpcManager @Inject constructor(
         synchronized(lock) {
             groups[slotId]?.let { return it }
         }
-        val slotIndex = slotId.toIntOrNull() ?: 1
-        // Prefer the slot's own OAuth2 app (slot 1 -> app 1, slot 2 -> app 2,
-        // slot 3 -> app 3). Fall back to the first configured app when that
-        // slot has none configured.
-        val credential = Prefs.getOAuthApp(slotIndex)
-            ?: firstConfiguredCredential()
+        // Dynamic slot assignment: all built-in RPC types use the first
+        // configured OAuth2 app.
+        val credential = firstConfiguredCredential()
             ?: return null
         if (credential.token.isBlank()) return null
 
