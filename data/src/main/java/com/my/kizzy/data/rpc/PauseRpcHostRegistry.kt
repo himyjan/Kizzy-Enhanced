@@ -6,7 +6,7 @@ import java.util.concurrent.CopyOnWriteArraySet
  * App-scoped registry of active [RpcTargetHost] services.
  *
  * Services register when alive and unregister on destroy so workers and coordinators
- * never hold direct Android [android.app.Service] references[cite: 7].
+ * never hold direct Android [android.app.Service] references.
  */
 object PauseRpcHostRegistry {
     private val hosts = CopyOnWriteArraySet<RpcTargetHost>()
