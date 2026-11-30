@@ -63,8 +63,9 @@ val BUILT_IN_INSTANCES: List<RpcInstance> = listOf(
     RpcInstance(id = RPC_INSTANCE_MEDIA, type = "media_rpc", label = "Media RPC", oauthIndex = 1),
     RpcInstance(id = RPC_INSTANCE_CUSTOM, type = "custom_rpc", label = "Custom RPC", oauthIndex = 2),
     RpcInstance(id = RPC_INSTANCE_MANUAL, type = "manual_rpc", label = "Manual RPC", oauthIndex = 3),
-    // App Detection uses slot-4 OAuth app when available.
-    RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = 4),
+    // App Detection uses dynamic slot assignment — any configured OAuth2 app;
+    // if only one app is configured, all RPC types share it.
+    RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = -1),
 )
 
 /** Resolves the display label for an RPC instance. Built-in instances use translated

@@ -125,8 +125,12 @@ class MultiRpcManager @Inject constructor(
 
     /**
      * Returns or lazily creates an independent session for app detection RPC.
-     * Uses slot "4" with OAuth credentials — prefers app at index 4, falls back
-     * to any configured OAuth app, then to the main account token.
+     *
+     * Slot assignment is dynamic: uses any already-configured OAuth2 app so
+     * App Detection gets its own Discord application ID when multiple apps are
+     * configured, and falls back to the single configured app (or the main
+     * account token) when only one is available. App Detection never steals
+     * slot 4 from another RPC type.
      */
     fun appDetectionSession(): KizzyRPC? {
         val instanceId = "app_detection_rpc"
@@ -134,16 +138,16 @@ class MultiRpcManager @Inject constructor(
             customSessions[instanceId]?.let { return it.rpc }
         }
 
-        // Prefer OAuth app at index 4, then any configured app, then main token.
-        val credential = Prefs.getOAuthApp(4)
-            ?: Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
-                OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
-            }
-            ?: OAuthAppCredential(
-                index = 4,
-                token = mainToken(),
-                appId = defaultAppId(4),
-            )
+        // Dynamic slot assignment: prefer any configured OAuth app.
+        // If only one app is configured, all RPC types share it.
+        // Fall back to the main account token when no OAuth app exists.
+        val credential = Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
+            OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
+        } ?: OAuthAppCredential(
+            index = 1,
+            token = mainToken(),
+            appId = defaultAppId(1),
+        )
         if (credential.token.isBlank()) {
             logger.w("MultiRpcManager", "App detection session: no OAuth token available — configure an OAuth2 app or legacy token")
             return null

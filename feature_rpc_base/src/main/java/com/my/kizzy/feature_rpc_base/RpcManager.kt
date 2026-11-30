@@ -406,10 +406,11 @@ class RpcManager @Inject constructor(
         launchServiceIntent(intent)
     }
 
-    private fun defaultOauthIndex(type: RpcType): Int = when (type) {
-        RpcType.CustomRpc -> 2
-        RpcType.ManualRpc -> 3
-        else -> 1
+    private fun defaultOauthIndex(type: RpcType): Int {
+        // Dynamic slot assignment: use the first configured OAuth2 app so all
+        // RPC types share one app when only one is configured. Fall back to
+        // slot 1 when no OAuth app exists.
+        return Prefs.getConfiguredOAuthApps().firstOrNull()?.index ?: 1
     }
 
     private fun serviceClassFor(type: RpcType) = when (type) {
