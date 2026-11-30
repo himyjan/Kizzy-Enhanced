@@ -314,7 +314,7 @@ class RpcManager @Inject constructor(
         persistActiveRpcTypes(_activeInstances.value.mapNotNull(::typeFor).toSet())
 
         // Add instance to Home RPC instances so it appears in Home RPC list.
-        if (rpcType == RpcType.CustomRpc) {
+        if (rpcType == RpcType.CustomRpc || rpcType == RpcType.AppDetectionRpc) {
             val currentInstances = Prefs.getHomeRpcInstances()
             if (!currentInstances.any { it.id == instanceId }) {
                 Prefs.addHomeRpcInstance(
