@@ -603,6 +603,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.lastfm_settings_title),
                     description = stringResource(id = R.string.lastfm_enabled) + "  •  $lastFmStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                 ) {
                     lastfmUsername = Prefs[Prefs.LASTFM_USERNAME, ""]
                     lastfmPassword = Prefs[Prefs.LASTFM_PASSWORD, ""]
@@ -621,6 +622,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.librefm_settings_title),
                     description = stringResource(id = R.string.librefm_enabled) + "  •  $libreFmStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                 ) {
                     librefmApiKey = Prefs[Prefs.LIBREFM_API_KEY, DEFAULT_LIBREFM_API_KEY]
                     librefmSecret = Prefs[Prefs.LIBREFM_SECRET, DEFAULT_LIBREFM_SECRET]
@@ -637,6 +639,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.listenbrainz_settings_title),
                     description = stringResource(id = R.string.listenbrainz_enabled) + "  •  $listenbrainzStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                 ) {
                     listenbrainzUserToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
                     listenbrainzEnabled = Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
