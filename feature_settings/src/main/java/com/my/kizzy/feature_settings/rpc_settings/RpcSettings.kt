@@ -55,6 +55,8 @@ import com.my.kizzy.data.rpc.Constants
 import com.my.kizzy.domain.model.rpc.RpcButtons
 import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
+import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
+import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_SECRET
 import com.my.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFM
 import com.my.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
 import com.my.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
@@ -175,8 +177,8 @@ fun RpcSettings(
     var isLastFmEnabled by remember { mutableStateOf(Prefs[Prefs.LASTFM_ENABLED, false]) }
 
     var showLibreFmDialog by remember { mutableStateOf(false) }
-    var librefmApiKey by remember { mutableStateOf(Prefs[Prefs.LIBREFM_API_KEY, ""]) }
-    var librefmSecret by remember { mutableStateOf(Prefs[Prefs.LIBREFM_SECRET, ""]) }
+    var librefmApiKey by remember { mutableStateOf(Prefs[Prefs.LIBREFM_API_KEY, DEFAULT_LIBREFM_API_KEY]) }
+    var librefmSecret by remember { mutableStateOf(Prefs[Prefs.LIBREFM_SECRET, DEFAULT_LIBREFM_SECRET]) }
     var librefmUsername by remember { mutableStateOf(Prefs[Prefs.LIBREFM_USERNAME, ""]) }
     var librefmPassword by remember { mutableStateOf(Prefs[Prefs.LIBREFM_PASSWORD, ""]) }
     var librefmPasswordVisible by remember { mutableStateOf(false) }
