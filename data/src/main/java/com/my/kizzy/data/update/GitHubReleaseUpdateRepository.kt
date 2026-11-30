@@ -12,12 +12,15 @@
 package com.my.kizzy.data.update
 
 import android.content.Context
+import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.model.update.ApkAssetInfo
 import com.my.kizzy.domain.model.update.DeltaPatchInfo
 import com.my.kizzy.domain.model.update.EntryDeltaInfo
 import com.my.kizzy.domain.model.update.PreparedApkSource
 import com.my.kizzy.domain.model.update.ReleaseManifest
 import com.my.kizzy.domain.model.update.StagedInstallCandidate
+import com.my.kizzy.domain.model.update.UpdateCacheCleanupMode
+import com.my.kizzy.domain.model.update.UpdateCacheCleanupSummary
 import com.my.kizzy.domain.model.update.UpdateCheckResult
 import com.my.kizzy.domain.model.update.UpdateDownloadState
 import com.my.kizzy.domain.repository.ReleaseUpdateRepository
@@ -53,9 +56,6 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val UPDATE_CHECK_COOLDOWN_MS: Long = 6 * 60 * 1000 // 6 minutes
 private const val DEFAULT_BUFFER_SIZE: Int = 8192
-private const val ENTRY_CACHE_PREFIX: String = "update_entry_"
-private const val STALE_CACHE_GRACE_MS: Long = 5 * 60 * 1000L // 5 minutes
-private const val INSTALL_STAGE_DIR_NAME: String = "install_ready"
 
 /**
  * Hilt-backed implementation of [ReleaseUpdateRepository] handling release manifest checks,
@@ -80,22 +80,30 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     private val downloader: ApkDownloader,
     private val verifier: ApkVerifier,
     private val json: Json,
+    private val logger: Logger,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ReleaseUpdateRepository {
 
     private companion object {
+        private const val TAG = "GitHubReleaseUpdateRepository"
         const val RELEASE_JSON_URL =
             "https://github.com/himyjan/Kizzy-Enhanced/releases/latest/download/release.json"
         const val STAGING_DIR_NAME = "ota_updates"
         const val PATCHER_CACHE_DIR_NAME = "hpatchz_bin"
+        const val ENTRY_CACHE_PREFIX = "update_entry_"
+        const val INSTALL_STAGE_DIR_NAME = "install_ready"
+        const val FULL_APK_CACHE_DIR_NAME = "full_apk_downloads"
+        const val DEFAULT_STALE_CACHE_GRACE_MS = 5 * 60 * 1000L
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 60_000
     }
 
     init {
-        // Prune stale entry-delta staging directories left by interrupted/canceled updates.
+        // Prune stale update caches left by interrupted/canceled updates.
         appScope.launch(Dispatchers.IO) {
-            runCatching { pruneStaleEntryCacheDirs() }.getOrDefault(Unit)
+            runCatching {
+                cleanupUpdateCaches(mode = UpdateCacheCleanupMode.STARTUP_STALE)
+            }.getOrDefault(Unit)
         }
     }
 
@@ -791,10 +799,75 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                 )
             }
 
-            pruneStaleEntryCacheDirs(keepVersionCode = null, minAgeMs = 0L)
+            cleanupUpdateCaches(mode = UpdateCacheCleanupMode.POST_STAGE)
 
             stagedApk
         }
+    }
+
+    /**
+     * Coordinates cleanup across `update_entry_*`, `full_apk_downloads/`, and
+     * `install_ready/` directories according to [mode].
+     */
+    override suspend fun cleanupUpdateCaches(
+        mode: UpdateCacheCleanupMode,
+        minAgeMs: Long,
+    ): UpdateCacheCleanupSummary = withContext(Dispatchers.IO) {
+        val effectiveGraceMs = when (mode) {
+            UpdateCacheCleanupMode.STARTUP_STALE -> minAgeMs.coerceAtLeast(0L)
+            UpdateCacheCleanupMode.POST_STAGE,
+            UpdateCacheCleanupMode.POST_INSTALL -> 0L
+        }
+
+        val prunedEntries = runCatching {
+            pruneStaleEntryCacheDirs(
+                keepVersionCode = null,
+                minAgeMs = effectiveGraceMs,
+            )
+        }.getOrElse { error ->
+            logger.w(TAG, "Failed pruning update_entry_* caches ($mode): ${error.message}")
+            0
+        }
+
+        val clearedFullApk = runCatching {
+            clearFullApkDownloadsDir(minAgeMs = effectiveGraceMs)
+        }.getOrElse { error ->
+            logger.w(TAG, "Failed clearing $FULL_APK_CACHE_DIR_NAME ($mode): ${error.message}")
+            0
+        }
+
+        val clearedInstallReady = if (mode == UpdateCacheCleanupMode.POST_STAGE) {
+            0
+        } else {
+            runCatching {
+                clearDirectoryEntries(
+                    dir = File(context.cacheDir, INSTALL_STAGE_DIR_NAME),
+                    minAgeMs = effectiveGraceMs,
+                    label = INSTALL_STAGE_DIR_NAME,
+                )
+            }.getOrElse { error ->
+                logger.w(TAG, "Failed clearing $INSTALL_STAGE_DIR_NAME ($mode): ${error.message}")
+                0
+            }
+        }
+
+        val summary = UpdateCacheCleanupSummary(
+            prunedEntryCacheDirs = prunedEntries,
+            clearedFullApkItems = clearedFullApk,
+            clearedInstallReadyItems = clearedInstallReady,
+        )
+
+        if (summary.totalRemoved > 0) {
+            logger.d(
+                TAG,
+                "Cache cleanup [$mode] removed ${summary.totalRemoved} item(s): " +
+                    "entryDirs=${summary.prunedEntryCacheDirs}, " +
+                    "fullApk=${summary.clearedFullApkItems}, " +
+                    "installReady=${summary.clearedInstallReadyItems}",
+            )
+        }
+
+        summary
     }
 
     /**
@@ -806,7 +879,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
      */
     private suspend fun pruneStaleEntryCacheDirs(
         keepVersionCode: Int? = null,
-        minAgeMs: Long = STALE_CACHE_GRACE_MS,
+        minAgeMs: Long = DEFAULT_STALE_CACHE_GRACE_MS,
     ): Int = withContext(Dispatchers.IO) {
         val cacheRoot = context.cacheDir ?: return@withContext 0
         val children = cacheRoot.listFiles() ?: return@withContext 0
@@ -834,6 +907,72 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         }
 
         deletedCount
+    }
+
+    /**
+     * Deletes files and temporary `.part` artifacts inside `cacheDir/full_apk_downloads`.
+     *
+     * - Pass `minAgeMs = 0L` after `stageApkForInstallAndPrune(...)` succeeds so the duplicate
+     *   downloaded APK is removed right away.
+     * - Pass a positive grace window (such as 5 minutes) on repository startup so an active
+     *   download in another scope is never removed mid-stream.
+     */
+    private suspend fun clearFullApkDownloadsDir(
+        minAgeMs: Long = 0L,
+    ): Int = withContext(Dispatchers.IO) {
+        val cacheRoot = context.cacheDir ?: return@withContext 0
+        val downloadDir = File(cacheRoot, FULL_APK_CACHE_DIR_NAME)
+        if (!downloadDir.isDirectory) return@withContext 0
+
+        val nowMs = System.currentTimeMillis()
+        var deletedCount = 0
+
+        downloadDir.listFiles()?.forEach { entry ->
+            val ageMs = (nowMs - entry.lastModified()).coerceAtLeast(0L)
+            if (minAgeMs > 0L && ageMs < minAgeMs) {
+                return@forEach
+            }
+            val removed = runCatching { entry.deleteRecursively() }.getOrDefault(false)
+            if (removed) {
+                deletedCount++
+            } else {
+                logger.w(TAG, "Failed to delete full APK cache entry: ${entry.name}")
+            }
+        }
+
+        if (deletedCount > 0) {
+            logger.d(TAG, "Cleared $deletedCount item(s) from $FULL_APK_CACHE_DIR_NAME")
+        }
+        deletedCount
+    }
+
+    /**
+     * Deletes entries inside [dir] older than [minAgeMs].
+     */
+    private fun clearDirectoryEntries(
+        dir: File,
+        minAgeMs: Long,
+        label: String,
+    ): Int {
+        if (!dir.isDirectory) return 0
+
+        val nowMs = System.currentTimeMillis()
+        var removedCount = 0
+
+        dir.listFiles()?.forEach { entry ->
+            val ageMs = (nowMs - entry.lastModified()).coerceAtLeast(0L)
+            if (minAgeMs > 0L && ageMs < minAgeMs) {
+                return@forEach
+            }
+            val deleted = runCatching { entry.deleteRecursively() }.getOrDefault(false)
+            if (deleted) {
+                removedCount++
+            } else {
+                logger.w(TAG, "Could not delete $label entry: ${entry.name}")
+            }
+        }
+
+        return removedCount
     }
 
     /**

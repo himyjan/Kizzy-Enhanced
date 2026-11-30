@@ -164,6 +164,7 @@ fun Home(
     hasUsageAccess: MutableState<Boolean>,
     hasNotificationAccess: MutableState<Boolean>,
     onReloadHome: () -> Unit = {},
+    viewModel: HomeScreenViewModel? = null,
 ) {
     val ctx = LocalContext.current
     val hostActivity = remember(ctx) { ctx.findActivity() }
@@ -859,6 +860,19 @@ fun Home(
                 }
 
                 else -> Unit
+            }
+
+            // Update status card: progress, fallback banner, install action.
+            viewModel?.let { vm ->
+                UpdateStatusCard(
+                    viewModel = vm,
+                    onRetryPrepare = {
+                        vm.getLatestUpdate(force = true)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         }
     }
