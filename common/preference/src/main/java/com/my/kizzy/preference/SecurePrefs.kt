@@ -36,7 +36,11 @@ object SecurePrefs {
     private const val ENCRYPTED_PREFIX = "enc:"
 
     // Dedicated SharedPreferences keyset name and Android Keystore master URI for Tink.
+    // prefFileName is a plain Android SharedPreferences file name (no path separators),
+    // keysetName is the name of the keyset inside that file,
+    // masterKeyUri is the Android Keystore URI for the master key.
     private const val KEYSET_NAME = "kizzy_secure_prefs"
+    private const val PREF_FILE_NAME = "kizzy_secure_prefs"
     private const val MASTER_KEY_URI = "android-keystore://kizzy_secure_prefs_master_key"
 
     // Authenticated associated data binds ciphertexts to this store's domain[cite: 8].
@@ -71,7 +75,8 @@ object SecurePrefs {
                 AeadConfig.register()
                 val appContext = context.applicationContext
                 val keysetManager = AndroidKeysetManager.Builder()
-                    .withSharedPref(appContext, KEYSET_NAME, MASTER_KEY_URI)
+                    .withSharedPref(appContext, PREF_FILE_NAME, KEYSET_NAME)
+                    .withMasterKeyUri(MASTER_KEY_URI)
                     .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
                     .build()
 
