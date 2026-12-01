@@ -86,9 +86,10 @@ class MultiRpcManager @Inject constructor(
 
         val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId } ?: return null
         val slotId = when (instance.type) {
+            "media_rpc" -> "1"
             "custom_rpc" -> "2"
             "manual_rpc" -> "3"
-            "media_rpc" -> "1"
+            "app_detection_rpc" -> "4"
             else -> return null
         }
         synchronized(lock) {

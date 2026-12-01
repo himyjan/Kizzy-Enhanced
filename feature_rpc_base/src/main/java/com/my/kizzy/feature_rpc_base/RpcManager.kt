@@ -351,7 +351,7 @@ class RpcManager @Inject constructor(
         if (rpcType == RpcType.CustomRpc) {
             Prefs[Prefs.customRpcConfigKey(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })] = effectiveConfig ?: ""
         }
-        startInstanceService(instanceId, effectiveConfig, oauthIndex)
+        startInstanceService(instanceId, rpcType = rpcType, config = effectiveConfig, oauthIndex = oauthIndex)
     }
 
     /**
@@ -395,11 +395,13 @@ class RpcManager @Inject constructor(
 
     private fun startInstanceService(
         instanceId: String,
+        rpcType: RpcType? = null,
         config: String? = null,
         oauthIndex: Int = -1,
     ) {
-        val rpcType = typeFor(instanceId) ?: return
+        val resolvedType = rpcType ?: typeFor(instanceId) ?: return
         val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }
+        val rpcType = resolvedType
         val intent = when (rpcType) {
             RpcType.MediaRpc -> Intent(context, MediaRpcService::class.java)
             RpcType.CustomRpc, RpcType.ConsoleRpc -> Intent(context, CustomRpcService::class.java).apply {
