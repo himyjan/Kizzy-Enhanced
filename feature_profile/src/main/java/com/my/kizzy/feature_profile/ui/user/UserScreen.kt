@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +91,7 @@ import kotlinx.coroutines.launch
 fun UserScreen(
     state: UserState,
     onBackPressed: () -> Unit,
-    onLogout: (Context) -> Unit,
+    onLogout: (Context, Boolean) -> Unit,
     onNavigateToRpcPreview: (String?) -> Unit = { _ -> },
     onRefreshUser: () -> Unit = {},
     authTabLauncher: ActivityResultLauncher<Intent>? = null,
@@ -100,6 +101,7 @@ fun UserScreen(
     val activity = ctx.findActivity()
     val scope = rememberCoroutineScope()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var clearScrobblingOnLogout by remember { mutableStateOf(false) }
     var oauth2Error by remember { mutableStateOf("") }
     var isAuthorizing by remember { mutableStateOf(false) }
 
@@ -158,7 +160,10 @@ fun UserScreen(
 
     if (showLogoutDialog) {
         AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
+            onDismissRequest = {
+                showLogoutDialog = false
+                clearScrobblingOnLogout = false
+            },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
             icon = {
@@ -178,18 +183,33 @@ fun UserScreen(
                 )
             },
             text = {
-                Text(
-                    text = sureMessage,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column {
+                    Text(
+                        text = sureMessage,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = clearScrobblingOnLogout,
+                            onCheckedChange = { clearScrobblingOnLogout = it },
+                        )
+                        Text(
+                            text = stringResource(R.string.logout_clear_scrobbling),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             },
             confirmButton = {
                 Button(
                     onClick = {
                         showLogoutDialog = false
-                        onLogout(ctx)
+                        onLogout(ctx, clearScrobblingOnLogout)
+                        clearScrobblingOnLogout = false
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = DISCORD_LOGOUT_RED,
@@ -205,7 +225,10 @@ fun UserScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showLogoutDialog = false },
+                    onClick = {
+                        showLogoutDialog = false
+                        clearScrobblingOnLogout = false
+                    },
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(
@@ -459,7 +482,7 @@ fun UserScreenPreview() {
     UserScreen(
         state = UserState.Loading,
         onBackPressed = {},
-        onLogout = {}
+        onLogout = { _, _ -> }
     )
 }
 
@@ -488,7 +511,7 @@ fun UserScreenPreview2() {
             )
         ),
         onBackPressed = {},
-        onLogout = {}
+        onLogout = { _, _ -> }
     )
 }
 
@@ -501,6 +524,6 @@ fun UserScreenPreview3() {
             rpcConfigs = listOf(RpcConfig(name = "Kizzy", details = "Using Kizzy"))
         ),
         onBackPressed = {},
-        onLogout = {}
+        onLogout = { _, _ -> }
     )
 }

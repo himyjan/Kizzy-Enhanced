@@ -242,7 +242,11 @@ class UserViewModel @Inject constructor(
     /**
      * Stops active RPC services, clears stored credentials/cache, and resets UI state[cite: 1].
      */
-    fun logout(ctx: Context, scope: CoroutineScope = viewModelScope) {
+    fun logout(
+        ctx: Context,
+        scope: CoroutineScope = viewModelScope,
+        clearScrobbling: Boolean = false,
+    ) {
         scope.launch {
             logger.info("Logging out user")
 
@@ -284,18 +288,21 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.USER_BIO)
             Prefs.remove(Prefs.USER_NITRO)
 
-            // Clear optional scrobbling credentials[cite: 1].
-            Prefs.remove(Prefs.LASTFM_API_KEY)
-            Prefs.remove(Prefs.LASTFM_SECRET)
-            Prefs.remove(Prefs.LASTFM_USERNAME)
-            Prefs.remove(Prefs.LASTFM_PASSWORD)
-            Prefs.remove(Prefs.LASTFM_SESSION_KEY)
-            Prefs.remove(Prefs.LIBREFM_API_KEY)
-            Prefs.remove(Prefs.LIBREFM_SECRET)
-            Prefs.remove(Prefs.LIBREFM_USERNAME)
-            Prefs.remove(Prefs.LIBREFM_PASSWORD)
-            Prefs.remove(Prefs.LIBREFM_SESSION_KEY)
-            Prefs.remove(Prefs.LISTENBRAINZ_USER_TOKEN)
+            // Scrobbling services keep their own authorization: only clear them
+            // when the user explicitly opted in on the logout dialog.
+            if (clearScrobbling) {
+                Prefs.remove(Prefs.LASTFM_API_KEY)
+                Prefs.remove(Prefs.LASTFM_SECRET)
+                Prefs.remove(Prefs.LASTFM_USERNAME)
+                Prefs.remove(Prefs.LASTFM_PASSWORD)
+                Prefs.remove(Prefs.LASTFM_SESSION_KEY)
+                Prefs.remove(Prefs.LIBREFM_API_KEY)
+                Prefs.remove(Prefs.LIBREFM_SECRET)
+                Prefs.remove(Prefs.LIBREFM_USERNAME)
+                Prefs.remove(Prefs.LIBREFM_PASSWORD)
+                Prefs.remove(Prefs.LIBREFM_SESSION_KEY)
+                Prefs.remove(Prefs.LISTENBRAINZ_USER_TOKEN)
+            }
 
             lastIdentityKey = null
             identityJob?.cancel()
