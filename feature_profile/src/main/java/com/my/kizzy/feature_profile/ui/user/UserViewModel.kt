@@ -458,7 +458,9 @@ class UserViewModel @Inject constructor(
                 }
 
                 // When activeInstances is tracked and non-empty, only show active instances[cite: 1].
-                if (activeIds.isNotEmpty() && instanceId !in activeIds) {
+                // Built-in instances must be in activeIds; clones are admitted when their type matches
+                // an active RPC type (they were already added to enabledInstanceIds above).
+                if (activeIds.isNotEmpty() && instanceId !in activeIds && instanceId !in enabledInstanceIds) {
                     continue
                 }
 
