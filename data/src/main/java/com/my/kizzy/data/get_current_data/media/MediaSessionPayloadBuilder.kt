@@ -252,7 +252,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             smallText = smallTextRpc,
             largeUrl = mediaUrl,
             packageName = "$title::$pkg",
-            timestamps = ActivityTimestamps(start = mediaTimestamps?.start?.div(1000), end = mediaTimestamps?.end?.div(1000)),
+            timestamps = mediaTimestamps,
             mediaUrl = mediaUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
