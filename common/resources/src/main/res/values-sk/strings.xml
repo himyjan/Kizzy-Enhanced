@@ -614,4 +614,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Využitie dát na pozadí</string>
+    <string name="background_data_usage_desc">Povoľte Kizzymu používať mobilné dáta na pozadí, aby funkcia Rich Presence fungovala, aj keď je aplikácia zatvorená</string>
+    <string name="background_data_usage_allowed">Povolené</string>
+    <string name="background_data_usage_restricted">Obmedzené</string>
+    <string name="background_data_open_settings">Otvorte nastavenia údajov</string>
+    <string name="background_data_settings_error">Na tomto zariadení nie je možné otvoriť nastavenia údajov na pozadí</string>
+    <string name="background_data_fallback_hint">Ak vaše zariadenie otvorilo Informácie o aplikácii, vyhľadajte Dáta na pozadí, Využitie dát alebo Batéria / Šetrič batérie aplikácie a povoľte aktivitu na pozadí</string>
 </resources>

@@ -614,4 +614,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Përdorimi i të dhënave në sfond</string>
+    <string name="background_data_usage_desc">Lejo që Kizzy të përdorë të dhënat celulare në sfond në mënyrë që Prezenca e pasur të vazhdojë të funksionojë ndërsa aplikacioni është i mbyllur</string>
+    <string name="background_data_usage_allowed">E lejuar</string>
+    <string name="background_data_usage_restricted">I kufizuar</string>
+    <string name="background_data_open_settings">Hap cilësimet e të dhënave</string>
+    <string name="background_data_settings_error">Cilësimet e të dhënave të sfondit nuk mund të hapen në këtë pajisje</string>
+    <string name="background_data_fallback_hint">Nëse pajisja juaj hapi informacionin e aplikacionit, kërkoni për të dhënat e sfondit, përdorimin e të dhënave ose "Kursyesin e baterisë së baterisë/aplikacionit" dhe lejo aktivitetin në sfond</string>
 </resources>

@@ -616,4 +616,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">تەگلىك سانلىق مەلۇمات ئىشلىتىش</string>
+    <string name="background_data_usage_desc">Kizzy نىڭ ئارقا سۇپىدا كۆچمە سانلىق مەلۇماتلارنى ئىشلىتىشىگە يول قويۇڭ ، ئەپ تاقالغان ۋاقىتتا Rich Presence داۋاملىق ئىشلەيدۇ</string>
+    <string name="background_data_usage_allowed">رۇخسەت قىلىندى</string>
+    <string name="background_data_usage_restricted">چەكلەنگەن</string>
+    <string name="background_data_open_settings">سانلىق مەلۇمات تەڭشىكىنى ئېچىڭ</string>
+    <string name="background_data_settings_error">بۇ ئۈسكۈنىدە تەگلىك سانلىق مەلۇمات تەڭشىكىنى ئاچالمىدى</string>
+    <string name="background_data_fallback_hint">ئەگەر ئۈسكۈنىڭىز ئەپ ئۇچۇرىنى ئاچقان بولسا ، تەگلىك سانلىق مەلۇمات ، سانلىق مەلۇمات ئىشلىتىش ياكى باتارېيە / ئەپ باتارېيە ساقلىغۇچنى ئىزدەڭ ۋە تەگلىك پائالىيىتىگە يول قويۇڭ</string>
 </resources>

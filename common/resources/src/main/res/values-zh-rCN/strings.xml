@@ -616,4 +616,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">后台数据使用</string>
+    <string name="background_data_usage_desc">允许 Kizzy 在后台使用移动数据，以便 Rich Presence 在应用程序关闭时继续工作</string>
+    <string name="background_data_usage_allowed">允许</string>
+    <string name="background_data_usage_restricted">受限</string>
+    <string name="background_data_open_settings">打开数据设置</string>
+    <string name="background_data_settings_error">无法打开该设备上的后台数据设置</string>
+    <string name="background_data_fallback_hint">如果您的设备打开了应用程序信息，请查找后台数据、数据使用情况或电池/应用程序节电程序并允许后台活动</string>
 </resources>

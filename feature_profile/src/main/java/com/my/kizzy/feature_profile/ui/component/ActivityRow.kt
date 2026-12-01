@@ -256,13 +256,13 @@ fun ActivityRow(
     }
 
     val renderedDetails = if (isPlaying) {
-        rpcConfig.details.takeIf { it.isNotEmpty() }
+        rpcConfig.songTitle.takeIf { it.isNotEmpty() }
             ?: stringResource(id = R.string.user_profile)
     } else {
-        rpcConfig?.details
+        rpcConfig?.songTitle
     }
-    val renderedState = rpcConfig?.state?.takeIf { it.isNotEmpty() }
-    val renderedLargeText = rpcConfig?.largeText?.takeIf { it.isNotEmpty() }
+    val renderedState = rpcConfig?.artistName?.takeIf { it.isNotEmpty() }
+    val renderedLargeText = rpcConfig?.albumName?.takeIf { it.isNotEmpty() }
     val cfg = rpcConfig
 
     // Discord Media RPC may place the artist/channel link in any of these fields.

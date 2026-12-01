@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Выкарыстанне фонавых дадзеных</string>
+    <string name="background_data_usage_desc">Дазвольце Kizzy выкарыстоўваць мабільную перадачу даных у фонавым рэжыме, каб Rich Presence працягвала працаваць, пакуль праграма закрыта</string>
+    <string name="background_data_usage_allowed">Дазволена</string>
+    <string name="background_data_usage_restricted">Абмежаваны</string>
+    <string name="background_data_open_settings">Адкрыйце налады дадзеных</string>
+    <string name="background_data_settings_error">Немагчыма адкрыць налады фонавых дадзеных на гэтай прыладзе</string>
+    <string name="background_data_fallback_hint">Калі ваша прылада адкрыла Інфармацыю пра праграму, знайдзіце Фонавыя дадзеныя, Выкарыстанне даных або Акумулятар / Эканомія зараду праграмы і дазвольце фонавую дзейнасць</string>
 </resources>

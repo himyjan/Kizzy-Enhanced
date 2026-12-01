@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">నేపథ్య డేటా వినియోగం</string>
+    <string name="background_data_usage_desc">బ్యాక్‌గ్రౌండ్‌లో మొబైల్ డేటాను ఉపయోగించడానికి Kizzyని అనుమతించండి, తద్వారా యాప్ మూసివేయబడినప్పుడు రిచ్ ప్రెజెన్స్ పని చేస్తూనే ఉంటుంది</string>
+    <string name="background_data_usage_allowed">అనుమతించబడింది</string>
+    <string name="background_data_usage_restricted">పరిమితం చేయబడింది</string>
+    <string name="background_data_open_settings">డేటా సెట్టింగ్‌లను తెరవండి</string>
+    <string name="background_data_settings_error">ఈ పరికరంలో బ్యాక్‌గ్రౌండ్ డేటా సెట్టింగ్‌లను తెరవడం సాధ్యపడలేదు</string>
+    <string name="background_data_fallback_hint">మీ పరికరం యాప్ సమాచారాన్ని తెరిస్తే, బ్యాక్‌గ్రౌండ్ డేటా, డేటా వినియోగం లేదా బ్యాటరీ / యాప్ బ్యాటరీ సేవర్ కోసం వెతకండి మరియు బ్యాక్‌గ్రౌండ్ యాక్టివిటీని అనుమతించండి</string>
 </resources>

@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Фондық деректерді пайдалану</string>
+    <string name="background_data_usage_desc">Kizzy қолданбасына мобильді деректерді фондық режимде пайдалануға рұқсат беріңіз, сондықтан Rich Presence қолданба жабылған кезде де жұмыс істей береді</string>
+    <string name="background_data_usage_allowed">Рұқсат етілген</string>
+    <string name="background_data_usage_restricted">Шектеулі</string>
+    <string name="background_data_open_settings">Деректер параметрлерін ашыңыз</string>
+    <string name="background_data_settings_error">Бұл құрылғыда фондық деректер параметрлерін ашу мүмкін емес</string>
+    <string name="background_data_fallback_hint">Құрылғыңыз «Қолданба туралы ақпарат» тармағын ашса, «Фондық деректер», «Деректерді пайдалану» немесе «Батареяны/қолданбаның батареяны үнемдеуін» іздеңіз және фондық әрекетке рұқсат беріңіз.</string>
 </resources>

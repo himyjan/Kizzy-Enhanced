@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Isticmaalka xogta asalka ah</string>
+    <string name="background_data_usage_desc">Oggolow Kizzy inuu isticmaalo xogta moobaylka ee gadaasha si Rich Presence uu u sii shaqeeyo inta abka uu xiran yahay</string>
+    <string name="background_data_usage_allowed">La ogolyahay</string>
+    <string name="background_data_usage_restricted">La xaddiday</string>
+    <string name="background_data_open_settings">Fur goobaha xogta</string>
+    <string name="background_data_settings_error">Awood uma laha in la furo xogta asalka ee qalabkan</string>
+    <string name="background_data_fallback_hint">Haddii qalabkaagu furay macluumaadka App, raadi xogta asalka ah, isticmaalka xogta, ama kaydiyaha baytari / App oo ogolow dhaqdhaqaaqa asalka</string>
 </resources>

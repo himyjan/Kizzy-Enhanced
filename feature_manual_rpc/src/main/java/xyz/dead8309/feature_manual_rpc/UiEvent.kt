@@ -96,8 +96,8 @@ sealed interface UiEvent {
     data object TriggerStatusDropDownMenu : UiEvent
     data class SetLargeImage(val value: String) : UiEvent
     data class SetSmallImage(val value: String) : UiEvent
-    data class SetLargeText(val value: String) : UiEvent
-    data class SetSmallText(val value: String) : UiEvent
+    data class SetAlbumName(val value: String) : UiEvent
+    data class SetPlaybackStatusText(val value: String) : UiEvent
     data class SetStreamUrl(val value: String) : UiEvent
     data class SetPartyCurrentSize(val value: String) : UiEvent
     data class SetPartyMaxSize(val value: String) : UiEvent

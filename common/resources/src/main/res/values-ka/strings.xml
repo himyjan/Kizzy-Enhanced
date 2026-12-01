@@ -619,4 +619,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">ფონური მონაცემების გამოყენება</string>
+    <string name="background_data_usage_desc">ნება მიეცით Kizzy-ს გამოიყენოს მობილური მონაცემები ფონზე, რათა Rich Presence-მა განაგრძოს მუშაობა, სანამ აპი დახურულია</string>
+    <string name="background_data_usage_allowed">ნებადართულია</string>
+    <string name="background_data_usage_restricted">შეზღუდული</string>
+    <string name="background_data_open_settings">გახსენით მონაცემთა პარამეტრები</string>
+    <string name="background_data_settings_error">ამ მოწყობილობაზე ფონური მონაცემების პარამეტრების გახსნა შეუძლებელია</string>
+    <string name="background_data_fallback_hint">თუ თქვენმა მოწყობილობამ გახსნა აპის ინფორმაცია, მოძებნეთ ფონური მონაცემები, მონაცემთა მოხმარება ან ბატარეის/აპის ბატარეის დამზოგავი და დაუშვით ფონური აქტივობა</string>
 </resources>

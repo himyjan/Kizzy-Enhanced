@@ -680,4 +680,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Ukusetshenziswa kwedatha yangemuva</string>
+    <string name="background_data_usage_desc">Vumela i-Kizzy ukuthi isebenzise idatha yeselula ngemuva ukuze I-Rich Presence iqhubeke nokusebenza ngenkathi uhlelo lokusebenza luvaliwe</string>
+    <string name="background_data_usage_allowed">Kuvunyelwe</string>
+    <string name="background_data_usage_restricted">Kukhawulelwe</string>
+    <string name="background_data_open_settings">Vula izilungiselelo zedatha</string>
+    <string name="background_data_settings_error">Ayikwazi ukuvula izilungiselelo zedatha yangasemuva kule divayisi</string>
+    <string name="background_data_fallback_hint">Uma idivayisi yakho ivule ulwazi lohlelo lokusebenza, bheka idatha yasemuva, ukusetshenziswa kwedatha, noma isilondolozi sebhethri / sohlelo lokusebenza bese uvumela umsebenzi ongemuva.</string>
 </resources>

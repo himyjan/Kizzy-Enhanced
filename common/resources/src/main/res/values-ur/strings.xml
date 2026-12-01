@@ -615,4 +615,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">پس منظر میں ڈیٹا کا استعمال</string>
+    <string name="background_data_usage_desc">Kizzy کو پس منظر میں موبائل ڈیٹا استعمال کرنے کی اجازت دیں تاکہ ایپ بند ہونے کے دوران Rich Presence کام کرتی رہے۔</string>
+    <string name="background_data_usage_allowed">اجازت ہے۔</string>
+    <string name="background_data_usage_restricted">محدود</string>
+    <string name="background_data_open_settings">ڈیٹا کی ترتیبات کھولیں۔</string>
+    <string name="background_data_settings_error">اس ڈیوائس پر بیک گراؤنڈ ڈیٹا کی ترتیبات کھولنے سے قاصر ہے۔</string>
+    <string name="background_data_fallback_hint">اگر آپ کے آلے نے ایپ کی معلومات کھولی ہے، تو پس منظر کا ڈیٹا، ڈیٹا کا استعمال، یا بیٹری / ایپ بیٹری سیور تلاش کریں اور پس منظر کی سرگرمی کی اجازت دیں۔</string>
 </resources>

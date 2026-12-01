@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">የዳራ ውሂብ አጠቃቀም</string>
+    <string name="background_data_usage_desc">Kizzy የሞባይል ዳታ ከበስተጀርባ እንዲጠቀም ይፍቀዱለት ስለዚህ Rich Presence መተግበሪያው ሲዘጋ መስራቱን ይቀጥላል</string>
+    <string name="background_data_usage_allowed">ተፈቅዷል</string>
+    <string name="background_data_usage_restricted">የተገደበ</string>
+    <string name="background_data_open_settings">የውሂብ ቅንብሮችን ክፈት</string>
+    <string name="background_data_settings_error">በዚህ መሣሪያ ላይ የበስተጀርባ ውሂብ ቅንብሮችን መክፈት አልተቻለም</string>
+    <string name="background_data_fallback_hint">የእርስዎ መሣሪያ የመተግበሪያ መረጃን ከከፈተ፣ የጀርባ ውሂብን፣ የውሂብ አጠቃቀምን ወይም የባትሪ / መተግበሪያን ባትሪ ቆጣቢ ይፈልጉ እና የጀርባ እንቅስቃሴን ይፍቀዱ</string>
 </resources>

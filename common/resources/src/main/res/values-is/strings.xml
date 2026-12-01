@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Notkun bakgrunnsgagna</string>
+    <string name="background_data_usage_desc">Leyfðu Kizzy að nota farsímagögn í bakgrunni svo Rich Presence haldi áfram að virka á meðan appið er lokað</string>
+    <string name="background_data_usage_allowed">Leyfilegt</string>
+    <string name="background_data_usage_restricted">Takmörkuð</string>
+    <string name="background_data_open_settings">Opnaðu gagnastillingar</string>
+    <string name="background_data_settings_error">Ekki er hægt að opna bakgrunnsgagnastillingar á þessu tæki</string>
+    <string name="background_data_fallback_hint">Ef tækið þitt opnaði forritaupplýsingar skaltu leita að bakgrunnsgögnum, gagnanotkun eða rafhlöðusparnaði / rafhlöðusparnaði og leyfa bakgrunnsvirkni</string>
 </resources>

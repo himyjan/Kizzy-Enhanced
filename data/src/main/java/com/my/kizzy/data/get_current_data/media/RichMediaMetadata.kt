@@ -23,6 +23,10 @@ data class RichMediaMetadata(
     val packageName: String = "",
     val title: String? = null,
     val artist: String? = null,
+    /** Song title shown as Line 1 / details on Discord RPC. */
+    val songTitle: String? = null,
+    /** Artist name shown as Line 2 / state on Discord RPC. */
+    val artistName: String? = null,
     val state: String? = null,
     val album: String? = null,
     /**
@@ -33,16 +37,16 @@ data class RichMediaMetadata(
     /**
      * Resolved hover text for the large image (album name or playlist name).
      */
-    val largeText: String? = null,
+    val albumName: String? = null,
     /**
-     * True when [largeText] came from a playlist name rather than an album title.
+     * True when [albumName] came from a playlist name rather than an album title.
      */
     val largeTextIsPlaylist: Boolean = false,
     val coverArt: RpcImage? = null,
     val appIcon: RpcImage? = null,
     val playbackStateIcon: RpcImage? = null,
     val smallImage: RpcImage? = null,
-    val smallText: String? = null,
+    val playbackStatusText: String? = null,
     val smallImageChannelUrl: String? = null,
     val playbackState: Int? = null,
     val duration: Long = 0L,

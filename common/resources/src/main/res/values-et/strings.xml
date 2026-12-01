@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Taustaandmete kasutamine</string>
+    <string name="background_data_usage_desc">Lubage Kizzyl kasutada taustal mobiilset andmesidet, et Rich Presence jätkaks töötamist ka siis, kui rakendus on suletud</string>
+    <string name="background_data_usage_allowed">Lubatud</string>
+    <string name="background_data_usage_restricted">Piiratud</string>
+    <string name="background_data_open_settings">Avage andmeseaded</string>
+    <string name="background_data_settings_error">Selles seadmes ei saa taustaandmete seadeid avada</string>
+    <string name="background_data_fallback_hint">Kui teie seade avas rakenduse Teave, otsige jaotist Taustaandmed, Andmekasutus või Aku/rakenduse akusäästja ja lubage taustategevus</string>
 </resources>

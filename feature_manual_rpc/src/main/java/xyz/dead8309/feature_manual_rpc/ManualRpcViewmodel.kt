@@ -120,8 +120,8 @@ class ManualRpcViewmodel @AssistedInject constructor(
             status = Prefs[key(Prefs.MANUAL_RPC_STATUS), "online"],
             largeImage = Prefs[key(Prefs.MANUAL_RPC_LARGE_IMAGE), ""],
             smallImage = Prefs[key(Prefs.MANUAL_RPC_SMALL_IMAGE), ""],
-            largeText = Prefs[key(Prefs.MANUAL_RPC_LARGE_TEXT), ""],
-            smallText = Prefs[key(Prefs.MANUAL_RPC_SMALL_TEXT), ""],
+            albumName = Prefs[key(Prefs.MANUAL_RPC_ALBUM_NAME), ""],
+            playbackStatusText = Prefs[key(Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT), ""],
             streamUrl = Prefs[key(Prefs.MANUAL_RPC_STREAM_URL), ""],
             partyCurrentSize = Prefs[key(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE), ""],
             partyMaxSize = Prefs[key(Prefs.MANUAL_RPC_PARTY_MAX_SIZE), ""],
@@ -453,15 +453,15 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 }
             }
 
-            is UiEvent.SetLargeText -> {
-                Prefs[key(Prefs.MANUAL_RPC_LARGE_TEXT)] = event.value
-                _uiState.update { it.copy(largeText = event.value) }
+            is UiEvent.SetAlbumName -> {
+                Prefs[key(Prefs.MANUAL_RPC_ALBUM_NAME)] = event.value
+                _uiState.update { it.copy(albumName = event.value) }
                 restartServiceIfRunning()
             }
 
-            is UiEvent.SetSmallText -> {
-                Prefs[key(Prefs.MANUAL_RPC_SMALL_TEXT)] = event.value
-                _uiState.update { it.copy(smallText = event.value) }
+            is UiEvent.SetPlaybackStatusText -> {
+                Prefs[key(Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT)] = event.value
+                _uiState.update { it.copy(playbackStatusText = event.value) }
                 restartServiceIfRunning()
             }
 

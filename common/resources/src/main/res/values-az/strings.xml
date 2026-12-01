@@ -633,4 +633,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Fon məlumatlarının istifadəsi</string>
+    <string name="background_data_usage_desc">Kizzy-yə arxa fonda mobil datadan istifadə etməyə icazə verin ki, proqram bağlı olan zaman Rich Presence işləməyə davam etsin</string>
+    <string name="background_data_usage_allowed">İcazə verilir</string>
+    <string name="background_data_usage_restricted">Məhdudlaşdırılıb</string>
+    <string name="background_data_open_settings">Məlumat parametrlərini açın</string>
+    <string name="background_data_settings_error">Bu cihazda fon data parametrlərini açmaq mümkün deyil</string>
+    <string name="background_data_fallback_hint">Cihazınız Tətbiq məlumatını açdısa, Fon datası, Data istifadəsi və ya Batareya/Tətbiq batareyasına qənaət axtarın və fon fəaliyyətinə icazə verin</string>
 </resources>

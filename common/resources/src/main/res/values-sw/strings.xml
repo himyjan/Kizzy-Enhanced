@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Matumizi ya data ya usuli</string>
+    <string name="background_data_usage_desc">Ruhusu Kizzy itumie data ya mtandao wa simu chinichini ili Uwepo Mkubwa uendelee kufanya kazi programu imefungwa</string>
+    <string name="background_data_usage_allowed">Inaruhusiwa</string>
+    <string name="background_data_usage_restricted">Imezuiwa</string>
+    <string name="background_data_open_settings">Fungua mipangilio ya data</string>
+    <string name="background_data_settings_error">Haiwezi kufungua mipangilio ya data ya usuli kwenye kifaa hiki</string>
+    <string name="background_data_fallback_hint">Ikiwa kifaa chako kimefungua maelezo ya Programu, tafuta data ya Mandharinyuma, Matumizi ya Data au Kiokoa betri / Programu na uruhusu shughuli za chinichini.</string>
 </resources>

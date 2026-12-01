@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Panggunaan data latar mburi</string>
+    <string name="background_data_usage_desc">Ngidini Kizzy nggunakake data seluler ing latar mburi supaya Rich Presence tetep bisa digunakake nalika app ditutup</string>
+    <string name="background_data_usage_allowed">diijini</string>
+    <string name="background_data_usage_restricted">diwatesi</string>
+    <string name="background_data_open_settings">Bukak setelan data</string>
+    <string name="background_data_settings_error">Ora bisa mbukak setelan data latar mburi ing piranti iki</string>
+    <string name="background_data_fallback_hint">Yen piranti mbukak Info aplikasi, goleki data latar mburi, Panggunaan data, utawa Ngirit baterei baterei / Aplikasi lan ngidini aktivitas latar mburi</string>
 </resources>

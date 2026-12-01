@@ -621,4 +621,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Utilisation des données en arrière-plan</string>
+    <string name="background_data_usage_desc">Autoriser Kizzy à utiliser les données mobiles en arrière-plan pour que Rich Presence continue de fonctionner pendant que l\'application est fermée</string>
+    <string name="background_data_usage_allowed">Autorisé</string>
+    <string name="background_data_usage_restricted">Restreint</string>
+    <string name="background_data_open_settings">Paramètres des données ouvertes</string>
+    <string name="background_data_settings_error">Impossible d\'ouvrir les paramètres des données en arrière-plan sur cet appareil</string>
+    <string name="background_data_fallback_hint">Si votre appareil a ouvert les informations sur l\'application, recherchez les données en arrière-plan, l\'utilisation des données ou l\'économiseur de batterie / application et autorisez l\'activité en arrière-plan.</string>
 </resources>

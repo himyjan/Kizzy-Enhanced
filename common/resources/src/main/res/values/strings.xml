@@ -340,6 +340,13 @@
     <string name="battery_optimization_desc">Keep Kizzy running in the background so Discord Rich Presence doesn\'t stop after a while</string>
     <string name="battery_optimization_unrestricted">Unrestricted</string>
     <string name="battery_optimization_restricted">Restricted</string>
+    <string name="background_data_usage">Background data usage</string>
+    <string name="background_data_usage_desc">Allow Kizzy to use mobile data in the background so Rich Presence keeps working while the app is closed</string>
+    <string name="background_data_usage_allowed">Allowed</string>
+    <string name="background_data_usage_restricted">Restricted</string>
+    <string name="background_data_open_settings">Open data settings</string>
+    <string name="background_data_settings_error">Unable to open background data settings on this device</string>
+    <string name="background_data_fallback_hint">If your device opened App info, look for Background data, Data usage, or Battery / App battery saver and allow background activity</string>
     <string name="start_app_now">Start App Now</string>
     <string name="skip">Skip</string>
     <string name="party_current">Party Current Size</string>

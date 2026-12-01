@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Fona datu lietojums</string>
+    <string name="background_data_usage_desc">Ļaujiet Kizzy fonā izmantot mobilos datus, lai Rich Presence turpinātu darboties, kamēr lietotne ir aizvērta</string>
+    <string name="background_data_usage_allowed">Atļauts</string>
+    <string name="background_data_usage_restricted">Ierobežots</string>
+    <string name="background_data_open_settings">Atveriet datu iestatījumus</string>
+    <string name="background_data_settings_error">Šajā ierīcē nevar atvērt fona datu iestatījumus</string>
+    <string name="background_data_fallback_hint">Ja ierīcē tika atvērta lietotnes informācija, meklējiet vienumu Fona dati, Datu lietojums vai Akumulatora/lietotnes akumulatora jaudas taupīšanas režīms un atļaujiet darbības fonā.</string>
 </resources>

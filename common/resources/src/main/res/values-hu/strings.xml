@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Háttér adathasználat</string>
+    <string name="background_data_usage_desc">Engedélyezze a Kizzy számára a mobiladat-használatot a háttérben, hogy a Rich Presence továbbra is működjön, amíg az alkalmazás be van zárva</string>
+    <string name="background_data_usage_allowed">Engedélyezett</string>
+    <string name="background_data_usage_restricted">Korlátozott</string>
+    <string name="background_data_open_settings">Nyissa meg az adatbeállításokat</string>
+    <string name="background_data_settings_error">Nem lehet megnyitni a háttéradatok beállításait ezen az eszközön</string>
+    <string name="background_data_fallback_hint">Ha eszköze megnyitotta az Alkalmazásinformációkat, keresse meg a Háttéradatok, Adathasználat vagy Akkumulátor/Alkalmazás akkumulátorkímélő lehetőséget, és engedélyezze a háttértevékenységet.</string>
 </resources>

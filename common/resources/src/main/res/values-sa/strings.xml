@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">पृष्ठभूमिदत्तांशप्रयोगः</string>
+    <string name="background_data_usage_desc">पृष्ठभूमितः Kizzy इत्यस्य मोबाईल-दत्तांशस्य उपयोगं कर्तुं अनुमतिं ददातु येन एप् बन्दं भवति चेत् Rich Presence कार्यं कुर्वन् अस्ति</string>
+    <string name="background_data_usage_allowed">अनुमतम्</string>
+    <string name="background_data_usage_restricted">प्रतिबन्धितम्</string>
+    <string name="background_data_open_settings">दत्तांशसेटिंग्स् उद्घाटयन्तु</string>
+    <string name="background_data_settings_error">अस्मिन् उपकरणे पृष्ठभूमिदत्तांशसेटिंग्स् उद्घाटयितुं असमर्थः</string>
+    <string name="background_data_fallback_hint">यदि भवतां उपकरणेन App info उद्घाटितम्, तर्हि Background data, Data usage, अथवा Battery / App battery saver अन्वेष्टुम् अपि च background activity इत्यस्य अनुमतिं ददातु</string>
 </resources>

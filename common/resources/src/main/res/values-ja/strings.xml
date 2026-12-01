@@ -621,4 +621,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">バックグラウンドデータ使用量</string>
+    <string name="background_data_usage_desc">Kizzy がバックグラウンドでモバイル データを使用できるようにすることで、アプリが閉じている間もリッチ プレゼンスが機能し続けるようにします</string>
+    <string name="background_data_usage_allowed">許可される</string>
+    <string name="background_data_usage_restricted">制限付き</string>
+    <string name="background_data_open_settings">オープンデータ設定</string>
+    <string name="background_data_settings_error">このデバイスではバックグラウンド データ設定を開けません</string>
+    <string name="background_data_fallback_hint">デバイスがアプリ情報を開いた場合は、バックグラウンド データ、データ使用量、またはバッテリー/アプリのバッテリー セーバーを探し、バックグラウンド アクティビティを許可します。</string>
 </resources>

@@ -188,13 +188,13 @@ class RpcRecoveryHiltWorker @AssistedInject constructor(
                         useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
                     )
                 )
-                setDetails(playingMedia.details)
-                setState(playingMedia.state)
+                setDetails(playingMedia.songTitle)
+                setState(playingMedia.artistName)
                 setStartTimestamps(if (enableTimestamps) playingMedia.time?.start else null)
                 setStopTimestamps(if (enableTimestamps) playingMedia.time?.end else null)
                 setStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"])
-                setLargeImage(playingMedia.largeImage, playingMedia.largeText)
-                setSmallImage(playingMedia.smallImage, playingMedia.smallText)
+                setLargeImage(playingMedia.largeImage, playingMedia.albumName)
+                setSmallImage(playingMedia.smallImage, playingMedia.playbackStatusText)
                 build()
             }
 

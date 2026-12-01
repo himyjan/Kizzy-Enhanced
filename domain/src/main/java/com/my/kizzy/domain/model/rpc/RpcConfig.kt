@@ -28,16 +28,16 @@ data class RpcConfig(
     val button2: String = "",
     @SerialName("button2link")
     val button2link: String = "",
-    @SerialName("details")
-    val details: String = "",
-    @SerialName("largeImg")
-    val largeImg: String = "",
+    @SerialName("song_title")
+    val songTitle: String = "",
+    @SerialName("artist_name")
+    val artistName: String = "",
+    @SerialName("album_name")
+    val albumName: String = "",
+    @SerialName("playback_status_text")
+    val playbackStatusText: String = "",
     @SerialName("name")
     val name: String = "",
-    @SerialName("smallImg")
-    val smallImg: String = "",
-    @SerialName("state")
-    val state: String = "",
     @SerialName("status")
     val status: String = "",
     @SerialName("timestampsStart")
@@ -46,10 +46,10 @@ data class RpcConfig(
     val timestampsStop: String = "",
     @SerialName("type")
     val type: String = "",
-    @SerialName("large_text")
-    val largeText: String = "",
-    @SerialName("small_text")
-    val smallText: String = "",
+    @SerialName("large_img")
+    val largeImg: String = "",
+    @SerialName("small_img")
+    val smallImg: String = "",
     @SerialName("url")
     val url: String = "",
     // Clickable field URLs (Discord Social SDK / rich presence). The profile

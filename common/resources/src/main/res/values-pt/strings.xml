@@ -618,4 +618,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Uso de dados em segundo plano</string>
+    <string name="background_data_usage_desc">Permita que o Kizzy use dados móveis em segundo plano para que o Rich Presence continue funcionando enquanto o aplicativo estiver fechado</string>
+    <string name="background_data_usage_allowed">Permitido</string>
+    <string name="background_data_usage_restricted">Restrito</string>
+    <string name="background_data_open_settings">Abrir configurações de dados</string>
+    <string name="background_data_settings_error">Não foi possível abrir as configurações de dados em segundo plano neste dispositivo</string>
+    <string name="background_data_fallback_hint">Se o seu dispositivo abriu as informações do aplicativo, procure dados em segundo plano, uso de dados ou bateria / economia de bateria do aplicativo e permita atividades em segundo plano</string>
 </resources>

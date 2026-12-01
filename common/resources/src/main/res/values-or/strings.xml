@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">ପୃଷ୍ଠଭୂମି ତଥ୍ୟ ବ୍ୟବହାର</string>
+    <string name="background_data_usage_desc">କିଜିଙ୍କୁ ପୃଷ୍ଠଭୂମିରେ ମୋବାଇଲ୍ ଡାଟା ବ୍ୟବହାର କରିବାକୁ ଅନୁମତି ଦିଅନ୍ତୁ ତେଣୁ ଆପ୍ ବନ୍ଦ ଥିବାବେଳେ ରିଚ୍ ପ୍ରେଜେନ୍ସ କାର୍ଯ୍ୟ ଜାରି ରଖେ |</string>
+    <string name="background_data_usage_allowed">ଅନୁମୋଦିତ |</string>
+    <string name="background_data_usage_restricted">ପ୍ରତିବନ୍ଧିତ |</string>
+    <string name="background_data_open_settings">ଡାଟା ସେଟିଂ ଖୋଲନ୍ତୁ |</string>
+    <string name="background_data_settings_error">ଏହି ଡିଭାଇସରେ ପୃଷ୍ଠଭୂମି ଡାଟା ସେଟିଂ ଖୋଲିବାକୁ ଅସମର୍ଥ |</string>
+    <string name="background_data_fallback_hint">ଯଦି ଆପଣଙ୍କର ଡିଭାଇସ୍ ଆପ୍ ସୂଚନା ଖୋଲିଛି, ପୃଷ୍ଠଭୂମି ତଥ୍ୟ, ଡାଟା ବ୍ୟବହାର, କିମ୍ବା ବ୍ୟାଟେରୀ / ଆପ୍ ବ୍ୟାଟେରୀ ସେଭର୍ ଖୋଜ ଏବଂ ପୃଷ୍ଠଭୂମି କାର୍ଯ୍ୟକଳାପକୁ ଅନୁମତି ଦିଅ |</string>
 </resources>

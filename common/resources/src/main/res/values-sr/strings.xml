@@ -615,4 +615,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Коришћење позадинских података</string>
+    <string name="background_data_usage_desc">Дозволите Киззи-ју да користи мобилне податке у позадини како би Рицх Пресенце наставио да ради док је апликација затворена</string>
+    <string name="background_data_usage_allowed">Дозвољено</string>
+    <string name="background_data_usage_restricted">Ограничено</string>
+    <string name="background_data_open_settings">Отворите подешавања података</string>
+    <string name="background_data_settings_error">Није могуће отворити подешавања података у позадини на овом уређају</string>
+    <string name="background_data_fallback_hint">Ако је ваш уређај отворио информације о апликацији, потражите Позадински подаци, Употреба података или Уштеда батерије/уштеда батерије апликације и дозволите позадинску активност</string>
 </resources>

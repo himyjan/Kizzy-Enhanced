@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Taustatietojen käyttö</string>
+    <string name="background_data_usage_desc">Salli Kizzyn käyttää mobiilidataa taustalla, jotta Rich Presence jatkaa toimintaansa sovelluksen ollessa suljettuna</string>
+    <string name="background_data_usage_allowed">Sallittu</string>
+    <string name="background_data_usage_restricted">Rajoitettu</string>
+    <string name="background_data_open_settings">Avaa tietoasetukset</string>
+    <string name="background_data_settings_error">Taustatietojen asetuksia ei voi avata tällä laitteella</string>
+    <string name="background_data_fallback_hint">Jos laitteesi avasi Sovellustiedot, etsi Taustatiedot, Datan käyttö tai Akun / sovelluksen virransäästö ja salli taustatoiminta</string>
 </resources>

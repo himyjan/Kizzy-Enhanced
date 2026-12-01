@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Hannergronddatenverbrauch</string>
+    <string name="background_data_usage_desc">Erlaabt de Kizzy mobil Daten am Hannergrond ze benotzen sou datt Rich Presence weider funktionnéiert wärend d\'App zou ass</string>
+    <string name="background_data_usage_allowed">Erlaabt</string>
+    <string name="background_data_usage_restricted">Beschränkt</string>
+    <string name="background_data_open_settings">Open daten Astellunge</string>
+    <string name="background_data_settings_error">Kann d\'Astellunge fir Hannergronddaten op dësem Apparat net opmaachen</string>
+    <string name="background_data_fallback_hint">Wann Ären Apparat App Info opgemaach huet, kuckt no Hannergronddaten, Dateverbrauch oder Batterie / App Batteriespuer an erlaabt Hannergrondaktivitéit</string>
 </resources>

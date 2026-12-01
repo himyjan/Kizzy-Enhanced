@@ -615,4 +615,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Өгөгдлийн суурь ашиглалт</string>
+    <string name="background_data_usage_desc">Kizzy-д гар утасны датаг далд ашиглахыг зөвшөөрч, Rich Presence програмыг хаасан үед үргэлжлүүлэн ажиллана</string>
+    <string name="background_data_usage_allowed">Зөвшөөрөгдсөн</string>
+    <string name="background_data_usage_restricted">Хязгаарлагдмал</string>
+    <string name="background_data_open_settings">Өгөгдлийн тохиргоог нээнэ үү</string>
+    <string name="background_data_settings_error">Энэ төхөөрөмж дээр далд өгөгдлийн тохиргоог нээх боломжгүй байна</string>
+    <string name="background_data_fallback_hint">Хэрэв таны төхөөрөмж Аппын мэдээллийг нээсэн бол арын дата, Дата ашиглалт эсвэл Батарей / Апп-ын батарей хэмнэгчийг хайж, арын үйл ажиллагааг зөвшөөрнө үү.</string>
 </resources>

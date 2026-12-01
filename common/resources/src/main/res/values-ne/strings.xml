@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">पृष्ठभूमि डेटा उपयोग</string>
+    <string name="background_data_usage_desc">Kizzy लाई पृष्ठभूमिमा मोबाइल डेटा प्रयोग गर्न अनुमति दिनुहोस् ताकि रिच प्रेजेन्सले एप बन्द हुँदा पनि काम गरिरहोस्</string>
+    <string name="background_data_usage_allowed">अनुमति दिइयो</string>
+    <string name="background_data_usage_restricted">प्रतिबन्धित</string>
+    <string name="background_data_open_settings">डाटा सेटिङहरू खोल्नुहोस्</string>
+    <string name="background_data_settings_error">यस यन्त्रमा पृष्ठभूमि डेटा सेटिङहरू खोल्न असमर्थ</string>
+    <string name="background_data_fallback_hint">यदि तपाईंको उपकरणले एप जानकारी खोलेको छ भने, पृष्ठभूमि डेटा, डेटा प्रयोग, वा ब्याट्री / एप ब्याट्री सेभर खोज्नुहोस् र पृष्ठभूमि गतिविधिलाई अनुमति दिनुहोस्</string>
 </resources>
