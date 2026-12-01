@@ -10,11 +10,9 @@
  *
  */
 
-
 package com.my.kizzy.data.get_current_data.app
-import com.my.kizzy.domain.interfaces.LogTags
-import android.annotation.SuppressLint
 
+import android.annotation.SuppressLint
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -22,76 +20,63 @@ import android.os.Build
 import android.util.Log
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.RpcImage
+import com.my.kizzy.domain.interfaces.LogTags
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 
 /**
- * Queries Android [UsageStatsManager] events to find the most recently resumed
- * foreground application and builds a [CommonRpc] snapshot for it.
+ * Resolves the currently active foreground application via [UsageStatsManager] and builds a
+ * [CommonRpc] payload with its friendly application label and icon[cite: 16].
  */
 class GetCurrentlyRunningApp @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    // ACTIVITY_RESUMED was introduced on Android 10 (API 29); use MOVE_TO_FOREGROUND on older APIs.
-    private val foregroundEventType: Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            UsageEvents.Event.ACTIVITY_RESUMED
-        } else {
-            @Suppress("DEPRECATION")
-            UsageEvents.Event.MOVE_TO_FOREGROUND
-        }
+
+    private val usageStatsManager: UsageStatsManager? by lazy {
+        context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+    }
 
     /**
-     * Returns a [CommonRpc] representing the foreground app within the last [lookBackMs]
-     * milliseconds, or an empty [CommonRpc] if none is found or the app is excluded.
+     * Returns a [CommonRpc] representing the active foreground app within [lookBackMs],
+     * or an empty [CommonRpc] if no eligible foreground package is found[cite: 16].
      */
     operator fun invoke(lookBackMs: Long = DEFAULT_LOOK_BACK_MS): CommonRpc {
-        val safeLookBackMs = lookBackMs.coerceAtLeast(1_000L)
-        val usageStatsManager =
-            context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
-                ?: return CommonRpc()
+        val safeLookBackMs = lookBackMs.coerceAtLeast(MIN_LOOK_BACK_MS)
+        val manager = usageStatsManager
+        if (manager == null) {
+            Log.w(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: UsageStatsManager unavailable")
+            return CommonRpc()
+        }
 
         val now = System.currentTimeMillis()
-        var latestPackage: String? = null
-        var latestTimestamp = 0L
-        var eventCount = 0
-
-        try {
-            @SuppressLint("MissingPermission")
-            val events = usageStatsManager.queryEvents(now - safeLookBackMs, now)
-            val event = UsageEvents.Event()
-            while (events != null && events.hasNextEvent()) {
-                events.getNextEvent(event)
-                eventCount++
-                if (event.eventType != foregroundEventType) continue
-                // Use >= so events sharing the exact same millisecond keep the latest in stream order.
-                if (event.timeStamp >= latestTimestamp) {
-                    latestTimestamp = event.timeStamp
-                    latestPackage = event.packageName
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(LogTags.APP_DETECTION, "Failed to query usage events", e)
-            return CommonRpc()
-        }
-
-        val packageName = latestPackage
-        Log.d(
-            "GetCurrentlyRunningApp",
-            "queryEvents: eventCount=$eventCount latestPackage=$packageName latestTimestamp=$latestTimestamp lookBackMs=$safeLookBackMs"
+        val scanResult = queryForegroundEvents(
+            manager = manager,
+            beginTimeMs = (now - safeLookBackMs).coerceAtLeast(0L),
+            endTimeMs = now,
         )
 
+        Log.d(
+            LogTags.APP_DETECTION,
+            "GetCurrentlyRunningApp queryEvents: eventCount=${scanResult.eventCount} " +
+                "latestPackage=${scanResult.latestPackage} latestTimestamp=${scanResult.latestTimestamp} " +
+                "lookBackMs=$safeLookBackMs",
+        )
+
+        val packageName = scanResult.activeForegroundPackage
+            ?: scanResult.latestPackage
+            ?: queryFallbackUsageStats(manager, now)
+
         if (packageName.isNullOrBlank() || packageName in EXCLUDED_PACKAGES) {
-            Log.d(LogTags.APP_DETECTION, "Returning empty (package null/blank/excluded: $packageName)")
+            Log.d(
+                LogTags.APP_DETECTION,
+                "GetCurrentlyRunningApp: returning empty (package null/blank/excluded: $packageName)",
+            )
             return CommonRpc()
         }
 
-        val appLabel = runCatching {
-            val appInfo = context.packageManager.getApplicationInfo(packageName, 0)
-            context.packageManager.getApplicationLabel(appInfo).toString().takeIf { it.isNotBlank() }
-        }.getOrNull() ?: packageName
+        val appLabel = resolveApplicationLabel(packageName)
+        Log.d(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: returning app=$packageName ($appLabel)")
 
-        Log.d(LogTags.APP_DETECTION, "Returning app: $packageName ($appLabel)")
         return CommonRpc(
             name = appLabel,
             songTitle = null,
@@ -101,12 +86,127 @@ class GetCurrentlyRunningApp @Inject constructor(
         )
     }
 
-    private companion object {
-        const val DEFAULT_LOOK_BACK_MS = 30_000L
+    private fun resolveApplicationLabel(packageName: String): String =
+        runCatching {
+            val pm = context.packageManager
+            val appInfo = pm.getApplicationInfo(packageName, 0)
+            pm.getApplicationLabel(appInfo).toString().trim().takeIf { it.isNotEmpty() }
+        }.getOrNull() ?: packageName
+
+    private fun queryFallbackUsageStats(manager: UsageStatsManager, nowMs: Long): String? {
+        val statsBegin = (nowMs - STATS_LOOKBACK_MS).coerceAtLeast(0L)
+        val stats = try {
+            @SuppressLint("MissingPermission")
+            manager.queryUsageStats(UsageStatsManager.INTERVAL_BEST, statsBegin, nowMs)
+        } catch (e: Exception) {
+            Log.w(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: queryUsageStats fallback failed", e)
+            null
+        }.orEmpty()
+
+        val fallbackPkg = stats
+            .filter { stat ->
+                val pkg = stat.packageName?.takeIf { it.isNotBlank() } ?: return@filter false
+                pkg !in EXCLUDED_PACKAGES && pkg !in SYSTEM_PACKAGES && stat.lastTimeUsed > 0L
+            }
+            .maxByOrNull { it.lastTimeUsed }
+            ?.packageName
+
+        if (fallbackPkg != null) {
+            Log.d(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: fallback package=$fallbackPkg")
+        }
+        return fallbackPkg
+    }
+
+    internal data class EventScanResult(
+        val eventCount: Int,
+        val latestPackage: String?,
+        val latestTimestamp: Long,
+        val activeForegroundPackage: String?,
+    )
+
+    internal companion object {
+        const val MIN_LOOK_BACK_MS = 1_000L
+        const val DEFAULT_LOOK_BACK_MS = 10 * 60_000L
+        private const val STATS_LOOKBACK_MS = 24 * 60 * 60_000L
+
         val EXCLUDED_PACKAGES = setOf(
             "com.my.kizzy",
             "com.my.kizzy.enhanced",
             "com.discord",
         )
+
+        private val SYSTEM_PACKAGES = setOf(
+            "android",
+            "com.android.systemui",
+        )
+
+        internal fun queryForegroundEvents(
+            manager: UsageStatsManager,
+            beginTimeMs: Long,
+            endTimeMs: Long,
+        ): EventScanResult {
+            val foregroundType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION")
+                UsageEvents.Event.MOVE_TO_FOREGROUND
+            }
+            val backgroundType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                UsageEvents.Event.ACTIVITY_PAUSED
+            } else {
+                @Suppress("DEPRECATION")
+                UsageEvents.Event.MOVE_TO_BACKGROUND
+            }
+
+            var eventCount = 0
+            var latestPackage: String? = null
+            var latestTimestamp = 0L
+            var activeForegroundPackage: String? = null
+            var activeForegroundTimestamp = 0L
+
+            try {
+                @SuppressLint("MissingPermission")
+                val events = manager.queryEvents(beginTimeMs, endTimeMs)
+                val event = UsageEvents.Event()
+                while (events != null && events.hasNextEvent()) {
+                    events.getNextEvent(event)
+                    eventCount++
+
+                    val pkg = event.packageName?.takeIf { it.isNotBlank() } ?: continue
+                    if (pkg in SYSTEM_PACKAGES) continue
+
+                    when (event.eventType) {
+                        foregroundType,
+                        UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                            if (event.timeStamp >= latestTimestamp) {
+                                latestTimestamp = event.timeStamp
+                                latestPackage = pkg
+                            }
+                            if (event.timeStamp >= activeForegroundTimestamp) {
+                                activeForegroundTimestamp = event.timeStamp
+                                activeForegroundPackage = pkg
+                            }
+                        }
+                        backgroundType,
+                        UsageEvents.Event.MOVE_TO_BACKGROUND,
+                        UsageEvents.Event.ACTIVITY_STOPPED -> {
+                            // Clear active foreground only if the currently tracked foreground app exited.
+                            if (pkg == activeForegroundPackage && event.timeStamp >= activeForegroundTimestamp) {
+                                activeForegroundPackage = null
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(LogTags.APP_DETECTION, "Failed to query usage events", e)
+            }
+
+            return EventScanResult(
+                eventCount = eventCount,
+                latestPackage = latestPackage,
+                latestTimestamp = latestTimestamp,
+                activeForegroundPackage = activeForegroundPackage,
+            )
+        }
     }
 }

@@ -1256,6 +1256,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         stateRepository.setPaused(isPaused)
 
         val showCoverArtGlobal = !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
+        val showChannelIcon = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, false)
 
         val largeImage = if (showCoverArtGlobal && showCoverArt) {
             playingMedia.largeImage
@@ -1264,13 +1265,17 @@ class MediaRpcService : Service(), RpcTargetHost {
             null
         }
 
-        val smallImage = playingMedia.smallImage
+        val channelIcon = if (showChannelIcon) {
+            playingMedia.smallImage
+        } else {
+            null
+        }
+        val smallImage = channelIcon
             ?: if (showCoverArtGlobal && showCoverArt) {
             Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
         } else {
             null
         }
-
         val showSongAsTitle = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, true)
         val showAppNameInDetails = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS, true)
         val songName = playingMedia.songTitle?.takeIf { it.isNotBlank() }
