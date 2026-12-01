@@ -72,16 +72,16 @@ class RpcPreviewViewModel @AssistedInject constructor(
                 || rpcManager.activeRpc.value.contains(RpcManager.RpcType.MediaRpc)
 
             base.copy(
-                songTitle = if (isMediaActive) base.songTitle.copyIfNotEmpty(mediaData.title) else base.songTitle,
-                artistName = if (isMediaActive) base.artistName.copyIfNotEmpty(mediaData.artist) else base.artistName,
+                details = if (isMediaActive) base.details.copyIfNotEmpty(mediaData.title) else base.details,
+                state = if (isMediaActive) base.state.copyIfNotEmpty(mediaData.artist) else base.state,
                 timestampsStart =
                     if (isMediaActive) mediaData.tsStart?.toString() ?: base.timestampsStart
                     else base.timestampsStart,
                 timestampsStop =
                     if (isMediaActive) mediaData.tsStop?.toString() ?: base.timestampsStop
                     else base.timestampsStop,
-                largeImg = if (isMediaActive) imagesData.large ?: base.largeImg else base.largeImg,
-                smallImg = if (isMediaActive) imagesData.small ?: base.smallImg else base.smallImg,
+                largeImage = if (isMediaActive) imagesData.large ?: base.largeImage else base.largeImage,
+                smallImage = if (isMediaActive) imagesData.small ?: base.smallImage else base.smallImage,
                 paused = if (isMediaActive) mediaData.isPaused else base.paused,
                 pausedPositionMs =
                     if (isMediaActive) imagesData.pausedPosition else base.pausedPositionMs,

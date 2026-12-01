@@ -256,13 +256,13 @@ fun ActivityRow(
     }
 
     val renderedDetails = if (isPlaying) {
-        rpcConfig.songTitle.takeIf { it.isNotEmpty() }
+        rpcConfig.details.takeIf { it.isNotEmpty() }
             ?: stringResource(id = R.string.user_profile)
     } else {
-        rpcConfig?.songTitle
+        rpcConfig?.details
     }
-    val renderedState = rpcConfig?.artistName?.takeIf { it.isNotEmpty() }
-    val renderedLargeText = rpcConfig?.albumName?.takeIf { it.isNotEmpty() }
+    val renderedState = rpcConfig?.state?.takeIf { it.isNotEmpty() }
+    val renderedLargeText = rpcConfig?.largeText?.takeIf { it.isNotEmpty() }
     val cfg = rpcConfig
 
     // Discord Media RPC may place the artist/channel link in any of these fields.
@@ -328,7 +328,7 @@ fun ActivityRow(
                     Modifier
                         .size(88.dp)
                 ) {
-                    val rawLargeImg = cfg?.largeImg?.trim()?.takeIf { it.isNotEmpty() }
+                    val rawLargeImg = cfg?.largeImage?.trim()?.takeIf { it.isNotEmpty() }
                     val strippedLargeImg = rawLargeImg?.removePrefix("mp:")
                     Box(
                         modifier = Modifier
@@ -356,7 +356,7 @@ fun ActivityRow(
                                 .clickable { openLink(largeTextLink) },
                         ) {}
                     }
-                    val rawSmallImg = cfg?.smallImg?.trim()?.takeIf { it.isNotEmpty() }
+                    val rawSmallImg = cfg?.smallImage?.trim()?.takeIf { it.isNotEmpty() }
                     if (rawSmallImg != null) {
                         val strippedSmallImg = rawSmallImg.removePrefix("mp:")
                         Box(

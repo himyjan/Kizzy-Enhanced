@@ -12,7 +12,6 @@
 
 package com.my.kizzy.domain.model.release
 
-
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,7 +22,7 @@ data class Asset(
     @SerialName("browser_download_url")
     val browserDownloadUrl: String? = null,
     @SerialName("id")
-    val id: Int? = null,
+    val id: Long? = null,
     @SerialName("node_id")
     val nodeId: String? = null,
     @SerialName("name")
@@ -35,9 +34,9 @@ data class Asset(
     @SerialName("content_type")
     val contentType: String? = null,
     @SerialName("size")
-    val size: Int? = null,
+    val size: Long? = null,
     @SerialName("download_count")
-    val downloadCount: Int? = null,
+    val downloadCount: Long? = null,
     @SerialName("created_at")
     val createdAt: String? = null,
     @SerialName("updated_at")

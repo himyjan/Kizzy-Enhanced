@@ -5,10 +5,7 @@ package com.my.kizzy.domain.model
 import com.my.kizzy.domain.model.release.Release
 
 /**
- * A class that represents a version.
- * @param numbers The version numbers.
- * @property major The major version number.
- * @property minor The minor version number.
+ * A simple two-part version representation used for update checks.
  */
 class Version(numbers: List<String>) {
 
@@ -21,16 +18,10 @@ class Version(numbers: List<String>) {
     }
 
     constructor() : this(listOf())
-    constructor(string: String?) : this(string?.split(".") ?: listOf())
+    constructor(string: String?) : this(string?.let(::normalizeVersionParts) ?: listOf())
 
     override fun toString() = "$major.$minor"
 
-    /**
-     * Use [major], [minor] for comparison.
-     *
-     * 1. [major] <=> [other.major]
-     * 2. [minor] <=> [other.minor]
-     */
     operator fun compareTo(other: Version): Int = when {
         major > other.major -> 1
         major < other.major -> -1
@@ -39,17 +30,51 @@ class Version(numbers: List<String>) {
         else -> 0
     }
 
-    /**
-     * Returns whether this version is larger [current] version.
-     */
     fun whetherNeedUpdate(current: Version): Boolean = this > current
+
+    companion object {
+        private val VERSION_REGEX = Regex("(\\d+)(?:\\.(\\d+))?")
+
+        /**
+         * Kizzy release tags may be:
+         * - enhanced-156
+         * - 6.2-enhanced-156
+         * - v6.2-enhanced-156
+         * - 6.2.0
+         *
+         * Update detection is based on the trailing enhanced build number when
+         * present, otherwise on the first two numeric components.
+         */
+        fun normalizeVersionParts(raw: String): List<String> {
+            val trimmed = raw.trim()
+            val enhancedBuild = Regex("(?:^|[-_])enhanced[-_](\\d+)(?:\\D|$)", RegexOption.IGNORE_CASE)
+                .find(trimmed)
+                ?.groupValues
+                ?.getOrNull(1)
+
+            if (enhancedBuild != null) {
+                return listOf("0", enhancedBuild)
+            }
+
+            val plainBuild = Regex("(?:^|[-_])(\\d+)$")
+                .find(trimmed)
+                ?.groupValues
+                ?.getOrNull(1)
+
+            if (plainBuild != null && !trimmed.contains('.')) {
+                return listOf("0", plainBuild)
+            }
+
+            val match = VERSION_REGEX.find(trimmed) ?: return listOf("0", "0")
+            return listOf(
+                match.groupValues.getOrNull(1) ?: "0",
+                match.groupValues.getOrNull(2) ?: "0",
+            )
+        }
+    }
 }
 
-// Extract trailing build number for both "6.2-enhanced-13" and "enhanced-13"
-private fun String?.buildNumber(): Int? = this?.substringAfterLast("-")?.toIntOrNull()
-
 fun String?.toVersion(): Version =
-    buildNumber()?.let { Version(listOf("0", it.toString())) } ?: Version(this)
+    Version(this?.let(Version::normalizeVersionParts) ?: listOf("0", "0"))
 
-fun Release.toVersion(): Version =
-    tagName.buildNumber()?.let { Version(listOf("0", it.toString())) } ?: Version(tagName)
+fun Release.toVersion(): Version = tagName.toVersion()

@@ -11,6 +11,7 @@
 
 package com.my.kizzy.data.rpc
 
+import com.my.kizzy.domain.model.rpc.ActivityAssets
 import com.my.kizzy.domain.model.rpc.DesiredPresence
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -40,14 +41,14 @@ class RichPresenceCoordinatorTest {
 
             val input = DesiredPresence(
                 name = "Test Track",
-                largeImageSource = "https://example.com/art.png"
+                assets = ActivityAssets(largeImage = "https://example.com/art.png")
             )
 
             coordinator.onNewPresence(input)
             val resolved = coordinator.resolvedPresence.value
 
             assertEquals("Test Track", resolved?.name)
-            assertEquals("mp:attachments/1/2/art.png", resolved?.largeImageSource)
+            assertEquals("mp:attachments/1/2/art.png", resolved?.assets?.largeImage)
         }
     }
 

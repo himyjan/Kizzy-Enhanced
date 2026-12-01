@@ -141,7 +141,7 @@ class ListenBrainzScrobbleClient @Inject constructor(
                 when (response.code) {
                     200 -> SubmitListenResult.Success
                     401 -> SubmitListenResult.Unauthorized(
-                        response.body?.string()?.ifBlank { null } ?: "Unauthorized ListenBrainz token",
+                        response.body.string().ifBlank { null } ?: "Unauthorized ListenBrainz token",
                     )
                     429 -> {
                         val retrySeconds = response.header("Retry-After")?.toLongOrNull()
@@ -150,7 +150,7 @@ class ListenBrainzScrobbleClient @Inject constructor(
                     }
                     else -> SubmitListenResult.Error(
                         code = response.code,
-                        message = response.body?.string()?.ifBlank { null }
+                        message = response.body.string().ifBlank { null }
                             ?: "HTTP ${response.code}",
                     )
                 }

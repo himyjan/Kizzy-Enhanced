@@ -216,8 +216,8 @@ fun PreviewRpcPreviewScreen() {
         avatarUrl = "https://cdn.discordapp.com/avatars/123456789/avatar.png",
         rpcConfig = RpcConfig(
             name = "Kizzy",
-            songTitle = "Using Kizzy",
-            artistName = "Listening to music",
+            details = "Using Kizzy",
+            state = "Listening to music",
             button1 = "Spotify",
             button1link = "https://spotify.com",
             button2 = "YouTube",

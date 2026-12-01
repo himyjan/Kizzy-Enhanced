@@ -498,10 +498,10 @@ fun UserScreenPreview2() {
             rpcConfigs = listOf(
                 RpcConfig(
                     name = "Lo-fi Beats",
-                    songTitle = "Chillhop Music",
-                    artistName = "Jazzhop & Chillhop - September 2024",
-                    largeImg = "attachments/123456789/album_art.png",
-                    smallImg = "attachments/123456789/artist_icon.png",
+                    details = "Chillhop Music",
+                    state = "Jazzhop & Chillhop - September 2024",
+                    largeImage = "attachments/123456789/album_art.png",
+                    smallImage = "attachments/123456789/artist_icon.png",
                     timestampsStart = "${System.currentTimeMillis() - 30000}",
                     timestampsStop = "${System.currentTimeMillis() + 180000}",
                     type = "2",
@@ -523,7 +523,7 @@ fun UserScreenPreview3() {
     UserScreen(
         state = UserState.LoadingCompleted(
             user = fakeUser,
-            rpcConfigs = listOf(RpcConfig(name = "Kizzy", songTitle = "Using Kizzy"))
+            rpcConfigs = listOf(RpcConfig(name = "Kizzy", details = "Using Kizzy"))
         ),
         onBackPressed = {},
         onLogout = { _, _ -> }

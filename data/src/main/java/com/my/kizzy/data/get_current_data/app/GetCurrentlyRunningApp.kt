@@ -81,8 +81,6 @@ class GetCurrentlyRunningApp @Inject constructor(
 
         return CommonRpc(
             name = appLabel,
-            songTitle = null,
-            artistName = null,
             largeImage = RpcImage.ApplicationIcon(packageName, context),
             packageName = packageName,
         )

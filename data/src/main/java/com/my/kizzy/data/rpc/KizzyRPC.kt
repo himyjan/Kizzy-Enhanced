@@ -13,6 +13,7 @@ package com.my.kizzy.data.rpc
 
 import android.media.session.PlaybackState
 import com.my.kizzy.domain.interfaces.Logger
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.Prefs.CUSTOM_ACTIVITY_TYPE
@@ -239,10 +240,10 @@ class KizzyRPC @Inject constructor(
     private fun presenceHash(commonRpc: CommonRpc, buttons: List<ActivityButton>?): Int {
         var result = 1
         result = 31 * result + commonRpc.name.hashCode()
-        result = 31 * result + (commonRpc.songTitle?.hashCode() ?: 0)
-        result = 31 * result + (commonRpc.artistName?.hashCode() ?: 0)
-        result = 31 * result + (commonRpc.albumName?.hashCode() ?: 0)
-        result = 31 * result + (commonRpc.playbackStatusText?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.details?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.state?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.assets?.largeText?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.assets?.smallText?.hashCode() ?: 0)
         result = 31 * result + (commonRpc.detailsUrl?.hashCode() ?: 0)
         result = 31 * result + (commonRpc.stateUrl?.hashCode() ?: 0)
         result = 31 * result + (commonRpc.largeUrl?.hashCode() ?: 0)
@@ -252,8 +253,8 @@ class KizzyRPC @Inject constructor(
         result = 31 * result + (commonRpc.platform?.hashCode() ?: 0)
         result = 31 * result + imageFingerprint(commonRpc.largeImage)
         result = 31 * result + imageFingerprint(commonRpc.smallImage)
-        result = 31 * result + (commonRpc.time?.start != null).hashCode()
-        result = 31 * result + (commonRpc.time?.end != null).hashCode()
+        result = 31 * result + (commonRpc.timestamps?.start != null).hashCode()
+        result = 31 * result + (commonRpc.timestamps?.end != null).hashCode()
         result = 31 * result + (buttons?.hashCode() ?: 0)
         return result
     }
@@ -272,7 +273,7 @@ class KizzyRPC @Inject constructor(
         is RpcImage.BitmapImage -> image.title.hashCode()
     }
 
-    private fun isTimelineJump(timestamps: Timestamps?): Boolean {
+    private fun isTimelineJump(timestamps: ActivityTimestamps?): Boolean {
         if (timestamps == null) return false
         val newStart = timestamps.start
         val newEnd = timestamps.end
@@ -551,9 +552,7 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ) {
-        val time = commonRpc.time?.let { t ->
-            Timestamps(start = t.start, end = t.end)
-        }.takeIf { enableTimestamps == true }
+        val time = commonRpc.timestamps.takeIf { enableTimestamps == true }
 
         if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
             party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
@@ -659,19 +658,19 @@ class KizzyRPC @Inject constructor(
             activities = listOf(
                 Activity(
                     name = commonRpc.name.sanitize(),
-                    details = commonRpc.songTitle?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    state = commonRpc.artistName?.takeIf { it.isNotEmpty() }?.sanitize(),
+                    details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
+                    state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
                     detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl),
                     stateUrl = sanitizeFieldUrl(commonRpc.stateUrl),
                     type = activityType,
                     platform = commonRpc.platform?.sanitize(),
-                    timestamps = time,
+                    timestamps = time?.let { Timestamps(start = it.start, end = it.end) },
                     url = sanitizeStreamUrl(commonRpc.mediaUrl, activityType),
                     assets = Assets(
                         largeImage = finalLargeImageWithDefault,
                         smallImage = finalSmallImageWithDefault,
-                        largeText = commonRpc.albumName?.sanitize(),
-                        smallText = commonRpc.playbackStatusText?.sanitize(),
+                        largeText = commonRpc.assets?.largeText?.sanitize(),
+                        smallText = commonRpc.assets?.smallText?.sanitize(),
                         largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() },
                         smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() },
                     ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
@@ -718,7 +717,7 @@ class KizzyRPC @Inject constructor(
     private fun rememberLastPresence(
         commonRpc: CommonRpc,
         buttonsSnapshot: List<ActivityButton>?,
-        time: Timestamps?,
+        time: ActivityTimestamps?,
         largeImage: String?,
         smallImage: String?,
     ) {
@@ -730,15 +729,15 @@ class KizzyRPC @Inject constructor(
 
         val config = com.my.kizzy.domain.model.rpc.RpcConfig(
             name = commonRpc.name,
-            songTitle = commonRpc.songTitle.orEmpty(),
-            artistName = commonRpc.artistName.orEmpty(),
+            details = commonRpc.details.orEmpty(),
+            state = commonRpc.state.orEmpty(),
             type = (commonRpc.type ?: 0).toString(),
             timestampsStart = time?.start?.toString().orEmpty(),
             timestampsStop = time?.end?.toString().orEmpty(),
-            largeImg = largeImage.orEmpty(),
-            smallImg = smallImage.orEmpty(),
-            albumName = commonRpc.albumName.orEmpty(),
-            playbackStatusText = commonRpc.playbackStatusText.orEmpty(),
+            largeImage = largeImage.orEmpty(),
+            smallImage = smallImage.orEmpty(),
+            largeText = commonRpc.assets?.largeText.orEmpty(),
+            smallText = commonRpc.assets?.smallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),

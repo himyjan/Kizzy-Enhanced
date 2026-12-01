@@ -15,7 +15,8 @@ import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.RpcImage
-import com.my.kizzy.data.rpc.Timestamps
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
+import com.my.kizzy.domain.model.rpc.ActivityAssets
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.domain.interfaces.Logger
@@ -164,7 +165,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
         }.getOrDefault(0L)
 
-        val timestamps = computeTimestamps(
+        val mediaTimestamps = computeTimestamps(
             playbackState = playbackState,
             positionMs = position,
             durationMs = duration,
@@ -241,19 +242,17 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val commonRpc = CommonRpc(
             name = rpcName,
-            songTitle = title,
-            artistName = stateLine,
+            details = title,
+            state = stateLine,
             detailsUrl = detailsUrl,
             stateUrl = artistUrl,
             largeImage = coverArt,
             smallImage = smallImageRpc,
-            playbackStatusText = smallTextRpc,
-            smallImageChannelUrl = smallImageChannelUrl,
+            largeText = largeTextValue,
+            smallText = smallTextRpc,
             largeUrl = mediaUrl,
-            albumName = largeTextValue,
-            largeTextIsPlaylist = largeTextIsPlaylist,
             packageName = "$title::$pkg",
-            time = timestamps,
+            timestamps = ActivityTimestamps(start = mediaTimestamps?.start?.div(1000), end = mediaTimestamps?.end?.div(1000)),
             mediaUrl = mediaUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
@@ -270,24 +269,23 @@ class MediaSessionPayloadBuilder @Inject constructor(
             packageName = pkg,
             title = title,
             artist = author,
-            songTitle = title,
-            artistName = author.takeIf { it.isNotBlank() },
+            details = title,
             state = stateLine,
             album = album,
             playlistName = playlistName,
-            albumName = largeTextValue,
+            largeText = largeTextValue,
             largeTextIsPlaylist = largeTextIsPlaylist,
             coverArt = coverArt,
             appIcon = appIcon,
             playbackStateIcon = playbackStateIcon(playbackState),
             smallImage = smallImageRpc,
-            playbackStatusText = smallTextRpc,
+            smallText = smallTextRpc,
             smallImageChannelUrl = smallImageChannelUrl,
             playbackState = playbackState,
             duration = duration,
             position = position,
             isMusicMetadata = isMusic,
-            timestamps = timestamps,
+            timestamps = mediaTimestamps,
             audioChannels = audioChannels,
             allArtists = metadataResolver.getAllArtists(metadata),
             mediaUrl = mediaUrl,
@@ -322,7 +320,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         durationMs: Long,
         lastPositionUpdateTimeMs: Long,
         playbackSpeed: Float,
-    ): Timestamps? {
+    ): ActivityTimestamps? {
         if (durationMs > 0L) {
             var currentPos = positionMs
             if (isPlaybackActive(playbackState) && lastPositionUpdateTimeMs > 0L) {
@@ -333,11 +331,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
             val clampedPos = currentPos.coerceIn(0L, durationMs)
             val now = System.currentTimeMillis()
             val start = now - clampedPos
-            return Timestamps(start = start, end = start + durationMs)
+            return ActivityTimestamps(start = start / 1000, end = (start + durationMs) / 1000)
         }
         if (positionMs > 0L) {
             val now = System.currentTimeMillis()
-            return Timestamps(start = now - positionMs)
+            return ActivityTimestamps(start = (now - positionMs) / 1000)
         }
         return null
     }

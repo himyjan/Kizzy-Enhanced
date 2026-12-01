@@ -43,12 +43,12 @@ import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.TemplateKeys
 import com.my.kizzy.data.rpc.TemplateProcessor
-import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
 import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
@@ -504,7 +504,7 @@ class ManualRpc : Service(), RpcTargetHost {
                             val startMs = resolveAppStartTimestamp(currentApp.packageName)
                             val appInfo = currentApp.copy(
                                 name = displayName?.takeIf { it.isNotBlank() } ?: currentApp.name,
-                                time = Timestamps(start = startMs),
+                                timestamps = ActivityTimestamps(start = startMs / 1000),
                             )
                             updatePresence(appInfo = appInfo, forceRefresh = true)
                         } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {
@@ -612,7 +612,7 @@ class ManualRpc : Service(), RpcTargetHost {
         var finalSmallImage: RpcImage?
         val finalLargeText: String?
         val finalSmallText: String?
-        val finalTimestamps: Timestamps?
+        val finalTimestamps: ActivityTimestamps?
         val effectivePackageName: String?
 
         if (currentContextIsMedia) {
@@ -643,7 +643,7 @@ class ManualRpc : Service(), RpcTargetHost {
                 )
                 finalDetails = resolveTemplateValue(
                     processor.process(currentTemplateDetails),
-                    richMediaInfo.title
+                    richMediaInfo.details
                 )
                 finalState = resolveTemplateValue(
                     processor.process(currentTemplateState),
@@ -672,7 +672,7 @@ class ManualRpc : Service(), RpcTargetHost {
                 else -> null
             }
 
-            finalLargeText = richMediaInfo.albumName ?: richMediaInfo.playlistName
+            finalLargeText = richMediaInfo.largeText ?: richMediaInfo.playlistName
             finalSmallText = when {
                 finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
                 finalSmallImageChannelUrl != null -> richMediaInfo.state?.takeIf { it.isNotEmpty() }
@@ -683,13 +683,13 @@ class ManualRpc : Service(), RpcTargetHost {
         } else if (currentContextIsApp) {
             effectivePackageName = appInfo.packageName
             finalName = resolveTemplateValue(processor.process(currentTemplateName), appInfo.name)
-            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), appInfo.songTitle)
-            finalState = resolveTemplateValue(processor.process(currentTemplateState), appInfo.artistName)
+            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), appInfo.details)
+            finalState = resolveTemplateValue(processor.process(currentTemplateState), appInfo.state)
             finalLargeImage = appInfo.largeImage
             finalSmallImage = appInfo.smallImage
-            finalLargeText = appInfo.albumName
-            finalSmallText = appInfo.playbackStatusText
-            finalTimestamps = resolveTimestamps(appInfo.time)
+            finalLargeText = appInfo.largeText
+            finalSmallText = appInfo.smallText
+            finalTimestamps = resolveTimestamps(appInfo.timestamps)
         } else {
             finalName = null
             finalDetails = null
@@ -823,17 +823,17 @@ class ManualRpc : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
-            songTitle = finalDetails,
-            artistName = finalState,
+            details = finalDetails,
+            state = finalState,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
             largeImage = finalLargeImage,
             smallImage = finalSmallImage,
             smallImageChannelUrl = finalSmallImageChannelUrl,
             largeUrl = finalLargeUrl,
-            albumName = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
-            playbackStatusText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
-            time = finalTimestamps,
+            largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
+            smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
+            timestamps = finalTimestamps,
             packageName = effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
             mediaUrl = rawMediaMetadata?.let {
@@ -865,7 +865,7 @@ class ManualRpc : Service(), RpcTargetHost {
                     MediaServiceResolver.mediaLinkLabel(
                         url,
                         effectivePackageName,
-                        commonRpc.type ?: ActivityTypeResolver.DEFAULT_TYPE,
+                        commonRpc.type,
                     ),
                     url,
                 )
@@ -902,19 +902,19 @@ class ManualRpc : Service(), RpcTargetHost {
             ?: (null to null)
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
-            songTitle = finalDetails.orEmpty(),
-            artistName = finalState.orEmpty(),
-            type = (commonRpc.type ?: 0).toString(),
+            details = finalDetails.orEmpty(),
+            state = finalState.orEmpty(),
+            type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.start?.toString().orEmpty(),
             timestampsStop = finalTimestamps?.end?.toString().orEmpty(),
-            albumName = finalLargeText.orEmpty(),
-            playbackStatusText = finalSmallText.orEmpty(),
+            largeText = finalLargeText.orEmpty(),
+            smallText = finalSmallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),
             smallUrl = commonRpc.smallUrl.orEmpty(),
-            largeImg = resolvedLargeImage.orEmpty(),
-            smallImg = finalSmallImageChannelUrl ?: resolvedSmallImage.orEmpty(),
+            largeImage = resolvedLargeImage.orEmpty(),
+            smallImage = finalSmallImageChannelUrl ?: resolvedSmallImage.orEmpty(),
             button1 = kizzyRPC?.currentButtons()?.getOrNull(0)?.label.orEmpty(),
             button1link = kizzyRPC?.currentButtons()?.getOrNull(0)?.url.orEmpty(),
             button2 = kizzyRPC?.currentButtons()?.getOrNull(1)?.label.orEmpty(),
@@ -925,7 +925,7 @@ class ManualRpc : Service(), RpcTargetHost {
             partyMaxSize = currentPartyMaxSize.ifEmpty { "" },
         )
         LastPresence.rememberExperimental(rpcConfig)
-        rpcManager.setCurrentPresenceConfig(rpcConfig.copy(instanceId = currentInstanceId), currentInstanceId)
+        rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
 
         val now = System.currentTimeMillis()
         if (now - lastNotificationUpdateMs >= NOTIFICATION_MIN_INTERVAL_MS) {
@@ -1071,7 +1071,7 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
-    private fun resolveTimestamps(contextTimestamps: Timestamps?): Timestamps? {
+    private fun resolveTimestamps(contextTimestamps: ActivityTimestamps?): ActivityTimestamps? {
         if (!Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) return null
         return when (Prefs[Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default"]) {
             "current" -> {
@@ -1080,12 +1080,12 @@ class ManualRpc : Service(), RpcTargetHost {
                         (cal.get(Calendar.HOUR_OF_DAY) * 3600L +
                                 cal.get(Calendar.MINUTE) * 60L +
                                 cal.get(Calendar.SECOND)) * 1000L
-                Timestamps(start = midnightMs)
+                ActivityTimestamps(start = midnightMs / 1000)
             }
             "custom" -> {
                 val start = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""].toLongOrNull()
                 val end = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_END, ""].toLongOrNull()
-                if (start == null && end == null) null else Timestamps(start = start, end = end)
+                if (start == null && end == null) null else ActivityTimestamps(start = start?.div(1000), end = end?.div(1000))
             }
             else -> contextTimestamps
         }

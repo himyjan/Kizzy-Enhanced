@@ -24,11 +24,11 @@ data class RpcConfig(
     val name: String = "",
     @SerialName("type")
     val type: String = "",
-    @SerialName("details")
+    @SerialName("songTitle")
     val details: String = "",
     @SerialName("detailsUrl")
     val detailsUrl: String = "",
-    @SerialName("state")
+    @SerialName("artistName")
     val state: String = "",
     @SerialName("stateUrl")
     val stateUrl: String = "",
@@ -41,14 +41,14 @@ data class RpcConfig(
     @SerialName("timestampsStop")
     val timestampsStop: String = "",
     @SerialName("largeImg")
-    val largeImg: String = "",
-    @SerialName("largeText")
+    val largeImage: String = "",
+    @SerialName("albumName")
     val largeText: String = "",
     @SerialName("largeUrl")
     val largeUrl: String = "",
     @SerialName("smallImg")
-    val smallImg: String = "",
-    @SerialName("smallText")
+    val smallImage: String = "",
+    @SerialName("playbackStatusText")
     val smallText: String = "",
     @SerialName("smallUrl")
     val smallUrl: String = "",
@@ -82,14 +82,6 @@ data class RpcConfig(
     val statusDisplayType: String = "",
     @SerialName("status")
     val status: String = "",
-    @SerialName("songTitle")
-    val songTitle: String = "",
-    @SerialName("artistName")
-    val artistName: String = "",
-    @SerialName("albumName")
-    val albumName: String = "",
-    @SerialName("playbackStatusText")
-    val playbackStatusText: String = "",
     @SerialName("albumUrl")
     val albumUrl: String = "",
     @SerialName("playlistUrl")
