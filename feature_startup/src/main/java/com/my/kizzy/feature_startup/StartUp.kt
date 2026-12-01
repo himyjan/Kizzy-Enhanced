@@ -82,6 +82,12 @@ fun StartUp(
     navigateToHome: () -> Unit = {},
 ) {
     val prefsState by Prefs.prefsState.collectAsState()
+    // prefsState is empty until DataStore is read; don't treat that as "logged out".
+    var prefsReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        Prefs.awaitInitialized()
+        prefsReady = true
+    }
     val userJson: String = prefsState[Prefs.USER_DATA] as? String ?: ""
     val user = when {
         userJson.isNotEmpty() -> Json.decodeFromString<User>(userJson)
@@ -313,7 +319,7 @@ fun StartUp(
             val hasDiscordLogin =
                 (prefsState[Prefs.TOKEN] as? String)?.isNotBlank() == true ||
                     (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.isNotBlank() == true
-            val allMandatoryComplete = hasDiscordLogin &&
+            val allMandatoryComplete = prefsReady && hasDiscordLogin &&
                 batteryOptimizationStatus.value &&
                 notificationPostingPerm &&
                 usageAccessStatus.value &&

@@ -97,27 +97,32 @@ class UserViewModel @Inject constructor(
      * Reacts to changes in auth tokens, user ID, and cached profile JSON[cite: 1].
      */
     private fun observeLoginState() {
-        Prefs.prefsState
-            .map { prefMap ->
-                val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
-                    (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+        viewModelScope.launch {
+            // prefsState starts as an empty map; without waiting for the disk
+            // mirror a cold start looks like "no token" and sends the user to
+            // login again even though the credentials are still stored.
+            Prefs.awaitInitialized()
+            Prefs.prefsState
+                .map { prefMap ->
+                    val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
+                        (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+                    }
+                    val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
+                    val cached = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
+                    Triple(token, userId, cached)
                 }
-                val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
-                val cached = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
-                Triple(token, userId, cached)
-            }
-            .distinctUntilChanged()
-            .onEach { (token, userId, cachedJson) ->
-                val identityKey = "$token|$userId"
-                if (identityKey == lastIdentityKey) return@onEach
-                lastIdentityKey = identityKey
+                .distinctUntilChanged()
+                .collect { (token, userId, cachedJson) ->
+                    val identityKey = "$token|$userId"
+                    if (identityKey == lastIdentityKey) return@collect
+                    lastIdentityKey = identityKey
 
-                identityJob?.cancel()
-                identityJob = viewModelScope.launch {
-                    loadIdentity(token = token, userId = userId, cachedJson = cachedJson)
+                    identityJob?.cancel()
+                    identityJob = launch {
+                        loadIdentity(token = token, userId = userId, cachedJson = cachedJson)
+                    }
                 }
-            }
-            .launchIn(viewModelScope)
+        }
     }
 
     /**
