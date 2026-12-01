@@ -4,8 +4,8 @@
     <string name="app_name_full">Kizzy Enhanced</string>
     <string name="qs_tile_label">Kizzy Mabilis</string>
     <string name="activity_name">Pangalan ng Aktibidad</string>
-    <string name="activity_details">Mga Detalye ng Aktibidad</string>
-    <string name="activity_state">Estado ng Aktibidad</string>
+    <string name="activity_details">Details</string>
+    <string name="activity_state">State</string>
     <string name="activity_start_timestamps">Simulan ang mga Timestamp</string>
     <string name="activity_stop_timestamps">Itigil ang mga Timestamp</string>
     <string name="activity_status_online_idle_dnd">Status ng aktibidad(online, idle, dnd)</string>
@@ -78,13 +78,13 @@
     <string name="allow_usage_access_desc">Hakbang 2: Buksan ang mga pagsasaayos ng pag-access sa paggamit at paganahin ang Kizzy-Enhanced.</string>
     <string name="usage_access_required_for_app_detection">Kailangan ang pag-access sa paggamit para sa pagtukoy ng aplikasyon. Pakiibigay ito sa mga pagsasaayos.</string>
     <string name="logged_in">Nakapasok</string>
-    <string name="enable_mediaRpc">Paganahin ang Media Rpc</string>
+    <string name="enable_mediaRpc">Enable Media RPC</string>
     <string name="permission_required">Kinakailangan ang Pahintulot</string>
-    <string name="enable_customRpc">Paganahin ang Custom na Rpc</string>
+    <string name="enable_customRpc">Enable Custom RPC</string>
     <string name="dark_theme">Madilim na Tema</string>
     <string name="privacy_policy">Patakaran sa Privacy</string>
     <string name="privacy_policy_desc">Suriin ang Patakaran sa Privacy</string>
-    <string name="enable_console_rpc">Paganahin ang Console Rpc</string>
+    <string name="enable_console_rpc">Enable Console RPC</string>
     <string name="console_auto_detect">Awtomatikong deteksyon ng DroidDeck / Eden</string>
     <string name="console_include_spoofed">Isama ang mga naghudyang build</string>
     <string name="console_detected">Natukoy</string>
