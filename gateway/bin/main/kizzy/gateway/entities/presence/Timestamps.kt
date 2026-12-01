@@ -1,7 +1,12 @@
-package com.my.kizzy.data.rpc
+package kizzy.gateway.entities.presence
 
-/** Start and end epoch timestamps (in milliseconds) for a Rich Presence timeline. */
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Timestamps(
+    @SerialName("start")
     val start: Long? = null,
+    @SerialName("end")
     val end: Long? = null,
 )
