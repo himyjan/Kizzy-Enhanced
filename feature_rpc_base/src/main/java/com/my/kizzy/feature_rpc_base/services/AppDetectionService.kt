@@ -1,150 +1,147 @@
 package com.my.kizzy.feature_rpc_base.services
 
-import android.app.role.RoleManager
-import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+import android.graphics.drawable.Icon
 import android.os.Build
-import android.provider.Settings
-import dagger.hilt.android.qualifiers.ApplicationContext
+import android.os.IBinder
+import android.util.Log
+import com.my.kizzy.domain.interfaces.LogTags
+import com.my.kizzy.domain.model.rpc.RpcConfig
+import com.my.kizzy.feature_rpc_base.Constants
+import com.my.kizzy.feature_rpc_base.RpcManager
+import com.my.kizzy.preference.Prefs
+import com.my.kizzy.resources.R
+import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
-import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
-/**
- * Dynamically detects AI/LLM applications and games installed on the device.
- * Thread-safe for concurrent lookups across background detection coroutines.
- */
-class DynamicActivityDetectionEngine @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+@AndroidEntryPoint
+class AppDetectionService : Service() {
 
-    private val packageManager: PackageManager = context.packageManager
-    private val labelCache = ConcurrentHashMap<String, String>()
+    @Inject
+    lateinit var json: Json
 
-    /**
-     * Multi-character AI/LLM tokens matched cleanly against app labels.
-     * Avoids bare 2-letter "ai" substring matches inside unrelated words like "mail" or "detail".
-     */
-    private val aiKeywords = listOf(
-        "gpt", "chatgpt", "bot", "gemini", "claude", "llm", "copilot",
-        "perplexity", "deepseek", "llama", "ollama", "assistant",
-        "intelligence", "openai", "x.ai", "bard",
-    )
+    @Inject
+    lateinit var rpcManager: RpcManager
 
-    private val wordBoundaryRegex = Regex("""\b(ai|llm|gpt|bot)\b""")
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
+    private var pollJob: Job? = null
 
-    private fun getCachedLabel(packageName: String): String? {
-        labelCache[packageName]?.let { return it }
+    override fun onBind(intent: Intent?): IBinder? = null
 
-        return try {
-            val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
-            val label = packageManager.getApplicationLabel(appInfo).toString()
-            labelCache[packageName] = label
-            label
-        } catch (_: PackageManager.NameNotFoundException) {
-            labelCache.remove(packageName)
-            null
-        } catch (_: Exception) {
-            null
-        }
+    override fun onCreate() {
+        super.onCreate()
+        startForegroundNotification()
+        startDetectionLoop()
     }
 
-    /**
-     * Identifies whether [packageName] corresponds to an AI/assistant app based on its label.
-     */
-    fun identifyAiApp(packageName: String): DetectedAiApp? {
-        if (packageName.isBlank()) return null
-
-        val label = getCachedLabel(packageName) ?: return null
-        val lowerLabel = label.lowercase()
-
-        val isKeywordMatch = aiKeywords.any { token -> lowerLabel.contains(token) } ||
-                wordBoundaryRegex.containsMatchIn(lowerLabel)
-
-        return if (isKeywordMatch) {
-            DetectedAiApp(
-                displayName = label,
-                packageName = packageName,
-                iconUrl = buildFaviconUrl(packageName),
-            )
-        } else {
-            null
-        }
-    }
-
-    /**
-     * Returns the configured assistant package name if available on the device.
-     */
-    fun getActiveAssistantPackage(): String? {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
-                if (roleManager?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == false) {
-                    return null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            Constants.ACTION_STOP_SERVICE -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            Constants.ACTION_ADD_INSTANCE -> {
+                val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+                if (!instanceId.isNullOrBlank()) {
+                    Log.d(LogTags.APP_DETECTION, "AppDetectionService instance added: $instanceId")
                 }
             }
-            Settings.Secure.getString(context.contentResolver, Settings.Secure.ASSISTANT)
-                ?.split("/")
-                ?.firstOrNull()
-                ?.takeIf { it.isNotBlank() }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    fun isAiAssistantActive(): Boolean {
-        val assistantPkg = getActiveAssistantPackage() ?: return false
-        return identifyAiApp(assistantPkg) != null
-    }
-
-    /**
-     * Identifies whether [packageName] is declared as a game via [ApplicationInfo.category]
-     * or legacy [ApplicationInfo.FLAG_IS_GAME].
-     */
-    fun identifyGame(packageName: String): DetectedGameApp? {
-        if (packageName.isBlank()) return null
-
-        return try {
-            val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
-            val label = getCachedLabel(packageName) ?: return null
-
-            val isGameCategory = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    appInfo.category == ApplicationInfo.CATEGORY_GAME
-
-            @Suppress("DEPRECATION")
-            val isGameFlag = (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
-
-            if (isGameCategory || isGameFlag) {
-                DetectedGameApp(
-                    displayName = label,
-                    packageName = packageName,
-                    iconUrl = buildFaviconUrl(packageName),
-                )
-            } else {
-                null
+            Constants.ACTION_REMOVE_INSTANCE -> {
+                val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+                if (!instanceId.isNullOrBlank()) {
+                    Log.d(LogTags.APP_DETECTION, "AppDetectionService instance removed: $instanceId")
+                }
             }
-        } catch (_: PackageManager.NameNotFoundException) {
-            labelCache.remove(packageName)
-            null
-        } catch (_: Exception) {
-            null
+        }
+        return START_STICKY
+    }
+
+    private fun startDetectionLoop() {
+        pollJob?.cancel()
+        pollJob = serviceScope.launch {
+            while (isActive) {
+                delay(POLL_INTERVAL_MS)
+            }
         }
     }
 
-    fun isCurrentAppAGame(packageName: String): Boolean = identifyGame(packageName) != null
+    private fun startForegroundNotification() {
+        val stopIntent = Intent(this, AppDetectionService::class.java).apply {
+            action = Constants.ACTION_STOP_SERVICE
+        }
+        val pendingStop = PendingIntent.getService(
+            this,
+            Constants.NOTIFICATION_ID_APP_DETECTION,
+            stopIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
-    private fun buildFaviconUrl(packageName: String): String =
-        "https://faviconkit.com/$packageName/144"
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, Constants.CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+
+        val notification = builder
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText("App detection RPC active")
+            .setSmallIcon(R.drawable.ic_app_detection)
+            .addAction(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Notification.Action.Builder(
+                        Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
+                        Constants.ACTION_STOP_SERVICE,
+                        pendingStop,
+                    ).build()
+                } else {
+                    @Suppress("DEPRECATION")
+                    Notification.Action(
+                        android.R.drawable.ic_menu_close_clear_cancel,
+                        Constants.ACTION_STOP_SERVICE,
+                        pendingStop,
+                    )
+                },
+            )
+            .setOngoing(true)
+            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                Constants.NOTIFICATION_ID_APP_DETECTION,
+                notification,
+                FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(Constants.NOTIFICATION_ID_APP_DETECTION, notification)
+        }
+    }
+
+    override fun onDestroy() {
+        pollJob?.cancel()
+        serviceScope.cancel()
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        notificationManager?.cancel(Constants.NOTIFICATION_ID_APP_DETECTION)
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val POLL_INTERVAL_MS = 2_000L
+        val EXCLUDED_APPS: Set<String> = emptySet()
+    }
 }
-
-data class DetectedAiApp(
-    val displayName: String,
-    val packageName: String,
-    val iconUrl: String,
-)
-
-data class DetectedGameApp(
-    val displayName: String,
-    val packageName: String,
-    val iconUrl: String,
-)

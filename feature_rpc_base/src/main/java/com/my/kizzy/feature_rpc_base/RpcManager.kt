@@ -16,6 +16,7 @@ import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.my.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.my.kizzy.preference.RpcInstance
 import dagger.hilt.android.qualifiers.ApplicationContext
+
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlin.math.abs
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+private typealias PresenceConfigMap = Map<String, RpcConfig>
 
 /**
  * Centralized RPC state coordinator for built-in and cloned RPC instances.
@@ -88,8 +91,8 @@ class RpcManager @Inject constructor(
     private val _activeInstances = MutableStateFlow(Prefs.getActiveRpcInstanceIds())
     val activeInstances: StateFlow<Set<String>> = _activeInstances.asStateFlow()
 
-    private val _presenceConfigs = MutableStateFlow>(emptyMap())
-    val presenceConfigs: StateFlow> = _presenceConfigs.asStateFlow()
+    private val _presenceConfigs = MutableStateFlow<PresenceConfigMap>(emptyMap())
+    val presenceConfigs: StateFlow<PresenceConfigMap> = _presenceConfigs.asStateFlow()
 
     // Primary config exposed for summary/preview cards in priority order.
     private val _singleConfig = _presenceConfigs
