@@ -89,7 +89,7 @@ private const val MEDIA_RPC = "MediaRPC"
 private const val MIN_RPC_INTERVAL_MS = 500L
 private const val MAX_RPC_IDLE_INTERVAL_MS = 14_500L
 private const val NOTIFICATION_UPDATE_MIN_INTERVAL_MS = 1_000L
-private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
+private const val TIMELINE_JUMP_TOLERANCE_SEC = 3L
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 /**
@@ -1145,7 +1145,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
             val currentStart = playingMedia.timestamps?.start
             val timelineJumped = currentStart != null && lastSentStartTimestamps != null &&
-                abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_MS
+                abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_SEC
 
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
