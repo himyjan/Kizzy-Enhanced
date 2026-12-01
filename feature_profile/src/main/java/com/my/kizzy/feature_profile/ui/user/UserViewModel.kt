@@ -258,13 +258,24 @@ class UserViewModel @Inject constructor(
                 tryStopService(ctx, serviceClass)
             }
 
-            // Clear OAuth2 and legacy auth keys[cite: 1].
+            // Clear OAuth2 and legacy auth keys. OAUTH2_APPS is Tink-encrypted
+            // and holds tokens for all three RPC app slots, so it must be
+            // removed on logout together with the per-slot tokens/session flags.
             Prefs.remove(Prefs.TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
+            Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2)
+            Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3)
             Prefs.remove(Prefs.DISCORD_OAUTH2_REFRESH_TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_EXPIRES_AT)
             Prefs.remove(Prefs.DISCORD_OAUTH2_USER_ID)
             Prefs.remove(Prefs.DISCORD_OAUTH2_USERNAME)
+            Prefs.remove(Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID)
+            Prefs.remove(Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2)
+            Prefs.remove(Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3)
+            Prefs.remove(Prefs.RPC_SESSION_2_ENABLED)
+            Prefs.remove(Prefs.RPC_SESSION_3_ENABLED)
+            Prefs.remove(Prefs.OAUTH2_APPS)
+            Prefs.remove(Prefs.OAUTH2_APPS_MIGRATED)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
 
             // Clear cached user profile fields[cite: 1].
@@ -279,6 +290,11 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.LASTFM_USERNAME)
             Prefs.remove(Prefs.LASTFM_PASSWORD)
             Prefs.remove(Prefs.LASTFM_SESSION_KEY)
+            Prefs.remove(Prefs.LIBREFM_API_KEY)
+            Prefs.remove(Prefs.LIBREFM_SECRET)
+            Prefs.remove(Prefs.LIBREFM_USERNAME)
+            Prefs.remove(Prefs.LIBREFM_PASSWORD)
+            Prefs.remove(Prefs.LIBREFM_SESSION_KEY)
             Prefs.remove(Prefs.LISTENBRAINZ_USER_TOKEN)
 
             lastIdentityKey = null
