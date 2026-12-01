@@ -92,10 +92,10 @@ class DeduplicatingPresenceSender(
             a.state == b.state &&
             a.type == b.type &&
             a.applicationId == b.applicationId &&
-            a.largeImageSource == b.largeImageSource &&
-            a.smallImageSource == b.smallImageSource &&
-            a.startTimestamp == b.startTimestamp &&
-            a.endTimestamp == b.endTimestamp &&
+            a.assets?.largeImage == b.assets?.largeImage &&
+            a.assets?.smallImage == b.assets?.smallImage &&
+            a.timestamps?.start == b.timestamps?.start &&
+            a.timestamps?.end == b.timestamps?.end &&
             a.status == b.status
     }
 }

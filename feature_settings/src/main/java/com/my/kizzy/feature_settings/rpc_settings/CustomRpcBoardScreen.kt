@@ -246,7 +246,7 @@ private fun BoardCard(
                 val desc = buildString {
                     if (board.applicationId.isNotBlank()) append("App ID: ${board.applicationId}  ")
                     if (board.name.isNotBlank()) append("• Name: ${board.name}  ")
-                    if (board.songTitle.isNotBlank()) append("• Details: ${board.songTitle}")
+                    if (board.details.isNotBlank()) append("• Details: ${board.details}")
                 }
                 if (desc.isNotBlank()) {
                     Text(
@@ -309,12 +309,12 @@ private fun CustomRpcBoardEditorDialog(
     val applicationIdState = rememberTextFieldState(initialText = board?.applicationId ?: "")
     val activityTypeState = rememberTextFieldState(initialText = board?.activityType?.toString() ?: "0")
     val nameState = rememberTextFieldState(initialText = board?.name ?: "")
-    val detailsState = rememberTextFieldState(initialText = board?.songTitle ?: "")
-    val stateFieldState = rememberTextFieldState(initialText = board?.artistName ?: "")
+    val detailsState = rememberTextFieldState(initialText = board?.details ?: "")
+    val stateFieldState = rememberTextFieldState(initialText = board?.state ?: "")
     val largeImageState = rememberTextFieldState(initialText = board?.largeImage ?: "")
     val smallImageState = rememberTextFieldState(initialText = board?.smallImage ?: "")
-    val largeTextState = rememberTextFieldState(initialText = board?.albumName ?: "")
-    val smallTextState = rememberTextFieldState(initialText = board?.playbackStatusText ?: "")
+    val largeTextState = rememberTextFieldState(initialText = board?.largeText ?: "")
+    val smallTextState = rememberTextFieldState(initialText = board?.smallText ?: "")
     val button1LabelState = rememberTextFieldState(initialText = board?.button1Label ?: "")
     val button1UrlState = rememberTextFieldState(initialText = board?.button1Url ?: "")
     val button2LabelState = rememberTextFieldState(initialText = board?.button2Label ?: "")
@@ -411,12 +411,12 @@ private fun CustomRpcBoardEditorDialog(
                         applicationId = applicationIdState.text.toString(),
                         activityType = parsed ?: 0,
                         name = nameState.text.toString(),
-                        songTitle = detailsState.text.toString(),
-                        artistName = stateFieldState.text.toString(),
+                        details = detailsState.text.toString(),
+                        state = stateFieldState.text.toString(),
                         largeImage = largeImageState.text.toString(),
                         smallImage = smallImageState.text.toString(),
-                        albumName = largeTextState.text.toString(),
-                        playbackStatusText = smallTextState.text.toString(),
+                        largeText = largeTextState.text.toString(),
+                        smallText = smallTextState.text.toString(),
                         button1Label = button1LabelState.text.toString(),
                         button1Url = button1UrlState.text.toString(),
                         button2Label = button2LabelState.text.toString(),

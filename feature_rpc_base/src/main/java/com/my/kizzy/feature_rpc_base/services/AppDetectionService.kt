@@ -18,7 +18,7 @@ import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.LastPresence
 import com.my.kizzy.data.rpc.MultiRpcManager
-import com.my.kizzy.data.rpc.Timestamps
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.domain.interfaces.LogTags
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.feature_rpc_base.Constants
@@ -320,9 +320,9 @@ class AppDetectionService : Service() {
             val commonRpc = CommonRpc(
                 name = presenceName,
                 type = 0, // Playing activity
-                songTitle = details,
-                artistName = state,
-                time = Timestamps(start = startMs, end = null),
+                details = details,
+                state = state,
+                timestamps = ActivityTimestamps(start = startMs / 1000, end = null),
                 statusDisplayType = null,
                 packageName = runningApp.packageName,
                 appName = appLabel,
@@ -342,8 +342,8 @@ class AppDetectionService : Service() {
             // Record the current RpcConfig snapshot so UI/state observers stay synchronized.
             val rpcConfig = RpcConfig(
                 name = presenceName,
-                songTitle = details.orEmpty(),
-                artistName = state.orEmpty(),
+                details = details.orEmpty(),
+                state = state.orEmpty(),
                 type = "0",
                 timestampsStart = startMs.toString(),
                 timestampsStop = "",

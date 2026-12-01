@@ -5,6 +5,14 @@ import kotlinx.serialization.Serializable
 
 /**
  * Serializable preset item stored on the user's custom Discord RPC board.
+ *
+ * Fields use Discord Social SDK naming:
+ * - `details` → what the player is doing
+ * - `state` → their current status
+ * - `largeImage` / `largeText` → large artwork + hover text
+ * - `smallImage` / `smallText` → small artwork + hover text
+ * - `button1Label` / `button1Url` → first custom button
+ * - `button2Label` / `button2Url` → second custom button
  */
 @Serializable
 data class CustomRpcBoardItem(
@@ -19,17 +27,17 @@ data class CustomRpcBoardItem(
     @SerialName("name")
     val name: String = "",
     @SerialName("details")
-    val songTitle: String = "",
+    val details: String = "",
     @SerialName("state")
-    val artistName: String = "",
+    val state: String = "",
     @SerialName("largeImage")
     val largeImage: String = "",
     @SerialName("smallImage")
     val smallImage: String = "",
     @SerialName("largeText")
-    val albumName: String = "",
+    val largeText: String = "",
     @SerialName("smallText")
-    val playbackStatusText: String = "",
+    val smallText: String = "",
     @SerialName("button1Label")
     val button1Label: String = "",
     @SerialName("button1Url")

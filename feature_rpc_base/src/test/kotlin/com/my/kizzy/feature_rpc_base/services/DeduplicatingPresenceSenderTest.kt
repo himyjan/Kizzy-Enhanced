@@ -46,9 +46,9 @@ class DeduplicatingPresenceSenderTest {
                 presenceFlow = flowOf()
             )
 
-            val presence1 = DesiredPresence(name = "Song A", details = "Artist X")
-            val presence2 = DesiredPresence(name = "Song A", details = "Artist X")
-            val presence3 = DesiredPresence(name = "Song B", details = "Artist Y")
+            val presence1 = DesiredPresence(name = "Song A", state = "Artist X")
+            val presence2 = DesiredPresence(name = "Song A", state = "Artist X")
+            val presence3 = DesiredPresence(name = "Song B", state = "Artist Y")
 
             deduplicatingSender.sendDeduplicated(presence1)
             deduplicatingSender.sendDeduplicated(presence2) // Duplicate, skipped
@@ -69,7 +69,7 @@ class DeduplicatingPresenceSenderTest {
                 presenceFlow = flowOf()
             )
 
-            val presence = DesiredPresence(name = "Song A", details = "Artist X")
+            val presence = DesiredPresence(name = "Song A", state = "Artist X")
 
             deduplicatingSender.sendDeduplicated(presence)
             assertEquals(1, fakeSender.sendCount)

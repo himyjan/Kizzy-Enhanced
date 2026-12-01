@@ -394,12 +394,12 @@ class UserViewModel @Inject constructor(
                     val mediaEntry = merged[mediaIdx]
                     merged[mediaIdx] = mediaEntry.copy(
                         name = mediaEntry.name.copyIfNotEmpty(media.title),
-                        songTitle = mediaEntry.songTitle.copyIfNotEmpty(media.artist ?: mediaEntry.songTitle),
-                        artistName = mediaEntry.artistName.copyIfNotEmpty(media.artist ?: mediaEntry.artistName),
+                        details = mediaEntry.details.copyIfNotEmpty(media.artist ?: mediaEntry.details),
+                        state = mediaEntry.state.copyIfNotEmpty(media.artist ?: mediaEntry.state),
                         timestampsStart = media.tsStart?.toString() ?: mediaEntry.timestampsStart,
                         timestampsStop = media.tsStop?.toString() ?: mediaEntry.timestampsStop,
-                        largeImg = images.large ?: mediaEntry.largeImg,
-                        smallImg = images.small ?: mediaEntry.smallImg,
+                        largeImage = images.large ?: mediaEntry.largeImage,
+                        smallImage = images.small ?: mediaEntry.smallImage,
                         paused = media.isPaused,
                         pausedPositionMs = images.pausedPosition,
                     )
@@ -544,7 +544,7 @@ class UserViewModel @Inject constructor(
         }
     }
 
-    private fun kizzyDefault(name: String = "Kizzy") = RpcConfig(name = name, songTitle = "Using $name")
+    private fun kizzyDefault(name: String = "Kizzy") = RpcConfig(name = name, details = "Using $name")
 
     private fun String?.copyIfNotEmpty(newValue: String?): String {
         if (newValue?.isNotBlank() == true) return newValue

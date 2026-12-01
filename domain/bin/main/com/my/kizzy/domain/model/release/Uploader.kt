@@ -12,7 +12,6 @@
 
 package com.my.kizzy.domain.model.release
 
-
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -21,7 +20,7 @@ data class Uploader(
     @SerialName("login")
     val login: String? = null,
     @SerialName("id")
-    val id: Int? = null,
+    val id: Long? = null,
     @SerialName("node_id")
     val nodeId: String? = null,
     @SerialName("avatar_url")

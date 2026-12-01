@@ -67,13 +67,13 @@ fun ManualRpcPreview(
 
     val rpcConfig = RpcConfig(
         name = state.templateName.ifEmpty { "App Name" },
-        songTitle = state.templateDetails,
-        artistName = state.templateState,
+        details = state.templateDetails,
+        state = state.templateState,
         type = resolvedType,
-        largeImg = state.largeImage,
-        smallImg = state.smallImage,
-        albumName = state.albumName,
-        playbackStatusText = state.playbackStatusText,
+        largeImage = state.largeImage,
+        smallImage = state.smallImage,
+        largeText = state.albumName,
+        smallText = state.playbackStatusText,
     )
 
     Column(

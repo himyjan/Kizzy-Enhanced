@@ -85,7 +85,7 @@ class RpcEndToEndBenchmark {
     fun benchmarkRpcConfigSerialization(benchmarkState: BenchmarkState) {
         val configs = listOf(
             RpcConfig(name = "Test 1", details = "Details 1", state = "State 1", type = "2",
-                largeImg = "img1.png", smallImg = "img2.png",
+                largeImage = "img1.png", smallImage = "img2.png",
                 button1 = "Btn1", button1link = "https://example.com/1",
                 button2 = "Btn2", button2link = "https://example.com/2",
                 largeText = "Large text", smallText = "Small text",

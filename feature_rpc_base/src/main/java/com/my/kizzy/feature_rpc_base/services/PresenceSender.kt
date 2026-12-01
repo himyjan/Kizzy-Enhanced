@@ -143,9 +143,9 @@ open class PresenceSender @Inject constructor(
     private fun toCommonRpc(desired: DesiredPresence): CommonRpc = CommonRpc(
         name = desired.name,
         type = desired.type,
-        songTitle = desired.details,
-        artistName = desired.state,
-        time = Timestamps(start = desired.startTimestamp, end = desired.endTimestamp),
+        details = desired.details,
+        state = desired.state,
+        timestamps = desired.timestamps,
         statusDisplayType = null,
         packageName = desired.source,
         appName = desired.source,

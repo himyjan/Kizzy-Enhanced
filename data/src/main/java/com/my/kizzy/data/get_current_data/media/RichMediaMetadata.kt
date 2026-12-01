@@ -12,21 +12,26 @@
 package com.my.kizzy.data.get_current_data.media
 
 import com.my.kizzy.data.rpc.RpcImage
-import com.my.kizzy.data.rpc.Timestamps
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 
 /**
  * Rich snapshot of an active Android media session resolved for Discord Rich Presence
  * and UI preview rendering[cite: 22].
+ *
+ * Fields use Discord Social SDK naming:
+ * - `details` → what the player is doing (song title)
+ * - `state` → their current status (artist name)
+ * - `largeImage` / `largeText` → large artwork + hover text
+ * - `smallImage` / `smallText` → small artwork + hover text
  */
 data class RichMediaMetadata(
     val appName: String? = null,
     val packageName: String = "",
     val title: String? = null,
     val artist: String? = null,
-    /** Song title shown as Line 1 / details on Discord RPC[cite: 22]. */
-    val songTitle: String? = null,
-    /** Artist name shown as Line 2 / state on Discord RPC[cite: 22]. */
-    val artistName: String? = null,
+    /** What the player is doing → Discord `details` field. */
+    val details: String? = null,
+    /** Their current status → Discord `state` field. */
     val state: String? = null,
     val album: String? = null,
     /**
@@ -36,22 +41,26 @@ data class RichMediaMetadata(
     val playlistName: String? = null,
     /**
      * Resolved hover text for the large image (album name or playlist name)[cite: 22].
+     * → Discord `assets.largeText`.
      */
-    val albumName: String? = null,
+    val largeText: String? = null,
     /**
-     * `true` when [albumName] came from a playlist name rather than an album title[cite: 22].
+     * `true` when [largeText] came from a playlist name rather than an album title[cite: 22].
      */
     val largeTextIsPlaylist: Boolean = false,
     val coverArt: RpcImage? = null,
     val appIcon: RpcImage? = null,
     val playbackStateIcon: RpcImage? = null,
     val smallImage: RpcImage? = null,
-    val playbackStatusText: String? = null,
+    /**
+     * Hover/tooltip text for the small image → Discord `assets.smallText`.
+     */
+    val smallText: String? = null,
     val smallImageChannelUrl: String? = null,
     val playbackState: Int? = null,
     val duration: Long = 0L,
     val position: Long = 0L,
-    val timestamps: Timestamps? = null,
+    val timestamps: ActivityTimestamps? = null,
     val audioChannels: String? = null,
     val allArtists: List<String> = emptyList(),
     /**
@@ -65,10 +74,12 @@ data class RichMediaMetadata(
     val mediaUrl: String? = null,
     /**
      * Clickable URL for the details line (direct [mediaUrl] with search fallback)[cite: 22].
+     * → Discord `detailsUrl`.
      */
     val detailsUrl: String? = null,
     /**
      * Clickable URL for the state line (artist/channel page or artist search fallback)[cite: 22].
+     * → Discord `stateUrl`.
      */
     val stateUrl: String? = null,
     /**

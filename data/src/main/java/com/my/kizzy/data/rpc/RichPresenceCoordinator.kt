@@ -74,8 +74,8 @@ class RichPresenceCoordinator(
         val gen = generationCounter.incrementAndGet()
 
         // 1. Dual async resolution for large and small artwork keys
-        val largeJob = scope.async { resolver.resolve(presence.largeImageSource) }
-        val smallJob = scope.async { resolver.resolve(presence.smallImageSource) }
+        val largeJob = scope.async { resolver.resolve(presence.assets?.largeImage) }
+        val smallJob = scope.async { resolver.resolve(presence.assets?.smallImage) }
 
         // 2. Attempt quick resolution within 120ms resolution window
         val timedOut = withTimeoutOrNull(resolutionTimeoutMs) {
@@ -90,8 +90,10 @@ class RichPresenceCoordinator(
             val smallKey = timedOut.second
             if (gen == generationCounter.get()) {
                 val updated = presence.copy(
-                    largeImageSource = largeKey ?: presence.largeImageSource,
-                    smallImageSource = smallKey ?: presence.smallImageSource,
+                    assets = presence.assets?.copy(
+                        largeImage = largeKey ?: presence.assets?.largeImage,
+                        smallImage = smallKey ?: presence.assets?.smallImage,
+                    ),
                 )
                 _resolvedPresence.value = updated
             }
@@ -109,8 +111,10 @@ class RichPresenceCoordinator(
 
                     if (gen == generationCounter.get()) {
                         val updated = presence.copy(
-                            largeImageSource = largeKey ?: presence.largeImageSource,
-                            smallImageSource = smallKey ?: presence.smallImageSource,
+                            assets = presence.assets?.copy(
+                                largeImage = largeKey ?: presence.assets?.largeImage,
+                                smallImage = smallKey ?: presence.assets?.smallImage,
+                            ),
                         )
                         _resolvedPresence.value = updated
                     }

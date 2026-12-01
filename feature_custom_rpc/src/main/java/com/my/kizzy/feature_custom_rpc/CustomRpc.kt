@@ -395,14 +395,14 @@ private fun RpcTextFieldsColumn(
         val endTs = if (consoleEnableTimestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
         return RpcConfig(
             name = "Console RPC",
-            songTitle = "Console RPC running",
+            details = "Console RPC running",
             type = consoleActivityType,
             status = consoleStatus,
             timestampsStart = startTs,
             timestampsStop = endTs,
             platform = consolePlatform,
-            largeImg = if (consoleShowCoverArt) uiState.rpcConfig.largeImg else "",
-            smallImg = if (consoleShowCoverArt) uiState.rpcConfig.smallImg else "",
+            largeImage = if (consoleShowCoverArt) uiState.rpcConfig.largeImage else "",
+            smallImage = if (consoleShowCoverArt) uiState.rpcConfig.smallImage else "",
             button1 = consoleButton1Text,
             button1link = consoleButton1Url,
             button2 = consoleButton2Text,
@@ -439,8 +439,8 @@ private fun RpcTextFieldsColumn(
             status = preset.status,
             timestampsStart = startTs,
             timestampsStop = endTs,
-            largeImg = if (preset.coverArt) preset.largeCoverArtUrl else uiState.rpcConfig.largeImg,
-            smallImg = if (preset.coverArt) preset.smallCoverArtUrl else uiState.rpcConfig.smallImg,
+            largeImage = if (preset.coverArt) preset.largeCoverArtUrl else uiState.rpcConfig.largeImage,
+            smallImage = if (preset.coverArt) preset.smallCoverArtUrl else uiState.rpcConfig.smallImage,
             button1 = uiState.rpcConfig.button1,
             button1link = uiState.rpcConfig.button1link,
             button2 = uiState.rpcConfig.button2,
@@ -472,10 +472,10 @@ private fun RpcTextFieldsColumn(
             // details with platform text or image URLs (e.g. XBOX_LINK).
             timestampsStart = startTs,
             timestampsStop = endTs,
-            albumName = game.game_title,
+            largeText = game.game_title,
             largeUrl = "",
-            largeImg = if (consoleShowCoverArt) game.large_image.orEmpty() else "",
-            smallImg = if (consoleShowCoverArt) game.small_image.orEmpty() else "",
+            largeImage = if (consoleShowCoverArt) game.large_image.orEmpty() else "",
+            smallImage = if (consoleShowCoverArt) game.small_image.orEmpty() else "",
         )))
         persistConsoleSettings()
 
@@ -534,17 +534,17 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = songTitle, label = R.string.activity_details
+                        value = details, label = R.string.activity_details
                     ) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(songTitle = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(details = it)))
                     }
                 }
 
                 item {
                     RpcField(
-                        value = artistName, label = R.string.activity_state
+                        value = state, label = R.string.activity_state
                     ) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(artistName = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(state = it)))
                     }
                 }
 
@@ -709,7 +709,7 @@ private fun RpcTextFieldsColumn(
                                                 UiEvent.SetFieldsFromConfig(
                                                     uiState.rpcConfig.copy(
                                                         platform = value,
-                                                        smallImg = platformLogoUrl(value)
+                                                        smallImage = platformLogoUrl(value)
                                                     )
                                                 )
                                             )
@@ -817,7 +817,7 @@ private fun RpcTextFieldsColumn(
                         mutableStateOf(false)
                     }
                     RpcField(
-                        value = largeImg,
+                        value = largeImage,
                         label = R.string.activity_large_image,
                         trailingIcon = {
                             Icon(
@@ -839,19 +839,19 @@ private fun RpcTextFieldsColumn(
                                     onEvent(UiEvent.UploadImage(file) { result ->
                                         showProgress = false
                                         openPickerDialog = false
-                                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeImg = result)))
+                                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeImage = result)))
                                     })
                                 } else {
                                     openPickerDialog = false
                                 }
                             }
                         }) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeImg = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeImage = it)))
                     }
                 }
 
                 item {
-                    AnimatedVisibility(visible = showLargeCoverArtPreview && largeImg.isNotBlank()) {
+                    AnimatedVisibility(visible = showLargeCoverArtPreview && largeImage.isNotBlank()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -863,7 +863,7 @@ private fun RpcTextFieldsColumn(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             AsyncImage(
-                                model = coverArtPreviewUrl(largeImg),
+                                model = coverArtPreviewUrl(largeImage),
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(200.dp)
@@ -876,12 +876,12 @@ private fun RpcTextFieldsColumn(
                 }
 
                 item {
-                    AnimatedVisibility(visible = largeImg.isNotBlank()) {
+                    AnimatedVisibility(visible = largeImage.isNotBlank()) {
                         RpcField(
-                            value = albumName,
+                            value = largeText,
                             label = R.string.activity_large_text
                         ) {
-                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(albumName = it)))
+                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeText = it)))
                         }
                     }
                 }
@@ -894,7 +894,7 @@ private fun RpcTextFieldsColumn(
                         mutableStateOf(false)
                     }
                     RpcField(
-                        value = smallImg,
+                        value = smallImage,
                         label = R.string.activity_small_image,
                         trailingIcon = {
                             Icon(
@@ -916,19 +916,19 @@ private fun RpcTextFieldsColumn(
                                     onEvent(UiEvent.UploadImage(file) { result ->
                                         showProgress = false
                                         openPickerDialog = false
-                                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallImg = result)))
+                                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallImage = result)))
                                     })
                                 } else {
                                     openPickerDialog = false
                                 }
                             }
                         }) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallImg = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallImage = it)))
                     }
                 }
 
                 item {
-                    AnimatedVisibility(visible = showSmallCoverArtPreview && smallImg.isNotBlank()) {
+                    AnimatedVisibility(visible = showSmallCoverArtPreview && smallImage.isNotBlank()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -940,7 +940,7 @@ private fun RpcTextFieldsColumn(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             AsyncImage(
-                                model = coverArtPreviewUrl(smallImg),
+                                model = coverArtPreviewUrl(smallImage),
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(120.dp)
@@ -953,12 +953,12 @@ private fun RpcTextFieldsColumn(
                 }
 
                 item {
-                    AnimatedVisibility(visible = smallImg.isNotBlank()) {
+                    AnimatedVisibility(visible = smallImage.isNotBlank()) {
                         RpcField(
-                            value = playbackStatusText,
+                            value = smallText,
                             label = R.string.activity_small_text
                         ) {
-                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(playbackStatusText = it)))
+                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallText = it)))
                         }
                     }
                 }

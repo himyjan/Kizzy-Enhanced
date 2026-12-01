@@ -35,8 +35,8 @@ import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.data.rpc.RpcImage
-import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.YouTubeResolver
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
@@ -83,6 +83,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val MEDIA_RPC = "MediaRPC"
 private const val MIN_RPC_INTERVAL_MS = 500L
@@ -284,7 +285,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             serviceScope.launch {
-                delay(100)
+                delay(100.milliseconds)
                 updatePresence(forceRefresh = true)
             }
         }
@@ -310,7 +311,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             currentMediaArtist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
 
             serviceScope.launch {
-                delay(150)
+                delay(150.milliseconds)
                 updatePresence(forceRefresh = true)
                 updateNotificationPauseButton()
             }
@@ -435,10 +436,10 @@ class MediaRpcService : Service(), RpcTargetHost {
                         fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],
                         useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
                     ),
-                    songTitle = details,
-                    artistName = state,
+                    details = details,
+                    state = state,
                     largeImage = runningApp.largeImage,
-                    time = Timestamps(start = startMs),
+                    timestamps = ActivityTimestamps(start = startMs, end = null),
                     packageName = runningApp.packageName,
                     appPackage = runningApp.packageName
                 ),
@@ -598,7 +599,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         stopTimelineUpdates()
         timelineJob = serviceScope.launch {
             while (isActive) {
-                delay(MAX_RPC_IDLE_INTERVAL_MS)
+                delay(MAX_RPC_IDLE_INTERVAL_MS.milliseconds)
                 if (!isPaused && kizzyRPC?.isRpcRunning() == true) {
                     withWakeLock {
                         updatePresence(forceRefresh = false)
@@ -755,14 +756,14 @@ class MediaRpcService : Service(), RpcTargetHost {
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?: listOfNotNull(playingMedia.name, playingMedia.songTitle)
+            ?: listOfNotNull(playingMedia.name, playingMedia.details)
                 .firstOrNull { it.isNotBlank() && it != playingMedia.appName }
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
         val artist = metadata?.let { metadataResolver.getArtistOrAuthor(it) }
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?: playingMedia.artistName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: playingMedia.state?.trim()?.takeIf { it.isNotEmpty() }
         if (title == null || artist == null) return
 
         val identity = "$artist\u001f$title"
@@ -771,11 +772,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         val playbackStateCode = playbackState?.state ?: playingMedia.playbackState
         val isPlaying = !isPaused &&
             (playbackStateCode == PlaybackState.STATE_PLAYING ||
-                (playbackStateCode == null && playingMedia.time != null))
+                (playbackStateCode == null && playingMedia.timestamps != null))
         val metadataDurationSec = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
             .div(1000L).toInt().coerceAtLeast(0)
         val durationSec = maxOf(currentMediaDurationSec, metadataDurationSec)
-        val timelineStartMs = playingMedia.time?.start
+        val timelineStartMs = playingMedia.timestamps?.start
         val reportedPositionSec = ((playbackState?.position ?: 0L) / 1000L).toInt().coerceAtLeast(0)
 
         if (activeScrobbleTrack != identity) {
@@ -1047,7 +1048,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             val playingMedia = getCurrentPlayingMedia(RPC_INSTANCE_MEDIA)
 
             currentMediaTitle = playingMedia.name.takeIf { it.isNotBlank() }
-            currentMediaArtist = playingMedia.artistName?.takeIf { it.isNotBlank() }
+            currentMediaArtist = playingMedia.state?.takeIf { it.isNotBlank() }
             currentMediaCoverArt = if (showCoverArt) {
                 playingMedia.largeImage?.let {
                     if (it is RpcImage.BitmapImage) it.bitmap else null
@@ -1056,7 +1057,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 null
             }
 
-            playingMedia.time?.let { time ->
+            playingMedia.timestamps?.let { time ->
                 val start = time.start ?: 0L
                 val end = time.end ?: 0L
                 currentMediaDurationSec = ((end - start) / 1000).toInt().coerceAtLeast(0)
@@ -1108,11 +1109,11 @@ class MediaRpcService : Service(), RpcTargetHost {
             val trackName = playingMedia.name.takeIf { it.isNotBlank() }
             stateRepository.setTrackInfo(
                 title = trackName,
-                artist = playingMedia.artistName,
+                artist = playingMedia.state,
                 album = null
             )
             lastKnownTrackTitle = trackName
-            lastKnownTrackArtist = playingMedia.artistName
+            lastKnownTrackArtist = playingMedia.state
             updateScrobblers(playingMedia)
 
             val shouldKeepTimelineRunning = trackName != null && (!isPaused || readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_USE_APPS_RPC, true))
@@ -1125,8 +1126,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             val currentName = playingMedia.name.takeIf { it.isNotBlank() }
-            val currentDetails = playingMedia.songTitle
-            val currentState = playingMedia.artistName
+            val currentDetails = playingMedia.details
+            val currentState = playingMedia.state
             val currentLargeImageUrl = if (showCoverArt) {
                 playingMedia.largeImage?.let {
                     (it as? RpcImage.BitmapImage)?.title ?: it.toString()
@@ -1142,7 +1143,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
-            val currentStart = playingMedia.time?.start
+            val currentStart = playingMedia.timestamps?.start
             val timelineJumped = currentStart != null && lastSentStartTimestamps != null &&
                 abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_MS
 
@@ -1157,7 +1158,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 return
             }
 
-            stateRepository.setTimestamps(playingMedia.time?.start, playingMedia.time?.end)
+            stateRepository.setTimestamps(playingMedia.timestamps?.start, playingMedia.timestamps?.end)
 
             val largeImageUrl = if (showCoverArt) {
                 playingMedia.largeImage?.resolveImage(kizzyRepository)
@@ -1172,12 +1173,12 @@ class MediaRpcService : Service(), RpcTargetHost {
             stateRepository.setImageUrls(largeImageUrl, smallImageUrl)
 
             val effectiveTimestamps = if (hasMeaningfulChange) {
-                playingMedia.time
+                playingMedia.timestamps
             } else {
-                playingMedia.time?.copy(start = lastSentStartTimestamps ?: playingMedia.time?.start)
+                playingMedia.timestamps?.copy(start = lastSentStartTimestamps ?: playingMedia.timestamps?.start)
             }
             val mediaForDispatch = if (effectiveTimestamps != null) {
-                playingMedia.copy(time = effectiveTimestamps)
+                playingMedia.copy(timestamps = effectiveTimestamps)
             } else {
                 playingMedia
             }
@@ -1189,7 +1190,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     mediaForDispatch
                 } else {
                     getCurrentPlayingMedia(instanceKey).let { inst ->
-                        if (effectiveTimestamps != null) inst.copy(time = effectiveTimestamps) else inst
+                        if (effectiveTimestamps != null) inst.copy(timestamps = effectiveTimestamps) else inst
                     }
                 }
                 sendPresenceUpdate(
@@ -1204,7 +1205,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentDetails = currentDetails
             lastSentState = currentState
             lastSentStartTimestamps = effectiveTimestamps?.start ?: currentStart
-            lastSentStopTimestamps = effectiveTimestamps?.end ?: playingMedia.time?.end
+            lastSentStopTimestamps = effectiveTimestamps?.end ?: playingMedia.timestamps?.end
             lastSentLargeImageUrl = currentLargeImageUrl
             lastSentPackageName = playingPkg
             lastSentProgressSec = currentMediaProgressSec
@@ -1280,11 +1281,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         val showSongAsTitle = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, true)
         val showAppNameInDetails = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS, true)
-        val songName = playingMedia.songTitle?.takeIf { it.isNotBlank() }
+        val songName = playingMedia.details?.takeIf { it.isNotBlank() }
             ?: playingMedia.name
         val appName = playingMedia.appName.takeIf { it.isNotBlank() }
             ?: playingMedia.name
-        val channelName = playingMedia.artistName
+        val channelName = playingMedia.state
 
         val rpcActivityName = if (showSongAsTitle) songName else playingMedia.name
         val rpcSongTitle = listOfNotNull(
@@ -1293,7 +1294,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         )
             .filter { it.isNotBlank() }
             .joinToString(" • ")
-            .takeIf { it.isNotEmpty() } ?: playingMedia.songTitle
+            .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
         val songLink = YouTubeResolver.primaryMediaUrl(
@@ -1317,20 +1318,20 @@ class MediaRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = rpcActivityName,
             type = resolveActivityType(playingMedia, instanceId),
-            songTitle = rpcSongTitle,
-            artistName = rpcArtistName,
+            details = rpcSongTitle,
+            state = rpcArtistName,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
             largeImage = largeImage,
             smallImage = smallImage,
             largeUrl = finalLargeUrl,
             smallUrl = smallUrl,
-            albumName = if (showCoverArtGlobal && showCoverArt) playingMedia.albumName else null,
+            largeText = if (showCoverArtGlobal && showCoverArt) playingMedia.largeText else null,
             largeTextIsPlaylist = playingMedia.largeTextIsPlaylist,
-            playbackStatusText = playingMedia.playbackStatusText,
-            time = if (enableTimestamps && !isPaused) Timestamps(
-                start = playingMedia.time?.start,
-                end = playingMedia.time?.end
+            smallText = playingMedia.smallText,
+            timestamps = if (enableTimestamps && !isPaused) ActivityTimestamps(
+                start = playingMedia.timestamps?.start,
+                end = playingMedia.timestamps?.end
             ) else null,
             packageName = playingMedia.appPackage,
             playbackState = playingMedia.playbackState,
@@ -1364,10 +1365,10 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
                 ?: MediaServiceResolver.mediaSearchUrl(
                     playingMedia.appPackage,
-                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.songTitle,
+                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.details,
                 )
                 ?: MediaServiceResolver.browserSearchUrl(
-                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.songTitle,
+                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.details,
                 )
             val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
             if (url != null) {
@@ -1375,7 +1376,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     MediaServiceResolver.mediaLinkLabel(
                         url,
                         playingMedia.appPackage,
-                        commonRpc.type ?: ActivityTypeResolver.DEFAULT_TYPE,
+                        commonRpc.type,
                     ),
                     url,
                 )
@@ -1416,18 +1417,18 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private fun commonRpcToRpcConfig(commonRpc: CommonRpc): RpcConfig {
-        val timestamps = commonRpc.time
+        val timestamps = commonRpc.timestamps
         return RpcConfig(
             name = commonRpc.name,
-            songTitle = commonRpc.songTitle.orEmpty(),
-            artistName = commonRpc.artistName.orEmpty(),
-            type = commonRpc.type?.toString().orEmpty(),
+            details = commonRpc.details.orEmpty(),
+            state = commonRpc.state.orEmpty(),
+            type = commonRpc.type.toString().orEmpty(),
             timestampsStart = timestamps?.start?.toString().orEmpty(),
             timestampsStop = timestamps?.end?.toString().orEmpty(),
-            largeImg = commonRpc.largeImage?.toUrlString().orEmpty(),
-            smallImg = commonRpc.smallImage?.toUrlString().orEmpty(),
-            albumName = commonRpc.albumName.orEmpty(),
-            playbackStatusText = commonRpc.playbackStatusText.orEmpty(),
+            largeImage = commonRpc.largeImage?.toUrlString().orEmpty(),
+            smallImage = commonRpc.smallImage?.toUrlString().orEmpty(),
+            largeText = commonRpc.largeText.orEmpty(),
+            smallText = commonRpc.smallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),
@@ -1583,7 +1584,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         if (isEvent) {
             serviceScope.launch {
-                delay(1000)
+                delay(1000.milliseconds)
                 applySessionChange(mediaSessions)
             }
         } else {
@@ -1609,7 +1610,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             )
 
             serviceScope.launch {
-                delay(500)
+                delay(500.milliseconds)
                 updatePresence(forceRefresh = true)
             }
         } else {
