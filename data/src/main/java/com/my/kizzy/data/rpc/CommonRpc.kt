@@ -12,72 +12,134 @@
 
 package com.my.kizzy.data.rpc
 
+import com.my.kizzy.domain.model.rpc.ActivityAssets
+import com.my.kizzy.domain.model.rpc.ActivityButton
+import com.my.kizzy.domain.model.rpc.ActivityParty
+import com.my.kizzy.domain.model.rpc.ActivitySecrets
+import com.my.kizzy.domain.model.rpc.ActivityTimestamps
+
 /**
- * Normalized internal representation of a Discord Rich Presence activity and its
- * associated media, link, and display metadata prior to gateway serialization.
+ * Normalized internal representation of a Discord Rich Presence activity, modeled
+ * directly on Discord's [Social SDK Activity](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
  *
- * @property name Primary activity name displayed on the presence.
+ * Every field maps 1:1 to Discord's `discordpp::Activity` / gateway payload fields,
+ * so this class is the single translation layer between the domain-level
+ * [com.my.kizzy.domain.model.rpc.DesiredPresence] and the gateway-level
+ * [kizzy.gateway.entities.presence.Activity].
+ *
+ * @property name Primary activity name displayed on the presence. → `SetName`
  * @property type Discord activity type ID (`0` = Playing, `1` = Streaming, `2` = Listening,
- * `3` = Watching, `5` = Competing), or `null` to fall back to defaults.
- * @property details First secondary text line (e.g., track title or current action).
- * @property state Second secondary text line (e.g., artist name or session state).
- * @property detailsUrl Optional URL linked from the details line.
- * @property stateUrl Optional URL linked from the state line.
- * @property partyCurrentSize Current party/lobby size when party metadata is active.
- * @property partyMaxSize Maximum party/lobby size when party metadata is active.
- * @property largeImage Large artwork source (application icon, bitmap, Discord asset, or URL).
- * @property smallImage Small artwork source (e.g., player badge or channel avatar).
- * @property largeUrl Click target URL associated with the large image.
- * @property smallUrl Click target URL associated with the small image.
- * @property smallImageChannelUrl Channel URL used when the small image links to a channel.
- * @property largeText Tooltip/label text for the large image.
- * @property smallText Tooltip/label text for the small image.
- * @property songTitle The song title displayed as details.
- * @property artistName The artist name displayed as state.
- * @property albumName The album name shown as large image hover text.
- * @property playbackStatusText The playback status shown as small image hover text.
- * @property time Start/end timestamps for elapsed or remaining progress bars.
- * @property packageName Raw or legacy-prefixed package identifier from the source tracker.
- * @property platform Optional platform label for the activity.
- * @property mediaUrl Direct track/video/stream URL when available.
- * @property albumUrl Direct album URL used as a fallback link.
- * @property playlistUrl Direct playlist URL preferred for cover/playlist links.
+ * `3` = Watching, `5` = Competing). → `SetType`
+ * @property details Main activity description (e.g., track title or current action). → `SetDetails`
+ * @property detailsUrl Optional URL that makes the [details] text clickable. → `SetDetailsUrl`
+ * @property state Secondary status or party state (e.g., "In Queue", "In Competitive Match"). → `SetState`
+ * @property stateUrl Optional URL that makes the [state] text clickable. → `SetStateUrl`
+ * @property applicationId Application ID associated with the activity. → `application_id`
+ * @property parentApplicationId Parent application ID (for embedded activities). → `parent_application_id`
+ * @property timestamps Start/end timestamps for elapsed or remaining progress bars. → `SetTimestamps`
+ * @property assets Artwork and hover-label object (large/small image + text + URL). → `SetAssets`
+ * @property party Party/group info (id, current/max capacity). → `SetParty`
+ * @property secrets Join/spectate tokens for game invites and party joins. → `SetSecrets`
+ * @property buttons Up to two custom action buttons (label + url). → ActivityButton
+ * @property platform Optional platform label for the activity. → `SupportedPlatforms`
+ * @property flags Activity capability/state flags (joinable/instance/embedded flags).
+ * @property url Streaming URL when using a streaming activity type (type = 1).
+ * @property statusDisplayType Controls which field (name, details, state) is used in the
+ * user's status display text (`0` = name, `1` = details, `2` = state). → `SetStatusDisplayType`
+ * @property status Discord member-list status (online / idle / dnd / invisible).
+ * @property source Originating detection source (for logging / debugging).
+ * @property songTitle The song title displayed as details (media RPC).
+ * @property artistName The artist name displayed as state (media RPC).
+ * @property albumName The album name shown as large image hover text (media RPC).
+ * @property playbackStatusText The playback status shown as small image hover text (media RPC).
+ * @property albumUrl Direct album URL used as a fallback link (media RPC).
+ * @property playlistUrl Direct playlist URL preferred for cover/playlist links (media RPC).
  * @property largeTextIsPlaylist `true` when [largeText] holds a playlist name rather than an album.
- * @property channelUrl Direct artist or channel URL used as a final link fallback.
- * @property playbackState Android `PlaybackState` constant describing current playback status.
- * @property appPackage Clean package name of the source app without legacy prefixes.
- * @property appName Human-readable application name (e.g., `"YouTube Music"`).
- * @property isMusicMetadata `true` when media session metadata indicates a music track.
- * @property statusDisplayType Member-list status display selector (`0` = name, `1` = details,
- * `2` = state), or `null` for default.
+ * @property channelUrl Direct artist or channel URL used as a final link fallback (media RPC).
+ * @property paused Media RPC only: playback is paused right now.
+ * @property pausedPositionMs Media RPC only: where playback was paused (epoch ms).
  */
 data class CommonRpc(
     val name: String = "",
-    val type: Int? = null,
-    val songTitle: String? = "",
-    val artistName: String? = "",
+    val type: Int = 0,
+    val details: String? = null,
     val detailsUrl: String? = null,
+    val state: String? = null,
     val stateUrl: String? = null,
-    val partyCurrentSize: Int? = null,
-    val partyMaxSize: Int? = null,
-    val largeImage: RpcImage? = null,
-    val smallImage: RpcImage? = null,
-    val largeUrl: String? = null,
-    val smallUrl: String? = null,
-    val smallImageChannelUrl: String? = null,
-    var albumName: String? = null,
-    var playbackStatusText: String? = null,
-    val time: Timestamps? = null,
-    val packageName: String = "",
+    val applicationId: String = "",
+    val parentApplicationId: String = "",
+    val timestamps: ActivityTimestamps? = null,
+    val assets: ActivityAssets? = null,
+    val party: ActivityParty? = null,
+    val secrets: ActivitySecrets? = null,
+    val buttons: List<ActivityButton> = emptyList(),
     val platform: String? = null,
-    val mediaUrl: String? = null,
+    val flags: Int = 0,
+    val url: String? = null,
+    val statusDisplayType: Int? = null,
+    val status: String = "online",
+    val source: String = "unknown",
+    val songTitle: String? = null,
+    val artistName: String? = null,
+    val albumName: String? = null,
+    val playbackStatusText: String? = null,
     val albumUrl: String? = null,
     val playlistUrl: String? = null,
     val largeTextIsPlaylist: Boolean = false,
     val channelUrl: String? = null,
-    val playbackState: Int? = null,
-    val appPackage: String = "",
-    val appName: String = "",
-    val isMusicMetadata: Boolean = false,
-    val statusDisplayType: Int? = null,
-)
+    val paused: Boolean = false,
+    val pausedPositionMs: Long? = null,
+) {
+    /** Converts this [CommonRpc] into a domain-level [com.my.kizzy.domain.model.rpc.DesiredPresence]. */
+    fun toDesiredPresence(): com.my.kizzy.domain.model.rpc.DesiredPresence =
+        com.my.kizzy.domain.model.rpc.DesiredPresence(
+            name = name,
+            type = type,
+            details = details,
+            detailsUrl = detailsUrl,
+            state = state,
+            stateUrl = stateUrl,
+            applicationId = applicationId,
+            parentApplicationId = parentApplicationId,
+            timestamps = timestamps,
+            assets = assets,
+            party = party,
+            secrets = secrets,
+            buttons = buttons,
+            platform = platform,
+            flags = flags,
+            url = url,
+            statusDisplayType = statusDisplayType,
+            status = status,
+            source = source,
+            updatedAt = System.currentTimeMillis(),
+        )
+
+    /** Converts a domain-level [com.my.kizzy.domain.model.rpc.DesiredPresence] into this [CommonRpc]. */
+    companion object {
+        fun fromDesiredPresence(
+            desired: com.my.kizzy.domain.model.rpc.DesiredPresence,
+        ): CommonRpc =
+            CommonRpc(
+                name = desired.name,
+                type = desired.type,
+                details = desired.details,
+                detailsUrl = desired.detailsUrl,
+                state = desired.state,
+                stateUrl = desired.stateUrl,
+                applicationId = desired.applicationId,
+                parentApplicationId = desired.parentApplicationId,
+                timestamps = desired.timestamps,
+                assets = desired.assets,
+                party = desired.party,
+                secrets = desired.secrets,
+                buttons = desired.buttons,
+                platform = desired.platform,
+                flags = desired.flags,
+                url = desired.url,
+                statusDisplayType = desired.statusDisplayType,
+                status = desired.status,
+                source = desired.source,
+            )
+    }
+}
