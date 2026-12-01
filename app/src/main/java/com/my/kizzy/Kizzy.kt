@@ -78,13 +78,20 @@ internal fun Kizzy(
     onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
 ) {
     MaterialTheme {
-        // Choose initial destination on first launch vs returning user
-        val startRoute = remember {
-            if (Prefs[Prefs.IS_FIRST_LAUNCHED, true]) AppRoute.Setup else AppRoute.Home
+        // Prefs starts empty until DataStore is read. Deciding the start route
+        // here would use the default (IS_FIRST_LAUNCHED = true) on every cold
+        // start and send returning users back to Setup/Login. Start with Setup
+        // as a safe placeholder, then swap the root to Home once prefs are ready.
+        val backStack = rememberNavBackStack(AppRoute.Setup)
+        LaunchedEffect(Unit) {
+            Prefs.awaitInitialized()
+            if (!Prefs[Prefs.IS_FIRST_LAUNCHED, true] &&
+                backStack.size == 1 && backStack.last() == AppRoute.Setup
+            ) {
+                backStack.clear()
+                backStack.add(AppRoute.Home)
+            }
         }
-
-        // Developer-owned back stack persisted across config changes & process death
-        val backStack = rememberNavBackStack(startRoute)
 
         // Guard against popping past the root destination on rapid back presses
         fun goBack() {

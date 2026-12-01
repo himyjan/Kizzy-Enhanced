@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,9 +33,12 @@ class RpcPreviewViewModel @AssistedInject constructor(
     }
 
     // Live config from presenceConfigs so changes to the RPC instance are reflected immediately.
+    // When instanceId is null (no specific RPC selected), show the first active RPC config.
     private val liveConfig: Flow<RpcConfig?> =
-        rpcManager.presenceConfigs.map { configs ->
+        combine(rpcManager.presenceConfigs, rpcManager.activeInstances) { configs, activeIds ->
             instanceId?.let { configs[it] }
+                ?: configs.entries.firstOrNull { (id, _) -> activeIds.isEmpty() || id in activeIds }?.value
+                ?: configs.values.firstOrNull()
         }
 
     private val mediaState: Flow<MediaState> = combine(
