@@ -33,6 +33,8 @@ import io.ktor.http.*
 import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -57,6 +59,14 @@ class KizzyRepositoryImpl @Inject constructor(
         uploadToWorker = { url -> api.uploadImageUrl(url).getOrNull()?.toAttachmentAsset() },
         resolveExternalKey = { url -> api.getImage(url).getOrNull()?.toAttachmentAsset() },
     )
+
+    /** 1-hour cache for games list to prevent repeated games.json fetches. */
+    private val gamesCacheMutex = Mutex()
+    @Volatile
+    private var cachedGames: List<Game>? = null
+    @Volatile
+    private var gamesCacheExpiresAtMs: Long = 0L
+    private const val GAMES_CACHE_TTL_MS = 3_600_000L // 1 hour
 
     override suspend fun getImage(url: String): String? = assetKeyResolver.resolve(url)
 
@@ -85,12 +95,25 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getGames(): List<Game> = withContext(Dispatchers.IO) {
+        // Return cached games if still valid (1-hour TTL).
+        val now = System.currentTimeMillis()
+        gamesCacheMutex.withLock {
+            if (cachedGames != null && now < gamesCacheExpiresAtMs) {
+                return@withContext cachedGames
+            }
+        }
+
         try {
             val response = api.getGames().getOrNull() ?: return@withContext emptyList()
             if (!response.status.isSuccess()) return@withContext emptyList()
             val body = response.bodyAsText()
             if (body.isBlank()) return@withContext emptyList()
-            json.decodeFromString<List<GamesResponse>>(body).map { it.toGame() }
+            val games = json.decodeFromString<List<GamesResponse>>(body).map { it.toGame() }
+            gamesCacheMutex.withLock {
+                cachedGames = games
+                gamesCacheExpiresAtMs = System.currentTimeMillis() + GAMES_CACHE_TTL_MS
+            }
+            return@withContext games
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
