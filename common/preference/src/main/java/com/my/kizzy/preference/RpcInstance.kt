@@ -64,8 +64,8 @@ val BUILT_IN_INSTANCES: List<RpcInstance> = listOf(
     // is configured, all RPC types share it — Discord never merges them because
     // each instance gets its own Discord application ID via MultiRpcManager.
     RpcInstance(id = RPC_INSTANCE_MEDIA, type = "media_rpc", label = "Media RPC", oauthIndex = -1),
-    RpcInstance(id = RPC_INSTANCE_CUSTOM, type = "custom_rpc", label = "Custom RPC", oauthIndex = -1),
     RpcInstance(id = RPC_INSTANCE_MANUAL, type = "manual_rpc", label = "Manual RPC", oauthIndex = -1),
+    RpcInstance(id = RPC_INSTANCE_CUSTOM, type = "custom_rpc", label = "Custom RPC", oauthIndex = -1),
     // App Detection uses dynamic slot assignment — any configured OAuth2 app;
     // if only one app is configured, all RPC types share it.
     RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = -1),
