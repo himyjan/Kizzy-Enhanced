@@ -27,6 +27,7 @@ import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.my.kizzy.data.di.ApplicationScope
 import jakarta.inject.Inject
+import android.os.Build
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -479,7 +480,11 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         installedApkFile: File,
         onProgress: (Float) -> Unit,
     ): Result<StagedInstallCandidate> {
-        val currentVersionCode = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+        val currentVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+        } else {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionCode
+        }
 
         // 1. Try entry-level delta bundle first.
         if (entryDelta != null && installedApkFile.isFile) {

@@ -95,7 +95,13 @@ class HomeScreenViewModel @Inject constructor(
     private val currentVersionCode: Int
         get() {
             return try {
-                context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+                val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionCode
+                }
+                code.toInt()
             } catch (_: PackageManager.NameNotFoundException) {
                 0
             }
