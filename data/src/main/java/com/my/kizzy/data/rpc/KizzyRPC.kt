@@ -279,10 +279,10 @@ class KizzyRPC @Inject constructor(
         val newEnd = timestamps.end
         val prevStart = lastPresenceStart
         val prevEnd = lastPresenceEnd
-        if (newStart != null && prevStart != null && abs(newStart - prevStart) > TIMELINE_JUMP_TOLERANCE_MS) {
+        if (newStart != null && prevStart != null && abs(newStart - prevStart) > TIMELINE_JUMP_TOLERANCE_SEC) {
             return true
         }
-        if (newEnd != null && prevEnd != null && abs(newEnd - prevEnd) > TIMELINE_JUMP_TOLERANCE_MS) {
+        if (newEnd != null && prevEnd != null && abs(newEnd - prevEnd) > TIMELINE_JUMP_TOLERANCE_SEC) {
             return true
         }
         return false
@@ -758,7 +758,7 @@ class KizzyRPC @Inject constructor(
         private const val DEFAULT_PLATFORM = "android"
         private const val PRESENCE_MIN_INTERVAL_MS = 4_000L
         private const val POST_CONNECT_DELAY_MS = 2_000L
-        private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
+        private const val TIMELINE_JUMP_TOLERANCE_SEC = 3L
         private const val REAPPLY_COOLDOWN_MS = 1_000L
         private const val RECENT_SEND_THRESHOLD_MS = 15_000L
         private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L
