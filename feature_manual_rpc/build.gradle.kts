@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.featureRpcBase)
     implementation(projects.featureProfile)
     implementation(projects.theme)
+    implementation(projects.common.resources)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)

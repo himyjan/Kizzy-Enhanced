@@ -53,7 +53,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.data.rpc.ActivityTypeResolver
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.ActivityTypeChip
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.KSwitch

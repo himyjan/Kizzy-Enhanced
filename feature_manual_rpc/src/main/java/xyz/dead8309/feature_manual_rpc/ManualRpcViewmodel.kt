@@ -16,7 +16,7 @@ import androidx.lifecycle.viewModelScope
 import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.utils.getInstalledApps
 import com.my.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.services.ManualRpc

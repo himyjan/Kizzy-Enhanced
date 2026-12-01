@@ -48,7 +48,7 @@ import com.my.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
 import com.my.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.my.kizzy.feature_rpc_base.AppUtils
 import com.my.kizzy.feature_rpc_base.BuildConfig
-import com.my.kizzy.feature_rpc_base.R as FeatureRpcR
+
 import com.my.kizzy.feature_rpc_base.RpcManager
 import com.my.kizzy.feature_rpc_base.security.KizzyStateRepository
 import com.my.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
@@ -1566,7 +1566,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     )
                     .setProgress(progress)
                     .setProgressTrackerIcon(
-                        IconCompat.createWithResource(this, FeatureRpcR.drawable.ic_rpc_tracker_dot)
+                        IconCompat.createWithResource(this, R.drawable.ic_rpc_tracker_dot)
                     )
                     .setStyledByProgress(true)
 

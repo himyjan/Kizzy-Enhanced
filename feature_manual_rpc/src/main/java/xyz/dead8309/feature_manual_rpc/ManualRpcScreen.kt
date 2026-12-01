@@ -61,7 +61,7 @@ import com.my.kizzy.data.utils.uriToFile
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.my.kizzy.preference.displayLabel
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.SettingItem
 import com.my.kizzy.ui.components.Subtitle

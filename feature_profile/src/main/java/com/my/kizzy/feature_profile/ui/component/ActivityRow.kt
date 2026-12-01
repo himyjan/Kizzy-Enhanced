@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.feature_profile.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.ui.theme.DISCORD_GREEN
 import java.util.Locale
 import java.util.concurrent.TimeUnit
