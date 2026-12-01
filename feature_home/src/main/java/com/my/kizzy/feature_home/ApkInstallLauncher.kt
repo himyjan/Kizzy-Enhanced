@@ -48,7 +48,7 @@ class ApkInstallLauncher @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
     private val authority: String
-        get() = "${context.packageName}.fileprovider"
+        get() = "${context.packageName}.provider"
 
     /**
      * Validates [apkFile], ensures unknown-source install permission on API 26+, and launches
