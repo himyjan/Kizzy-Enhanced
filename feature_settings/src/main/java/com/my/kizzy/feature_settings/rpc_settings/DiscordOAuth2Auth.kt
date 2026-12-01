@@ -355,6 +355,9 @@ class DiscordOAuth2Auth(
                             Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN] = refreshToken
                         }
                         Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] = System.currentTimeMillis() + expiresIn * 1000
+                        // Mark identity as established so the app doesn't route to Setup on cold launch
+                        // after OAuth bypasses StartUp.navigateToHome where IS_FIRST_LAUNCHED is normally cleared.
+                        Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                     }
                 }
 
