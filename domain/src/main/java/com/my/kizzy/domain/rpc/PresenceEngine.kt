@@ -15,9 +15,10 @@ import com.my.kizzy.domain.model.rpc.DesiredPresence
 import com.my.kizzy.domain.model.rpc.RpcActivityPayload
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,21 +31,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 
 /**
- * Presence Engine — arbiter and state reducer for Discord Rich Presence.
+ * Arbitrates [RpcActivityPayload] streams from manual/custom, media, and foreground-app
+ * producers into a single debounced, deduplicated [StateFlow<DesiredPresence?>].
  *
- * Combines detection streams ([RpcActivityPayload]) from producers
- * (foreground app detector, media detector, manual/custom RPC) into a single
- * [StateFlow<DesiredPresence?>].
- *
- * Applies:
- *   • Deterministic priority rules — manual/pinned > media > foreground app
- *   • Short debounce windows — prevents brief activity flicker
- *   • Payload deduplication — background ticks don't cause redundant gateway writes
- *   • Consistent epoch timestamps — start counts up, end counts down
- *
- * Because the engine emits exactly one [DesiredPresence] at a time, concurrent
- * RPC types share one transport without colliding: App Detection won't stomp
- * Media RPC, and Manual RPC won't stomp App Detection.
+ * Priority order: `manual > media > foregroundApp`.
  */
 class PresenceEngine(
     private val debounceMs: Long = 350L,
@@ -52,19 +42,18 @@ class PresenceEngine(
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
 
-    /** Latest desired presence arbitrated by the engine. */
-    private val _desiredPresence: MutableStateFlow<DesiredPresence?> = MutableStateFlow(null)
+    init {
+        require(debounceMs >= 0L) { "debounceMs must be non-negative, got $debounceMs" }
+    }
+
+    private val _desiredPresence = MutableStateFlow<DesiredPresence?>(null)
     val desiredPresence: StateFlow<DesiredPresence?> = _desiredPresence.asStateFlow()
 
+    private var bindJob: Job? = null
+
     /**
-     * Binds three detection sources to the arbiter.
-     *
-     * The combine reduces (manual ?: media ?: foregroundApp) so that the
-     * highest-priority active source wins. Output is debounced and
-     * deduplicated before being exposed.
-     *
-     * The launched collection lives as long as [scope] is active; call
-     * [shutdown] to stop it.
+     * Binds [manual], [media], and [foregroundApp] payload flows into the arbiter.
+     * Cancels any previously active binding so duplicate collectors are never stacked.
      */
     @OptIn(FlowPreview::class)
     fun bind(
@@ -74,9 +63,9 @@ class PresenceEngine(
     ) {
         if (!scope.isActive) return
 
-        combine(manual, media, foregroundApp) { m, me, f ->
-            // Deterministic priority: manual/pinned > media > foreground app.
-            m ?: me ?: f
+        bindJob?.cancel()
+        bindJob = combine(manual, media, foregroundApp) { manualPayload, mediaPayload, foregroundPayload ->
+            manualPayload ?: mediaPayload ?: foregroundPayload
         }
             .debounce(debounceMs)
             .distinctUntilChanged()
@@ -101,8 +90,10 @@ class PresenceEngine(
             .launchIn(scope)
     }
 
-    /** Stops the arbiter coroutine. Call when the engine is no longer needed. */
+    /** Stops active flow arbitration and clears the current [desiredPresence]. */
     fun shutdown() {
+        bindJob?.cancel()
+        bindJob = null
         scope.cancel()
         _desiredPresence.value = null
     }

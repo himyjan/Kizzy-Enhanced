@@ -1,22 +1,11 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * AppsRpc.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
-@file:Suppress("DEPRECATION")
-
 package com.my.kizzy.feature_apps_rpc
 
-import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +47,9 @@ import com.my.kizzy.ui.components.SearchBar
 import com.my.kizzy.ui.components.SwitchBar
 import com.my.kizzy.ui.components.preference.PreferencesHint
 
-@SuppressLint("MutableCollectionMutableState")
+/**
+ * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppsRPC(
@@ -69,10 +60,10 @@ fun AppsRPC(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
-        canScroll = { true }
+        canScroll = { true },
     )
-    val ctx = LocalContext.current
-    val rpcManager = remember(ctx) { RpcManager.getInstance(ctx) }
+    val context = LocalContext.current
+    val rpcManager = remember(context) { RpcManager.getInstance(context) }
     val activeRpc by rpcManager.activeRpc.collectAsStateWithLifecycle()
     val serviceEnabled = RpcType.AppDetectionRpc in activeRpc
 
@@ -84,12 +75,13 @@ fun AppsRPC(
     var isSearchBarVisible by remember { mutableStateOf(false) }
 
     val filteredApps = remember(state.apps, searchText) {
-        if (searchText.isBlank()) {
+        val query = searchText.trim()
+        if (query.isEmpty()) {
             state.apps
         } else {
             state.apps.filter { app ->
-                app.name.contains(searchText, ignoreCase = true) ||
-                        app.pkg.contains(searchText, ignoreCase = true)
+                app.name.contains(query, ignoreCase = true) ||
+                        app.pkg.contains(query, ignoreCase = true)
             }
         }
     }
@@ -107,16 +99,21 @@ fun AppsRPC(
                             style = MaterialTheme.typography.headlineMedium,
                         )
                     },
-                    navigationIcon = { BackButton { onBackPressed() } },
+                    navigationIcon = { BackButton(onClick = onBackPressed) },
                     actions = {
-                        IconButton(onClick = { isSearchBarVisible = true }) {
+                        IconButton(
+                            onClick = {
+                                isSearchBarVisible = !isSearchBarVisible
+                                if (!isSearchBarVisible) searchText = ""
+                            },
+                        ) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_search),
-                                contentDescription = stringResource(id = R.string.search)
+                                contentDescription = stringResource(id = R.string.search),
                             )
                         }
                     },
-                    scrollBehavior = scrollBehavior
+                    scrollBehavior = scrollBehavior,
                 )
                 AnimatedVisibility(visible = isSearchBarVisible) {
                     SearchBar(
@@ -131,17 +128,17 @@ fun AppsRPC(
                     )
                 }
             }
-        }
+        },
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
         ) {
             if (state.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator()
                 }
@@ -154,9 +151,7 @@ fun AppsRPC(
                                 description = stringResource(id = R.string.usage_access_desc),
                                 icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
                             ) {
-                                if (!hasUsageAccess) {
-                                    ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                                }
+                                openUsageAccessSettingsSafely(context)
                             }
                         }
                     }
@@ -165,7 +160,7 @@ fun AppsRPC(
                         SwitchBar(
                             title = stringResource(id = R.string.enable_appsRpc),
                             isChecked = serviceEnabled,
-                            enabled = hasUsageAccess
+                            enabled = hasUsageAccess,
                         ) {
                             val nextEnabled = !serviceEnabled
                             if (nextEnabled) {
@@ -178,17 +173,43 @@ fun AppsRPC(
 
                     items(
                         items = filteredApps,
-                        key = { app -> app.pkg }
+                        key = { app -> app.pkg },
                     ) { app ->
+                        val isChecked = state.enabledApps[app.pkg] ?: app.isChecked
                         AppsItem(
                             name = app.name,
                             pkg = app.pkg,
-                            isChecked = state.enabledApps[app.pkg] ?: false,
-                            onClick = { updateAppEnabled(app.pkg) }
+                            isChecked = isChecked,
+                            onClick = { updateAppEnabled(app.pkg) },
                         )
                     }
                 }
             }
         }
     }
+}
+
+private fun openUsageAccessSettingsSafely(context: Context) {
+    val packageUri = Uri.fromParts("package", context.packageName, null)
+    val candidates = buildList {
+        add(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            add(Intent(Settings.ACTION_APP_DATA_USAGE_SETTINGS, packageUri))
+        }
+        add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+    }
+
+    for (intent in candidates) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent.resolveActivity(context.packageManager) != null) {
+            val started = runCatching { context.startActivity(intent) }.isSuccess
+            if (started) return
+        }
+    }
+
+    Toast.makeText(
+        context,
+        context.getString(R.string.usage_access),
+        Toast.LENGTH_SHORT,
+    ).show()
 }
