@@ -93,6 +93,11 @@ internal fun Kizzy(
             val hasValidToken = Prefs[Prefs.TOKEN, ""].trim().isNotBlank() ||
                 Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
                 Prefs.getConfiguredOAuthAppCount() > 0
+            // Heal stale IS_FIRST_LAUNCHED when a valid token exists (e.g., after OAuth login
+            // bypasses StartUp.navigateToHome where the flag is normally cleared).
+            if (hasValidToken && isFirstLaunched) {
+                Prefs[Prefs.IS_FIRST_LAUNCHED] = false
+            }
             if ((!isFirstLaunched || hasValidToken) &&
                 backStack.size == 1 && backStack.last() == AppRoute.Setup
             ) {
