@@ -1206,6 +1206,7 @@ private fun RpcTextFieldsColumn(
                         isChecked = customUseAppId,
                     ) {
                         customUseAppId = !customUseAppId
+                        Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID] = customUseAppId
                     }
                 }
 
