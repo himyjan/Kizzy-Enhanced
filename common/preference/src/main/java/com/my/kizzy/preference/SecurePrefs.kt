@@ -18,6 +18,7 @@ import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import com.google.crypto.tink.aead.AeadConfig
 
 /**
  * Provides authenticated encryption (AEAD) for sensitive credentials stored in [Prefs].
@@ -66,6 +67,8 @@ object SecurePrefs {
         synchronized(lock) {
             if (initialized) return
             try {
+                // Register AEAD key templates so KeyTemplates.get("AES256_GCM") resolves.
+                AeadConfig.register()
                 val appContext = context.applicationContext
                 val keysetManager = AndroidKeysetManager.Builder()
                     .withSharedPref(appContext, KEYSET_NAME, MASTER_KEY_URI)
