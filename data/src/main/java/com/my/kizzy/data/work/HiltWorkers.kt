@@ -280,8 +280,9 @@ class CloneRpcHiltWorker @AssistedInject constructor(
                     async {
                         val slotId = when (instance.type) {
                             "media_rpc" -> "1"
-                            "custom_rpc" -> "2"
-                            "manual_rpc" -> "3"
+                            "manual_rpc" -> "2"
+                            "custom_rpc" -> "3"
+                            "app_detection_rpc" -> "4"
                             else -> return@async 0
                         }
 
