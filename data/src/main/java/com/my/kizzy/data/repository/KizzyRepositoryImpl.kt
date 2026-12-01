@@ -66,7 +66,10 @@ class KizzyRepositoryImpl @Inject constructor(
     private var cachedGames: List<Game>? = null
     @Volatile
     private var gamesCacheExpiresAtMs: Long = 0L
-    private const val GAMES_CACHE_TTL_MS = 3_600_000L // 1 hour
+
+    companion object {
+        private const val GAMES_CACHE_TTL_MS = 3_600_000L // 1 hour
+    }
 
     override suspend fun getImage(url: String): String? = assetKeyResolver.resolve(url)
 
@@ -97,10 +100,9 @@ class KizzyRepositoryImpl @Inject constructor(
     override suspend fun getGames(): List<Game> = withContext(Dispatchers.IO) {
         // Return cached games if still valid (1-hour TTL).
         val now = System.currentTimeMillis()
-        gamesCacheMutex.withLock {
-            if (cachedGames != null && now < gamesCacheExpiresAtMs) {
-                return@withContext cachedGames
-            }
+        val cachedSnapshot = gamesCacheMutex.withLock { cachedGames }
+        if (cachedSnapshot != null && now < gamesCacheExpiresAtMs) {
+            return@withContext cachedSnapshot
         }
 
         try {
