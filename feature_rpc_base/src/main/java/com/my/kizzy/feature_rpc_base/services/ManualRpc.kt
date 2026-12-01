@@ -664,8 +664,12 @@ class ManualRpc : Service(), RpcTargetHost {
             }
 
             finalSmallImage = when {
-                showChannelIcon -> resolveChannelAvatar(richMediaInfo)?.also {
-                    finalSmallImageChannelUrl = richMediaInfo.channelUrl
+                showChannelIcon -> {
+                    val channelAvatar = resolveChannelAvatar(richMediaInfo) ?: richMediaInfo.smallImage
+                    if (channelAvatar != null) {
+                        finalSmallImageChannelUrl = richMediaInfo.channelUrl
+                    }
+                    channelAvatar
                 }
                 showPlaybackState -> richMediaInfo.playbackStateIcon
                 showAppIcon && finalLargeImage != richMediaInfo.appIcon -> richMediaInfo.appIcon
