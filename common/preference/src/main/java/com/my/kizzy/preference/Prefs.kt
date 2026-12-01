@@ -13,6 +13,7 @@
 package com.my.kizzy.preference
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -46,14 +47,16 @@ import kotlinx.serialization.json.Json
 private typealias PrefsMap = Map<String, Any?>
 private typealias ActivityTypeMap = Map<String, Int>
 
-
 /**
  * Synchronous in-memory mirror backed by Jetpack DataStore and [SecurePrefs] for sensitive keys.
  *
  * Updates [_prefsState] immediately so synchronous UI and service reads stay non-blocking,
- * while persisting mutations asynchronously on [prefsScope].
+ * while persisting mutations asynchronously on [prefsScope]. Callers performing startup/auth
+ * checks should await [awaitInitialized] so persisted credentials are loaded first.
  */
 object Prefs {
+
+    private const val TAG = "Prefs"
 
     private val prefsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val toggleLock = Any()
@@ -81,6 +84,7 @@ object Prefs {
     /** Suspends until the initial disk read has completed. */
     suspend fun awaitInitialized() = _initialized.await()
 
+    // Sensitive credentials and OAuth configurations are encrypted at rest via SecurePrefs.
     private val SENSITIVE_KEYS = setOf(
         TOKEN,
         DISCORD_OAUTH2_ACCESS_TOKEN,
@@ -101,14 +105,27 @@ object Prefs {
         LISTENBRAINZ_USER_TOKEN,
     )
 
+    /**
+     * Encrypts sensitive values before writing to DataStore; falls back to the raw value
+     * if [SecurePrefs.encrypt] returns null so non-null DataStore writes still succeed.
+     */
     private fun encodeForStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
         return SecurePrefs.encrypt(value) ?: value
     }
 
+    /**
+     * Decrypts sensitive values read from DataStore. If [value] is non-empty and
+     * [SecurePrefs.decrypt] returns empty (e.g., Keystore/AEAD failure), logs a warning
+     * so debug installs that lose/reset keys are clearly visible in logcat.
+     */
     private fun decodeFromStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
-        return SecurePrefs.decrypt(value)
+        val decrypted = SecurePrefs.decrypt(value)
+        if (value.isNotEmpty() && decrypted.isEmpty()) {
+            Log.w(TAG, "Sensitive key '$key' could not be decrypted; check SecurePrefs/Keystore logs")
+        }
+        return decrypted
     }
 
     /**
@@ -214,7 +231,7 @@ object Prefs {
 
     /**
      * Initializes [SecurePrefs] and loads persisted DataStore entries into [_prefsState].
-     * Always completes [_initialized] even if initialization fails.
+     * Always completes [_initialized] even if initialization or disk reads fail.
      */
     internal fun initDataStore(context: Context) {
         if (dataStore != null) {
@@ -222,8 +239,9 @@ object Prefs {
             return
         }
         try {
-            SecurePrefs.init(context)
-            val store = context.appPreferencesDataStore
+            val appContext = context.applicationContext
+            SecurePrefs.init(appContext)
+            val store = appContext.appPreferencesDataStore
             dataStore = store
 
             prefsScope.launch {
@@ -237,14 +255,19 @@ object Prefs {
                             )
                         }
                     }
-                    _prefsState.update { current -> current + decoded }
+                    // Preserve any in-memory writes made prior to initial load completion,
+                    // while hydrating persisted disk entries.
+                    _prefsState.update { current -> decoded + current }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to load initial DataStore snapshot", e)
+                } finally {
+                    _initialized.complete(Unit)
                 }
-                _initialized.complete(Unit)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to initialize DataStore", e)
             _initialized.complete(Unit)
         }
     }
@@ -394,7 +417,7 @@ object Prefs {
     const val MEDIA_RPC_HIDE_ON_PAUSE = "hide_on_pause"
     const val MEDIA_RPC_SHOW_PLAYBACK_STATE = "show_playback_state"
     const val MEDIA_RPC_SHOW_SONG_AS_TITLE = "show_song_as_title"
-    const val MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS = "media_rpc_show_app_name_in_details"
+    const val MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS = "show_app_name_in_details"
     const val MEDIA_RPC_MEDIA_BUTTON = "media_rpc_media_button"
     const val MEDIA_RPC_ARTIST_LINK = "media_rpc_artist_link"
     const val MEDIA_RPC_USE_APPS_RPC = "media_rpc_use_apps"

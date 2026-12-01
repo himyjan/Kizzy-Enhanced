@@ -14,113 +14,134 @@ package com.my.kizzy.preference
 
 import android.content.Context
 import android.util.Base64
+import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
 /**
- * Encrypted storage for the Discord account token.
+ * Provides authenticated encryption (AEAD) for sensitive credentials stored in [Prefs].
  *
- * A Discord user token is the master key of the user's account, so it must not
- * sit in plain text inside the preferences file. Everything else (themes, RPC
- * configuration, ...) stays in the regular [Prefs] store - only the secrets go
- * through here.
- *
- * The encryption key never leaves the Android Keystore: Tink generates it
- * there and only ever hands out the AEAD primitive, so the key material is
- * not readable by the app itself, let alone by an attacker with file access to
- * the app's data directory.
- *
- * Ciphertexts are stored with an [ENCRYPTED_PREFIX] marker so that a value
- * written by an older version of the app (plain text) can still be read and
- * is transparently re-encrypted the next time it is written.
+ * Keys are managed through Tink and backed by the Android Keystore so raw key material
+ * is never exposed to application code or stored in plain text on disk. Legacy or
+ * unencrypted values without [ENCRYPTED_PREFIX] remain readable for backward compatibility
+ * and are encrypted on subsequent writes.
  */
 object SecurePrefs {
 
+    private const val TAG = "SecurePrefs"
+
+    // Prefix distinguishes AEAD-encrypted payloads from legacy or fallback plain text.
     private const val ENCRYPTED_PREFIX = "enc:"
 
+    // Dedicated SharedPreferences keyset name and Android Keystore master URI for Tink.
     private const val KEYSET_NAME = "kizzy_secure_prefs"
     private const val MASTER_KEY_URI = "android-keystore://kizzy_secure_prefs_master_key"
 
-    /**
-     * Associated data of the AEAD. It is authenticated but not encrypted, so
-     * it can be used to bind a ciphertext to its purpose.
-     */
+    // Authenticated associated data binds ciphertexts to this store's domain[cite: 8].
     private val ASSOCIATED_DATA = "kizzy_secure_prefs".toByteArray(Charsets.UTF_8)
+
+    private val lock = Any()
 
     @Volatile
     private var aead: Aead? = null
 
-    /**
-     * Set when the keystore is not usable (for example on a heavily modified
-     * emulator). The secrets are then stored in plain text, which is not
-     * ideal, but it keeps the app working instead of locking the user out.
-     */
     @Volatile
-    private var encryptionUnavailable = false
+    private var initialized: Boolean = false
+
+    @Volatile
+    private var encryptionUnavailable: Boolean = false
 
     /**
-     * Creates the encryption key in the Android Keystore if it does not exist
-     * yet and prepares the AEAD primitive.
+     * Initializes the Tink AEAD primitive using the Android Keystore-backed keyset.
+     *
+     * Safe to call multiple times; if Keystore initialization fails (e.g., on restricted
+     * devices/emulators or after a Keystore state reset), marks encryption unavailable
+     * and logs the failure rather than crashing startup[cite: 8].
      */
     @Suppress("DEPRECATION")
     fun init(context: Context) {
-        if (aead != null || encryptionUnavailable) return
-        synchronized(this) {
-            if (aead != null || encryptionUnavailable) return
+        if (initialized) return
+
+        synchronized(lock) {
+            if (initialized) return
             try {
+                val appContext = context.applicationContext
                 val keysetManager = AndroidKeysetManager.Builder()
-                    .withSharedPref(context, KEYSET_NAME, MASTER_KEY_URI)
+                    .withSharedPref(appContext, KEYSET_NAME, MASTER_KEY_URI)
                     .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
                     .build()
+
                 aead = keysetManager.getKeysetHandle().getPrimitive(Aead::class.java)
-            } catch (_: Exception) {
-                // The keystore can be unavailable on some devices/emulators.
-                // Fall back to plain text storage instead of crashing.
+                encryptionUnavailable = false
+            } catch (e: Exception) {
+                // Record initialization failure explicitly so logcat shows why AEAD is unavailable.
+                Log.w(TAG, "Android Keystore / Tink initialization failed; falling back", e)
                 encryptionUnavailable = true
                 aead = null
+            } finally {
+                initialized = true
             }
         }
     }
 
     /**
-     * Encrypts [plainText] and returns the value that should be written to
-     * disk, or `null` when the encryption is not available.
+     * Encrypts [plainText] with AES256-GCM and returns a prefixed Base64 payload.
+     *
+     * Returns `null` when AEAD is unavailable so callers can decide whether to store
+     * a fallback or skip overwriting existing values[cite: 8].
      */
     fun encrypt(plainText: String): String? {
-        val primitive = aead ?: return null
+        if (plainText.isEmpty()) return plainText
+        val primitive = aead
+        if (primitive == null) {
+            if (!encryptionUnavailable) {
+                Log.w(TAG, "encrypt() called before SecurePrefs.init() or without an AEAD primitive")
+            }
+            return null
+        }
+
         return try {
             val cipherText = primitive.encrypt(
                 plainText.toByteArray(Charsets.UTF_8),
                 ASSOCIATED_DATA,
             )
             ENCRYPTED_PREFIX + Base64.encodeToString(cipherText, Base64.NO_WRAP)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to encrypt sensitive value", e)
             null
         }
     }
 
     /**
-     * Decrypts a value that was written by [encrypt].
+     * Decrypts [stored] if it carries [ENCRYPTED_PREFIX]; returns unprefixed values as-is.
      *
-     * Values that were stored before the encryption was introduced are returned
-     * unchanged, so existing installations keep working and the value is encrypted
-     * again the next time it is written.
+     * If decryption fails (such as after a Keystore key invalidation or corrupted payload),
+     * logs the error and returns an empty string so invalid ciphertext is never treated as
+     * a raw token[cite: 8].
      */
     fun decrypt(stored: String): String {
-        if (!stored.startsWith(ENCRYPTED_PREFIX)) return stored
-        val primitive = aead ?: return ""
+        if (stored.isEmpty()) return ""
+        if (!stored.startsWith(ENCRYPTED_PREFIX)) {
+            return stored
+        }
+
+        val primitive = aead
+        if (primitive == null) {
+            Log.w(TAG, "Cannot decrypt encrypted value because AEAD primitive is null")
+            return ""
+        }
+
         return try {
-            val cipherText = Base64.decode(stored.removePrefix(ENCRYPTED_PREFIX), Base64.NO_WRAP)
+            val encodedPayload = stored.removePrefix(ENCRYPTED_PREFIX)
+            val cipherText = Base64.decode(encodedPayload, Base64.NO_WRAP)
             String(primitive.decrypt(cipherText, ASSOCIATED_DATA), Charsets.UTF_8)
-        } catch (_: Exception) {
-            // The keystore was reset or the value was tampered with.
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to decrypt value; Keystore key may have changed or data is invalid", e)
             ""
         }
     }
 
-    /**
-     * Whether the value is already stored in the encrypted format.
-     */
+    /** Returns `true` if [stored] uses the encrypted payload format[cite: 8]. */
     fun isEncrypted(stored: String): Boolean = stored.startsWith(ENCRYPTED_PREFIX)
 }

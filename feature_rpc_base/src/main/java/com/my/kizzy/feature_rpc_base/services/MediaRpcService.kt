@@ -199,16 +199,18 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun withWakeLock(block: suspend () -> Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            wakeLock?.acquire(10_000)
-        } else {
-            wakeLock?.acquire()
-        }
-        try {
-            block()
-        } finally {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
+        withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                wakeLock?.acquire(10_000)
+            } else {
+                wakeLock?.acquire()
+            }
+            try {
+                block()
+            } finally {
+                if (wakeLock?.isHeld == true) {
+                    wakeLock?.release()
+                }
             }
         }
     }

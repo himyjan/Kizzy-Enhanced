@@ -26,7 +26,7 @@ import jakarta.inject.Inject
 
 /**
  * Resolves the currently active foreground application via [UsageStatsManager] and builds a
- * [CommonRpc] payload with its friendly application label and icon[cite: 16].
+ * [CommonRpc] payload with its friendly application label and icon.
  */
 class GetCurrentlyRunningApp @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -36,9 +36,12 @@ class GetCurrentlyRunningApp @Inject constructor(
         context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
     }
 
+    // Deduplicates repeated empty/excluded foreground package logs across unchanged poll cycles.
+    private var lastLoggedEmptyPackage: String? = null
+
     /**
      * Returns a [CommonRpc] representing the active foreground app within [lookBackMs],
-     * or an empty [CommonRpc] if no eligible foreground package is found[cite: 16].
+     * or an empty [CommonRpc] if no eligible foreground package is found.
      */
     operator fun invoke(lookBackMs: Long = DEFAULT_LOOK_BACK_MS): CommonRpc {
         val safeLookBackMs = lookBackMs.coerceAtLeast(MIN_LOOK_BACK_MS)
@@ -55,25 +58,24 @@ class GetCurrentlyRunningApp @Inject constructor(
             endTimeMs = now,
         )
 
-        Log.d(
-            LogTags.APP_DETECTION,
-            "GetCurrentlyRunningApp queryEvents: eventCount=${scanResult.eventCount} " +
-                "latestPackage=${scanResult.latestPackage} latestTimestamp=${scanResult.latestTimestamp} " +
-                "lookBackMs=$safeLookBackMs",
-        )
-
         val packageName = scanResult.activeForegroundPackage
             ?: scanResult.latestPackage
             ?: queryFallbackUsageStats(manager, now)
 
         if (packageName.isNullOrBlank() || packageName in EXCLUDED_PACKAGES) {
-            Log.d(
-                LogTags.APP_DETECTION,
-                "GetCurrentlyRunningApp: returning empty (package null/blank/excluded: $packageName)",
-            )
+            if (lastLoggedEmptyPackage != packageName) {
+                lastLoggedEmptyPackage = packageName
+                Log.d(
+                    LogTags.APP_DETECTION,
+                    "GetCurrentlyRunningApp queryEvents: eventCount=${scanResult.eventCount} " +
+                        "latestPackage=${scanResult.latestPackage} latestTimestamp=${scanResult.latestTimestamp} " +
+                        "lookBackMs=$safeLookBackMs; returning empty ($packageName)",
+                )
+            }
             return CommonRpc()
         }
 
+        lastLoggedEmptyPackage = null
         val appLabel = resolveApplicationLabel(packageName)
         Log.d(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: returning app=$packageName ($appLabel)")
 
@@ -176,8 +178,8 @@ class GetCurrentlyRunningApp @Inject constructor(
                     if (pkg in SYSTEM_PACKAGES) continue
 
                     when (event.eventType) {
-                        foregroundType,
-                        UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                        // foregroundType already maps to ACTIVITY_RESUMED on Q+ and MOVE_TO_FOREGROUND below Q.
+                        foregroundType -> {
                             if (event.timeStamp >= latestTimestamp) {
                                 latestTimestamp = event.timeStamp
                                 latestPackage = pkg
@@ -187,8 +189,8 @@ class GetCurrentlyRunningApp @Inject constructor(
                                 activeForegroundPackage = pkg
                             }
                         }
+                        // backgroundType already maps to ACTIVITY_PAUSED on Q+ and MOVE_TO_BACKGROUND below Q.
                         backgroundType,
-                        UsageEvents.Event.MOVE_TO_BACKGROUND,
                         UsageEvents.Event.ACTIVITY_STOPPED -> {
                             // Clear active foreground only if the currently tracked foreground app exited.
                             if (pkg == activeForegroundPackage && event.timeStamp >= activeForegroundTimestamp) {

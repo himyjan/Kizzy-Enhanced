@@ -81,6 +81,7 @@ private const val NOTIFICATION_MIN_INTERVAL_MS = 1_000L
 private const val MEDIA_RETRY_BASE_DELAY_MS = 500L
 private const val MAX_MEDIA_RETRY_ATTEMPTS = 4
 private const val APP_DETECTION_INTERVAL_MS = 2_000L
+private const val APP_DETECTION_MAX_IDLE_INTERVAL_MS = 10_000L
 
 /**
  * Foreground service driving Manual RPC presence from active media sessions,
@@ -463,61 +464,84 @@ class ManualRpc : Service(), RpcTargetHost {
     }
 
     private fun startAppDetectionCoroutine() {
+        // Avoid spawning duplicate polling loops when the service restarts or re-binds.
         if (appDetectionJob?.isActive == true) return
 
         appDetectionJob = serviceScope.launch {
             var currentPackageName = ""
+            // Back off gradually when idle (2s -> 4s -> 8s -> 10s) to reduce CPU and binder wakeups.
+            var nextDelayMs = APP_DETECTION_INTERVAL_MS
+
             while (isActive) {
+                var presenceChanged = false
                 try {
-                    val updatedApps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
-                    enabledExperimentalApps = updatedApps
                     useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
                     useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
-                    if (!useAppsRpc) {
-                        delay(APP_DETECTION_INTERVAL_MS.milliseconds)
+                    // Skip disk/UsageStats queries when app RPC is disabled or usage stats access is missing.
+                    if (!useAppsRpc || !hasUsageAccess()) {
+                        nextDelayMs = nextDelayMs.saturatingBackoffMs()
+                        delay(nextDelayMs.milliseconds)
                         continue
                     }
 
-                    if (!hasUsageAccess()) {
-                        delay(APP_DETECTION_INTERVAL_MS.milliseconds)
-                        continue
-                    }
+                    // Offload preference/file reads to Dispatchers.IO before querying foreground events.
+                    val updatedApps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
+                    enabledExperimentalApps = updatedApps
 
                     val currentApp = getCurrentlyRunningApp()
                     if (currentApp.name.isNotEmpty() && currentApp.packageName != currentPackageName) {
                         val aiApp = dynamicActivityDetectionEngine.identifyAiApp(currentApp.packageName)
                         val gameApp = dynamicActivityDetectionEngine.identifyGame(currentApp.packageName)
-                        val shouldShow = aiApp != null || gameApp != null || updatedApps.contains(currentApp.packageName)
+                        val shouldShow = aiApp != null ||
+                            gameApp != null ||
+                            updatedApps.contains(currentApp.packageName)
+
                         if (shouldShow) {
                             currentPackageName = currentApp.packageName
+                            presenceChanged = true
                             val displayName = (aiApp ?: gameApp)?.displayName
                             val startMs = resolveAppStartTimestamp(currentApp.packageName)
                             val appInfo = currentApp.copy(
                                 name = displayName?.takeIf { it.isNotBlank() } ?: currentApp.name,
-                                time = Timestamps(start = startMs)
+                                time = Timestamps(start = startMs),
                             )
                             updatePresence(appInfo = appInfo, forceRefresh = true)
-                        } else if (!isMediaSessionActive || !useMediaRpc) {
-                            if (currentPackageName.isNotEmpty()) {
-                                currentPackageName = ""
-                                clearDetectedAppTimestamp()
-                                updatePresence(CommonRpc(), forceRefresh = true)
-                            }
+                        } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {
+                            // Clear stale app presence when switching to an untracked app and media RPC is inactive.
+                            currentPackageName = ""
+                            presenceChanged = true
+                            clearDetectedAppTimestamp()
+                            updatePresence(CommonRpc(), forceRefresh = true)
                         }
                     } else if (currentApp.name.isEmpty() && currentPackageName.isNotEmpty()) {
+                        // Clear active app presence once no foreground app is reported.
                         currentPackageName = ""
+                        presenceChanged = true
                         clearDetectedAppTimestamp()
                         updatePresence(CommonRpc(), forceRefresh = true)
                     }
                 } catch (e: CancellationException) {
+                    // Never swallow coroutine cancellation exceptions.
                     throw e
                 } catch (e: Exception) {
                     logger.e(TAG, "Detection cycle failed: ${e.message}")
                 }
-                delay(APP_DETECTION_INTERVAL_MS.milliseconds)
+
+                // Reset to fast polling on state transitions; otherwise back off up to the idle cap.
+                nextDelayMs = if (presenceChanged) {
+                    APP_DETECTION_INTERVAL_MS
+                } else {
+                    nextDelayMs.saturatingBackoffMs()
+                }
+                delay(nextDelayMs.milliseconds)
             }
         }
+    }
+
+    private fun Long.saturatingBackoffMs(): Long {
+        val doubled = if (this > Long.MAX_VALUE / 2L) Long.MAX_VALUE else this * 2L
+        return doubled.coerceAtMost(APP_DETECTION_MAX_IDLE_INTERVAL_MS)
     }
 
     private suspend fun updatePresence(
