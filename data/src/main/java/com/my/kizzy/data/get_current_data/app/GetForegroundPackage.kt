@@ -1,64 +1,62 @@
-
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * GetForegroundPackage.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  ******************************************************************
+ *
+ *
+ */
 
 package com.my.kizzy.data.get_current_data.app
-import android.annotation.SuppressLint
 
-import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.os.Build
+import android.util.Log
+import com.my.kizzy.domain.interfaces.LogTags
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 
 /**
- * Returns the package name of the app currently in the foreground.
+ * Returns the package name of the app currently in the foreground via [UsageStatsManager][cite: 17].
  *
- * Uses raw [UsageEvents] rather than coarse bucketed `queryUsageStats` so rapid
- * app switches are detected promptly. Requires Usage Access (`PACKAGE_USAGE_STATS`).
+ * Uses [GetCurrentlyRunningApp.queryForegroundEvents] so foreground transitions and
+ * background exits are tracked consistently without duplicating event-query logic[cite: 16, 17].
  */
 class GetForegroundPackage @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    // ACTIVITY_RESUMED was introduced on Android 10 (API 29); use MOVE_TO_FOREGROUND on older APIs.
-    private val foregroundEventType: Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            UsageEvents.Event.ACTIVITY_RESUMED
-        } else {
-            @Suppress("DEPRECATION")
-            UsageEvents.Event.MOVE_TO_FOREGROUND
-        }
+
+    private val usageStatsManager: UsageStatsManager? by lazy {
+        context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+    }
 
     /**
-     * Returns the most recently foregrounded package name within [lookBackMs], or null
-     * if unavailable.
+     * Returns the current foreground package name within [lookBackMs], or `null` if none is
+     * active or Usage Access is unavailable[cite: 17].
      */
     operator fun invoke(lookBackMs: Long = DEFAULT_LOOK_BACK_MS): String? {
-        val safeLookBackMs = lookBackMs.coerceAtLeast(1_000L)
+        val safeLookBackMs = lookBackMs.coerceAtLeast(MIN_LOOK_BACK_MS)
+        val manager = usageStatsManager ?: return null
+
         return try {
-            val usageStatsManager =
-                context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
-                    ?: return null
             val now = System.currentTimeMillis()
-            @SuppressLint("MissingPermission")
-            val events = usageStatsManager.queryEvents(now - safeLookBackMs, now)
-            val event = UsageEvents.Event()
-            var latestPackage: String? = null
-            var latestTimestamp = 0L
-            while (events != null && events.hasNextEvent()) {
-                events.getNextEvent(event)
-                if (event.eventType != foregroundEventType) continue
-                if (event.timeStamp >= latestTimestamp) {
-                    latestTimestamp = event.timeStamp
-                    latestPackage = event.packageName
-                }
-            }
-            latestPackage
-        } catch (_: Exception) {
+            val scanResult = GetCurrentlyRunningApp.queryForegroundEvents(
+                manager = manager,
+                beginTimeMs = (now - safeLookBackMs).coerceAtLeast(0L),
+                endTimeMs = now,
+            )
+            scanResult.activeForegroundPackage ?: scanResult.latestPackage
+        } catch (e: Exception) {
+            Log.w(LogTags.APP_DETECTION, "GetForegroundPackage: failed to resolve package", e)
             null
         }
     }
 
     private companion object {
-        const val DEFAULT_LOOK_BACK_MS = 6_000L
+        const val MIN_LOOK_BACK_MS = 1_000L
+        const val DEFAULT_LOOK_BACK_MS = 10 * 60_000L
     }
 }
