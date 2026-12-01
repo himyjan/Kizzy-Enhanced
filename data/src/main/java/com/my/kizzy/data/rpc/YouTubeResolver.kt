@@ -104,10 +104,12 @@ object YouTubeResolver {
     private val CHANNEL_ID_PATTERN =
         Regex("""(?:"channelId"\s*:\s*"|itemprop=["']channelId["']\s+content=["'])(UC[A-Za-z0-9_-]{22})""")
 
-    // Desktop User-Agent avoids stripped mobile/consent HTML responses that omit ytInitialData.
+    // Desktop User-Agent + consent cookie avoids consent/interstitial shells that omit ytInitialData.
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/120.0.0.0 Safari/537.36"
+            "Chrome/124.0.0.0 Safari/537.36"
+    private const val CONSENT_COOKIE = "SOCS=CAISNQgDEitib3FfaWRlbnRpdHlmcm9udGVuZHVpX2EwMjAyMzExMDIxMklQ"
+    private const val AVATAR_SIZE_SUFFIX = "=s240-c-k-c0x00ffffff-no-rj"
 
     private val client by lazy {
         HttpClient(OkHttp) {
@@ -466,7 +468,12 @@ object YouTubeResolver {
             val encodedTarget = withContext(Dispatchers.IO) {
                 URLEncoder.encode(target, StandardCharsets.UTF_8.name())
             }
-            val response = client.get("$OEMBED_URL?url=$encodedTarget&format=json")
+            val response = client.get("$OEMBED_URL?url=$encodedTarget&format=json") {
+                headers.append("User-Agent", USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+                headers.append("Cookie", CONSENT_COOKIE)
+                headers.append("Cookie", CONSENT_COOKIE)
+            }
             if (response.status.value !in 200..299) {
                 putCached(failedLookups, videoId, true, NEGATIVE_CACHE_TTL_MS)
                 return null
@@ -479,8 +486,11 @@ object YouTubeResolver {
             val authorUrl = obj["author_url"]?.jsonPrimitive?.content
             val thumbnail = obj["thumbnail_url"]?.jsonPrimitive?.content
             val title = obj["title"]?.jsonPrimitive?.content
-            val channelUrl = lookupChannelId(videoId)?.let(::channelUrl)
-                ?: authorUrl?.let { extractChannelId(it)?.let(::channelUrl) ?: normalizeChannelUrl(it) }
+            val normalizedAuthorUrl = authorUrl?.let {
+                extractChannelUrl(it) ?: extractChannelId(it)?.let(::channelUrl) ?: normalizeChannelUrl(it)
+            }
+            val channelUrl = normalizedAuthorUrl
+                ?: lookupChannelId(videoId)?.let(::channelUrl)
             val singleChannel = authorName.isNotBlank() &&
                 !COLLAB_SEPARATOR_REGEX.containsMatchIn(authorName)
 
@@ -503,6 +513,8 @@ object YouTubeResolver {
         try {
             val body = client.get(watchUrl(videoId)) {
                 headers.append("User-Agent", USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+                headers.append("Cookie", CONSENT_COOKIE)
             }.bodyAsText()
             CHANNEL_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)
         } catch (e: CancellationException) {
@@ -522,6 +534,7 @@ object YouTubeResolver {
             val body = client.get(watchUrl(videoId)) {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
+                headers.append("Cookie", CONSENT_COOKIE)
             }.bodyAsText()
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: watch page body length=${body.length}")
 
@@ -549,6 +562,7 @@ object YouTubeResolver {
             val body = client.get(cleanUrl) {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
+                headers.append("Cookie", CONSENT_COOKIE)
             }.bodyAsText()
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: body length=${body.length}")
 
@@ -571,8 +585,13 @@ object YouTubeResolver {
             val unescaped = rawAvatar
                 .replace("\\/", "/")
                 .replace("\\u0026", "&")
-            // Strip size suffix parameters (e.g., =s88-...) so external clients fetch a clean image.
-            return unescaped.substringBefore('=')
+            // Normalize size suffix on yt3 CDN URLs so external clients receive a valid image size.
+            val baseUrl = unescaped.substringBefore('=')
+            return if (baseUrl.contains("yt3.", ignoreCase = true)) {
+                "$baseUrl$AVATAR_SIZE_SUFFIX"
+            } else {
+                baseUrl
+            }
         }
         return null
     }

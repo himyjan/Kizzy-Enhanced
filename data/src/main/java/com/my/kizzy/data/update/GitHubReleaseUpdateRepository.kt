@@ -101,11 +101,14 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     init {
         // Prune stale update caches left by interrupted/canceled updates.
         appScope.launch(Dispatchers.IO) {
-            runCatching {
+            try {
                 cleanupUpdateCaches(mode = UpdateCacheCleanupMode.STARTUP_STALE)
-            }.getOrDefault(Unit)
-        }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
     }
+        }
 
     /**
      * Directory inside app cache used to stage downloaded/patched APKs for `FileProvider` handoff.

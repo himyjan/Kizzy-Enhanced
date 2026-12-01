@@ -25,7 +25,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.my.kizzy.domain.model.release.Release
 import com.my.kizzy.domain.model.user.User
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -41,11 +43,15 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+private typealias PrefsMap = Map<String, Any?>
+private typealias ActivityTypeMap = Map<String, Int>
+
+
 /**
  * Synchronous in-memory mirror backed by Jetpack DataStore and [SecurePrefs] for sensitive keys.
  *
- * Updates [_prefsState] immediately so synchronous UI/service reads stay non-blocking,
- * while persisting changes asynchronously on [prefsScope].
+ * Updates [_prefsState] immediately so synchronous UI and service reads stay non-blocking,
+ * while persisting mutations asynchronously on [prefsScope].
  */
 object Prefs {
 
@@ -62,10 +68,14 @@ object Prefs {
     private var dataStore: DataStore<Preferences>? = null
 
     @PublishedApi
-    internal val _prefsState = MutableStateFlow>(emptyMap())
-    val prefsState: StateFlow> = _prefsState.asStateFlow()
+    internal val _prefsState = MutableStateFlow<PrefsMap>(emptyMap())
+
+    /** Observable snapshot of all in-memory preferences. */
+    val prefsState: StateFlow<PrefsMap> = _prefsState.asStateFlow()
 
     private val _initialized = CompletableDeferred<Unit>()
+
+    /** Completion signal for initial preference loading from DataStore. */
     val initialized: Deferred<Unit> get() = _initialized
 
     /** Suspends until the initial disk read has completed. */
@@ -101,6 +111,10 @@ object Prefs {
         return SecurePrefs.decrypt(value)
     }
 
+    /**
+     * Writes [value] into the in-memory state immediately and schedules a DataStore write.
+     * Passing `null` removes the key.
+     */
     operator fun set(key: String, value: Any?) {
         when (value) {
             null -> removeAsync(key)
@@ -144,6 +158,10 @@ object Prefs {
         }
     }
 
+    /**
+     * Reads a typed preference value from the in-memory map, falling back to [defaultValue]
+     * or a type-appropriate sentinel when absent.
+     */
     @Suppress("UNCHECKED_CAST")
     inline operator fun <reified T : Any> get(
         key: String,
@@ -161,6 +179,7 @@ object Prefs {
         return result as T
     }
 
+    /** Removes [key] from memory and awaits DataStore deletion. */
     suspend fun remove(key: String) {
         _prefsState.update { it - key }
         launchDataStoreEdit {
@@ -168,6 +187,7 @@ object Prefs {
         }.await()
     }
 
+    /** Removes [key] from memory and schedules DataStore deletion without suspending. */
     fun removeAsync(key: String) {
         _prefsState.update { it - key }
         launchDataStoreEdit {
@@ -183,6 +203,7 @@ object Prefs {
         remove(longPreferencesKey(key))
     }
 
+    /** Returns `true` if [key] currently exists in the in-memory preference map. */
     fun containsKey(key: String): Boolean = _prefsState.value.containsKey(key)
 
     private fun launchDataStoreEdit(block: suspend MutablePreferences.() -> Unit): Deferred<Unit> {
@@ -191,6 +212,10 @@ object Prefs {
         }
     }
 
+    /**
+     * Initializes [SecurePrefs] and loads persisted DataStore entries into [_prefsState].
+     * Always completes [_initialized] even if initialization fails.
+     */
     internal fun initDataStore(context: Context) {
         if (dataStore != null) {
             _initialized.complete(Unit)
@@ -202,7 +227,7 @@ object Prefs {
             dataStore = store
 
             prefsScope.launch {
-                runCatching {
+                try {
                     val snapshot = store.data.first().asMap()
                     val decoded = buildMap<String, Any?>(snapshot.size) {
                         for ((key, value) in snapshot) {
@@ -213,6 +238,9 @@ object Prefs {
                         }
                     }
                     _prefsState.update { current -> current + decoded }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
                 }
                 _initialized.complete(Unit)
             }
@@ -230,13 +258,15 @@ object Prefs {
         mutableListOf()
     }
 
+    /** Returns `true` if [packageName] is enabled in the App Detection list. */
     fun isAppEnabled(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         return packageName in decodeStringList(get(ENABLED_APPS, "[]"))
     }
 
+    /** Toggles [packageName] inside the persisted App Detection list. */
     fun saveToPrefs(pkg: String) = synchronized(toggleLock) {
-        if (pkg.isBlank()) return
+        if (pkg.isBlank()) return@synchronized
         val enabledPackages = decodeStringList(get(ENABLED_APPS, "[]"))
         if (!enabledPackages.remove(pkg)) {
             enabledPackages.add(pkg)
@@ -244,6 +274,10 @@ object Prefs {
         set(ENABLED_APPS, json.encodeToString(enabledPackages))
     }
 
+    /**
+     * Returns `true` if [packageName] is enabled for Media RPC in the given [instanceId].
+     * Falls back to [predefinedMediaApps] when no custom/base list has been configured yet.
+     */
     fun isMediaAppEnabled(packageName: String?, instanceId: String? = null): Boolean {
         if (packageName.isNullOrBlank()) return false
         val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
@@ -256,8 +290,9 @@ object Prefs {
         return packageName in decodeStringList(apps)
     }
 
+    /** Toggles [pkg] inside the Media RPC enabled list for [instanceId]. */
     fun saveMediaAppToPrefs(pkg: String, instanceId: String? = null) = synchronized(toggleLock) {
-        if (pkg.isBlank()) return
+        if (pkg.isBlank()) return@synchronized
         val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
         val defaultApps = if (containsKey(ENABLED_MEDIA_APPS)) {
             get(ENABLED_MEDIA_APPS, json.encodeToString(predefinedMediaApps))
@@ -271,11 +306,13 @@ object Prefs {
         set(key, json.encodeToString(enabledPackages))
     }
 
+    /** Replaces the Media RPC enabled package list for [instanceId]. */
     fun setMediaAppsEnabled(enabledPackages: Collection<String>, instanceId: String? = null) {
         val key = scopedKey(ENABLED_MEDIA_APPS, instanceId)
         set(key, json.encodeToString(enabledPackages.distinct()))
     }
 
+    /** Returns the cached Discord [User] profile, or `null` if none is stored or decoding fails. */
     fun getUser(): User? {
         val userJson = get(USER_DATA, "")
         return if (userJson.isNotEmpty()) {
@@ -285,6 +322,7 @@ object Prefs {
         }
     }
 
+    /** Returns the persisted latest [Release] metadata, or `null` if unavailable. */
     fun getSavedLatestRelease(): Release? {
         val releaseJson = get(LATEST_RELEASE, "")
         return if (releaseJson.isNotEmpty()) {
@@ -294,16 +332,20 @@ object Prefs {
         }
     }
 
+    /** Persists the latest [Release] metadata as JSON. */
     fun saveLatestRelease(release: Release) {
         set(LATEST_RELEASE, json.encodeToString(release))
     }
 
+    /** Returns the epoch timestamp (ms) of the last update check. */
     fun getLastUpdateCheckMillis(): Long = get(LAST_UPDATE_CHECK_MILLIS, 0L)
 
+    /** Persists the epoch timestamp (ms) of the last update check. */
     fun saveLastUpdateCheckMillis(millis: Long) {
         set(LAST_UPDATE_CHECK_MILLIS, millis)
     }
 
+    /** Deletes cached saved image and artwork entries once every 24 hours. */
     fun checkAndAutoDeleteSavedImages() {
         val oneDayMs = 24.hours.inWholeMilliseconds
         val lastDeleted = get(LAST_DELETED, System.currentTimeMillis() - oneDayMs)
@@ -528,6 +570,7 @@ object Prefs {
     const val MANUAL_RPC_LARGE_URL = "manual_rpc_large_url"
     const val MANUAL_RPC_SMALL_URL = "manual_rpc_small_url"
 
+    /** Saves a per-package activity type override for [instanceId]. */
     fun saveAppActivityType(packageName: String, activityType: Int, instanceId: String? = null) =
         synchronized(toggleLock) {
             val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
@@ -536,6 +579,7 @@ object Prefs {
             set(key, json.encodeToString(map))
         }
 
+    /** Removes a per-package activity type override for [instanceId] if present. */
     fun clearAppActivityType(packageName: String, instanceId: String? = null) =
         synchronized(toggleLock) {
             val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
@@ -545,6 +589,10 @@ object Prefs {
             }
         }
 
+    /**
+     * Returns the package-to-activity-type map for [instanceId], falling back to base
+     * or migrated legacy preferences when no scoped map exists.
+     */
     fun getAppActivityTypes(instanceId: String? = null): Map<String, Int> {
         val key = scopedKey(APP_ACTIVITY_TYPES, instanceId)
         val raw = get(key, "")
@@ -563,11 +611,12 @@ object Prefs {
     }
 
     private fun decodeAppActivityTypes(jsonString: String): Map<String, Int> = try {
-        json.decodeFromString>(jsonString)
+        json.decodeFromString<ActivityTypeMap>(jsonString)
     } catch (_: Exception) {
         emptyMap()
     }
 
+    /** Returns all Home RPC instances with built-in instances first and clones appended. */
     fun getHomeRpcInstances(): List<RpcInstance> {
         val raw = get(HOME_RPC_INSTANCES, "")
         val clones = if (raw.isNotBlank()) {
@@ -579,18 +628,21 @@ object Prefs {
         return BUILT_IN_INSTANCES + clones.filter { it.id !in builtInIds }
     }
 
+    /** Persists non-built-in Home RPC instances. */
     fun saveHomeRpcInstances(instances: List<RpcInstance>) {
         val builtInIds = BUILT_IN_INSTANCES.map { it.id }.toSet()
         val clones = instances.filter { it.id !in builtInIds }
         set(HOME_RPC_INSTANCES, json.encodeToString(clones))
     }
 
+    /** Adds a new Home RPC instance and clones settings from the base instance. */
     fun addHomeRpcInstance(instance: RpcInstance) = synchronized(toggleLock) {
         val current = getHomeRpcInstances()
         saveHomeRpcInstances(current + instance)
         cloneInstanceSettings(sourceId = null, targetId = instance.id, type = instance.type)
     }
 
+    /** Deletes a cloned Home RPC instance, deactivates it if active, and cleans scoped keys. */
     fun deleteHomeRpcInstance(instanceId: String) = synchronized(toggleLock) {
         val builtInIds = BUILT_IN_INSTANCES.map { it.id }.toSet()
         if (instanceId in builtInIds) return@synchronized
@@ -603,6 +655,7 @@ object Prefs {
         deleteScopedKeysForInstance(instanceId)
     }
 
+    /** Removes all preference keys scoped to [instanceId]. */
     fun deleteScopedKeysForInstance(instanceId: String) {
         val suffix = "__instance_$instanceId"
         val customConfigKey = "custom_rpc_instance_config_$instanceId"
@@ -612,10 +665,15 @@ object Prefs {
         }
     }
 
+    /** Persists reordered Home RPC instances. */
     fun reorderHomeRpcInstances(instances: List<RpcInstance>) {
         saveHomeRpcInstances(instances)
     }
 
+    /**
+     * Returns configured [OAuthApp] entries, backfilling missing default slots (1..3)
+     * or migrating legacy token preferences on first access.
+     */
     fun getOAuthApps(): List<OAuthApp> {
         val raw = get(OAUTH2_APPS, "")
         val existing = if (raw.isNotBlank()) {
@@ -702,10 +760,12 @@ object Prefs {
         return migrated
     }
 
+    /** Persists the full list of [OAuthApp] configurations. */
     fun saveOAuthApps(apps: List<OAuthApp>) {
         set(OAUTH2_APPS, json.encodeToString(apps))
     }
 
+    /** Appends a new [OAuthApp], assigning the next sequential index if needed. */
     fun addOAuthApp(app: OAuthApp) = synchronized(toggleLock) {
         val apps = getOAuthApps().toMutableList()
         val nextIndex = (apps.maxOfOrNull { it.index } ?: 0) + 1
@@ -713,24 +773,30 @@ object Prefs {
         saveOAuthApps(apps)
     }
 
+    /** Updates an existing [OAuthApp] matching [OAuthApp.id]. */
     fun updateOAuthApp(app: OAuthApp) = synchronized(toggleLock) {
         saveOAuthApps(getOAuthApps().map { if (it.id == app.id) app else it })
     }
 
+    /** Removes an [OAuthApp] matching [appId]. */
     fun deleteOAuthApp(appId: String) = synchronized(toggleLock) {
         saveOAuthApps(getOAuthApps().filter { it.id != appId })
     }
 
+    /** Returns all OAuth apps that have both a non-blank token and client ID. */
     fun getConfiguredOAuthApps(): List<OAuthAppCredential> =
         getOAuthApps()
             .filter { it.token.isNotBlank() && it.clientId.isNotBlank() }
             .map { OAuthAppCredential(it.index, it.token, it.clientId) }
 
+    /** Returns the configured OAuth app for [index], or `null` if not configured. */
     fun getOAuthApp(index: Int): OAuthAppCredential? =
         getConfiguredOAuthApps().firstOrNull { it.index == index }
 
+    /** Returns the number of configured OAuth apps. */
     fun getConfiguredOAuthAppCount(): Int = getConfiguredOAuthApps().size
 
+    /** Returns `true` when [instanceId] refers to a built-in RPC slot. */
     fun isBuiltInInstance(instanceId: String?): Boolean =
         instanceId.isNullOrBlank() ||
                 instanceId == RPC_INSTANCE_MEDIA ||
@@ -738,19 +804,24 @@ object Prefs {
                 instanceId == RPC_INSTANCE_CUSTOM ||
                 instanceId == "app_detection_rpc"
 
+    /** Scopes [key] to [instanceId] when [instanceId] is a non-built-in clone ID. */
     fun scopedKey(key: String, instanceId: String?): String =
         if (isBuiltInInstance(instanceId)) key else "${key}__instance_$instanceId"
 
+    /** Returns the Custom RPC JSON preference key for [instanceId]. */
     fun customRpcConfigKey(instanceId: String?): String =
         if (isBuiltInInstance(instanceId)) LAST_RUN_CUSTOM_RPC else "custom_rpc_instance_config_$instanceId"
 
+    /** Returns the saved Custom RPC JSON configuration for [instanceId]. */
     fun getCustomRpcConfig(instanceId: String?): String =
         get(customRpcConfigKey(instanceId), "")
 
+    /** Persists the Custom RPC JSON configuration for [instanceId]. */
     fun saveCustomRpcConfig(instanceId: String?, configJson: String) {
         set(customRpcConfigKey(instanceId), configJson)
     }
 
+    /** Copies RPC type-specific settings from [sourceId] (or base prefs) to [targetId]. */
     fun cloneInstanceSettings(sourceId: String?, targetId: String, type: String) {
         when (type) {
             "custom_rpc" -> {
@@ -846,6 +917,7 @@ object Prefs {
         }
     }
 
+    /** Formats [token] for Discord authorization based on token format and connection method. */
     fun formatIdentifyToken(token: String): String {
         val trimmed = token.trim()
         if (trimmed.isBlank() || trimmed.startsWith("Bearer ")) return trimmed
@@ -855,22 +927,26 @@ object Prefs {
         return if (method == RPC_CONNECTION_METHOD_OAUTH2) "Bearer $trimmed" else trimmed
     }
 
+    /** Selects a configured OAuth app index by rotating through available apps using [ordinal]. */
     fun getRoundRobinOAuthIndex(ordinal: Int): Int {
         val apps = getConfiguredOAuthApps()
         if (apps.isEmpty()) return 1
-        return apps[kotlin.math.abs(ordinal) % apps.size].index
+        return apps[abs(ordinal) % apps.size].index
     }
 
+    /** Returns the ordered set of currently active RPC instance IDs. */
     fun getActiveRpcInstanceIds(): Set<String> =
         get(ACTIVE_RPC_INSTANCES, "")
             .split(',')
             .map { it.trim() }
             .filterTo(LinkedHashSet()) { it.isNotEmpty() }
 
+    /** Persists the set of active RPC instance IDs. */
     fun setActiveRpcInstanceIds(ids: Set<String>) {
         set(ACTIVE_RPC_INSTANCES, ids.joinToString(","))
     }
 
+    /** Returns `true` if [packageName] is enabled in the Experimental/Manual RPC app list. */
     fun isExperimentalAppEnabled(packageName: String?, instanceId: String? = null): Boolean {
         if (packageName.isNullOrBlank()) return false
         val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
@@ -878,9 +954,10 @@ object Prefs {
         return packageName in decodeStringList(raw)
     }
 
+    /** Toggles [pkg] inside the Experimental/Manual RPC app list for [instanceId]. */
     fun saveExperimentalAppToPrefs(pkg: String, instanceId: String? = null) =
         synchronized(toggleLock) {
-            if (pkg.isBlank()) return
+            if (pkg.isBlank()) return@synchronized
             val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
             val defaultApps = get(ENABLED_EXPERIMENTAL_APPS, "[]")
             val raw = if (containsKey(key)) get(key, "[]") else defaultApps
@@ -891,6 +968,7 @@ object Prefs {
             set(key, json.encodeToString(enabledPackages))
         }
 
+    /** Replaces the Experimental/Manual RPC app list for [instanceId]. */
     fun setExperimentalAppsEnabled(packages: Collection<String>, instanceId: String? = null) {
         val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
         set(key, json.encodeToString(packages.distinct()))

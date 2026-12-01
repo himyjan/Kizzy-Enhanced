@@ -193,9 +193,6 @@ private fun openUsageAccessSettingsSafely(context: Context) {
     val packageUri = Uri.fromParts("package", context.packageName, null)
     val candidates = buildList {
         add(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            add(Intent(Settings.ACTION_APP_DATA_USAGE_SETTINGS, packageUri))
-        }
         add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
     }
 
