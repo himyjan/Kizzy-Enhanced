@@ -414,6 +414,13 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
         rpc.setDetails(data.details.ifEmpty { null })
         rpc.setState(data.state.ifEmpty { null })
+        // Apply custom Activity Application ID (Discord Application ID for the activity)
+        if (Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]) {
+            val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].takeIf { it.isNotBlank() }
+            if (customAppId != null) {
+                rpc.setApplicationId(customAppId)
+            }
+        }
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
             rpc.setStartTimestamps(data.timestampsStart.toLongOrNull())
             rpc.setStopTimestamps(data.timestampsStop.toLongOrNull())
