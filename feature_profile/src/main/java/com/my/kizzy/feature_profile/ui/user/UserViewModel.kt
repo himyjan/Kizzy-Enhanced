@@ -49,7 +49,7 @@ import org.slf4j.LoggerFactory
 
 /**
  * ViewModel for the profile screen, coordinating authenticated Discord user state
- * and currently active/enabled RPC instance previews[cite: 1].
+ * and currently active/enabled RPC instance previews.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -69,14 +69,14 @@ class UserViewModel @Inject constructor(
     private val _state = MutableStateFlow<UserState>(UserState.Loading)
     val state: StateFlow<UserState> = _state.asStateFlow()
 
-    // Tracks the active identity fetch so rapid preference changes cancel stale work[cite: 1].
+    // Tracks the active identity fetch so rapid preference changes cancel stale work.
     private var identityJob: Job? = null
 
     @Volatile
     private var lastIdentityKey: String? = null
 
     private companion object {
-        // Refresh full user profile metadata at most once every 6 hours unless forced[cite: 1].
+        // Refresh full user profile metadata at most once every 6 hours unless forced.
         const val IDENTITY_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
     }
 
@@ -84,7 +84,7 @@ class UserViewModel @Inject constructor(
         observeLoginState()
         observeRpcState()
 
-        // Seed initial RPC configs if state is already non-loading when init runs[cite: 1].
+        // Seed initial RPC configs if state is already non-loading when init runs.
         val initialConfigs = currentRpcConfigs()
         when (val current = _state.value) {
             is UserState.Error -> _state.value = current.copy(rpcConfigs = initialConfigs)
@@ -94,7 +94,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Reacts to changes in auth tokens, user ID, and cached profile JSON[cite: 1].
+     * Reacts to changes in auth tokens, user ID, and cached profile JSON.
      */
     private fun observeLoginState() {
         viewModelScope.launch {
@@ -126,7 +126,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Fetches the user's profile bio in the background and merges it into cached and UI state[cite: 1].
+     * Fetches the user's profile bio in the background and merges it into cached and UI state.
      */
     private fun refreshBioInBackground(token: String, baseUser: User) {
         viewModelScope.launch {
@@ -141,7 +141,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Checks whether the cached user profile has exceeded the periodic sync interval[cite: 1].
+     * Checks whether the cached user profile has exceeded the periodic sync interval.
      */
     private fun shouldRefreshIdentity(): Boolean {
         val lastSyncedAt = Prefs[Prefs.USER_PROFILE_SYNCED_AT, 0L]
@@ -150,10 +150,10 @@ class UserViewModel @Inject constructor(
 
     /**
      * Refreshes full Gateway/account profile metadata (such as Nitro status and bio)
-     * in the background when authenticated via an account token[cite: 1].
+     * in the background when authenticated via an account token.
      */
     private fun refreshIdentityInBackground(token: String, baseUser: User) {
-        // Account/user tokens typically contain JWT segments or start with "mfa."[cite: 1].
+        // Account/user tokens typically contain JWT segments or start with "mfa.".
         val isAccountToken = token.count { it == '.' } >= 2 || token.startsWith("mfa.")
         if (!isAccountToken) return
 
@@ -174,7 +174,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Resolves user identity from cache first, then network, and finally local use-case fallback[cite: 1].
+     * Resolves user identity from cache first, then network, and finally local use-case fallback.
      */
     private suspend fun loadIdentity(token: String, userId: String, cachedJson: String) {
         val cachedUser = decodeCachedUser(cachedJson)
@@ -240,7 +240,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Stops active RPC services, clears stored credentials/cache, and resets UI state[cite: 1].
+     * Stops active RPC services, clears stored credentials/cache, and resets UI state.
      */
     fun logout(
         ctx: Context,
@@ -250,7 +250,7 @@ class UserViewModel @Inject constructor(
         scope.launch {
             logger.info("Logging out user")
 
-            // Explicitly consume Result from runCatching via helper calls to satisfy Kotlin 2.x return-value checks[cite: 1].
+            // Explicitly consume Result from runCatching via helper calls to satisfy Kotlin 2.x return-value checks.
             trySwitchRpcType(RpcType.None)
             listOf(
                 MediaRpcService::class.java,
@@ -282,7 +282,7 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.OAUTH2_APPS_MIGRATED)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
 
-            // Clear cached user profile fields[cite: 1].
+            // Clear cached user profile fields.
             Prefs.remove(Prefs.USER_ID)
             Prefs.remove(Prefs.USER_DATA)
             Prefs.remove(Prefs.USER_BIO)
@@ -316,25 +316,25 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Switches the active RPC mode and explicitly handles any failure result[cite: 1].
+     * Switches the active RPC mode and explicitly handles any failure result.
      */
     private fun trySwitchRpcType(rpcType: RpcType) {
         runCatching { rpcManager.switchTo(rpcType) }
-            .getOrElse { ex -> logger.warn("Failed to switch RPC type to $rpcType", ex) }
+            .onFailure { ex -> logger.warn("Failed to switch RPC type to $rpcType", ex) }
     }
 
     /**
-     * Stops a running RPC service and explicitly handles any failure result[cite: 1].
+     * Stops a running RPC service and explicitly handles any failure result.
      */
     private fun tryStopService(ctx: Context, serviceClass: Class<out Service>) {
         runCatching { ctx.stopService(Intent(ctx, serviceClass)) }
-            .getOrElse { ex -> logger.warn("Failed to stop service ${serviceClass.simpleName}", ex) }
+            .onFailure { ex -> logger.warn("Failed to stop service ${serviceClass.simpleName}", ex) }
     }
 
     /**
      * Merges enabled RPC instance configs with live presence and media metadata.
      * Observing `rpcManager.activeRpc` directly guarantees that toggling an RPC type
-     * off in features immediately updates the profile screen even if other flows do not emit[cite: 1].
+     * off in features immediately updates the profile screen even if other flows do not emit.
      */
     private fun observeRpcState() {
         val mediaStateFlow: Flow<MediaLiveState> = combine(
@@ -364,18 +364,18 @@ class UserViewModel @Inject constructor(
         ) { activeRpcTypes, activeIds, configs, media, images ->
             val activeTypeNames = activeRpcTypes.map { it.typeName() }.toSet()
 
-            // When no RPC type is active, clear any displayed RPC cards on the profile screen[cite: 1].
+            // When no RPC type is active, clear any displayed RPC cards on the profile screen.
             if (activeTypeNames.isEmpty()) {
                 return@combine emptyList()
             }
 
-            // Start strictly from currently enabled RPC configs rather than unvalidated maps[cite: 1].
+            // Start strictly from currently enabled RPC configs rather than unvalidated maps.
             val byId = currentRpcConfigs()
                 .associateBy { it.instanceId }
                 .toMutableMap()
 
             // Overlay live presence configs only for instances already filtered into `byId`
-            // (which already enforces `activeRpcTypes` and `activeInstances`)[cite: 1].
+            // (which already enforces `activeRpcTypes` and `activeInstances`).
             configs.forEach { (id, cfg) ->
                 if (id in byId && (activeIds.isEmpty() || id in activeIds)) {
                     byId[id] = cfg.copy(instanceId = id)
@@ -384,7 +384,7 @@ class UserViewModel @Inject constructor(
 
             val merged = byId.values.toMutableList()
 
-            // Enrich media presence cards with live track metadata only when MediaRpc is active[cite: 1].
+            // Enrich media presence cards with live track metadata only when MediaRpc is active.
             val isMediaActive = RpcType.MediaRpc in activeRpcTypes
             if (isMediaActive) {
                 val mediaIdx = merged.indexOfFirst {
@@ -405,7 +405,7 @@ class UserViewModel @Inject constructor(
                     )
                 }
             } else {
-                // Remove any stale media entry if MediaRpc is not currently enabled[cite: 1].
+                // Remove any stale media entry if MediaRpc is not currently enabled.
                 merged.removeAll { it.instanceId == RPC_INSTANCE_MEDIA || it.type == "media_rpc" }
             }
 
@@ -439,13 +439,13 @@ class UserViewModel @Inject constructor(
 
     /**
      * Returns configurations strictly for RPCs whose `RpcType` is currently active in `rpcManager.activeRpc`.
-     * Disabled RPCs are excluded even if cached configs or `LastPresence` entries still exist[cite: 1].
+     * Disabled RPCs are excluded even if cached configs or `LastPresence` entries still exist.
      */
     private fun currentRpcConfigs(): List<RpcConfig> = try {
         val activeRpcTypes = rpcManager.activeRpc.value
         val activeTypeNames = activeRpcTypes.map { it.typeName() }.toSet()
 
-        // If no RPC feature is enabled, return emptyList() instead of falling back to LastPresence[cite: 1].
+        // If no RPC feature is enabled, return emptyList() instead of falling back to LastPresence.
         if (activeTypeNames.isEmpty()) {
             emptyList()
         } else {
@@ -454,7 +454,7 @@ class UserViewModel @Inject constructor(
             val activeIds = rpcManager.activeInstances.value
             val instances = Prefs.getHomeRpcInstances().associateBy { it.id }
 
-            // Collect enabled instance IDs from active built-in RpcTypes and matching home instances[cite: 1].
+            // Collect enabled instance IDs from active built-in RpcTypes and matching home instances.
             val enabledInstanceIds = linkedSetOf<String>()
 
             activeRpcTypes.forEach { rpcType ->
@@ -480,26 +480,26 @@ class UserViewModel @Inject constructor(
                 val instance = instances[instanceId]
                 val resolvedType = instance?.type ?: instanceId.toRpcTypeName()
 
-                // Double-check against activeTypeNames so a stale or mismatched entry cannot leak through[cite: 1].
+                // Double-check against activeTypeNames so a stale or mismatched entry cannot leak through.
                 if (resolvedType !in activeTypeNames) {
                     continue
                 }
 
-                // When activeInstances is tracked and non-empty, only show active instances[cite: 1].
+                // When activeInstances is tracked and non-empty, only show active instances.
                 // Built-in instances must be in activeIds; clones are admitted when their type matches
                 // an active RPC type (they were already added to enabledInstanceIds above).
                 if (activeIds.isNotEmpty() && instanceId !in activeIds && instanceId !in enabledInstanceIds) {
                     continue
                 }
 
-                // Prefer live presence config when available[cite: 1].
+                // Prefer live presence config when available.
                 val live = liveConfigs[instanceId]
                 if (live != null) {
                     configs += live.copy(instanceId = instanceId)
                     continue
                 }
 
-                // Otherwise load saved configuration for the active RPC type[cite: 1].
+                // Otherwise load saved configuration for the active RPC type.
                 val saved = when (resolvedType) {
                     "custom_rpc" -> Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
                         .takeIf { it.isNotBlank() }
@@ -552,7 +552,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Converts an [RpcType] enum value into its canonical string identifier[cite: 1].
+     * Converts an [RpcType] enum value into its canonical string identifier.
      */
     private fun RpcType.typeName(): String = when (this) {
         RpcType.MediaRpc -> "media_rpc"
@@ -564,7 +564,7 @@ class UserViewModel @Inject constructor(
 
     /**
      * Maps built-in instance IDs to their canonical RPC type name when no
-     * `Prefs.getHomeRpcInstances()` record exists[cite: 1].
+     * `Prefs.getHomeRpcInstances()` record exists.
      */
     private fun String.toRpcTypeName(): String = when (this) {
         RPC_INSTANCE_MEDIA -> "media_rpc"
@@ -575,7 +575,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Provides a human-readable fallback title for an active RPC type[cite: 1].
+     * Provides a human-readable fallback title for an active RPC type.
      */
     private fun String.defaultLabel(): String = when (this) {
         "media_rpc" -> "Media RPC"
@@ -586,7 +586,7 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Forces a fresh identity reload using the latest stored preferences[cite: 1].
+     * Forces a fresh identity reload using the latest stored preferences.
      */
     fun refresh() {
         val prefMap = Prefs.prefsState.value
