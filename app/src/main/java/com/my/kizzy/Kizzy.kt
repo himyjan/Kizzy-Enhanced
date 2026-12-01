@@ -85,6 +85,10 @@ internal fun Kizzy(
         val backStack = rememberNavBackStack(AppRoute.Setup)
         LaunchedEffect(Unit) {
             Prefs.awaitInitialized()
+            android.util.Log.d(
+                "KizzyStart",
+                "prefsReady firstLaunched=${Prefs[Prefs.IS_FIRST_LAUNCHED, true]} stack=${backStack.size} root=${backStack.lastOrNull()}",
+            )
             if (!Prefs[Prefs.IS_FIRST_LAUNCHED, true] &&
                 backStack.size == 1 && backStack.last() == AppRoute.Setup
             ) {

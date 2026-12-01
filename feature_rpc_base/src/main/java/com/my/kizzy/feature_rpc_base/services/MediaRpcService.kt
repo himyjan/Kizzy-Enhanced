@@ -399,7 +399,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         val startMs = resolveAppStartTimestamp(runningApp.packageName)
 
-        // Give each clone a distinct activity name so Discord can show them
+        // Give each clone a distinct application name so Discord can show them
         // as separate activities instead of merging identical titles.
         val presenceName = if (currentInstanceId != null && currentInstanceId != RPC_INSTANCE_MEDIA) {
             val cloneLabel = Prefs.getHomeRpcInstances()
