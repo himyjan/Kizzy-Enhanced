@@ -735,8 +735,9 @@ class ManualRpc : Service(), RpcTargetHost {
         val button1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""]
         val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
-        val useCustomAppId = Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]
-        val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""]
+        // ManualRpcViewModel stores these scoped by instanceId; read them with the same scope.
+        val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
+        val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
 
         val presenceKey = listOf(
             finalName,
