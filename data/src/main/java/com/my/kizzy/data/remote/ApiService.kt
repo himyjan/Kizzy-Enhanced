@@ -55,7 +55,9 @@ class ApiService @Inject constructor(
                             bytes,
                             Headers.build {
                                 append(HttpHeaders.ContentType, "image/*")
-                                append(HttpHeaders.ContentDisposition, "filename=\"image\"")
+                                // Keep a real extension so Discord's media proxy
+                                // can resolve the attachment asset key.
+                                append(HttpHeaders.ContentDisposition, "filename=\"image.png\"")
                             }
                         )
                     }

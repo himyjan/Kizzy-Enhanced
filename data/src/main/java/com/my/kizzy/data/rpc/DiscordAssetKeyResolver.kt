@@ -88,9 +88,9 @@ class DiscordAssetKeyResolver(
     }
 
     private fun normalizeAttachmentKey(raw: String?, sourceUrl: String): String? {
-        // Signed CDN query params (?ex=...&is=...&hm=...) are not part of a
-        // Discord asset key; strip them before validation/emission.
-        val key = raw?.trim()?.substringBefore('?').orEmpty()
+        // Keep the signed CDN query params: Discord needs them to resolve the
+        // attachment. Earlier placeholder images were caused by stripping them.
+        val key = raw?.trim().orEmpty()
         if (key.isEmpty()) return null
         // Reject malformed keys that have the raw source URL appended or lack mp:attachments/
         if (key.contains("http://", ignoreCase = true) ||
