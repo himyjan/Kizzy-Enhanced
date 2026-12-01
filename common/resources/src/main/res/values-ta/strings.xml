@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">பின்னணி தரவு பயன்பாடு</string>
+    <string name="background_data_usage_desc">பின்னணியில் மொபைல் டேட்டாவைப் பயன்படுத்த Kizzyஐ அனுமதிக்கவும், அதனால் ஆப்ஸ் மூடப்பட்டிருக்கும் போது ரிச் பிரசன்ஸ் தொடர்ந்து வேலை செய்யும்</string>
+    <string name="background_data_usage_allowed">அனுமதிக்கப்பட்டது</string>
+    <string name="background_data_usage_restricted">கட்டுப்படுத்தப்பட்டது</string>
+    <string name="background_data_open_settings">தரவு அமைப்புகளைத் திறக்கவும்</string>
+    <string name="background_data_settings_error">இந்தச் சாதனத்தில் பின்னணி தரவு அமைப்புகளைத் திறக்க முடியவில்லை</string>
+    <string name="background_data_fallback_hint">உங்கள் சாதனம் ஆப்ஸ் தகவலைத் திறந்தால், பின்னணித் தரவு, டேட்டா உபயோகம் அல்லது பேட்டரி / ஆப் பேட்டரி சேமிப்பான் ஆகியவற்றைப் பார்த்து பின்புல செயல்பாட்டை அனுமதிக்கவும்</string>
 </resources>

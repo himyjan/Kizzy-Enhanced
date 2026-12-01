@@ -648,7 +648,7 @@ class ManualRpc : Service(), RpcTargetHost {
                 else -> null
             }
 
-            finalLargeText = richMediaInfo.album ?: richMediaInfo.playlistName
+            finalLargeText = richMediaInfo.albumName ?: richMediaInfo.playlistName
             finalSmallText = when {
                 finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
                 finalSmallImageChannelUrl != null -> richMediaInfo.state?.takeIf { it.isNotEmpty() }
@@ -659,12 +659,12 @@ class ManualRpc : Service(), RpcTargetHost {
         } else if (currentContextIsApp) {
             effectivePackageName = appInfo.packageName
             finalName = resolveTemplateValue(processor.process(currentTemplateName), appInfo.name)
-            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), appInfo.details)
-            finalState = resolveTemplateValue(processor.process(currentTemplateState), appInfo.state)
+            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), appInfo.songTitle)
+            finalState = resolveTemplateValue(processor.process(currentTemplateState), appInfo.artistName)
             finalLargeImage = appInfo.largeImage
             finalSmallImage = appInfo.smallImage
-            finalLargeText = appInfo.largeText
-            finalSmallText = appInfo.smallText
+            finalLargeText = appInfo.albumName
+            finalSmallText = appInfo.playbackStatusText
             finalTimestamps = resolveTimestamps(appInfo.time)
         } else {
             finalName = null
@@ -799,16 +799,16 @@ class ManualRpc : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
-            details = finalDetails,
-            state = finalState,
+            songTitle = finalDetails,
+            artistName = finalState,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
             largeImage = finalLargeImage,
             smallImage = finalSmallImage,
             smallImageChannelUrl = finalSmallImageChannelUrl,
             largeUrl = finalLargeUrl,
-            largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
-            smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
+            albumName = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
+            playbackStatusText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
             time = finalTimestamps,
             packageName = effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
@@ -878,13 +878,13 @@ class ManualRpc : Service(), RpcTargetHost {
             ?: (null to null)
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
-            details = finalDetails.orEmpty(),
-            state = finalState.orEmpty(),
+            songTitle = finalDetails.orEmpty(),
+            artistName = finalState.orEmpty(),
             type = (commonRpc.type ?: 0).toString(),
             timestampsStart = finalTimestamps?.start?.toString().orEmpty(),
             timestampsStop = finalTimestamps?.end?.toString().orEmpty(),
-            largeText = finalLargeText.orEmpty(),
-            smallText = finalSmallText.orEmpty(),
+            albumName = finalLargeText.orEmpty(),
+            playbackStatusText = finalSmallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),

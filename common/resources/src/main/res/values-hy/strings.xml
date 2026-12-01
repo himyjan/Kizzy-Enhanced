@@ -614,4 +614,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Ֆոնային տվյալների օգտագործումը</string>
+    <string name="background_data_usage_desc">Թույլ տվեք Kizzy-ին օգտագործել բջջային տվյալները հետին պլանում, որպեսզի Rich Presence-ը շարունակի աշխատել, քանի դեռ հավելվածը փակ է</string>
+    <string name="background_data_usage_allowed">Թույլատրված է</string>
+    <string name="background_data_usage_restricted">Սահմանափակված</string>
+    <string name="background_data_open_settings">Բացեք տվյալների կարգավորումները</string>
+    <string name="background_data_settings_error">Հնարավոր չէ բացել ֆոնային տվյալների կարգավորումները այս սարքում</string>
+    <string name="background_data_fallback_hint">Եթե ձեր սարքը բացել է Հավելվածի տվյալները, փնտրեք ֆոնային տվյալներ, Տվյալների օգտագործում կամ Մարտկոցի/Հավելվածի մարտկոցի տնտեսում և թույլատրեք ֆոնային ակտիվությունը</string>
 </resources>

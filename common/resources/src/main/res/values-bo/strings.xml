@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">རྒྱབ་ལྗོངས་གཞི་གྲངས་བེད་སྤྱོད།</string>
+    <string name="background_data_usage_desc">ཀི་ཛི་ལ་རྒྱབ་ལྗོངས་སུ་ཁ་པར་གྱི་གཞི་གྲངས་བེད་སྤྱོད་གཏོང་དུ་འཇུག་རོགས།</string>
+    <string name="background_data_usage_allowed">ཆོག་པ།</string>
+    <string name="background_data_usage_restricted">བཀག་རྒྱ།</string>
+    <string name="background_data_open_settings">གཞི་གྲངས་སྒྲིག་སྟངས་ཁ་ཕྱེ་བ།</string>
+    <string name="background_data_settings_error">སྒྲིག་ཆས་འདིའི་རྒྱབ་ལྗོངས་གཞི་གྲངས་སྒྲིག་སྟངས་ཁ་ཕྱེ་མི་ཐུབ།</string>
+    <string name="background_data_fallback_hint">གལ་ཏེ་ཁྱེད་ཀྱི་ཐབས་འཕྲུལ་གྱིས་མཉེན་ཆས་ཀྱི་གནས་ཚུལ་ཁ་ཕྱེ་ཡོད་ན། རྒྱབ་ལྗོངས་ཀྱི་གནས་ཚུལ་དང་། གཞི་གྲངས་བེད་སྤྱོད། ཡང་ན་གློག་རྫས་/མཉེན་ཆས་ཀྱི་གློག་རྫས་གསོག་འཇོག་བྱེད་མཁན་འཚོལ་ནས་རྒྱབ་ལྗོངས་ཀྱི་བྱེད་སྒོ་སྤེལ་ཆོག</string>
 </resources>

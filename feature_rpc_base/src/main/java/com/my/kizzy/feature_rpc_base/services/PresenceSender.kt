@@ -156,8 +156,8 @@ open class PresenceSender @Inject constructor(
         return CommonRpc(
             name = desired.name,
             type = desired.type,
-            details = desired.details,
-            state = desired.state,
+            songTitle = desired.details,
+            artistName = desired.state,
             time = Timestamps(start = desired.startTimestamp, end = desired.endTimestamp),
             statusDisplayType = null,
             packageName = desired.source,

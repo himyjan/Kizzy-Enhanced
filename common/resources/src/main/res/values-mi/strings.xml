@@ -625,4 +625,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Te whakamahinga raraunga papamuri</string>
+    <string name="background_data_usage_desc">Tukua a Kizzy ki te whakamahi raraunga pūkoro i te papamuri kia mahi tonu a Rich Presence i te wa e kati ana te taupānga</string>
+    <string name="background_data_usage_allowed">Whakaaetia</string>
+    <string name="background_data_usage_restricted">Kua herea</string>
+    <string name="background_data_open_settings">Whakatuwherahia nga tautuhinga raraunga</string>
+    <string name="background_data_settings_error">Kaore e taea te whakatuwhera i nga tautuhinga raraunga papamuri i runga i tenei taputapu</string>
+    <string name="background_data_fallback_hint">Mena ka whakatuwherahia e to taputapu te korero mo te tono, rapua nga raraunga papamuri, te whakamahi Raraunga, te Tiaki pākahiko / Taupānga ranei ka whakaaehia te mahi papamuri</string>
 </resources>

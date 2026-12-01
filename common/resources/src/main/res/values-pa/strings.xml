@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">ਬੈਕਗ੍ਰਾਊਂਡ ਡਾਟਾ ਵਰਤੋਂ</string>
+    <string name="background_data_usage_desc">Kizzy ਨੂੰ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਮੋਬਾਈਲ ਡਾਟਾ ਵਰਤਣ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ ਤਾਂ ਕਿ ਐਪ ਬੰਦ ਹੋਣ \'ਤੇ ਰਿਚ ਪ੍ਰੈਜ਼ੈਂਸ ਕੰਮ ਕਰਦੀ ਰਹੇ</string>
+    <string name="background_data_usage_allowed">ਦੀ ਇਜਾਜ਼ਤ ਹੈ</string>
+    <string name="background_data_usage_restricted">ਪ੍ਰਤਿਬੰਧਿਤ</string>
+    <string name="background_data_open_settings">ਡਾਟਾ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
+    <string name="background_data_settings_error">ਇਸ ਡੀਵਾਈਸ \'ਤੇ ਬੈਕਗ੍ਰਾਊਂਡ ਡਾਟਾ ਸੈਟਿੰਗਾਂ ਨੂੰ ਖੋਲ੍ਹਣ ਵਿੱਚ ਅਸਮਰੱਥ</string>
+    <string name="background_data_fallback_hint">ਜੇ ਤੁਹਾਡੀ ਡਿਵਾਈਸ ਨੇ ਐਪ ਜਾਣਕਾਰੀ ਖੋਲ੍ਹੀ ਹੈ, ਤਾਂ ਬੈਕਗ੍ਰਾਉਂਡ ਡੇਟਾ, ਡੇਟਾ ਵਰਤੋਂ, ਜਾਂ ਬੈਟਰੀ / ਐਪ ਬੈਟਰੀ ਸੇਵਰ ਦੀ ਭਾਲ ਕਰੋ ਅਤੇ ਬੈਕਗ੍ਰਾਉਂਡ ਗਤੀਵਿਧੀ ਦੀ ਆਗਿਆ ਦਿਓ</string>
 </resources>

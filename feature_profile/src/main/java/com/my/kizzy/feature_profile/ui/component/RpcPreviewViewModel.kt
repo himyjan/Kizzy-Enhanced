@@ -70,8 +70,8 @@ class RpcPreviewViewModel @AssistedInject constructor(
                 || rpcManager.activeRpc.value.contains(RpcManager.RpcType.MediaRpc)
 
             base.copy(
-                details = if (isMediaActive) base.details.copyIfNotEmpty(mediaData.title) else base.details,
-                state = if (isMediaActive) base.state.copyIfNotEmpty(mediaData.artist) else base.state,
+                songTitle = if (isMediaActive) base.songTitle.copyIfNotEmpty(mediaData.title) else base.songTitle,
+                artistName = if (isMediaActive) base.artistName.copyIfNotEmpty(mediaData.artist) else base.artistName,
                 timestampsStart =
                     if (isMediaActive) mediaData.tsStart?.toString() ?: base.timestampsStart
                     else base.timestampsStart,

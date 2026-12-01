@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">പശ്ചാത്തല ഡാറ്റ ഉപയോഗം</string>
+    <string name="background_data_usage_desc">പശ്ചാത്തലത്തിൽ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കാൻ Kizzy-യെ അനുവദിക്കുക, അതുവഴി ആപ്പ് അടച്ചിരിക്കുമ്പോൾ റിച്ച് പ്രെസെൻസ് പ്രവർത്തിക്കുന്നത് തുടരും</string>
+    <string name="background_data_usage_allowed">അനുവദിച്ചു</string>
+    <string name="background_data_usage_restricted">നിയന്ത്രിച്ചു</string>
+    <string name="background_data_open_settings">ഡാറ്റ ക്രമീകരണങ്ങൾ തുറക്കുക</string>
+    <string name="background_data_settings_error">ഈ ഉപകരണത്തിൽ പശ്ചാത്തല ഡാറ്റ ക്രമീകരണം തുറക്കാൻ കഴിയുന്നില്ല</string>
+    <string name="background_data_fallback_hint">നിങ്ങളുടെ ഉപകരണം ആപ്പ് വിവരം തുറന്നാൽ, പശ്ചാത്തല ഡാറ്റ, ഡാറ്റ ഉപയോഗം, അല്ലെങ്കിൽ ബാറ്ററി / ആപ്പ് ബാറ്ററി സേവർ എന്നിവയ്ക്കായി നോക്കി പശ്ചാത്തല പ്രവർത്തനം അനുവദിക്കുക</string>
 </resources>

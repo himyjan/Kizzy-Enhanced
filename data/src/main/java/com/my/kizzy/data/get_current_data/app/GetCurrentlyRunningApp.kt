@@ -94,8 +94,8 @@ class GetCurrentlyRunningApp @Inject constructor(
         Log.d(LogTags.APP_DETECTION, "Returning app: $packageName ($appLabel)")
         return CommonRpc(
             name = appLabel,
-            details = null,
-            state = null,
+            songTitle = null,
+            artistName = null,
             largeImage = RpcImage.ApplicationIcon(packageName, context),
             packageName = packageName,
         )

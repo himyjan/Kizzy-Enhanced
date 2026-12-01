@@ -614,4 +614,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Фондук маалыматтарды колдонуу</string>
+    <string name="background_data_usage_desc">Rich Presence колдонмо жабык турганда иштей бериши үчүн Kizzyге мобилдик дайындарды фондо колдонууга уруксат бериңиз</string>
+    <string name="background_data_usage_allowed">Уруксат берилген</string>
+    <string name="background_data_usage_restricted">Чектелген</string>
+    <string name="background_data_open_settings">Маалымат жөндөөлөрүн ачыңыз</string>
+    <string name="background_data_settings_error">Бул түзмөктө фондо маалымат жөндөөлөрүн ачуу мүмкүн эмес</string>
+    <string name="background_data_fallback_hint">Эгер түзмөгүңүз Колдонмо маалыматын ачса, Фондук дайындарды, Дайындарды колдонууну же Батареяны / Колдонмолордун батареясын үнөмдөгүчтү издеп, фондо иштөөгө уруксат бериңиз</string>
 </resources>

@@ -534,8 +534,8 @@ class AppDetectionService : Service() {
                     fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],
                     useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
                 ),
-                details = details,
-                state = state,
+                songTitle = details,
+                artistName = state,
                 largeImage = iconUrl?.let { RpcImage.ExternalImage(it) }
                     ?: RpcImage.ApplicationIcon(packageName, this@AppDetectionService),
                 time = Timestamps(start = startMs),
@@ -555,8 +555,8 @@ class AppDetectionService : Service() {
             RpcConfig(
                 instanceId = "app_detection_rpc",
                 name = displayName,
-                details = details.orEmpty(),
-                state = state.orEmpty(),
+                songTitle = details.orEmpty(),
+                artistName = state.orEmpty(),
                 type = detectedType.toString(),
                 timestampsStart = startMs.toString(),
                 timestampsStop = "",

@@ -237,7 +237,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                                     Log.e(LogTags.CUSTOM_RPC, "Failed to parse instance RPC config: ${e.message}")
                                     null
                                 }
-                        } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+                        } ?: RpcConfig(name = "Custom RPC", songTitle = "Kizzy Enhanced")
                     customConfigs[instanceId] = config
                     pacerFor(instanceId).reset()
                     val rpc = multiRpc.customSession(instanceId)
@@ -289,7 +289,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 } ?: customConfigs[targetId]
                 ?: Prefs.getCustomRpcConfig(targetId).takeIf { it.isNotBlank() }?.let {
                     try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
-                } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+                } ?: RpcConfig(name = "Custom RPC", songTitle = "Kizzy Enhanced")
 
                 Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
@@ -315,10 +315,10 @@ class CustomRpcService : Service(), RpcTargetHost {
         } ?: customConfigs[targetId]
         ?: Prefs.getCustomRpcConfig(targetId).takeIf { it.isNotBlank() }?.let {
             try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
-        } ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+        } ?: RpcConfig(name = "Custom RPC", songTitle = "Kizzy Enhanced")
 
         customConfigs[targetId] = config
-        Log.d(LogTags.CUSTOM_RPC, "onStartCommand: config=${config.name}, details=${config.details} for targetId=$targetId")
+        Log.d(LogTags.CUSTOM_RPC, "onStartCommand: config=${config.name}, songTitle=${config.songTitle} for targetId=$targetId")
         val rpc = customRpcs[targetId] ?: if (isBuiltInCustom) multiRpc.customRpcSession() else multiRpc.customSession(targetId)
         if (rpc != null) {
             customRpcs[targetId] = rpc
@@ -358,19 +358,19 @@ class CustomRpcService : Service(), RpcTargetHost {
         // the user configured in the Custom RPC tab, making their text never appear on
         // Discord. Skip it entirely until a real console preset is selected.
         if (instanceId == "console_rpc" &&
-            (config.name.isBlank() || (config.name == "Custom RPC" && config.details == "Kizzy Enhanced"))
+            (config.name.isBlank() || (config.name == "Custom RPC" && config.songTitle == "Kizzy Enhanced"))
         ) return
 
         val baseData = if (config.name.isBlank()) {
-            config.copy(name = "Custom RPC", details = "Kizzy Enhanced")
+            config.copy(name = "Custom RPC", songTitle = "Kizzy Enhanced")
         } else config
         val previousConfig = lastSentConfigs[instanceId]
         val preservedStart = if (
             !forceRefresh &&
             previousConfig != null &&
             baseData.name == previousConfig.name &&
-            baseData.details == previousConfig.details &&
-            baseData.state == previousConfig.state &&
+            baseData.songTitle == previousConfig.songTitle &&
+            baseData.artistName == previousConfig.artistName &&
             previousConfig.timestampsStart.isNotBlank()
         ) {
             previousConfig.timestampsStart
@@ -409,11 +409,11 @@ class CustomRpcService : Service(), RpcTargetHost {
         // Empty type means a normal "Playing" activity. Custom Status (4) only
         // renders its state text and no details, so it must be an explicit choice.
         val resolvedType = data.type.toIntOrNull() ?: ActivityTypeResolver.PLAYING
-        Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', details='${data.details}', state='${data.state}', rawType='${data.type}', resolvedType=$resolvedType, largeImg='${data.largeImg}'")
+        Log.d(LogTags.CUSTOM_RPC, "Sending presence for $instanceId: name='${data.name}', songTitle='${data.songTitle}', artistName='${data.artistName}', rawType='${data.type}', resolvedType=$resolvedType, largeImg='${data.largeImg}'")
         rpc.setType(resolvedType)
         rpc.setPlatform(data.platform.takeIf { it.isNotBlank() })
-        rpc.setDetails(data.details.ifEmpty { null })
-        rpc.setState(data.state.ifEmpty { null })
+        rpc.setDetails(data.songTitle.ifEmpty { null })
+        rpc.setState(data.artistName.ifEmpty { null })
         // Apply custom Activity Application ID (Discord Application ID for the activity)
         if (Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]) {
             val customAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].takeIf { it.isNotBlank() }
@@ -433,13 +433,13 @@ class CustomRpcService : Service(), RpcTargetHost {
             if (showCover) data.largeImg.toRpcImage()
             else Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
                 ?.let { RpcImage.ExternalImage(it) },
-            data.largeText,
+            data.albumName,
         )
         rpc.setSmallImage(
             if (showCover) data.smallImg.toRpcImage()
             else Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
                 ?.let { RpcImage.ExternalImage(it) },
-            data.smallText,
+            data.playbackStatusText,
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
@@ -481,7 +481,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         val notification = Notification.Builder(this@CustomRpcService, Constants.CHANNEL_ID_RPC_INSTANCES)
             .setContentTitle(data.name.ifBlank { getString(R.string.custom_rpc_running) })
             .setContentText(
-                listOfNotNull(data.details, data.state).joinToString(" · ")
+                listOfNotNull(data.songTitle, data.artistName).joinToString(" · ")
                     .ifBlank { getString(R.string.custom_rpc_running) }
             )
             .setSmallIcon(R.drawable.ic_rpc_placeholder)
@@ -515,7 +515,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 delay(MAX_RPC_IDLE_INTERVAL_MS)
                 try {
                     customRpcs.forEach { (id, rpc) ->
-                        sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced"), forceRefresh = false)
+                        sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(name = "Custom RPC", songTitle = "Kizzy Enhanced"), forceRefresh = false)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -557,7 +557,7 @@ class CustomRpcService : Service(), RpcTargetHost {
 
         val updated = current.copy(
             name = platformName,
-            details = gameTitle,
+            songTitle = gameTitle,
             type = "0",
             largeImg = matchedGame?.large_image.orEmpty(),
             smallImg = matchedGame?.small_image.orEmpty(),
@@ -579,13 +579,13 @@ class CustomRpcService : Service(), RpcTargetHost {
             Log.d(LogTags.CUSTOM_RPC, "Using active board: ${activeBoard.id} (${activeBoard.label})")
             RpcConfig(
                 name = activeBoard.name,
-                details = activeBoard.details,
-                state = activeBoard.state,
+                songTitle = activeBoard.songTitle,
+                artistName = activeBoard.artistName,
                 type = activeBoard.activityType.toString(),
                 largeImg = activeBoard.largeImage,
                 smallImg = activeBoard.smallImage,
-                largeText = activeBoard.largeText,
-                smallText = activeBoard.smallText,
+                albumName = activeBoard.albumName,
+                playbackStatusText = activeBoard.playbackStatusText,
                 button1 = activeBoard.button1Label,
                 button1link = activeBoard.button1Url,
                 button2 = activeBoard.button2Label,
@@ -599,7 +599,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     try { Json.decodeFromString<RpcConfig>(it) } catch (_: Exception) { null }
                 }
                 ?: rpcData
-                ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+                ?: RpcConfig(name = "Custom RPC", songTitle = "Kizzy Enhanced")
         }
 
         val isBuiltInCustom = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"

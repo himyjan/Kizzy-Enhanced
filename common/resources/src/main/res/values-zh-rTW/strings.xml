@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">後台數據使用</string>
+    <string name="background_data_usage_desc">允許 Kizzy 在背景使用行動數據，以便 Rich Presence 在應用程式關閉時繼續工作</string>
+    <string name="background_data_usage_allowed">允許</string>
+    <string name="background_data_usage_restricted">受限</string>
+    <string name="background_data_open_settings">開啟數據設定</string>
+    <string name="background_data_settings_error">無法開啟該裝置上的背景資料設置</string>
+    <string name="background_data_fallback_hint">如果您的裝置開啟了應用程式訊息，請尋找後台資料、資料使用情況或電池/應用程式節電程式並允許背景活動</string>
 </resources>

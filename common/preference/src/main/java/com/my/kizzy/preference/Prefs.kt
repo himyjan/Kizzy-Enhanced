@@ -616,6 +616,8 @@ object Prefs {
     const val MANUAL_RPC_STATUS = "manual_rpc_status"
     const val MANUAL_RPC_LARGE_IMAGE = "manual_rpc_large_image"
     const val MANUAL_RPC_SMALL_IMAGE = "manual_rpc_small_image"
+    const val MANUAL_RPC_ALBUM_NAME = "manual_rpc_album_name"
+    const val MANUAL_RPC_PLAYBACK_STATUS_TEXT = "manual_rpc_playback_status_text"
     const val MANUAL_RPC_LARGE_TEXT = "manual_rpc_large_text"
     const val MANUAL_RPC_SMALL_TEXT = "manual_rpc_small_text"
     const val MANUAL_RPC_STREAM_URL = "manual_rpc_stream_url"
@@ -980,6 +982,8 @@ object Prefs {
                     MANUAL_RPC_STATUS,
                     MANUAL_RPC_LARGE_IMAGE,
                     MANUAL_RPC_SMALL_IMAGE,
+                    MANUAL_RPC_ALBUM_NAME,
+                    MANUAL_RPC_PLAYBACK_STATUS_TEXT,
                     MANUAL_RPC_LARGE_TEXT,
                     MANUAL_RPC_SMALL_TEXT,
                     MANUAL_RPC_STREAM_URL,

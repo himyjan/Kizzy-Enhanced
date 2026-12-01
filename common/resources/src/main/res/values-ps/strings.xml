@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">د شاليد معلوماتو کارول</string>
+    <string name="background_data_usage_desc">Kizzy ته اجازه ورکړئ چې په شاليد کې د موبایل ډیټا وکاروئ نو Rich Presence کار ته دوام ورکړي پداسې حال کې چې اپلیکیشن بند وي</string>
+    <string name="background_data_usage_allowed">اجازه ورکړل شوه</string>
+    <string name="background_data_usage_restricted">بندیز</string>
+    <string name="background_data_open_settings">د معلوماتو تنظیمات خلاص کړئ</string>
+    <string name="background_data_settings_error">په دې وسیله د شالید ډیټا ترتیبات خلاصولو توان نلري</string>
+    <string name="background_data_fallback_hint">که ستاسو وسیله د اپلیکیشن معلومات خلاص کړي ، د شالید ډیټا ، ډیټا کارول ، یا د بیټرۍ / ایپ بیټرۍ سیور وګورئ او د شالید فعالیت ته اجازه ورکړئ</string>
 </resources>

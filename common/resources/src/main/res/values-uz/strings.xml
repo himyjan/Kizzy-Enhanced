@@ -617,4 +617,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Fon ma\'lumotlaridan foydalanish</string>
+    <string name="background_data_usage_desc">Kizzy-ga mobil maʼlumotlardan fonda foydalanishga ruxsat bering, shunda Rich Presence ilova yopilganda ham ishlaydi</string>
+    <string name="background_data_usage_allowed">Ruxsat berilgan</string>
+    <string name="background_data_usage_restricted">Cheklangan</string>
+    <string name="background_data_open_settings">Ma\'lumotlar sozlamalarini oching</string>
+    <string name="background_data_settings_error">Bu qurilmada fon maʼlumotlari sozlamalarini ochib boʻlmadi</string>
+    <string name="background_data_fallback_hint">Agar qurilmangiz Ilova haqida maʼlumotni ochgan boʻlsa, “Fon maʼlumotlari”, “Maʼlumotlardan foydalanish” yoki “Batareya/ilova batareya quvvatini tejash” bandlarini qidiring va fonda ishlashga ruxsat bering.</string>
 </resources>

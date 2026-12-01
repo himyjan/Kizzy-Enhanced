@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Atzeko planoko datuen erabilera</string>
+    <string name="background_data_usage_desc">Baimendu Kizzy-ri datu mugikorrak atzeko planoan erabiltzeko, Rich Presence-k funtzionatzen jarrai dezan aplikazioa itxita dagoen bitartean</string>
+    <string name="background_data_usage_allowed">Baimenduta</string>
+    <string name="background_data_usage_restricted">Mugatuta</string>
+    <string name="background_data_open_settings">Ireki datuen ezarpenak</string>
+    <string name="background_data_settings_error">Ezin dira ireki atzeko planoko datuen ezarpenak gailu honetan</string>
+    <string name="background_data_fallback_hint">Zure gailuak aplikazioaren informazioa ireki badu, bilatu Atzeko planoko datuak, Datuen erabilera edo Bateria/Aplikazioaren bateria-aurrezlea eta baimendu atzeko planoko jarduerak</string>
 </resources>

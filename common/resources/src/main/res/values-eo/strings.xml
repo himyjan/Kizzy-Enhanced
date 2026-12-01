@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Fona uzado de datumoj</string>
+    <string name="background_data_usage_desc">Permesu al Kizzy uzi moveblajn datumojn en la fono, por ke Rich Presence daŭre funkcias dum la aplikaĵo estas fermita</string>
+    <string name="background_data_usage_allowed">Permesita</string>
+    <string name="background_data_usage_restricted">Restriktita</string>
+    <string name="background_data_open_settings">Malfermu datumajn agordojn</string>
+    <string name="background_data_settings_error">Ne eblas malfermi fonajn datumajn agordojn sur ĉi tiu aparato</string>
+    <string name="background_data_fallback_hint">Se via aparato malfermis informojn pri Apliko, serĉu Fonajn datumojn, Datuman uzadon aŭ Baterion/Apon-baterioŝparilon kaj permesu fonan agadon</string>
 </resources>

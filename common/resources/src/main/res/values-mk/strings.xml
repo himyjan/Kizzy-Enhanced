@@ -623,4 +623,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Користење на податоци во заднина</string>
+    <string name="background_data_usage_desc">Дозволете Kizzy да користи мобилни податоци во заднина за Rich Presence да продолжи да работи додека апликацијата е затворена</string>
+    <string name="background_data_usage_allowed">Дозволено</string>
+    <string name="background_data_usage_restricted">Ограничено</string>
+    <string name="background_data_open_settings">Отворете ги поставките за податоци</string>
+    <string name="background_data_settings_error">Не може да се отворат поставките за податоци во заднина на овој уред</string>
+    <string name="background_data_fallback_hint">Ако вашиот уред отворил информации за апликацијата, побарајте податоци во заднина, користење податоци или Штедач на батерија/апликација и дозволете активност во заднина</string>
 </resources>

@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">පසුබිම් දත්ත භාවිතය</string>
+    <string name="background_data_usage_desc">Kizzy හට පසුබිමේ ජංගම දත්ත භාවිතා කිරීමට ඉඩ දෙන්න, එවිට යෙදුම වසා ඇති අතරතුර Rich Presence ක්‍රියා කරයි</string>
+    <string name="background_data_usage_allowed">අවසර දී ඇත</string>
+    <string name="background_data_usage_restricted">සීමා කර ඇත</string>
+    <string name="background_data_open_settings">දත්ත සැකසුම් විවෘත කරන්න</string>
+    <string name="background_data_settings_error">මෙම උපාංගයේ පසුබිම් දත්ත සැකසීම් විවෘත කළ නොහැක</string>
+    <string name="background_data_fallback_hint">ඔබගේ උපාංගය යෙදුම් තොරතුරු විවෘත කළේ නම්, පසුබිම් දත්ත, දත්ත භාවිතය, හෝ බැටරි / යෙදුම් බැටරි සුරැකුම සොයා බලා පසුබිම් ක්‍රියාකාරකම් වලට ඉඩ දෙන්න</string>
 </resources>

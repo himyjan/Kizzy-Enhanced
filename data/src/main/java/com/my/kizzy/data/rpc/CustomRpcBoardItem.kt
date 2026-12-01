@@ -19,17 +19,17 @@ data class CustomRpcBoardItem(
     @SerialName("name")
     val name: String = "",
     @SerialName("details")
-    val details: String = "",
+    val songTitle: String = "",
     @SerialName("state")
-    val state: String = "",
+    val artistName: String = "",
     @SerialName("largeImage")
     val largeImage: String = "",
     @SerialName("smallImage")
     val smallImage: String = "",
     @SerialName("largeText")
-    val largeText: String = "",
+    val albumName: String = "",
     @SerialName("smallText")
-    val smallText: String = "",
+    val playbackStatusText: String = "",
     @SerialName("button1Label")
     val button1Label: String = "",
     @SerialName("button1Url")

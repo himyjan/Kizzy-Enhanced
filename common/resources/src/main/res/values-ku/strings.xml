@@ -633,4 +633,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Bikaranîna daneya paşîn</string>
+    <string name="background_data_usage_desc">Destûr bidin Kizzy ku daneyên mobîl di paşerojê de bikar bîne da ku dema ku serîlêdan girtî ye, hebûna dewlemend berdewam dike</string>
+    <string name="background_data_usage_allowed">Destûr kirin</string>
+    <string name="background_data_usage_restricted">Bisînorkirî</string>
+    <string name="background_data_open_settings">Mîhengên daneyan vekin</string>
+    <string name="background_data_settings_error">Nikare mîhengên daneya paşîn li ser vê cîhazê veke</string>
+    <string name="background_data_fallback_hint">Ger cîhaza we agahdariya sepanê vekir, li daneya paşîn, karanîna daneyê, an hilberkera pîlê / sepanê bigerin û destûr bidin çalakiya paşîn</string>
 </resources>

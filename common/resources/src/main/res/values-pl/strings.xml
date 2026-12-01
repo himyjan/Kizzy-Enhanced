@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Wykorzystanie danych w tle</string>
+    <string name="background_data_usage_desc">Pozwól Kizzy korzystać z komórkowej transmisji danych w tle, aby funkcja Rich Presence działała, gdy aplikacja jest zamknięta</string>
+    <string name="background_data_usage_allowed">Dozwolone</string>
+    <string name="background_data_usage_restricted">Ograniczone</string>
+    <string name="background_data_open_settings">Otwórz ustawienia danych</string>
+    <string name="background_data_settings_error">Nie można otworzyć ustawień danych w tle na tym urządzeniu</string>
+    <string name="background_data_fallback_hint">Jeśli na urządzeniu są otwarte Informacje o aplikacji, poszukaj opcji Dane w tle, Użycie danych lub Oszczędzanie baterii/aplikacji i zezwól na aktywność w tle</string>
 </resources>

@@ -948,21 +948,21 @@ fun ManualRpcScreen(
 
                 item {
                     RpcField(
-                        value = state.largeText,
+                        value = state.albumName,
                         label = R.string.activity_large_text,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     ) {
-                        onEvent(UiEvent.SetLargeText(it))
+                        onEvent(UiEvent.SetAlbumName(it))
                     }
                 }
 
                 item {
                     RpcField(
-                        value = state.smallText,
+                        value = state.playbackStatusText,
                         label = R.string.activity_small_text,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     ) {
-                        onEvent(UiEvent.SetSmallText(it))
+                        onEvent(UiEvent.SetPlaybackStatusText(it))
                     }
                 }
 
@@ -1093,8 +1093,8 @@ private fun sampleManualRpcUiState(): UiState = UiState(
     status = "online",
     largeImage = "",
     smallImage = "",
-    largeText = "",
-    smallText = "",
+    albumName = "",
+    playbackStatusText = "",
     streamUrl = "",
     partyCurrentSize = "",
     partyMaxSize = "",

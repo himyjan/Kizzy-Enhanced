@@ -629,4 +629,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Defnydd data cefndir</string>
+    <string name="background_data_usage_desc">Caniatáu i Kizzy ddefnyddio data symudol yn y cefndir fel bod Rich Presence yn parhau i weithio tra bod yr ap ar gau</string>
+    <string name="background_data_usage_allowed">Caniateir</string>
+    <string name="background_data_usage_restricted">Cyfyngedig</string>
+    <string name="background_data_open_settings">Agor gosodiadau data</string>
+    <string name="background_data_settings_error">Methu agor gosodiadau data cefndir ar y ddyfais hon</string>
+    <string name="background_data_fallback_hint">Os agorodd eich dyfais App info, chwiliwch am ddata Cefndir, Defnydd data, neu arbedwr batri Batri / App a chaniatáu gweithgaredd cefndir</string>
 </resources>

@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Penggunaan data latar belakang</string>
+    <string name="background_data_usage_desc">Benarkan Kizzy menggunakan data mudah alih di latar belakang supaya Kehadiran Kaya terus berfungsi semasa apl ditutup</string>
+    <string name="background_data_usage_allowed">dibenarkan</string>
+    <string name="background_data_usage_restricted">Terhad</string>
+    <string name="background_data_open_settings">Buka tetapan data</string>
+    <string name="background_data_settings_error">Tidak dapat membuka tetapan data latar belakang pada peranti ini</string>
+    <string name="background_data_fallback_hint">Jika peranti anda membuka Maklumat apl, cari Data latar belakang, Penggunaan data atau Penjimat bateri Bateri / Apl dan benarkan aktiviti latar belakang</string>
 </resources>

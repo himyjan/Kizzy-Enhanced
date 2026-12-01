@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">ការប្រើប្រាស់ទិន្នន័យផ្ទៃខាងក្រោយ</string>
+    <string name="background_data_usage_desc">អនុញ្ញាតឱ្យ Kizzy ប្រើទិន្នន័យទូរសព្ទចល័តនៅក្នុងផ្ទៃខាងក្រោយ ដូច្នេះ Rich Presence បន្តដំណើរការខណៈពេលដែលកម្មវិធីត្រូវបានបិទ</string>
+    <string name="background_data_usage_allowed">អនុញ្ញាត</string>
+    <string name="background_data_usage_restricted">បានដាក់កម្រិត</string>
+    <string name="background_data_open_settings">បើកការកំណត់ទិន្នន័យ</string>
+    <string name="background_data_settings_error">មិនអាចបើកការកំណត់ទិន្នន័យផ្ទៃខាងក្រោយនៅលើឧបករណ៍នេះបានទេ។</string>
+    <string name="background_data_fallback_hint">ប្រសិនបើឧបករណ៍របស់អ្នកបានបើកព័ត៌មានកម្មវិធី រកមើលទិន្នន័យផ្ទៃខាងក្រោយ ការប្រើប្រាស់ទិន្នន័យ ឬកម្មវិធីសន្សំសំចៃថ្ម/កម្មវិធី ហើយអនុញ្ញាតឱ្យមានសកម្មភាពផ្ទៃខាងក្រោយ</string>
 </resources>

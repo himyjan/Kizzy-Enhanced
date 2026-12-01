@@ -253,8 +253,8 @@ class KizzyRPC @Inject constructor(
     private fun presenceHash(commonRpc: CommonRpc, buttons: List<ActivityButton>?): Int {
         var result = 1
         result = 31 * result + commonRpc.name.hashCode()
-        result = 31 * result + (commonRpc.details?.hashCode() ?: 0)
-        result = 31 * result + (commonRpc.state?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.songTitle?.hashCode() ?: 0)
+        result = 31 * result + (commonRpc.artistName?.hashCode() ?: 0)
         result = 31 * result + normalizedPlaybackState(commonRpc.playbackState)
         result = 31 * result + (commonRpc.type ?: 0)
         result = 31 * result + (commonRpc.platform?.hashCode() ?: 0)
@@ -691,8 +691,8 @@ class KizzyRPC @Inject constructor(
                 activities = listOf(
                     Activity(
                         name = commonRpc.name.sanitize(),
-                        details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
-                        state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
+                        details = commonRpc.songTitle?.takeIf { it.isNotEmpty() }?.sanitize(),
+                        state = commonRpc.artistName?.takeIf { it.isNotEmpty() }?.sanitize(),
                         detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl),
                         stateUrl = sanitizeFieldUrl(commonRpc.stateUrl),
                         type = activityType,
@@ -702,8 +702,8 @@ class KizzyRPC @Inject constructor(
                         assets = Assets(
                             largeImage = finalLargeImageWithDefault,
                             smallImage = finalSmallImageWithDefault,
-                            largeText = commonRpc.largeText?.sanitize(),
-                            smallText = commonRpc.smallText?.sanitize(),
+                            largeText = commonRpc.albumName?.sanitize(),
+                            smallText = commonRpc.playbackStatusText?.sanitize(),
                             largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() },
                             smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() },
                         ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
@@ -762,15 +762,15 @@ class KizzyRPC @Inject constructor(
 
         val config = com.my.kizzy.domain.model.rpc.RpcConfig(
             name = commonRpc.name,
-            details = commonRpc.details.orEmpty(),
-            state = commonRpc.state.orEmpty(),
+            songTitle = commonRpc.songTitle.orEmpty(),
+            artistName = commonRpc.artistName.orEmpty(),
             type = (commonRpc.type ?: 0).toString(),
             timestampsStart = time?.start?.toString().orEmpty(),
             timestampsStop = time?.end?.toString().orEmpty(),
             largeImg = largeImage.orEmpty(),
             smallImg = smallImage.orEmpty(),
-            largeText = commonRpc.largeText.orEmpty(),
-            smallText = commonRpc.smallText.orEmpty(),
+            albumName = commonRpc.albumName.orEmpty(),
+            playbackStatusText = commonRpc.playbackStatusText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),

@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Utilizarea datelor de fundal</string>
+    <string name="background_data_usage_desc">Permiteți lui Kizzy să folosească date mobile în fundal, astfel încât Rich Presence să continue să funcționeze în timp ce aplicația este închisă</string>
+    <string name="background_data_usage_allowed">Permis</string>
+    <string name="background_data_usage_restricted">Restricţionat</string>
+    <string name="background_data_open_settings">Deschideți setările de date</string>
+    <string name="background_data_settings_error">Nu se pot deschide setările de date de fundal pe acest dispozitiv</string>
+    <string name="background_data_fallback_hint">Dacă dispozitivul dvs. a deschis informații despre aplicație, căutați Date de fundal, Utilizare date sau Economisire baterie/aplicație și permiteți activitatea de fundal</string>
 </resources>

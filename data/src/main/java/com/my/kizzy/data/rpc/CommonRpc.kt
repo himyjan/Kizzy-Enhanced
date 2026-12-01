@@ -32,6 +32,10 @@ package com.my.kizzy.data.rpc
  * @property smallImageChannelUrl Channel URL used when the small image links to a channel.
  * @property largeText Tooltip/label text for the large image.
  * @property smallText Tooltip/label text for the small image.
+ * @property songTitle The song title displayed as details.
+ * @property artistName The artist name displayed as state.
+ * @property albumName The album name shown as large image hover text.
+ * @property playbackStatusText The playback status shown as small image hover text.
  * @property time Start/end timestamps for elapsed or remaining progress bars.
  * @property packageName Raw or legacy-prefixed package identifier from the source tracker.
  * @property platform Optional platform label for the activity.
@@ -50,8 +54,8 @@ package com.my.kizzy.data.rpc
 data class CommonRpc(
     val name: String = "",
     val type: Int? = null,
-    val details: String? = "",
-    val state: String? = "",
+    val songTitle: String? = "",
+    val artistName: String? = "",
     val detailsUrl: String? = null,
     val stateUrl: String? = null,
     val partyCurrentSize: Int? = null,
@@ -61,8 +65,8 @@ data class CommonRpc(
     val largeUrl: String? = null,
     val smallUrl: String? = null,
     val smallImageChannelUrl: String? = null,
-    var largeText: String? = null,
-    var smallText: String? = null,
+    var albumName: String? = null,
+    var playbackStatusText: String? = null,
     val time: Timestamps? = null,
     val packageName: String = "",
     val platform: String? = null,

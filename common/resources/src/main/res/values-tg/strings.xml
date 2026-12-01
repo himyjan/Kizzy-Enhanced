@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Истифодаи маълумоти замина</string>
+    <string name="background_data_usage_desc">Ба Kizzy иҷозат диҳед, ки маълумоти мобилиро дар замина истифода барад, то Rich Presence ҳангоми баста будани барнома кор кунад</string>
+    <string name="background_data_usage_allowed">Иҷозат дода шудааст</string>
+    <string name="background_data_usage_restricted">Маҳдуд</string>
+    <string name="background_data_open_settings">Танзимоти маълумотро кушоед</string>
+    <string name="background_data_settings_error">Дар ин дастгоҳ танзимоти маълумоти замина кушода намешавад</string>
+    <string name="background_data_fallback_hint">Агар дастгоҳи шумо Маълумоти барномаро кушояд, маълумоти замина, Истифодаи маълумот ё сарфакунандаи батарея/Барномаро ҷустуҷӯ кунед ва ба фаъолияти пасзамина иҷозат диҳед</string>
 </resources>

@@ -635,4 +635,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Използване на данни на заден план</string>
+    <string name="background_data_usage_desc">Позволете на Kizzy да използва мобилни данни във фонов режим, така че Rich Presence да продължи да работи, докато приложението е затворено</string>
+    <string name="background_data_usage_allowed">Разрешено</string>
+    <string name="background_data_usage_restricted">Ограничен</string>
+    <string name="background_data_open_settings">Отворете настройките за данни</string>
+    <string name="background_data_settings_error">Не могат да се отворят настройките за фонови данни на това устройство</string>
+    <string name="background_data_fallback_hint">Ако устройството ви е отворило информация за приложението, потърсете Фонови данни, Използване на данни или Батерия / Пестене на батерията на приложението и разрешете фонова активност</string>
 </resources>

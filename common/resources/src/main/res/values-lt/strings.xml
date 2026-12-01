@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Fono duomenų naudojimas</string>
+    <string name="background_data_usage_desc">Leiskite „Kizzy“ naudoti mobiliojo ryšio duomenis fone, kad „Rich Presence“ veiktų, kol programa uždaryta</string>
+    <string name="background_data_usage_allowed">Leidžiama</string>
+    <string name="background_data_usage_restricted">Apribota</string>
+    <string name="background_data_open_settings">Atidaryti duomenų nustatymus</string>
+    <string name="background_data_settings_error">Nepavyko atidaryti fono duomenų nustatymų šiame įrenginyje</string>
+    <string name="background_data_fallback_hint">Jei įrenginyje atidaryta programos informacija, ieškokite fono duomenų, duomenų naudojimo arba akumuliatoriaus / programos akumuliatoriaus tausojimo priemonės ir leiskite veiklą fone.</string>
 </resources>

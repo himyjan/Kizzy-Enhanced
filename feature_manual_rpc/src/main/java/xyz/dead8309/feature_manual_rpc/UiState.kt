@@ -101,8 +101,8 @@ data class UiState(
     val status: String = "online",       // Status: online, idle, dnd, etc.
     val largeImage: String = "",         // Large image URL
     val smallImage: String = "",         // Small image URL
-    val largeText: String = "",          // Large image hover text
-    val smallText: String = "",          // Small image hover text
+    val albumName: String = "",          // Large image hover text
+    val playbackStatusText: String = "", // Small image hover text
     val streamUrl: String = "",          // Stream URL (for type 1 / Streaming)
     val partyCurrentSize: String = "",   // Party current size
     val partyMaxSize: String = "",       // Party max size

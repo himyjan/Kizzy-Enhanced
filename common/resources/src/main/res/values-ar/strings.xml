@@ -613,4 +613,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">استخدام بيانات الخلفية</string>
+    <string name="background_data_usage_desc">اسمح لـ Kizzy باستخدام بيانات الهاتف المحمول في الخلفية حتى يستمر Rich Presence في العمل أثناء إغلاق التطبيق</string>
+    <string name="background_data_usage_allowed">مسموح</string>
+    <string name="background_data_usage_restricted">مقيد</string>
+    <string name="background_data_open_settings">افتح إعدادات البيانات</string>
+    <string name="background_data_settings_error">غير قادر على فتح إعدادات بيانات الخلفية على هذا الجهاز</string>
+    <string name="background_data_fallback_hint">إذا فتح جهازك معلومات التطبيق، فابحث عن بيانات الخلفية، أو استخدام البيانات، أو موفر طاقة البطارية / التطبيق واسمح بالنشاط في الخلفية</string>
 </resources>

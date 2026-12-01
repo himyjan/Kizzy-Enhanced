@@ -628,4 +628,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Upotreba pozadinskih podataka</string>
+    <string name="background_data_usage_desc">Dozvolite Kizzyju da koristi mobilne podatke u pozadini kako bi Rich Presence nastavio raditi dok je aplikacija zatvorena</string>
+    <string name="background_data_usage_allowed">Dozvoljeno</string>
+    <string name="background_data_usage_restricted">Ograničeno</string>
+    <string name="background_data_open_settings">Otvorite postavke podataka</string>
+    <string name="background_data_settings_error">Nije moguće otvoriti postavke podataka u pozadini na ovom uređaju</string>
+    <string name="background_data_fallback_hint">Ako je vaš uređaj otvorio informacije o aplikaciji, potražite Pozadinski podaci, Potrošnja podataka ili Ušteda baterije/ušteda baterije aplikacije i dozvolite pozadinsku aktivnost</string>
 </resources>

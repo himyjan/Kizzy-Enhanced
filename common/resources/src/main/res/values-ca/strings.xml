@@ -628,4 +628,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Ús de dades de fons</string>
+    <string name="background_data_usage_desc">Permet que Kizzy utilitzi dades mòbils en segon pla perquè Rich Presence continuï funcionant mentre l\'aplicació està tancada</string>
+    <string name="background_data_usage_allowed">Permès</string>
+    <string name="background_data_usage_restricted">Restringit</string>
+    <string name="background_data_open_settings">Obre la configuració de dades</string>
+    <string name="background_data_settings_error">No es pot obrir la configuració de dades en segon pla en aquest dispositiu</string>
+    <string name="background_data_fallback_hint">Si el vostre dispositiu ha obert la informació de l\'aplicació, cerqueu Dades de fons, Ús de dades o Estalvi de bateria/bateria de l\'aplicació i permeteu l\'activitat en segon pla</string>
 </resources>

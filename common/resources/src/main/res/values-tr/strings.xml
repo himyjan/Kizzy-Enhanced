@@ -616,4 +616,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Arka plan veri kullanımı</string>
+    <string name="background_data_usage_desc">Uygulama kapalıyken Rich Presence\'ın çalışmaya devam etmesi için Kizzy\'nin mobil verileri arka planda kullanmasına izin verin</string>
+    <string name="background_data_usage_allowed">İzin verildi</string>
+    <string name="background_data_usage_restricted">Kısıtlı</string>
+    <string name="background_data_open_settings">Veri ayarlarını aç</string>
+    <string name="background_data_settings_error">Bu cihazda arka plan veri ayarları açılamıyor</string>
+    <string name="background_data_fallback_hint">Cihazınız Uygulama bilgilerini açtıysa Arka plan verileri, Veri kullanımı veya Pil / Uygulama pil tasarrufu seçeneklerini arayın ve arka plan etkinliğine izin verin</string>
 </resources>

@@ -395,7 +395,7 @@ private fun RpcTextFieldsColumn(
         val endTs = if (consoleEnableTimestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
         return RpcConfig(
             name = "Console RPC",
-            details = "Console RPC running",
+            songTitle = "Console RPC running",
             type = consoleActivityType,
             status = consoleStatus,
             timestampsStart = startTs,
@@ -472,7 +472,7 @@ private fun RpcTextFieldsColumn(
             // details with platform text or image URLs (e.g. XBOX_LINK).
             timestampsStart = startTs,
             timestampsStop = endTs,
-            largeText = game.game_title,
+            albumName = game.game_title,
             largeUrl = "",
             largeImg = if (consoleShowCoverArt) game.large_image.orEmpty() else "",
             smallImg = if (consoleShowCoverArt) game.small_image.orEmpty() else "",
@@ -534,17 +534,17 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = details, label = R.string.activity_details
+                        value = songTitle, label = R.string.activity_details
                     ) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(details = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(songTitle = it)))
                     }
                 }
 
                 item {
                     RpcField(
-                        value = state, label = R.string.activity_state
+                        value = artistName, label = R.string.activity_state
                     ) {
-                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(state = it)))
+                        onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(artistName = it)))
                     }
                 }
 
@@ -878,10 +878,10 @@ private fun RpcTextFieldsColumn(
                 item {
                     AnimatedVisibility(visible = largeImg.isNotBlank()) {
                         RpcField(
-                            value = largeText,
+                            value = albumName,
                             label = R.string.activity_large_text
                         ) {
-                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeText = it)))
+                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(albumName = it)))
                         }
                     }
                 }
@@ -955,10 +955,10 @@ private fun RpcTextFieldsColumn(
                 item {
                     AnimatedVisibility(visible = smallImg.isNotBlank()) {
                         RpcField(
-                            value = smallText,
+                            value = playbackStatusText,
                             label = R.string.activity_small_text
                         ) {
-                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallText = it)))
+                            onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(playbackStatusText = it)))
                         }
                     }
                 }

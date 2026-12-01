@@ -624,4 +624,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Χρήση δεδομένων παρασκηνίου</string>
+    <string name="background_data_usage_desc">Επιτρέψτε στο Kizzy να χρησιμοποιεί δεδομένα κινητής τηλεφωνίας στο παρασκήνιο, ώστε το Rich Presence να συνεχίσει να λειτουργεί όσο η εφαρμογή είναι κλειστή</string>
+    <string name="background_data_usage_allowed">Επιτρέπεται</string>
+    <string name="background_data_usage_restricted">Περιορισμένη</string>
+    <string name="background_data_open_settings">Ανοίξτε τις ρυθμίσεις δεδομένων</string>
+    <string name="background_data_settings_error">Δεν είναι δυνατό το άνοιγμα των ρυθμίσεων δεδομένων παρασκηνίου σε αυτήν τη συσκευή</string>
+    <string name="background_data_fallback_hint">Εάν η συσκευή σας άνοιξε τις Πληροφορίες εφαρμογής, αναζητήστε δεδομένα παρασκηνίου, Χρήση δεδομένων ή Εξοικονόμηση μπαταρίας μπαταρίας/εφαρμογής και επιτρέψτε τη δραστηριότητα στο παρασκήνιο</string>
 </resources>

@@ -634,4 +634,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">백그라운드 데이터 사용량</string>
+    <string name="background_data_usage_desc">앱이 닫혀 있는 동안 Rich Presence가 계속 작동하도록 Kizzy가 백그라운드에서 모바일 데이터를 사용하도록 허용하세요.</string>
+    <string name="background_data_usage_allowed">허용됨</string>
+    <string name="background_data_usage_restricted">제한됨</string>
+    <string name="background_data_open_settings">데이터 설정 열기</string>
+    <string name="background_data_settings_error">이 기기에서 백그라운드 데이터 설정을 열 수 없습니다.</string>
+    <string name="background_data_fallback_hint">기기에서 앱 정보를 열었다면 백그라운드 데이터, 데이터 사용량 또는 배터리/앱 배터리 절약 기능을 찾아 백그라운드 활동을 허용하세요.</string>
 </resources>

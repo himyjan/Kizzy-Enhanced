@@ -623,4 +623,11 @@
     <string name="jump_to_bottom">Jump to Bottom</string>
     <string name="developer_mode">Developer Mode</string>
     <string name="all">ALL</string>
+    <string name="background_data_usage">Sử dụng dữ liệu nền</string>
+    <string name="background_data_usage_desc">Cho phép Kizzy sử dụng dữ liệu di động ở chế độ nền để Rich Presence tiếp tục hoạt động khi đóng ứng dụng</string>
+    <string name="background_data_usage_allowed">Được phép</string>
+    <string name="background_data_usage_restricted">Bị hạn chế</string>
+    <string name="background_data_open_settings">Mở cài đặt dữ liệu</string>
+    <string name="background_data_settings_error">Không thể mở cài đặt dữ liệu nền trên thiết bị này</string>
+    <string name="background_data_fallback_hint">Nếu thiết bị của bạn mở Thông tin ứng dụng, hãy tìm Dữ liệu nền, Sử dụng dữ liệu hoặc Trình tiết kiệm pin / Ứng dụng và cho phép hoạt động trong nền</string>
 </resources>
