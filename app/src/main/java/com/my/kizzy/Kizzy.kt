@@ -285,7 +285,9 @@ internal fun Kizzy(
                     UserScreen(
                         state = state,
                         onBackPressed = { goBack() },
-                        onLogout = { ctx -> viewModel.logout(ctx, logoutScope) },
+                        onLogout = { ctx, clearScrobbling ->
+                            viewModel.logout(ctx, logoutScope, clearScrobbling)
+                        },
                         authTabLauncher = authTabLauncher,
                         onBindAuthTabCallback = onBindAuthTabCallback,
                         onNavigateToRpcPreview = { instanceId ->
