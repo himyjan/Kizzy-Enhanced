@@ -23,7 +23,9 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import com.my.kizzy.domain.model.release.Release
 import com.my.kizzy.domain.model.user.User
 import kotlin.math.abs
@@ -273,7 +275,13 @@ object Prefs {
     }
 
     private val Context.appPreferencesDataStore: DataStore<Preferences> by
-    preferencesDataStore(name = "app_preferences")
+    preferencesDataStore(
+        name = "app_preferences",
+        corruptionHandler = ReplaceFileCorruptionHandler { ex ->
+            Log.w(TAG, "Corrupted app_preferences DataStore; resetting to empty preferences", ex)
+            emptyPreferences()
+        }
+    )
 
     private fun decodeStringList(rawJson: String): MutableList<String> = try {
         json.decodeFromString<List<String>>(rawJson).toMutableList()
