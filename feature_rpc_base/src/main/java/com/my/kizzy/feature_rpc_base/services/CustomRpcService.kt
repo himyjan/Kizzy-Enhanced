@@ -387,7 +387,9 @@ class CustomRpcService : Service(), RpcTargetHost {
         val activeBoard = boardManager.getActiveBoard()
 
         // Give each clone a distinct activity name so Discord can show them
+        // Give each clone a distinct activity name so Discord can show them
         // as separate activities instead of merging identical titles.
+        // Clone name appended to Application Name: "App Name • Clone Label"
         val cloneLabel = if (instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc") {
             null
         } else {
