@@ -20,6 +20,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(projects.featureRpcBase)
     implementation(projects.featureProfile)
+    implementation(projects.common.resources)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)

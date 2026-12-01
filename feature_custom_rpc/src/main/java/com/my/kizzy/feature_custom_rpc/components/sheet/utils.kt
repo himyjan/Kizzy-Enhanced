@@ -12,7 +12,7 @@
 
 package com.my.kizzy.feature_custom_rpc.components.sheet
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.my.kizzy.feature_custom_rpc.R
+import com.my.kizzy.resources.R
 import androidx.compose.ui.res.vectorResource
 
 import android.content.Context

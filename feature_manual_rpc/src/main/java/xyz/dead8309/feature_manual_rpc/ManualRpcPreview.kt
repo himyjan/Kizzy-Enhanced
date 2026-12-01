@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.my.kizzy.data.rpc.Constants
 import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.feature_profile.ui.component.ActivityRow
 
 

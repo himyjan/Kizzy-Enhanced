@@ -35,7 +35,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BrowseFilesButton
 
 /*

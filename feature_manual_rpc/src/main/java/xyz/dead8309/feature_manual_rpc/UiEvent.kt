@@ -9,7 +9,7 @@ import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.my.kizzy.ui.components.RpcField
 import com.my.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.compose.ui.res.vectorResource
-import com.my.kizzy.feature_manual_rpc.R
+import com.my.kizzy.resources.R
 import java.io.File
 
 /*
