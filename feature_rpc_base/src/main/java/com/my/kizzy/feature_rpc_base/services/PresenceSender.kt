@@ -47,10 +47,10 @@ import kotlinx.coroutines.launch
  * App Detection has its own sender, so it never stomps Media/Custom/Manual
  * presence on the shared gateway.
  */
-class PresenceSender @Inject constructor(
+open class PresenceSender @Inject constructor(
     private val instanceId: String,
-    private val kizzyRPC: KizzyRPC,
-    private val oAuthSession: OAuthSessionManager,
+    private val kizzyRPC: KizzyRPC?,
+    private val oAuthSession: OAuthSessionManager?,
     private val presenceFlow: Flow<DesiredPresence?>,
     private val scope: CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -64,7 +64,7 @@ class PresenceSender @Inject constructor(
      * Starts the dispatch loop: collects desired presence and sends/clears
      * over the gateway whenever it changes.
      */
-    fun start() {
+    open fun start() {
         scope.launch {
             presenceFlow.collect { desired ->
                 sendOrClear(desired)
@@ -77,14 +77,14 @@ class PresenceSender @Inject constructor(
      * [desired] is empty / null. Token refresh is single-flight; on failure
      * we back off and retry.
      */
-    private suspend fun sendOrClear(desired: DesiredPresence?) {
+    open suspend fun sendOrClear(desired: DesiredPresence?) {
         if (desired == null || desired.name.isBlank()) {
             clearPresence()
             backoffMs = 500L
             return
         }
 
-        val token = oAuthSession.ensureValidToken() ?: run {
+        val token = oAuthSession?.ensureValidToken() ?: run {
             Log.d(
                 LogTags.APP_DETECTION,
                 "PresenceSender[$instanceId]: no OAuth token; clearing presence",
@@ -100,7 +100,7 @@ class PresenceSender @Inject constructor(
         while (attempt < maxAttempts) {
             attempt++
             try {
-                kizzyRPC.updateRPC(
+                kizzyRPC?.updateRPC(
                     commonRpc,
                     enableTimestamps = true,
                     status = desired.status,
@@ -120,7 +120,7 @@ class PresenceSender @Inject constructor(
                     delay(delayMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
                     // Re-ensure token on retry (may have expired mid-backoff).
-                    oAuthSession.ensureValidToken()
+                    oAuthSession?.ensureValidToken()
                 }
             }
         }
@@ -134,7 +134,9 @@ class PresenceSender @Inject constructor(
     /** Clears Discord presence for this instance and resets backoff. */
     private suspend fun clearPresence() {
         try {
-            kizzyRPC.clearPresence()
+            kizzyRPC?.clearPresence()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.d(
                 LogTags.APP_DETECTION,
@@ -144,7 +146,7 @@ class PresenceSender @Inject constructor(
     }
 
     /** Stops the dispatch loop. Call when the RPC instance is torn down. */
-    fun stop() {
+    open fun stop() {
         scope.cancel()
     }
 
