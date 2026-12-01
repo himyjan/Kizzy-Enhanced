@@ -15,15 +15,15 @@ package com.my.kizzy.data.rpc
 import android.os.SystemClock
 import com.my.kizzy.preference.Prefs
 
-private const val OVERRIDE_CACHE_TTL_MS = 5000L
+private const val OVERRIDE_CACHE_TTL_MS = 5_000L
 
 /**
- * Resolves the Discord activity type and friendly app display name for a given package.
+ * Resolves Discord activity types and known app display names for a given package name.
  *
  * Resolution precedence in [resolve]:
- * 1. Explicit per-app user override from preferences.
- * 2. Built-in package and package-signature classification (when automatic detection is enabled).
- * 3. Media session metadata hint (`isMusicMetadata` -> [LISTENING], when automatic detection is enabled).
+ * 1. Explicit per-app user override from [Prefs].
+ * 2. Built-in package and package-signature classification (when [useAutomaticDetection] is true).
+ * 3. Media session metadata hint ([isMusicMetadata] -> [LISTENING], when [useAutomaticDetection] is true).
  * 4. Caller-supplied [fallback].
  */
 object ActivityTypeResolver {
@@ -33,12 +33,12 @@ object ActivityTypeResolver {
     const val LISTENING = 2
     const val WATCHING = 3
 
-    // Valid `discordpp::ActivityTypes` IDs that are not standard media Rich Presence cards.
+    // Valid Discord activity type IDs beyond standard media/game cards.
     const val CUSTOM_STATUS = 4
     const val COMPETING = 5
     const val HANG_STATUS = 6
 
-    /** All valid `discordpp::ActivityTypes` IDs accepted during validation/import. */
+    /** All valid Discord activity type IDs accepted during validation/import. */
     val KNOWN_TYPES: Set<Int> = setOf(
         PLAYING,
         STREAMING,
@@ -54,7 +54,6 @@ object ActivityTypeResolver {
 
     /** Known music streaming and local music player package names. */
     val MUSIC_APPS: Set<String> = setOf(
-        // Streaming services
         "com.spotify.music",
         "com.google.android.apps.youtube.music",
         "com.google.android.apps.googlemusic",
@@ -82,7 +81,6 @@ object ActivityTypeResolver {
         "com.himalaya.android",
         "com.ting.android.music",
         "com.musicradio.radiostation",
-        // Local players
         "com.jrtstudio.AnotherMusicPlayer",
         "com.tbig.playerpro",
         "com.maxmpz.audioplayer",
@@ -97,7 +95,6 @@ object ActivityTypeResolver {
 
     /** Known video streaming and local/network video player package names. */
     val VIDEO_APPS: Set<String> = setOf(
-        // YouTube & YouTube ecosystem
         "com.google.android.youtube",
         "com.google.android.apps.youtube.kids",
         "com.google.android.apps.youtube.unplugged",
@@ -110,7 +107,6 @@ object ActivityTypeResolver {
         "app.morphe.android.youtube",
         "anddea.youtube",
         "org.schabi.newpipe",
-        // Global & regional VOD / streaming platforms
         "com.netflix.mediaclient",
         "com.amazon.avod",
         "com.amazon.amazonvideo.livingroom",
@@ -121,7 +117,6 @@ object ActivityTypeResolver {
         "tv.twitch.android.app",
         "com.plexapp.android",
         "org.jellyfin.mobile",
-        // Anime & Asian / regional video platforms
         "com.crunchyroll.crunchyroll",
         "jp.nicovideo.android",
         "tv.danmaku.bili",
@@ -130,11 +125,9 @@ object ActivityTypeResolver {
         "com.wetv.tv",
         "com.viki.android",
         "air.tv.abema.abemaTV",
-        // Short-form video & social video
         "com.zhiliaoapp.musically",
         "com.ss.android.ugc.trill",
         "com.instagram.android",
-        // Local & network video players
         "com.mxtech.videoplayer.ad",
         "com.mxtech.videoplayer.pro",
         "org.videolan.vlc",
@@ -256,55 +249,51 @@ object ActivityTypeResolver {
         val cachedAtMs: Long,
     )
 
+    private val cacheLock = Any()
+
     @Volatile
     private var overrideCache: OverrideCacheEntry? = null
 
-    /**
-     * Returns `true` if [type] is a known `discordpp::ActivityTypes` identifier.
-     */
+    /** Returns `true` if [type] is a known Discord activity type identifier. */
     fun isKnownType(type: Int): Boolean = type in KNOWN_TYPES
 
-    /**
-     * Returns a preferred fallback display name for [packageName] when known, or `null`.
-     */
+    /** Returns a preferred fallback display name for [packageName] when known, or `null`. */
     fun knownAppName(packageName: String?): String? {
-        if (packageName.isNullOrBlank()) return null
-        return knownAppNames[packageName]
+        val normalized = packageName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return knownAppNames[normalized]
     }
 
-    private fun overrides(): Map<String, Int> {
+    private fun overrides(): Map<String, Int> = synchronized(cacheLock) {
         val now = SystemClock.elapsedRealtime()
         val current = overrideCache
         if (current != null && now - current.cachedAtMs < OVERRIDE_CACHE_TTL_MS) {
-            return current.overrides
+            return@synchronized current.overrides
         }
         val fresh = Prefs.getAppActivityTypes()
         overrideCache = OverrideCacheEntry(overrides = fresh, cachedAtMs = now)
-        return fresh
+        return@synchronized fresh
     }
 
-    /**
-     * Invalidates the short-lived cache of user-configured per-app activity type overrides.
-     */
-    fun invalidateCache() {
+    /** Invalidates the cached per-app user activity type overrides. */
+    fun invalidateCache() = synchronized(cacheLock) {
         overrideCache = null
     }
 
     /**
      * Returns the built-in activity type for [packageName] from exact package maps or
-     * package signatures, or `null` if unknown.
+     * package signatures, or `null` if no built-in rule matches.
      */
     fun knownType(packageName: String?): Int? {
-        if (packageName.isNullOrBlank()) return null
-        knownTypes[packageName]?.let { return it }
+        val normalized = packageName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        knownTypes[normalized]?.let { return it }
 
-        val pkg = packageName.lowercase()
+        val lowerPkg = normalized.lowercase()
         // Evaluate livestream and music signatures before video so packages like "youtube.music"
-        // resolve as music rather than generic video.
+        // resolve as LISTENING rather than generic WATCHING.
         return when {
-            LIVESTREAM_SIGNATURES.any { pkg.contains(it) } -> STREAMING
-            MUSIC_SIGNATURES.any { pkg.contains(it) } -> LISTENING
-            VIDEO_SIGNATURES.any { pkg.contains(it) } -> WATCHING
+            LIVESTREAM_SIGNATURES.any { lowerPkg.contains(it) } -> STREAMING
+            MUSIC_SIGNATURES.any { lowerPkg.contains(it) } -> LISTENING
+            VIDEO_SIGNATURES.any { lowerPkg.contains(it) } -> WATCHING
             else -> null
         }
     }
@@ -319,10 +308,11 @@ object ActivityTypeResolver {
         fallback: Int = DEFAULT_TYPE,
         useAutomaticDetection: Boolean = true,
     ): Int {
-        if (!packageName.isNullOrBlank()) {
-            overrides()[packageName]?.let { return it }
+        val normalized = packageName?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalized != null) {
+            overrides()[normalized]?.let { return it }
             if (useAutomaticDetection) {
-                knownType(packageName)?.let { return it }
+                knownType(normalized)?.let { return it }
             }
         }
         if (useAutomaticDetection && isMusicMetadata) return LISTENING

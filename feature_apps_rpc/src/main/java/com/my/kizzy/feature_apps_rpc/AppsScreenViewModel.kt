@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * AppsScreenViewModel.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.my.kizzy.feature_apps_rpc
 
 import android.content.Context
@@ -20,47 +8,76 @@ import com.my.kizzy.preference.Prefs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+/**
+ * Manages loading installed apps and toggling per-app Rich Presence state.
+ * Uses [Dispatchers.IO] for PackageManager and preference reads/writes so UI work stays off the main thread.
+ */
 @HiltViewModel
 class AppsScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-    private val _state: MutableStateFlow<AppsState> = MutableStateFlow(AppsState())
-    val state = _state.asStateFlow()
+
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+    private val _state = MutableStateFlow(AppsState())
+    val state: StateFlow<AppsState> = _state.asStateFlow()
 
     init {
-        getInstalledApps()
+        refreshInstalledApps()
     }
 
-    fun getInstalledApps() {
-        viewModelScope.launch(context = Dispatchers.Default) {
-            val appList = getInstalledApps(
-                context = context,
-                isEnabled = Prefs::isAppEnabled
-            ).sortedBy { !it.isChecked }
-            val enabledApps = appList.associate { it.pkg to it.isChecked }
+    /**
+     * Loads installed apps on [ioDispatcher], sorts enabled apps first,
+     * and synchronizes both [AppsState.apps] and [AppsState.enabledApps].
+     */
+    fun refreshInstalledApps() {
+        viewModelScope.launch {
+            val loadedApps = withContext(ioDispatcher) {
+                getInstalledApps(
+                    context = context,
+                    isEnabled = Prefs::isAppEnabled,
+                ).sortedBy { !it.isChecked }
+            }
+            val enabledMap = loadedApps.associate { it.pkg to it.isChecked }
             _state.update {
                 AppsState(
-                    apps = appList,
+                    apps = loadedApps,
+                    enabledApps = enabledMap,
                     isLoading = false,
-                    enabledApps = enabledApps
                 )
             }
         }
     }
 
+    /**
+     * Toggles the enabled state for [pkg] in [Prefs] and updates both
+     * [AppsState.enabledApps] and the corresponding item in [AppsState.apps].
+     */
     fun updateAppEnabled(pkg: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            Prefs.saveToPrefs(pkg)
-            val updatedEnabled = Prefs.isAppEnabled(pkg)
+        if (pkg.isBlank()) return
+
+        viewModelScope.launch {
+            val updatedEnabled = withContext(ioDispatcher) {
+                Prefs.saveToPrefs(pkg)
+                Prefs.isAppEnabled(pkg)
+            }
+
             _state.update { current ->
+                val updatedApps = current.apps.map { app ->
+                    if (app.pkg == pkg) app.copy(isChecked = updatedEnabled) else app
+                }
                 current.copy(
-                    enabledApps = current.enabledApps + (pkg to updatedEnabled)
+                    apps = updatedApps,
+                    enabledApps = current.enabledApps + (pkg to updatedEnabled),
                 )
             }
         }

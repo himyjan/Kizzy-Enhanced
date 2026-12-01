@@ -5,7 +5,7 @@
  * *  * OAuthSessionManager.kt is part of Kizzy
  * *  *  and can not be copied and/or distributed without the express
  * *  * permission of yzziK(Vaibhav)
- * * ******************************************************************
+ * * *****************************************************************
  *
  */
 
@@ -14,47 +14,41 @@ package com.my.kizzy.data.rpc
 import com.my.kizzy.preference.Prefs
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
- * OAuth2 authorization/token state for a single Discord application connection.
- *
- * Manages token lifecycle (Unauthenticated → Refreshing → Authorized) using
- * single-flight refresh synchronization so concurrent presence updates never
- * trigger duplicate token refreshes.
+ * Authorization/token state for a single Discord application session slot.
  */
 sealed interface OAuthSessionState {
-    /** No valid token available; user must sign in / configure OAuth2. */
-    object LoggedOut : OAuthSessionState
+    /** No valid token available; user must authenticate or configure credentials. */
+    data object LoggedOut : OAuthSessionState
 
-    /** A refresh is currently in-flight; callers should wait on the same result. */
-    object Refreshing : OAuthSessionState
+    /** A token refresh operation is currently in progress. */
+    data object Refreshing : OAuthSessionState
 
-    /** Token is valid and ready to use. */
+    /** A usable token is available. */
     data class Authorized(
-        /** Bearer-prefixed access token ready for Discord gateway IDENTIFY. */
         val accessToken: String,
-        /** Epoch-ms when the token expires (0 when unknown / long-lived). */
         val expiresAtEpochMs: Long = 0L,
     ) : OAuthSessionState
 }
 
 /**
- * Single-flight OAuth2 session manager for one Discord application slot.
+ * Single-flight OAuth2 / gateway token manager for a single Discord session slot.
  *
- * All token refresh requests are serialized behind a [Mutex]. While a refresh
- * is in flight, subsequent callers receive the same result instead of launching
- * duplicate refreshes. On stop or unauthentication, the session transitions to
- * [OAuthSessionState.LoggedOut] and callers should clear presence.
+ * Concurrent callers of [ensureValidToken] share the same in-flight refresh [Deferred]
+ * so multiple presence updates never trigger redundant token resolution/refresh work.
  */
 class OAuthSessionManager @Inject constructor(
     private val appIndex: Int,
@@ -65,77 +59,100 @@ class OAuthSessionManager @Inject constructor(
     private val _state = MutableStateFlow<OAuthSessionState>(OAuthSessionState.LoggedOut)
     val state: StateFlow<OAuthSessionState> = _state.asStateFlow()
 
-    /** Guards token refresh so only one flight runs at a time per slot. */
     private val refreshMutex = Mutex()
-
-    private var currentToken: String = ""
+    private var activeRefresh: Deferred<OAuthSessionState>? = null
 
     init {
         scope.launch {
-            _state.value = refreshToken()
+            refreshTokenSingleFlight()
         }
     }
 
     /**
-     * Returns a valid access token, refreshing single-flight if needed.
-     * Returns null when unauthenticated.
+     * Returns a valid access token for this slot, coalescing concurrent refreshes into a single flight.
+     * Returns `null` when no valid token is available.
      */
     suspend fun ensureValidToken(): String? {
-        val current = _state.value
-        if (current is OAuthSessionState.Authorized && !isExpired(current)) {
-            return current.accessToken
+        val snapshot = _state.value
+        if (snapshot is OAuthSessionState.Authorized && !isExpired(snapshot)) {
+            return snapshot.accessToken
         }
-        val refreshed = refreshToken()
-        return if (refreshed is OAuthSessionState.Authorized) refreshed.accessToken else null
-    }
-
-    /** Explicitly mark this session unauthenticated (e.g., on stop or 401). */
-    fun unauthenticate() {
-        currentToken = ""
-        _state.value = OAuthSessionState.LoggedOut
+        val resolved = refreshTokenSingleFlight()
+        return (resolved as? OAuthSessionState.Authorized)?.accessToken
     }
 
     /**
-     * Performs the actual token refresh under [refreshMutex]. Only one coroutine
-     * runs this body at a time; others wait and receive the shared result.
+     * Marks this session as [OAuthSessionState.LoggedOut] and cancels any in-flight refresh.
      */
-    private suspend fun refreshToken(): OAuthSessionState = refreshMutex.withLock {
-        val token = resolveToken()
-        currentToken = token
-        if (token.isBlank()) {
-            OAuthSessionState.LoggedOut
-        } else {
-            OAuthSessionState.Authorized(
-                accessToken = token,
-                expiresAtEpochMs = 0L, // Kizzy manages expiry via Prefs externally
-            )
+    fun unauthenticate() {
+        scope.launch {
+            refreshMutex.withLock {
+                activeRefresh?.cancel()
+                activeRefresh = null
+                _state.value = OAuthSessionState.LoggedOut
+            }
         }
     }
 
-    /** Resolves the bearer or account token for [appIndex] from preferences. */
-    private suspend fun resolveToken(): String =
-        withContext(Dispatchers.Default) {
-            val accountToken = Prefs[Prefs.TOKEN, ""]
-            val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
-            val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-            val isOAuth2 = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
-            val raw = when {
-                isOAuth2 && oauthToken.isNotBlank() -> oauthToken
-                isOAuth2 -> ""
-                else -> accountToken
+    private suspend fun refreshTokenSingleFlight(): OAuthSessionState {
+        val deferred = refreshMutex.withLock {
+            val existing = activeRefresh
+            if (existing != null && existing.isActive) {
+                existing
+            } else {
+                _state.value = OAuthSessionState.Refreshing
+                scope.async {
+                    try {
+                        val token = resolveToken()
+                        if (token.isBlank()) {
+                            OAuthSessionState.LoggedOut
+                        } else {
+                            OAuthSessionState.Authorized(
+                                accessToken = token,
+                                expiresAtEpochMs = 0L,
+                            )
+                        }
+                    } finally {
+                        refreshMutex.withLock {
+                            activeRefresh = null
+                        }
+                    }
+                }.also { activeRefresh = it }
             }
-            // Format exactly like KizzyRPC.refreshFromPrefs(): OAuth2 → "Bearer <token>"
-            val trimmed = raw.trim()
-            if (trimmed.isBlank() || trimmed.startsWith("Bearer ")) trimmed
-            else if (trimmed.count { it == '.' } >= 2 || trimmed.startsWith("mfa.")) trimmed
-            else if (isOAuth2) "Bearer $trimmed"
-            else trimmed
         }
 
-    private fun isExpired(state: OAuthSessionState.Authorized): Boolean =
-        state.expiresAtEpochMs > 0L && System.currentTimeMillis() >= state.expiresAtEpochMs
+        val result = deferred.await()
+        _state.value = result
+        return result
+    }
 
-    /** Cancels background refresh work. Call when the slot is torn down. */
+    private suspend fun resolveToken(): String = withContext(Dispatchers.Default) {
+        val slotApp = if (appIndex > 0) Prefs.getOAuthApp(appIndex) else null
+        val accountToken = Prefs[Prefs.TOKEN, ""]
+        val oauthToken = slotApp?.token?.takeIf { it.isNotBlank() }
+            ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val isOAuth2 = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
+
+        val raw = when {
+            isOAuth2 && oauthToken.isNotBlank() -> oauthToken
+            isOAuth2 -> ""
+            else -> accountToken
+        }
+
+        val trimmed = raw.trim()
+        when {
+            trimmed.isBlank() || trimmed.startsWith("Bearer ") -> trimmed
+            trimmed.count { it == '.' } >= 2 || trimmed.startsWith("mfa.") -> trimmed
+            isOAuth2 -> "Bearer $trimmed"
+            else -> trimmed
+        }
+    }
+
+    private fun isExpired(authorized: OAuthSessionState.Authorized): Boolean =
+        authorized.expiresAtEpochMs > 0L && System.currentTimeMillis() >= authorized.expiresAtEpochMs
+
+    /** Cancels background refresh work when this session manager is torn down. */
     fun shutdown() {
         scope.cancel()
     }
