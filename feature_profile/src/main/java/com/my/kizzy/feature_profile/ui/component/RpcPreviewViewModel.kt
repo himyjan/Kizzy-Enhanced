@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -32,9 +33,11 @@ class RpcPreviewViewModel @AssistedInject constructor(
         fun create(instanceId: String? = null): RpcPreviewViewModel
     }
 
-    private val passedConfig: RpcConfig? = instanceId?.let { id ->
-        rpcManager.presenceConfigs.value[id]
-    }
+    // Live config from presenceConfigs so changes to the RPC instance are reflected immediately.
+    private val liveConfig: Flow<RpcConfig?> =
+        rpcManager.presenceConfigs.map { configs ->
+            instanceId?.let { configs[it] }
+        }
 
     private val mediaState: Flow<MediaState> = combine(
         stateRepository.currentTrackTitle,
@@ -55,23 +58,31 @@ class RpcPreviewViewModel @AssistedInject constructor(
     }
 
     val rpcConfig: StateFlow<RpcConfig?> =
-        combine(rpcManager.presenceConfigs, mediaState, mediaImages) { configs, media, images ->
-            val fromService = instanceId?.let { configs[it] } ?: passedConfig
-            val base = fromService
+        combine(liveConfig, rpcManager.presenceConfigs, mediaState, mediaImages) { liveCfg, configs, mediaData, imagesData ->
+            val base = liveCfg
                 ?: LastPresence.media()
                 ?: LastPresence.experimental()
-                ?: passedConfig
+
             if (base == null) return@combine null
 
+            // Only overlay media metadata when MediaRpc is actually active.
+            val isMediaActive = configs.entries.any { it.key == "media_rpc" }
+                || rpcManager.activeRpc.value.contains(RpcManager.RpcType.MediaRpc)
+
             base.copy(
-                details = base.details.copyIfNotEmpty(media.title),
-                state = base.state.copyIfNotEmpty(media.artist),
-                timestampsStart = media.tsStart?.toString() ?: base.timestampsStart,
-                timestampsStop = media.tsStop?.toString() ?: base.timestampsStop,
-                largeImg = images.large ?: base.largeImg,
-                smallImg = images.small ?: base.smallImg,
-                paused = media.isPaused,
-                pausedPositionMs = images.pausedPosition,
+                details = if (isMediaActive) base.details.copyIfNotEmpty(mediaData.title) else base.details,
+                state = if (isMediaActive) base.state.copyIfNotEmpty(mediaData.artist) else base.state,
+                timestampsStart =
+                    if (isMediaActive) mediaData.tsStart?.toString() ?: base.timestampsStart
+                    else base.timestampsStart,
+                timestampsStop =
+                    if (isMediaActive) mediaData.tsStop?.toString() ?: base.timestampsStop
+                    else base.timestampsStop,
+                largeImg = if (isMediaActive) imagesData.large ?: base.largeImg else base.largeImg,
+                smallImg = if (isMediaActive) imagesData.small ?: base.smallImg else base.smallImg,
+                paused = if (isMediaActive) mediaData.isPaused else base.paused,
+                pausedPositionMs =
+                    if (isMediaActive) imagesData.pausedPosition else base.pausedPositionMs,
             )
         }
             .distinctUntilChanged()
