@@ -51,7 +51,7 @@ fun launchBackgroundDataSettingsSafely(context: Context): SettingsLaunchResult {
 
     val attempts: List<Pair<Intent, Boolean>> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            add(Intent(Settings.ACTION_APP_DATA_USAGE_SETTINGS, packageUri) to true)
+            add(Intent(Settings.ACTION_DATA_USAGE_SETTINGS, packageUri) to true)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             add(Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, packageUri) to true)

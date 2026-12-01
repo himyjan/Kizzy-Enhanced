@@ -56,12 +56,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.getLanguageDesc
@@ -95,6 +98,19 @@ fun StartUp(
         else -> null
     }
     val context = LocalContext.current
+    var backgroundDataStatus by remember {
+        mutableStateOf(getBackgroundDataStatus(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                backgroundDataStatus = getBackgroundDataStatus(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var storagePermissionGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -250,6 +266,31 @@ fun StartUp(
                                     data = Uri.fromParts("package", context.packageName, null)
                                 },
                             )
+                        }
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    item {
+                        SetupCard(
+                            title = stringResource(id = R.string.background_data_usage),
+                            description = stringResource(id = R.string.background_data_usage_desc) +
+                                "  •  " + stringResource(
+                                if (backgroundDataStatus == BackgroundDataStatus.ALLOWED) {
+                                    R.string.background_data_usage_allowed
+                                } else {
+                                    R.string.background_data_usage_restricted
+                                },
+                            ),
+                            status = backgroundDataStatus == BackgroundDataStatus.ALLOWED,
+                        ) {
+                            when (launchBackgroundDataSettingsSafely(context)) {
+                                SettingsLaunchResult.OpenedAppDataUsage -> Unit
+                                SettingsLaunchResult.OpenedAppDetailsFallback ->
+                                    showBackgroundDataFallbackHint(context)
+                                SettingsLaunchResult.Failed ->
+                                    showBackgroundDataLaunchError(context)
+                            }
+                            backgroundDataStatus = getBackgroundDataStatus(context)
                         }
                     }
                 }
