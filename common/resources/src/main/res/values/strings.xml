@@ -76,33 +76,35 @@
     <string name="hide_on_pause">Hide RPC on Pause</string>
 
     <!-- App Detection RPC -->
-    <string name="app_detection">App Detection RPC</string>
-    <string name="app_detection_details">Detect which app is currently running on your device and share it on Discord with App Detection RPC.</string>
-    <string name="enable_app_detection">Enable App Detection RPC</string>
-    <string name="start_app_detection">Start App Detection RPC</string>
-    <string name="start_app_detection_toast">App Detection RPC started</string>
+    <string name="app_detection_rpc">App Detection RPC</string>
+    <string name="app_detection_rpc_details">Detect which app is currently running on your device and share it on Discord with App Detection RPC.</string>
+    <string name="enable_app_detection_rpc">Enable App Detection RPC</string>
+    <string name="start_app_detection_rpc">Start App Detection RPC</string>
+    <string name="start_app_detection_rpc_toast">App Detection RPC started</string>
 
     <!-- Media RPC -->
     <string name="media_rpc" translatable="false">Media RPC</string>
-    <string name="media_rpc_details">Share the song or video you are currently listening to or watching on Discord.</string>
+    <string name="media_rpc_details">Share the song or video you are currently listening to or watching on Discord with Media RPC.</string>
     <string name="enable_media_rpc">Enable Media RPC</string>
     <string name="start_media_rpc">Start Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC started</string>
 
     <!-- Custom RPC -->
     <string name="custom_rpc" translatable="false">Custom RPC</string>
-    <string name="custom_rpc_details">Create a customizable Rich Presence for Discord.</string>
+    <string name="custom_rpc_details">Create a customizable Rich Presence for Discord with Custom RPC.</string>
     <string name="enable_custom_rpc">Enable Custom RPC</string>
+    <string name="start_custom_rpc_toast">Custom RPC started</string>
     <string name="custom_rpc_running">Custom RPC is running</string>
 
     <!-- Console RPC -->
     <string name="console_rpc" translatable="false">Console RPC</string>
-    <string name="console_rpc_details">Set your Discord presence using predefined console or game presets.</string>
+    <string name="console_rpc_details">Set your Discord presence using predefined console or game presets with Console RPC.</string>
     <string name="enable_console_rpc">Enable Console RPC</string>
+    <string name="start_console_rpc_toast">Console RPC started</string>
 
     <!-- Manual RPC -->
     <string name="manual_rpc" translatable="false">Manual RPC</string>
-    <string name="manual_rpc_details">Rotate between App Detection RPC and Media RPC.</string>
+    <string name="manual_rpc_details">Rotate between App Detection RPC and Media RPC with Manual RPC.</string>
     <string name="enable_manual_rpc">Enable Manual RPC</string>
     <string name="start_manual_rpc">Start Manual RPC</string>
     <string name="start_manual_rpc_toast">Manual RPC started</string>
@@ -117,6 +119,7 @@
     <!-- Core activity text fields and validation -->
     <string name="activity_name_label">Name: Game or app name</string>
     <string name="activity_type_label">Type: What the player is doing (e.g., “Playing”, “Watching”, “Listening”)</string>
+    <string name="custom_activity_type_desc">Overrides the default activity type for supported RPC modes.</string>
     <string name="activity_type_invalid">Enter a valid activity type (0–5, excluding 4)</string>
     <string name="activity_type_not_rich_presence">Custom Status (4) and Hang Status (6) are not rendered as Rich Presence cards</string>
     <string name="activity_details_label">Details: Main description</string>
@@ -136,13 +139,10 @@
     <string name="auto_detect_activity_type">Auto-detect activity type</string>
     <string name="auto_detect_activity_type_desc">Detect music apps as music and video apps as video so media is not shown as a game. A type chosen for a specific app always takes priority.</string>
     <string name="activity_type_fallback_desc">Used for unrecognized apps and for all apps when auto-detection is turned off.</string>
-    <string name="custom_activity_type">Custom Activity Type</string>
-    <string name="custom_activity_type_desc">Overrides the default activity type for supported RPC modes.</string>
     <string name="custom_activity_status">Custom Activity Status</string>
     <string name="custom_activity_status_desc">Overrides the default activity status.</string>
 
     <!-- Discord online / presence status options -->
-    <string name="activity_status_options_label">Activity status ("online", "idle", "dnd")</string>
     <string name="status_online">Online</string>
     <string name="status_idle">Idle</string>
     <string name="status_dnd">Do Not Disturb</string>
@@ -159,7 +159,6 @@
     <string name="party_max_cannot_be_empty">Max party size cannot be empty</string>
 
     <!-- Timestamps and elapsed/remaining labels -->
-    <string name="set_timestamps">Set Timestamps</string>
     <string name="enable_timestamps">Enable Timestamps</string>
     <string name="activity_start_timestamps">Start Timestamps</string>
     <string name="activity_stop_timestamps">Stop Timestamps</string>
@@ -169,7 +168,6 @@
     <string name="timestamp_mode_default">Media / App (default)</string>
     <string name="timestamp_mode_current">Same as current time of day</string>
     <string name="timestamp_mode_custom">Custom</string>
-    <string name="timestamp_mode_common">Timestamp Mode Common</string>
     <string name="time_elapsed">%1$s elapsed</string>
     <string name="time_left">%1$s left</string>
 
@@ -288,15 +286,6 @@
     <string name="console_game_selected">%1$s selected for Console RPC</string>
     <string name="console_auto_detect">Auto-detect DroidDeck / Eden</string>
     <string name="console_include_spoofed">Include spoofed builds</string>
-    <string name="console_platform">Platform</string>
-    <string name="console_activity_type">Activity Type</string>
-    <string name="console_status">Status</string>
-    <string name="console_enable_timestamps_desc">Show start and end timestamps</string>
-    <string name="console_show_cover_art_desc">Show cover art for detected games</string>
-    <string name="console_large_cover_art">Large Cover Art URL</string>
-    <string name="console_small_cover_art">Small Cover Art URL</string>
-    <string name="console_buttons">Buttons</string>
-    <string name="console_buttons_desc">Configure custom buttons</string>
     <string name="console_preset_name">Preset name</string>
     <string name="console_preset_new">New preset</string>
     <string name="console_preset_edit">Edit preset</string>
@@ -458,7 +447,7 @@
     <string name="usage_access_desc">Step 1: Open App Info (⋮ → Allow restricted settings). Step 2: Turn Usage Access ON.</string>
     <string name="allow_usage_access">Allow Usage Access</string>
     <string name="allow_usage_access_desc">Step 2: Open Usage Access settings and enable Kizzy-Enhanced.</string>
-    <string name="usage_access_required_for_app_detection">Usage Access is required for App Detection RPC. Grant it in Settings to continue.</string>
+    <string name="usage_access_required_for_app_detection_rpc">Usage Access is required for App Detection RPC. Grant it in Settings to continue.</string>
     <string name="post_notification">Post Notification</string>
     <string name="request_for_post_notification">Grant Permission to Show Notification</string>
     <string name="request_for_notification_access">Notification Access lets Kizzy read media playback info. Open settings, select Kizzy-Enhanced, and enable access.</string>
@@ -488,6 +477,7 @@
     <string name="save_logs_to_file">Save Logs to File</string>
     <string name="logs_saved_toast">Logs saved to %1$s</string>
     <string name="logs_save_error">Failed to save logs</string>
+    <string name="tap_to_collapse">Tap to collapse</string>
     <string name="app_crashed">App Crashed</string>
     <string name="share_crash_logs">SHARE LOGS</string>
     <string name="share_crash_logs_desc">Share the stacktrace below in the Discord support channel:</string>
@@ -567,7 +557,6 @@
     <string name="discord_leaderboard">Discord Leaderboard</string>
     <string name="discord_leaderboard_desc">Post leaderboard to Discord channel</string>
     <string name="discord_leaderboard_enabled">Enable Discord Leaderboard</string>
-    <string name="discord_leaderboard_enabled_desc">Post leaderboard updates to Discord channel</string>
     <string name="discord_leaderboard_bot_token">Bot Token</string>
     <string name="discord_leaderboard_bot_token_desc">Discord bot token with channel access</string>
     <string name="discord_leaderboard_channel_id">Channel ID</string>
@@ -599,213 +588,4 @@
     <string name="discord_leaderboard_game_id_optional">Game ID (optional)</string>
     <string name="discord_leaderboard_score_saved">Score submitted</string>
     <string name="discord_leaderboard_entry_points">%1$d pts</string>
-
-    <string name="android_on">On</string>
-    <string name="androidOn">@string/android_on</string>
-    <string name="android_off">Off</string>
-    <string name="androidOff">@string/android_off</string>
-    <string name="off">@string/android_off</string>
-    <string name="main_appDetection">App Detection</string>
-    <string name="main_appDetection_details">Detect which app is currently running on your device and share it on Discord.</string>
-    <string name="main_appDetectionDetails">@string/main_appDetection_details</string>
-    <string name="main_app_detection_details">@string/main_appDetection_details</string>
-    <string name="start_appDetection">Start App Detection</string>
-    <string name="start_appDetection_toast">App Detection started</string>
-    <string name="main_mediaRpc">Media RPC</string>
-    <string name="main_media_rpc">@string/main_mediaRpc</string>
-    <string name="main_mediaRpc_details">Share the song or video you are currently listening to or watching on Discord.</string>
-    <string name="main_mediaRpcDetails">@string/main_mediaRpc_details</string>
-    <string name="main_media_rpc_details">@string/main_mediaRpc_details</string>
-    <string name="main_customRpc">Custom RPC</string>
-    <string name="main_custom_rpc">@string/main_customRpc</string>
-    <string name="main_customRpc_details">Create a customizable Rich Presence for Discord.</string>
-    <string name="main_customRpcDetails">@string/main_customRpc_details</string>
-    <string name="main_custom_rpc_details">@string/main_customRpc_details</string>
-    <string name="main_ManualRpc">Manual RPC</string>
-    <string name="main_manual_rpc">@string/main_ManualRpc</string>
-    <string name="main_ManualRpc_details">Rotate between App Detection and Media RPC.</string>
-    <string name="main_ManualRpcDetails">@string/main_ManualRpc_details</string>
-    <string name="main_manual_rpc_details">@string/main_ManualRpc_details</string>
-    <string name="main_comingSoon">Coming Soon</string>
-    <string name="activity_button1_text">Text ng button1</string>
-    <string name="activity_button1_url">URL ng Pindutan 1</string>
-    <string name="activity_button2_text">Text ng button2</string>
-    <string name="activity_button2_url">URL ng Pindutan 2</string>
-    <string name="activity_button_maxCharacter">Ang pinakamataas na bilang ng karakter ay 31</string>
-    <string name="activity_competingTitle">Pamagat ng Kompetisyon</string>
-    <string name="activity_competing_title">Pamagat ng Kompetisyon</string>
-    <string name="activity_details">Details</string>
-    <string name="activity_largeText">Malaking Teksto ng Aktibidad</string>
-    <string name="activity_large_image">Aktibidad Malaking na Larawan</string>
-    <string name="activity_large_image_preview">Paunang Tanaw ng Malaking Kover</string>
-    <string name="activity_large_text">Aktibidad Malaking Teksto</string>
-    <string name="activity_listeningTitle">Pinakikinig sa </string>
-    <string name="activity_name">Pangalan ng Aktibidad</string>
-    <string name="activity_playingTitle">Naglalaro</string>
-    <string name="activity_smallText">Maliit na Teksto ng Aktibidad</string>
-    <string name="activity_small_image">Aktibidad Maliit na Larawan</string>
-    <string name="activity_small_image_preview">Paunang Tanaw ng Maliit na Kover</string>
-    <string name="activity_small_text">Aktibidad Maliit Teksto</string>
-    <string name="activity_state">State</string>
-    <string name="activity_status_online_idle_dnd">Status ng aktibidad(online, idle, dnd)</string>
-    <string name="activity_streamingTitle">Nagsasahimpapawid</string>
-    <string name="activity_type">Klase ng gawain</string>
-    <string name="activity_watchingTitle">Pinapanood</string>
-    <string name="add_rpc_title">Magdagdag ng RPC</string>
-    <string name="advanceSettings">Mga Karagdagang Pagsasaayos</string>
-    <string name="advance_settings">Mga Advanced na Setting</string>
-    <string name="amoled">Amoled na Tema</string>
-    <string name="app_preferencesDesc">Paglalarawan ng mga Kagustuhan ng Aplikasyon</string>
-    <string name="auto_detect">Awtomatiko · %1$s</string>
-    <string name="clear_allFields">Burahin ang lahat ng patlang</string>
-    <string name="completion_appName">Pangalan ng Aplikasyon</string>
-    <string name="completion_app_name">Pangalan ng natukoy na app</string>
-    <string name="completion_media_albumArtist">Artista ng Album</string>
-    <string name="config_nameEmpty">Blangko ang pangalan</string>
-    <string name="console_enable_timestamps">Paganahin ang mga marka ng oras</string>
-    <string name="console_preset_android">Android</string>
-    <string name="console_preset_desktop">Kompyuter</string>
-    <string name="console_preset_droideck">DroidDeck</string>
-    <string name="console_preset_ios">iOS</string>
-    <string name="console_preset_nintendo_switch_2">Nintendo Switch 2</string>
-    <string name="console_preset_playstation">PlayStation</string>
-    <string name="console_preset_ps4">PlayStation 4</string>
-    <string name="console_preset_ps5">PlayStation 5</string>
-    <string name="console_preset_samsung">Samsung</string>
-    <string name="console_preset_xbox">Xbox</string>
-    <string name="console_show_cover_art">Ipakita ang Kover</string>
-    <string name="copied_toClipboard">Nakopya</string>
-    <string name="creditsDesc">Paglalarawan ng Mga Pasalamat</string>
-    <string name="custom_application_idDesc">Pinapalitan ang paunang ID ng aplikasyon sa Discord</string>
-    <string name="custom_rpcDirectory">Direktoryo ng pasadyang RPC</string>
-    <string name="custom_rpcRunning">Tumatakbo ang pasadyang RPC</string>
-    <string name="custom_rpc_board_activity_type">Uri ng Aktibidad</string>
-    <string name="custom_rpc_board_activity_type_invalid">Maglagay ng wastong uri ng aktibidad (0-5, maliban sa 4)</string>
-    <string name="custom_rpc_board_activity_type_not_rich_presence">Ang pasadyang kalagayan (4) at kalagayang Hang (6) ay hindi ipinapakita bilang mga kard ng Rich Presence</string>
-    <string name="custom_rpc_board_application_id">ID ng Aplikasyon</string>
-    <string name="custom_rpc_board_button1_label">Pamagat ng Pindutan 1</string>
-    <string name="custom_rpc_board_button1_url">URL ng Pindutan 1</string>
-    <string name="custom_rpc_board_button2_label">Pamagat ng Pindutan 2</string>
-    <string name="custom_rpc_board_button2_url">URL ng Pindutan 2</string>
-    <string name="custom_rpc_board_details">Mga Detalye ng Aktibidad</string>
-    <string name="custom_rpc_board_large_image">Susi ng Malaking Larawan</string>
-    <string name="custom_rpc_board_large_text">Teksto ng Malaking Larawan</string>
-    <string name="custom_rpc_board_name">Pangalan ng Aktibidad</string>
-    <string name="custom_rpc_board_small_image">Susi ng Maliit na Larawan</string>
-    <string name="custom_rpc_board_small_text">Teksto ng Maliit na Larawan</string>
-    <string name="custom_rpc_board_state">Kalagayan ng Aktibidad</string>
-    <string name="deleteSavedIconUrls">Tanggalin ang mga nakaimbak na URL ng ikon</string>
-    <string name="deleteSavedIconUrlsDesc">Tanggalin ang mga URL ng pasadyang ikon na nakaimbak nang lokal</string>
-    <string name="delete_config_successfullyToast">Matagumpay na natanggal ang %1$s</string>
-    <string name="designCredits">Mga Pasalamat sa Disenyo</string>
-    <string name="drawer_subtitleHelp">Tulong sa pamagat ng menu</string>
-    <string name="dynamicColorDesc">Paglalarawan ng Dinamikong Kulay</string>
-    <string name="enableAlbumName">Paganahin ang pangalan ng album</string>
-    <string name="enableAppsRpc">Paganahin ang RPC ng mga aplikasyon</string>
-    <string name="enableArtistName">Paganahin ang pangalan ng artista</string>
-    <string name="enableCustomRpc">Paganahin ang pasadyang RPC</string>
-    <string name="enableMediaRpc">Paganahin ang RPC ng midya</string>
-    <string name="enableTimestamps">Paganahin ang mga marka ng oras</string>
-    <string name="enable_albumName">Paganahin ang pangalan ng album</string>
-    <string name="enable_appsRpc">I-enable ang App Detection</string>
-    <string name="enable_artistName">Paganahin ang pangalan ng artista</string>
-    <string name="enable_consoleRpc">Paganahin ang RPC ng Console</string>
-    <string name="enable_customRpc">Enable Custom RPC</string>
-    <string name="enable_manualRpc">I-enable ang Manual RPC</string>
-    <string name="enable_mediaRpc">Enable Media RPC</string>
-    <string name="endTimestampMs">Marka ng oras ng pagtatapos (milisegundo)</string>
-    <string name="error_savingConfig_toast">May kamalian sa pag-iimbak ng pagsasaayos</string>
-    <string name="githubIssue">Isyu sa GitHub</string>
-    <string name="githubIssueDesc">Magsumite ng isyu para sa mga ulat ng depekto o kahilingan ng mga tampok</string>
-    <string name="github_issueDesc">Magsumite ng isyu para sa mga ulat ng depekto o kahilingan ng mga tampok</string>
-    <string name="github_latestRelease">Pinakabagong bersyon</string>
-    <string name="github_latestReleaseDesc">Suriin ang mga bagong bersyon ng Android at ang talaan ng mga pagbabago</string>
-    <string name="github_readmeDesc">Tingnan ang repositoryo ng GitHub</string>
-    <string name="grantPermission">Ibigay ang pahintulot</string>
-    <string name="hide_onPause">Itago ang RPC kapag nakahinto</string>
-    <string name="idlingNotiification">Walang ginagawa…</string>
-    <string name="lastfm_show_cover_art">Ipakita ang Kover</string>
-    <string name="lastfm_show_party_current">Ipakita ang Kasalukuyang Laki ng Grupo</string>
-    <string name="lastfm_show_party_max">Ipakita ang Pinakamataas na Laki ng Grupo</string>
-    <string name="lastfm_show_timestamps">Ipakita ang mga Marka ng Oras</string>
-    <string name="link_toArtistChannel">Ugnayan sa tsanel ng artista</string>
-    <string name="link_toArtistChannelDesc">Ugnayan sa tsanel ng artista</string>
-    <string name="link_toArtistChannel_desc">Ugnayan sa tsanel ng artista</string>
-    <string name="link_to_artistChannel">Ugnayan sa tsanel ng artista</string>
-    <string name="link_to_artistChannel_desc">Ugnayan sa tsanel ng artista</string>
-    <string name="listenbrainz_show_cover_art">Ipakita ang Kover</string>
-    <string name="listenbrainz_show_party_current">Ipakita ang Kasalukuyang Laki ng Grupo</string>
-    <string name="listenbrainz_show_party_max">Ipakita ang Pinakamataas na Laki ng Grupo</string>
-    <string name="listenbrainz_show_timestamps">Ipakita ang mga Marka ng Oras</string>
-    <string name="main_consoleRpc">RPC ng Console</string>
-    <string name="main_consoleRpcDetails">Nagpapahintulot sa pagtatakda ng iyong presensya sa Discord gamit ang mga paunang pagsasaayos</string>
-    <string name="main_consoleRpc_details">Pinapayagan ka ng Kizzy na gumamit ng mga paunang pagsasaayos upang
-        itakda ang iyong presensya sa Discord.</string>
-    <string name="main_console_rpc">RPC ng Console</string>
-    <string name="main_console_rpc_details">Nagpapahintulot sa pagtatakda ng iyong presensya sa Discord gamit ang mga paunang pagsasaayos</string>
-    <string name="no_internetConnection">Walang koneksyon sa internet</string>
-    <string name="no_internetUserProfile">Walang koneksyon sa internet. Subukan muli.</string>
-    <string name="party_current">Kasalukuyang laki ng party</string>
-    <string name="party_greaterThanMax">Mas malaki ang kasalukuyang laki ng grupo kaysa sa pinakamataas</string>
-    <string name="party_invalidNumber">Ang laki ng grupo ay dapat na buong numero</string>
-    <string name="party_lessThanZero">Ang laki ng grupo ay dapat na mas malaki sa sero</string>
-    <string name="party_maxCannotBeEmpty">Hindi maaaring blangko ang pinakamataas na laki ng grupo</string>
-    <string name="permissionGranted">Ibinigay ang pahintulot</string>
-    <string name="permissionNotGranted">Hindi ibinigay ang pahintulot</string>
-    <string name="permissionNot_granted">Hindi ibinigay ang pahintulot</string>
-    <string name="permissionRequired">Kailangan ang Pahintulot</string>
-    <string name="primaryColor">Pangunahing Kulay</string>
-    <string name="primary_colorHint">Pahiwatig ng Pangunahing Kulay</string>
-    <string name="privacy_policyDesc">Paglalarawan ng Patakaran sa Pagkapribado</string>
-    <string name="requestForStorageAccess">Humingi ng Pag-access sa Imbakan</string>
-    <string name="request_for_notificationAccess">Humingi ng Pag-access sa mga Abiso</string>
-    <string name="request_for_postNotification">Humingi ng Pahintulot na Magpaskil ng Abiso</string>
-    <string name="request_for_post_notcription">Humingi ng Pahintulot na Magpaskil ng Abiso</string>
-    <string name="request_for_storageAccess">Humingi ng Pag-access sa Imbakan</string>
-    <string name="set_imgur_client_idDesc">Paglalarawan ng pagtatakda ng ID ng kliyente ng Imgur</string>
-    <string name="set_previousRunConfigInCustomRpc">Itakda ang pagsasaayos ng nakaraang pagpapatakbo sa pasadyang RPC</string>
-    <string name="set_previousRunConfigInCustomRpcDesc">Paglalarawan ng pagtatakda ng pagsasaayos ng nakaraang pagpapatakbo sa pasadyang RPC</string>
-    <string name="set_previousRunConfigInCustom_rpc_desc">Paglalarawan ng pagtatakda ng pagsasaayos ng nakaraang pagpapatakbo sa pasadyang RPC</string>
-    <string name="set_previous_run_config_in_customRpc">Itakda ang pagsasaayos ng nakaraang pagpapatakbo sa pasadyang RPC</string>
-    <string name="set_previous_run_config_in_custom_rpcDesc">Awtomatikong itakda ang mga patlang ng pasadyang RPC mula sa nakaraang pagpapatakbo</string>
-    <string name="setupDesc">Pagsasaayos</string>
-    <string name="shareCrashLogs">Ibahagi ang mga Tala ng Pagkabigo</string>
-    <string name="share_crashLogsDesc">Paglalarawan ng pagbabahagi ng mga tala ng pagkabigo</string>
-    <string name="share_crash_logsDesc">Paglalarawan ng pagbabahagi ng mga tala ng pagkabigo</string>
-    <string name="showAppIcon">Ipakita ang Ikon ng Aplikasyon</string>
-    <string name="show_appIcon">Ipakita ang Ikon ng Aplikasyon</string>
-    <string name="show_coverArt">Ipakita ang Kover</string>
-    <string name="show_coverArtDesc">Paglalarawan ng pagpapakita ng kover</string>
-    <string name="show_coverArt_desc">Paglalarawan ng pagpapakita ng kover</string>
-    <string name="show_playbackState">Ipakita ang Kalagayan ng Pagtugtog</string>
-    <string name="show_songAsTitle">Ipakita ang Kanta bilang Pamagat</string>
-    <string name="startTimestampMs">Marka ng Oras ng Pagsisimula</string>
-    <string name="start_appDetectionToast">Abiso sa Pagsisimula ng Pagtukoy ng Aplikasyon</string>
-    <string name="start_appNow">Simulan ang Aplikasyon Ngayon</string>
-    <string name="stop_rpcToast">Abiso sa paghinto ng RPC</string>
-    <string name="streamUrl">URL ng Pagsasahimpapawid</string>
-    <string name="streamUrlInfo">Impormasyon ng URL ng Pagsasahimpapawid</string>
-    <string name="tap_to_collapse">Tap to collapse</string>
-    <string name="textAfterPermissionDenied">Teksto Pagkatapos Tanggihan ang Pahintulot</string>
-    <string name="timestampMode">Paraan ng Marka ng Oras</string>
-    <string name="try_again">Subukan muli</string>
-    <string name="type_toInsertVariable">Isulat upang Magpasok ng Variable</string>
-    <string name="update_check_forUpdate">Suriin kung may Bagong Bersyon</string>
-    <string name="update_noUpdatesAvailable">Walang Bagong Bersyon</string>
-    <string name="usageAccess">Pag-access sa Paggamit</string>
-    <string name="usageAccessDesc">Paglalarawan ng Pag-access sa Paggamit</string>
-    <string name="usage_accessDesc">Paglalarawan ng Pag-access sa Paggamit</string>
-    <string name="useLowResIcon">Gumamit ng Ikon na Mababa ang Resolusyon</string>
-    <string name="useLowResIconDesc">Paglalarawan ng paggamit ng ikon na mababa ang resolusyon</string>
-    <string name="use_a_vpnDesc">Paglalarawan ng paggamit ng VPN</string>
-    <string name="use_custom_buttonsDesc">Paglalarawan ng paggamit ng mga pasadyang pindutan</string>
-    <string name="use_imgurDesc">Paglalarawan ng paggamit ng Imgur</string>
-    <string name="use_youtubeButton">Gamitin ang Pindutan ng YouTube</string>
-    <string name="use_youtubeButtonDesc">Paglalarawan ng paggamit ng Pindutan ng YouTube</string>
-    <string name="use_youtubeButton_desc">Paglalarawan ng paggamit ng Pindutan ng YouTube</string>
-    <string name="user_dataPolicy">Patakaran sa Datos ng Gumagamit</string>
-    <string name="user_profileError">Kamalian sa Pahina ng Gumagamit</string>
-    <string name="user_profileRpcName">Pangalan ng RPC sa Pahina ng Gumagamit</string>
-    <string name="user_profile_rpcName">Pangalan ng RPC sa Pahina ng Gumagamit</string>
-    <string name="user_profile_specialButton">Espesyal na Pindutan sa Pahina ng Gumagamit</string>
 </resources>

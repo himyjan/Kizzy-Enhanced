@@ -91,7 +91,7 @@ fun DateTimePickerDialog(
                 state = datePickerState,
                 title = {
                     Text(
-                        text = stringResource(R.string.set_timestamps),
+                        text = stringResource(R.string.enable_timestamps),
                         modifier = Modifier.padding(
                             PaddingValues(start = 24.dp, end = 12.dp, top = 16.dp)
                         )
@@ -151,7 +151,7 @@ fun TimePickerDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.set_timestamps),
+                    text = stringResource(R.string.enable_timestamps),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 20.dp)

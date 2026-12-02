@@ -136,7 +136,7 @@ class KizzyTileService : TileService() {
                 qsTile.state = Tile.STATE_INACTIVE
                 qsTile.icon = Icon.createWithResource(this, R.drawable.ic_tile_play)
                 if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
-                    qsTile.subtitle = getString(R.string.off)
+                    qsTile.subtitle = getString(R.string.state_off)
                 }
             }
         }
@@ -145,9 +145,10 @@ class KizzyTileService : TileService() {
 
     private fun getSubtitle(): String {
         return when {
-            AppUtils.appDetectionRunning() -> getString(R.string.main_appDetection)
-            AppUtils.mediaRpcRunning() -> getString(R.string.main_mediaRpc)
-            else -> getString(R.string.main_ManualRpc)
+            AppUtils.mediaRpcRunning() -> getString(R.string.media_rpc)
+            AppUtils.customRpcRunning() -> getString(R.string.custom_rpc)
+            AppUtils.appDetectionRunning() -> getString(R.string.app_detection_rpc)
+            else -> getString(R.string.manual_rpc)
         }
     }
 

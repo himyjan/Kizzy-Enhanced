@@ -43,9 +43,9 @@ class DialogActivity : Activity() {
 
     private fun showDialog() {
         val rpc = arrayOf(
-            getString(R.string.app_detection),
             getString(R.string.media_rpc),
-            getString(R.string.manual_rpc)
+            getString(R.string.manual_rpc),
+            getString(R.string.custom_rpc)
         )
         val dialog = MaterialAlertDialogBuilder(
             ContextThemeWrapper(this, com.my.kizzy.feature_rpc_base.R.style.MyTileDialogTheme)
@@ -54,9 +54,9 @@ class DialogActivity : Activity() {
             .setSingleChoiceItems(rpc, -1) { dialogInterface, which ->
                 finishingFromSelection = true
                 when (which) {
-                    0 -> startRpcService(AppDetectionService::class.java)
-                    1 -> startRpcService(MediaRpcService::class.java)
-                    2 -> startRpcService(ManualRpc::class.java)
+                    0 -> startRpcService(MediaRpcService::class.java)
+                    1 -> startRpcService(ManualRpc::class.java)
+                    2 -> startRpcService(CustomRpcService::class.java)
                 }
                 dialogInterface.dismiss()
                 finish()

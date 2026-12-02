@@ -192,7 +192,7 @@ fun CustomRpcScreen(
 
     val context = LocalContext.current
     val targetInstanceId = state.instanceId ?: RPC_INSTANCE_CUSTOM
-    val defaultTitle = stringResource(id = R.string.main_customRpc)
+    val defaultTitle = stringResource(id = R.string.custom_rpc)
     val screenTitle = remember(targetInstanceId, defaultTitle) {
         Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context) ?: defaultTitle
     }
@@ -499,7 +499,7 @@ private fun RpcTextFieldsColumn(
         if (selectedTab == 0) {
             item {
                 SwitchBar(
-                    title = stringResource(R.string.enable_customRpc),
+                    title = stringResource(R.string.enable_custom_rpc),
                     isChecked = isCustomRpcEnabled,
                 ) {
                     val newValue = !isCustomRpcEnabled
@@ -526,7 +526,7 @@ private fun RpcTextFieldsColumn(
             with(uiState.rpcConfig) {
                 item {
                     RpcField(
-                        value = name, label = R.string.activity_name
+                        value = name, label = R.string.activity_name_label
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(name = it)))
                     }
@@ -534,7 +534,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = details, label = R.string.activity_details
+                        value = details, label = R.string.activity_details_label
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(details = it)))
                     }
@@ -542,7 +542,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = state, label = R.string.activity_state
+                        value = state, label = R.string.activity_state_label
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(state = it)))
                     }
@@ -552,7 +552,7 @@ private fun RpcTextFieldsColumn(
                     Row {
                         RpcField(
                             value = partyCurrentSize,
-                            label = R.string.party_current,
+                            label = R.string.party_current_label,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError =
                                 partyCurrentSize.isNotEmpty() && (
@@ -727,7 +727,7 @@ private fun RpcTextFieldsColumn(
                 item {
                     RpcField(
                         value = status,
-                        label = R.string.activity_status_online_idle_dnd,
+                        label = R.string.custom_activity_status,
                         trailingIcon = {
                             Icon(
                                 imageVector = if (uiState.statusIsExpanded) ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up) else ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down),
@@ -769,7 +769,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = button1, label = R.string.activity_button1_text,
+                        value = button1, label = R.string.button1_label,
                         isError = button1.length >= MAX_ALLOWED_CHARACTER_LENGTH,
                         errorMessage = stringResource(R.string.activity_button_max_character)
                     ) {
@@ -781,7 +781,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = button1.isNotBlank()) {
                         RpcField(
                             value = button1link,
-                            label = R.string.activity_button1_url
+                            label = R.string.button1_url
                         ) {
                             onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button1link = it)))
                         }
@@ -790,7 +790,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = button2, label = R.string.activity_button2_text,
+                        value = button2, label = R.string.button2_label,
                         isError = button2.length >= MAX_ALLOWED_CHARACTER_LENGTH,
                         errorMessage = stringResource(R.string.activity_button_max_character)
                     ) {
@@ -802,7 +802,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = button2.isNotBlank()) {
                         RpcField(
                             value = button2link,
-                            label = R.string.activity_button2_url
+                            label = R.string.button2_url
                         ) {
                             onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button2link = it)))
                         }
@@ -818,7 +818,7 @@ private fun RpcTextFieldsColumn(
                     }
                     RpcField(
                         value = largeImage,
-                        label = R.string.activity_large_image,
+                        label = R.string.large_image,
                         trailingIcon = {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_image),
@@ -858,7 +858,7 @@ private fun RpcTextFieldsColumn(
                                 .padding(16.dp, 8.dp)
                         ) {
                             Text(
-                                text = stringResource(id = R.string.activity_large_image_preview),
+                                text = stringResource(id = R.string.large_image),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -879,7 +879,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = largeImage.isNotBlank()) {
                         RpcField(
                             value = largeText,
-                            label = R.string.activity_large_text
+                            label = R.string.large_text
                         ) {
                             onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(largeText = it)))
                         }
@@ -895,7 +895,7 @@ private fun RpcTextFieldsColumn(
                     }
                     RpcField(
                         value = smallImage,
-                        label = R.string.activity_small_image,
+                        label = R.string.small_image,
                         trailingIcon = {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_image),
@@ -935,7 +935,7 @@ private fun RpcTextFieldsColumn(
                                 .padding(16.dp, 8.dp)
                         ) {
                             Text(
-                                text = stringResource(id = R.string.activity_small_image_preview),
+                                text = stringResource(id = R.string.small_image),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -956,7 +956,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = smallImage.isNotBlank()) {
                         RpcField(
                             value = smallText,
-                            label = R.string.activity_small_text
+                            label = R.string.small_text
                         ) {
                             onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(smallText = it)))
                         }
@@ -966,7 +966,7 @@ private fun RpcTextFieldsColumn(
                 item {
                     RpcField(
                         value = type,
-                        label = R.string.activity_type,
+                        label = R.string.activity_type_label,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
@@ -1005,7 +1005,7 @@ private fun RpcTextFieldsColumn(
 
                     RpcField(
                         value = consolePlatform,
-                        label = R.string.console_platform,
+                        label = R.string.activity_platform,
                         trailingIcon = {
                             Icon(
                                 imageVector = consolePlatformIcon,
@@ -1041,7 +1041,7 @@ private fun RpcTextFieldsColumn(
 
                     RpcField(
                         value = consoleActivityType,
-                        label = R.string.console_activity_type,
+                        label = R.string.activity_type_label,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
@@ -1078,7 +1078,7 @@ private fun RpcTextFieldsColumn(
 
                     RpcField(
                         value = consoleStatus,
-                        label = R.string.console_status,
+                        label = R.string.custom_activity_status,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
@@ -1111,7 +1111,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     SwitchBar(
-                        title = stringResource(id = R.string.console_enable_timestamps),
+                        title = stringResource(id = R.string.enable_timestamps),
                         isChecked = consoleEnableTimestamps,
                     ) {
                         consoleEnableTimestamps = !consoleEnableTimestamps
@@ -1120,7 +1120,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     SwitchBar(
-                        title = stringResource(id = R.string.console_show_cover_art),
+                        title = stringResource(id = R.string.show_cover_art),
                         isChecked = consoleShowCoverArt,
                     ) {
                         consoleShowCoverArt = !consoleShowCoverArt
@@ -1130,7 +1130,7 @@ private fun RpcTextFieldsColumn(
                 item {
                     RpcField(
                         value = consoleButton1Text,
-                        label = R.string.activity_button1_text,
+                        label = R.string.button1_label,
                     ) {
                         consoleButton1Text = it
                     }
@@ -1140,7 +1140,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = consoleButton1Text.isNotBlank()) {
                         RpcField(
                             value = consoleButton1Url,
-                            label = R.string.activity_button1_url,
+                            label = R.string.button1_url,
                         ) {
                             consoleButton1Url = it
                         }
@@ -1150,7 +1150,7 @@ private fun RpcTextFieldsColumn(
                 item {
                     RpcField(
                         value = consoleButton2Text,
-                        label = R.string.activity_button2_text,
+                        label = R.string.button2_label,
                     ) {
                         consoleButton2Text = it
                     }
@@ -1160,7 +1160,7 @@ private fun RpcTextFieldsColumn(
                     AnimatedVisibility(visible = consoleButton2Text.isNotBlank()) {
                         RpcField(
                             value = consoleButton2Url,
-                            label = R.string.activity_button2_url,
+                            label = R.string.button2_url,
                         ) {
                             consoleButton2Url = it
                         }
@@ -1193,7 +1193,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     SwitchBar(
-                        title = stringResource(id = R.string.console_enable_timestamps),
+                        title = stringResource(id = R.string.enable_timestamps),
                         isChecked = customEnableTimestamps,
                     ) {
                         customEnableTimestamps = !customEnableTimestamps
@@ -1302,7 +1302,7 @@ private fun RpcTextFieldsColumn(
 
             item {
                 SwitchBar(
-                    title = stringResource(id = R.string.console_enable_timestamps),
+                    title = stringResource(id = R.string.enable_timestamps),
                     isChecked = consoleEnableTimestamps,
                 ) {
                     consoleEnableTimestamps = !consoleEnableTimestamps
@@ -1313,7 +1313,7 @@ private fun RpcTextFieldsColumn(
 
             item {
                 SwitchBar(
-                    title = stringResource(id = R.string.console_show_cover_art),
+                    title = stringResource(id = R.string.show_cover_art),
                     isChecked = consoleShowCoverArt,
                 ) {
                     consoleShowCoverArt = !consoleShowCoverArt

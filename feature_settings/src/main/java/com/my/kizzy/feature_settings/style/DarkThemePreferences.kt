@@ -78,22 +78,22 @@ fun DarkThemePreferences(onBackPressed: () -> Unit) {
                 }
                 item(key = "dark_theme_on") {
                     PreferenceSingleChoiceItem(
-                        text = stringResource(id = R.string.android_on),
+                        text = stringResource(id = R.string.state_on),
                         selected = darkThemePreference.darkThemeValue == ON
                     ) { modifyDarkThemePreference(ON) }
                 }
                 item(key = "dark_theme_off") {
                     PreferenceSingleChoiceItem(
-                        text = stringResource(id = R.string.android_off),
+                        text = stringResource(id = R.string.state_off),
                         selected = darkThemePreference.darkThemeValue == OFF
                     ) { modifyDarkThemePreference(OFF) }
                 }
-                item(key = "advance_settings") {
-                    Subtitle(text = stringResource(R.string.advance_settings))
+                item(key = "advanced_settings") {
+                    Subtitle(text = stringResource(R.string.advanced_settings))
                 }
                 item(key = "amoled") {
                     PreferenceSwitch(
-                        title = stringResource(R.string.amoled),
+                        title = stringResource(R.string.amoled_theme),
                         icon = ImageVector.vectorResource(R.drawable.ic_contrast),
                         isChecked = isHighContrastModeEnabled,
                         onClick = {

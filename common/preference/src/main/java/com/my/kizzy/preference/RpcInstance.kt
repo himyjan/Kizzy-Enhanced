@@ -78,7 +78,7 @@ fun RpcInstance.displayLabel(context: Context): String {
         RPC_INSTANCE_MEDIA -> context.getString(com.my.kizzy.resources.R.string.media_rpc)
         RPC_INSTANCE_MANUAL -> context.getString(com.my.kizzy.resources.R.string.manual_rpc)
         RPC_INSTANCE_CUSTOM -> context.getString(com.my.kizzy.resources.R.string.custom_rpc)
-        RPC_INSTANCE_APP_DETECTION -> context.getString(com.my.kizzy.resources.R.string.app_detection)
+        RPC_INSTANCE_APP_DETECTION -> context.getString(com.my.kizzy.resources.R.string.app_detection_rpc)
         else -> label
     }
 }

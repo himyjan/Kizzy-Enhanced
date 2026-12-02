@@ -50,7 +50,7 @@ class ShortcutsActivity : Activity() {
                 stopAllRpcServices()
                 startRpcService(AppDetectionService::class.java)
                 Toast.makeText(
-                    this, getString(R.string.start_appDetection_toast), Toast.LENGTH_SHORT
+                    this, getString(R.string.start_app_detection_rpc_toast), Toast.LENGTH_SHORT
                 ).show()
             }
 

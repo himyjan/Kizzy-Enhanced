@@ -126,34 +126,34 @@ fun ConsolePresetEditorDialog(
                         .padding(bottom = 8.dp)
                 )
                 PresetDropdown(
-                    label = stringResource(R.string.console_platform),
+                    label = stringResource(R.string.activity_platform),
                     value = platformLabel,
                     options = Constants.ACTIVITY_PLATFORMS.entries.map { it.key to it.value },
                     onSelect = { platform = it }
                 )
                 PresetDropdown(
-                    label = stringResource(R.string.console_activity_type),
+                    label = stringResource(R.string.activity_type_label),
                     value = activityTypeLabel,
                     options = Constants.ACTIVITY_TYPE.entries.map { it.key to it.value.toString() },
                     onSelect = { activityType = it }
                 )
                 PresetDropdown(
-                    label = stringResource(R.string.console_status),
+                    label = stringResource(R.string.custom_activity_status),
                     value = statusLabel,
                     options = Constants.ACTIVITY_STATUS.entries.map { stringResource(it.key) to it.value },
                     onSelect = { status = it }
                 )
                 SwitchBar(
-                    title = stringResource(R.string.console_enable_timestamps),
+                    title = stringResource(R.string.enable_timestamps),
                     isChecked = timestamps,
                 ) { timestamps = !timestamps }
                 SwitchBar(
-                    title = stringResource(R.string.console_show_cover_art),
+                    title = stringResource(R.string.show_cover_art),
                     isChecked = coverArt,
                 ) { coverArt = !coverArt }
                 OutlinedTextField(
                     state = largeCoverArtUrlState,
-                    label = { Text(stringResource(R.string.console_large_cover_art)) },
+                    label = { Text(stringResource(R.string.large_image)) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -179,7 +179,7 @@ fun ConsolePresetEditorDialog(
                 )
                 OutlinedTextField(
                     state = smallCoverArtUrlState,
-                    label = { Text(stringResource(R.string.console_small_cover_art)) },
+                    label = { Text(stringResource(R.string.small_image)) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier
                         .fillMaxWidth()

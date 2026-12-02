@@ -177,9 +177,9 @@ fun Home(
     val updateCheckText = stringResource(R.string.update_check_for_update)
     val noUpdatesText = stringResource(R.string.update_no_updates_available)
     val qsTileLabel = stringResource(R.string.qs_tile_label)
-    val mediaRpcLabel = stringResource(R.string.main_mediaRpc)
-    val manualRpcLabel = stringResource(R.string.main_ManualRpc)
-    val customRpcLabel = stringResource(R.string.main_customRpc)
+    val mediaRpcLabel = stringResource(R.string.media_rpc)
+    val manualRpcLabel = stringResource(R.string.manual_rpc)
+    val customRpcLabel = stringResource(R.string.custom_rpc)
     val learnMoreText = stringResource(R.string.learn_more)
     val saveText = stringResource(R.string.save)
     val cancelText = stringResource(android.R.string.cancel)
@@ -648,7 +648,7 @@ fun Home(
 
                 AlertDialog(
                     onDismissRequest = dismissAddDialog,
-                    title = { Text(text = stringResource(R.string.add_rpc_title)) },
+                    title = { Text(text = stringResource(R.string.home_add_rpc)) },
                     text = {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(

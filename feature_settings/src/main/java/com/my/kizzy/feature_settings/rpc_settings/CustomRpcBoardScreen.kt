@@ -301,8 +301,8 @@ private fun CustomRpcBoardEditorDialog(
     onSave: (CustomRpcBoardItem) -> Unit,
 ) {
     var activityTypeError by remember { mutableStateOf("") }
-    val invalidTypeError = stringResource(R.string.custom_rpc_board_activity_type_invalid)
-    val notRichPresenceError = stringResource(R.string.custom_rpc_board_activity_type_not_rich_presence)
+    val invalidTypeError = stringResource(R.string.activity_type_invalid)
+    val notRichPresenceError = stringResource(R.string.activity_type_not_rich_presence)
 
     val id by remember(board) { mutableStateOf(board?.id ?: UUID.randomUUID().toString()) }
     val labelState = rememberTextFieldState(initialText = board?.label ?: "")
@@ -355,9 +355,9 @@ private fun CustomRpcBoardEditorDialog(
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
                 TextFieldRow(label = stringResource(R.string.custom_rpc_board_label), state = labelState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_application_id), state = applicationIdState)
+                TextFieldRow(label = stringResource(R.string.application_id), state = applicationIdState)
                 TextFieldRow(
-                    label = stringResource(R.string.custom_rpc_board_activity_type),
+                    label = stringResource(R.string.activity_type_label),
                     state = activityTypeState,
                 )
                 if (activityTypeError.isNotEmpty()) {
@@ -368,17 +368,17 @@ private fun CustomRpcBoardEditorDialog(
                         modifier = Modifier.padding(start = 4.dp),
                     )
                 }
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_name), state = nameState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_details), state = detailsState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_state), state = stateFieldState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_image), state = largeImageState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_image), state = smallImageState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_large_text), state = largeTextState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_small_text), state = smallTextState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_label), state = button1LabelState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button1_url), state = button1UrlState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_label), state = button2LabelState)
-                TextFieldRow(label = stringResource(R.string.custom_rpc_board_button2_url), state = button2UrlState)
+                TextFieldRow(label = stringResource(R.string.activity_name_label), state = nameState)
+                TextFieldRow(label = stringResource(R.string.activity_details_label), state = detailsState)
+                TextFieldRow(label = stringResource(R.string.activity_state_label), state = stateFieldState)
+                TextFieldRow(label = stringResource(R.string.large_image), state = largeImageState)
+                TextFieldRow(label = stringResource(R.string.small_image), state = smallImageState)
+                TextFieldRow(label = stringResource(R.string.large_text), state = largeTextState)
+                TextFieldRow(label = stringResource(R.string.small_text), state = smallTextState)
+                TextFieldRow(label = stringResource(R.string.button1_label), state = button1LabelState)
+                TextFieldRow(label = stringResource(R.string.button1_url), state = button1UrlState)
+                TextFieldRow(label = stringResource(R.string.button2_label), state = button2LabelState)
+                TextFieldRow(label = stringResource(R.string.button2_url), state = button2UrlState)
                 TextFieldRow(label = "Timestamp Mode", state = timestampModeState)
                 TextFieldRow(label = "Custom Start (ms)", state = customStartMsState)
             }

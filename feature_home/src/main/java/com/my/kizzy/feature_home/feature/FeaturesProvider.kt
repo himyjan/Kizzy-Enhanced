@@ -58,7 +58,7 @@ private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
         rpcType = RpcType.MediaRpc,
         routeFactory = { id -> AppRoute.MediaRpc(instanceId = id) },
         iconRes = R.drawable.ic_media_rpc,
-        tooltipRes = R.string.main_mediaRpc_details,
+        tooltipRes = R.string.media_rpc_details,
         docsLink = ToolTipContent.MEDIA_RPC_DOCS_LINK,
     )
 
@@ -66,7 +66,7 @@ private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
         rpcType = RpcType.ManualRpc,
         routeFactory = { id -> AppRoute.ManualRpc(instanceId = id) },
         iconRes = R.drawable.ic_manual_rpc,
-        tooltipRes = R.string.main_ManualRpc_details,
+        tooltipRes = R.string.manual_rpc_details,
         docsLink = ToolTipContent.MANUAL_RPC_DOCS_LINK,
     )
 
@@ -74,7 +74,7 @@ private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
         rpcType = RpcType.CustomRpc,
         routeFactory = { id -> AppRoute.CustomRpc(instanceId = id) },
         iconRes = R.drawable.ic_custom_rpc,
-        tooltipRes = R.string.main_customRpc_details,
+        tooltipRes = R.string.custom_rpc_details,
         docsLink = ToolTipContent.CUSTOM_RPC_DOCS_LINK,
     )
 
@@ -82,7 +82,7 @@ private fun resolveRpcTypeSpec(type: String): RpcTypeSpec = when (type) {
         rpcType = RpcType.AppDetectionRpc,
         routeFactory = { AppRoute.AppsDetection },
         iconRes = R.drawable.ic_app_detection,
-        tooltipRes = R.string.main_appDetection_details,
+        tooltipRes = R.string.app_detection_rpc_details,
         docsLink = ToolTipContent.APP_DETECTION_DOCS_LINK,
     )
 
@@ -131,11 +131,11 @@ fun homeFeaturesProvider(
     val builtInIds: Set<String> = remember { BUILT_IN_INSTANCES.mapTo(hashSetOf()) { it.id } }
 
     // Resolve localized strings at composition scope so event lambdas remain pure Kotlin.
-    val usageAccessRequiredText = stringResource(R.string.usage_access_required_for_app_detection)
-    val mediaRpcTooltip = stringResource(R.string.main_mediaRpc_details)
-    val manualRpcTooltip = stringResource(R.string.main_ManualRpc_details)
-    val customRpcTooltip = stringResource(R.string.main_customRpc_details)
-    val appDetectionTooltip = stringResource(R.string.main_appDetection_details)
+    val usageAccessRequiredText = stringResource(R.string.usage_access_required_for_app_detection_rpc)
+    val mediaRpcTooltip = stringResource(R.string.media_rpc_details)
+    val manualRpcTooltip = stringResource(R.string.manual_rpc_details)
+    val customRpcTooltip = stringResource(R.string.custom_rpc_details)
+    val appDetectionTooltip = stringResource(R.string.app_detection_rpc_details)
 
     // Keep latest callback and state values accessible inside async event handlers.
     val latestNavigateTo by rememberUpdatedState(navigateTo)
@@ -154,10 +154,10 @@ fun homeFeaturesProvider(
         val requiresUsageAccess = spec.rpcType == RpcType.AppDetectionRpc
 
         val tooltipText = when (spec.tooltipRes) {
-            R.string.main_mediaRpc_details -> mediaRpcTooltip
-            R.string.main_ManualRpc_details -> manualRpcTooltip
-            R.string.main_customRpc_details -> customRpcTooltip
-            R.string.main_appDetection_details -> appDetectionTooltip
+            R.string.media_rpc_details -> mediaRpcTooltip
+            R.string.manual_rpc_details -> manualRpcTooltip
+            R.string.custom_rpc_details -> customRpcTooltip
+            R.string.app_detection_rpc_details -> appDetectionTooltip
             else -> ""
         }
 

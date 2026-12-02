@@ -185,7 +185,7 @@ fun MediaRPC(
         }
     }
 
-    val defaultTitle = stringResource(R.string.main_mediaRpc)
+    val defaultTitle = stringResource(R.string.media_rpc)
     val screenTitle = remember(targetInstanceId, defaultTitle) {
         Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context)
             ?: defaultTitle
@@ -319,7 +319,7 @@ fun MediaRPC(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaRPCContent(
-    title: String = stringResource(id = R.string.main_mediaRpc),
+    title: String = stringResource(id = R.string.media_rpc),
     onBackPressed: () -> Unit,
     state: MediaAppsState,
     hasNotificationAccess: Boolean,
@@ -433,7 +433,7 @@ fun MediaRPCContent(
                 }
             }
             SwitchBar(
-                title = stringResource(id = R.string.enable_mediaRpc),
+                title = stringResource(id = R.string.enable_media_rpc),
                 isChecked = mediaRpcRunning,
                 enabled = hasNotificationAccess,
             ) { onMediaRpcRunningChanged() }
@@ -558,7 +558,7 @@ fun MediaRPCContent(
                 }
                 item {
                     ActivityTypePreference(
-                        title = stringResource(id = R.string.activity_type),
+                        title = stringResource(id = R.string.activity_type_label),
                         description = stringResource(id = R.string.activity_type_fallback_desc),
                         selectedTypeId = activityType,
                         onSelect = { onActivityTypeChanged(it) },

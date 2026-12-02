@@ -502,7 +502,7 @@ fun RpcSettings(
             }
             item(key = "custom_activity_type") {
                 SettingItem(
-                    title = stringResource(id = R.string.custom_activity_type),
+                    title = stringResource(id = R.string.activity_type_label),
                     description = stringResource(id = R.string.custom_activity_type_desc),
                     icon = ImageVector.vectorResource(R.drawable.ic_code)
                 ) {
@@ -538,8 +538,8 @@ fun RpcSettings(
                     showApplicationIdDialog = true
                 }
             }
-            item(key = "advance_settings_subtitle") {
-                Subtitle(text = stringResource(id = R.string.advance_settings))
+            item(key = "advanced_settings_subtitle") {
+                Subtitle(text = stringResource(id = R.string.advanced_settings))
             }
             item(key = "use_imgur") {
                 PreferenceSwitch(
@@ -735,7 +735,7 @@ fun RpcSettings(
                     Column {
                         RpcField(
                             value = rpcButtons.button1,
-                            label = R.string.activity_button1_text,
+                            label = R.string.button1_label,
                             isError = rpcButtons.button1.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
                             errorMessage = stringResource(R.string.activity_button_max_character)
                         ) {
@@ -744,14 +744,14 @@ fun RpcSettings(
                         AnimatedVisibility(visible = rpcButtons.button1.isNotEmpty()) {
                             RpcField(
                                 value = rpcButtons.button1Url,
-                                label = R.string.activity_button1_url
+                                label = R.string.button1_url
                             ) {
                                 rpcButtons = rpcButtons.copy(button1Url = it)
                             }
                         }
                         RpcField(
                             value = rpcButtons.button2,
-                            label = R.string.activity_button2_text,
+                            label = R.string.button2_label,
                             isError = rpcButtons.button2.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
                             errorMessage = stringResource(R.string.activity_button_max_character)
                         ) {
@@ -760,7 +760,7 @@ fun RpcSettings(
                         AnimatedVisibility(visible = rpcButtons.button2.isNotEmpty()) {
                             RpcField(
                                 value = rpcButtons.button2Url,
-                                label = R.string.activity_button2_url
+                                label = R.string.button2_url
                             ) {
                                 rpcButtons = rpcButtons.copy(button2Url = it)
                             }
@@ -783,7 +783,7 @@ fun RpcSettings(
                     Column {
                         RpcField(
                             value = customActivityType,
-                            label = R.string.activity_type,
+                            label = R.string.activity_type_label,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             trailingIcon = {
                                 Icon(
@@ -1221,28 +1221,28 @@ fun RpcSettings(
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.lastfm_show_timestamps),
+                            title = stringResource(id = R.string.enable_timestamps),
                             isChecked = lastfmShowTimestamps,
                         ) {
                             lastfmShowTimestamps = !lastfmShowTimestamps
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.lastfm_show_cover_art),
+                            title = stringResource(id = R.string.show_cover_art),
                             isChecked = lastfmShowCoverArt,
                         ) {
                             lastfmShowCoverArt = !lastfmShowCoverArt
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.lastfm_show_party_current),
+                            title = stringResource(id = R.string.scrobble_show_party_current),
                             isChecked = lastfmShowPartyCurrent,
                         ) {
                             lastfmShowPartyCurrent = !lastfmShowPartyCurrent
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.lastfm_show_party_max),
+                            title = stringResource(id = R.string.party_max),
                             isChecked = lastfmShowPartyMax,
                         ) {
                             lastfmShowPartyMax = !lastfmShowPartyMax
@@ -1487,28 +1487,28 @@ fun RpcSettings(
                         )
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.listenbrainz_show_timestamps),
+                            title = stringResource(id = R.string.enable_timestamps),
                             isChecked = listenbrainzShowTimestamps,
                         ) {
                             listenbrainzShowTimestamps = !listenbrainzShowTimestamps
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.listenbrainz_show_cover_art),
+                            title = stringResource(id = R.string.show_cover_art),
                             isChecked = listenbrainzShowCoverArt,
                         ) {
                             listenbrainzShowCoverArt = !listenbrainzShowCoverArt
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.listenbrainz_show_party_current),
+                            title = stringResource(id = R.string.scrobble_show_party_current),
                             isChecked = listenbrainzShowPartyCurrent,
                         ) {
                             listenbrainzShowPartyCurrent = !listenbrainzShowPartyCurrent
                         }
 
                         PreferenceSwitch(
-                            title = stringResource(id = R.string.listenbrainz_show_party_max),
+                            title = stringResource(id = R.string.party_max),
                             isChecked = listenbrainzShowPartyMax,
                         ) {
                             listenbrainzShowPartyMax = !listenbrainzShowPartyMax

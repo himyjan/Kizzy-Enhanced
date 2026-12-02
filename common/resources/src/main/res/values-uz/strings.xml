@@ -1,129 +1,387 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Kizzy</string>
-    <string name="app_name_full">Kizzy Enhanced</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- ===================================================================== -->
+    <!-- App Identity, Navigation & Common Actions                              -->
+    <!-- ===================================================================== -->
+
+    <!-- App branding and launcher / tile labels -->
     <string name="qs_tile_label">Kizzy Quickie</string>
-    <string name="activity_name">Faoliyat nomi</string>
-    <string name="activity_details">Faoliyat tafsilotlari</string>
-    <string name="activity_state">Faoliyat holati</string>
-    <string name="activity_start_timestamps">Boshlanish vaqtlari</string>
-    <string name="activity_stop_timestamps">Tugash vaqtlari</string>
-    <string name="activity_status_online_idle_dnd">Faoliyat holati (&quot;online&quot;, &quot;idle&quot;, &quot;dnd&quot;)</string>
-    <string name="activity_button1_text">Faoliyat 1 tugmasi matni</string>
-    <string name="activity_button2_text">Faoliyat 2 tugmasi matni</string>
-    <string name="activity_button1_url">1-tugma URL</string>
-    <string name="activity_button2_url">2-tugma URL</string>
-    <string name="activity_large_image">Faoliyat katta rasm</string>
-    <string name="activity_large_image_preview">"Katta muqova rasm ko'rinishi"</string>
-    <string name="activity_small_image">Faoliyat kichik rasm</string>
-    <string name="activity_small_image_preview">"Kichik muqova rasm ko'rinishi"</string>
-    <string name="activity_type">Faoliyat turi</string>
-    <string name="auto_detect">Avtomatik · %1$s</string>
-    <string name="auto_detect_activity_type">Faoliyat turini avtomatik aniqlash</string>
-    <string name="auto_detect_activity_type_desc">Musiqa ilovalari musiqa, video ilovalari video deb aniqlanadi, shuning uchun YouTube Music endi o\'yin sifatida ko\'rsatilmaydi. Bitta ilova uchun tanlangan tur har doim ustun bo\'ladi.</string>
-    <string name="activity_type_fallback_desc">Aniqlanmagan ilovalar uchun va avtomatik aniqlash o\'chirilganda har bir ilova uchun ishlatiladi.</string>
-    <string name="activity_platform">Faoliyat platformasi</string>
-    <string name="load_config">Fayllardan yuklash</string>
-    <string name="save_config">Konfiguratsiyani saqlash</string>
-    <string name="delete_configs">Konfiguratsiyani o\'chirish</string>
-    <string name="preview_rpc">RPC ko\'rish</string>
-    <string name="select_a_config">Konfiguratsiya tanlang</string>
-    <string name="login_with_discord">Discord orqali kirish</string>
-    <string name="rich_presence_active">Rich Presence faol</string>
-    <string name="github_readme">README</string>
-    <string name="github_readme_desc">GitHub repositoriyasini ko\'ring</string>
-    <string name="github_latest_release">&quot;Oxirgi chiqarish &quot;</string>
-    <string name="github_latest_release_desc">Yangi versiya va o\'zgarishlar tarixini qidiring</string>
-    <string name="github_issue">GitHub masalasi</string>
-    <string name="github_issue_desc">Xato hisoboti yoki yangi imkoniyat so\'rovi uchun masala yuboring</string>
-    <string name="credits">E\'tirof</string>
-    <string name="credits_desc">Foydalanilgan kutubxonalar va hammashtechilarga e\'tirof</string>
-    <string name="enable_artist_name">Ijrochi nomini yoqish</string>
-    <string name="enable_album_name">Albom nomini yoqish</string>
-    <string name="show_app_icon">Ilova ikonkasini ko\'rsatish</string>
-    <string name="show_channel_icon">"Kanal belgisini ko'rsatish"</string>
-    <string name="show_channel_icon_desc">"Video/kanal avatarini kichik rasm sifatida ko'rsatish (faqat bitta kanal video/musiqa uchun)"</string>
-    <string name="enable_timestamps">Vaqt belgilari yoqish</string>
-    <string name="timestamp_mode">Vaqt belgisi rejimi</string>
-    <string name="start_timestamp_ms">Boshlanish vaqti (millisekundlarda)</string>
-    <string name="end_timestamp_ms">Tugash vaqti (millisekundlarda)</string>
-    <string name="text_after_permission_denied">Bu ilova sozlamalarni ochiq kataloglarda saqlash uchun xotira kirishiga ehtiyoj bor. Iltimos, ruxsat bering.</string>
-    <string name="request_for_storage_access">Sozlamalar funksiyalari uchun xotira ruxsati talab qilinadi. Iltimos, ruxsat bering.</string>
-    <string name="grant_permission">Ruxsat berish</string>
-    <string name="use_low_res_icon">Past aniqlikdagi rasmlardan foydalaning</string>
-    <string name="use_low_res_icon_desc">"RPC'da ko'rsatish uchun pastroq aniqlikdagi ilova belgisidan foydalaning (RPC qulay boshlasa, uni yoqib qo'ying). Bu sozlama Ilovalarga ham qo'llaniladi."</string>
-    <string name="delete_saved_icon_urls">Saqlangan ikon havolalarini o\'chirish</string>
-    <string name="delete_saved_icon_urls_desc">"Lokal fayllarda saqlangan ilova belgisi URL'larini o'chirish (faqat zarar bo'lsa foydalaning, chunki bu Discord serverlariga rasmni qayta yuboradi va ko'proq ma'lumot sarflaydi)"</string>
-    <string name="app_crashed">Ilova ishdan to\'xtadi</string>
-    <string name="share_crash_logs_desc">Iltimos, jurnalni quyidagi stacktrace bilen Discord kanaliga yuboring :</string>
-    <string name="share_crash_logs">LOGLARNI ULASHING</string>
+
+    <!-- Navigation destinations and section labels -->
     <string name="welcome">Xush kelibsiz</string>
     <string name="features">Imkoniyatlar</string>
     <string name="account">Hisob</string>
     <string name="display">Ko\'rsatish</string>
     <string name="about">Haqida</string>
     <string name="settings">Sozlamalar</string>
+    <string name="advanced_settings">Ilg\'or sozlamalar</string>
+    <string name="general_settings">Umumiy</string>
     <string name="language">Til</string>
-    <string name="design_credits">Dizayn e\'tirofi</string>
-    <string name="enable_appsRpc">Ilova aniqlashni yoqish</string>
-    <string name="usage_access">Foydalanishga kirish talab qilinadi</string>
-    <string name="usage_access_desc">Ilova joriy ishlayotgan ilovani olish uchun foydalanishga kirish kerak</string>
-    <string name="allow_usage_access">Ishlatish kirishiga ruxsat berish</string>
-    <string name="allow_usage_access_desc">"2-qadam: Ishlatish kirish sozlamalarini oching va Kizzy-Enhanced'ni yoqib qo'ying."</string>
-    <string name="usage_access_required_for_app_detection">Ilovalarni aniqlash uchun Ishlatish kirishi kerak. Iltimos, Sozlamalarda uni ruxsat bering.</string>
-    <string name="logged_in">Kirildi</string>
-    <string name="enable_mediaRpc">Media RPC yoqish</string>
-    <string name="permission_required">Ruxsat talab qilinadi</string>
-    <string name="enable_customRpc">Custom RPC yoqish</string>
-    <string name="dark_theme">Qorong\'i mavzu</string>
-    <string name="privacy_policy">Maxfiylik siyosati</string>
-    <string name="privacy_policy_desc">Maxfiylik siyosatini ko\'ring</string>
+    <string name="version">Versiya</string>
+    <string name="more">Ko\'proq</string>
+    <string name="coming_soon">Tez orada</string>
+
+    <!-- Toggle and state labels -->
+    <string name="state_on">Yoqilgan</string>
+    <string name="state_off">O\'chirilgan</string>
+
+    <!-- Common actions, confirmations, and status messages -->
+    <string name="yes">Ha</string>
+    <string name="cancel">Bekor qilish</string>
+    <string name="confirm">Tasdiqlash</string>
+    <string name="save">Saqlash</string>
+    <string name="delete">O\'chirish</string>
+    <string name="clear">Tozalash</string>
+    <string name="clear_all_fields">Barcha maydonlarni tozalash</string>
+    <string name="copy">Nusxalash</string>
+    <string name="copied_to_clipboard">Buferga nusxalandi</string>
+    <string name="update">Yangilash</string>
+    <string name="restart">Qayta ishga tushirish</string>
+    <string name="stop">To\'xtatish</string>
+    <string name="exit">Chiqish</string>
+    <string name="skip">O\'tkazib yuborish</string>
+    <string name="search">Qidirish</string>
+    <string name="search_placeholder">Qidirish…</string>
+    <string name="selected">Tanlandi</string>
+    <string name="are_you_sure">Ishoningiz komilmi?</string>
+    <string name="retry">Qayta urinib ko\'ring</string>
+    <string name="learn_more">Ko\'proq o\'rganing</string>
+    <string name="mandatory">Majburiy</string>
+    <string name="optional">Ixtiyoriy</string>
+    <string name="auto_scroll">Avtomatik skroll</string>
+    <string name="compact_mode">Qisqa rejim</string>
+    <string name="developer_mode">Dasturchi rejimi</string>
+    <string name="idling_notification">Hech nima qilmayapti…</string>
+    <string name="no_internet_connection">Internet aloqasi yo\'q</string>
+    <string name="unknown_error">Kutilmagan xato yuz berdi</string>
+
+    <!-- ===================================================================== -->
+    <!-- RPC Modes, Instances & Home Screen                                    -->
+    <!-- ===================================================================== -->
+
+    <!-- Built-in RPC instance labels and home controls -->
+    <string name="home_add_rpc">"RPC qo'shish"</string>
+    <string name="home_add_rpc_tooltip">Yangi RPC namunasi qo\'shish (Media, Qo\'lda yoki Maxsus)</string>
+    <string name="add_rpc_select_type">RPC turini tanlang:</string>
+    <string name="choose_rpc">RPC tanlang</string>
+    <string name="rich_presence_active">Rich Presence faol</string>
+    <string name="stop_rpc">RPC to\'xtatish</string>
+    <string name="stop_rpc_toast">Barcha xizmatlar to\'xtatildi</string>
+    <string name="service_enabled">Xizmat yoqilgan</string>
+    <string name="hide_on_pause">To\'xtatilganda RPC yashirish</string>
+
+    <!-- App Detection RPC -->
+    <string name="app_detection_rpc">Ilova aniqlash RPC</string>
+    <string name="app_detection_rpc_details">Kizzy qurilmangizda qaysi ilovadan foydalanayotganingizni aniqlash orqali Discord\'dagi joriy faolingizni Ilova aniqlash RPC bilan ulashishga imkon beradi.</string>
+    <string name="enable_app_detection_rpc">Ilova aniqlash RPC ni yoqish</string>
+    <string name="start_app_detection_rpc">Ilova aniqlash RPC ni boshlash</string>
+    <string name="start_app_detection_rpc_toast">Ilova aniqlash RPC boshlanish xabarnomasi</string>
+
+    <!-- Media RPC -->
+    <string name="media_rpc_details">Discord uchun joriy media kombinatsiyangizdan Media RPC yordamida foydalanadi.</string>
+    <string name="enable_media_rpc">Media RPC yoqish</string>
+    <string name="start_media_rpc">Media RPC boshlash</string>
+    <string name="start_media_rpc_toast">Media RPC boshlandi</string>
+
+    <!-- Custom RPC -->
+    <string name="custom_rpc_details">Maxsus Rich Presence yaratishga Custom RPC yordamida imkon beradi.</string>
+    <string name="enable_custom_rpc">Custom RPC yoqish</string>
+    <string name="start_custom_rpc_toast">Custom RPC boshlandi</string>
+    <string name="custom_rpc_running">Custom RPC ishlayapti</string>
+
+    <!-- Console RPC -->
+    <string name="console_rpc_details">Oldindan belgilangan sozlamalar va Custom RPC yordamida Discord mavjudligingizni o\'rnatishga imkon beradi.</string>
     <string name="enable_console_rpc">Console RPC yoqish</string>
-    <string name="console_auto_detect">DroidDeck / Eden ni avtomatik aniqlash</string>
-    <string name="console_include_spoofed">Soxta qurilmalarni qo\'shish</string>
-    <string name="console_detected">Aniqlandi</string>
-    <string name="console_detected_in_game">O\'yin ichida</string>
-    <string name="console_detected_hint">Bu o\'yinni Console RPC uchun ishlatish uchun bosing</string>
-    <string name="console_platform">Platforma</string>
-    <string name="console_activity_type">Faoliyat turi</string>
-    <string name="console_status">Holat</string>
-    <string name="console_enable_timestamps">Vaqt yozuvlarini yoqish</string>
-    <string name="console_enable_timestamps_desc">"Boshlanish va tugash vaqt yozuvlarini ko'rsatish"</string>
-    <string name="console_show_cover_art">"Muqova san'atini ko'rsatish"</string>
-    <string name="console_show_cover_art_desc">"Aniqlangan o'yinlar uchun muqova san'atini ko'rsatish"</string>
-    <string name="console_preset_games">Oldindan belgilangan o\'yinlar</string>
-    <string name="console_preset_xbox">Xbox</string>
-    <string name="console_preset_playstation">PlayStation</string>
-    <string name="console_preset_nintendo">Nintendo</string>
-    <string name="console_preset_nintendo_switch_2">Nintendo Switch 2</string>
-    <string name="console_preset_desktop">Kompyuter</string>
+    <string name="start_console_rpc_toast">Console RPC boshlandi</string>
+
+    <!-- Manual RPC -->
+    <string name="manual_rpc_details">Ilova aniqlash RPC va Media RPC orasida o\'ting.</string>
+    <string name="enable_manual_rpc">Manual RPC yoqish</string>
+    <string name="start_manual_rpc">Manual RPC boshlash</string>
+    <string name="start_manual_rpc_toast">Manual RPC boshlandi</string>
+
+    <!-- Quick start action -->
+    <string name="start_app_now">Ilovani hozir boshlash</string>
+
+    <!-- ===================================================================== -->
+    <!-- Activity Fields, Types, Platforms & Presence Metadata                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Core activity text fields and validation -->
+    <string name="activity_name_label">Nomi: O\'yin yoki ilova nomi</string>
+    <string name="activity_type_label">Turi: O\'yinchi nima qilmoqda (masalan “O\'ynayapti”, “Ko\'ryapti”, “Tinglayapti”)</string>
+    <string name="custom_activity_type_desc">Standart faoliyat turini bekor qiladi. Faqat media va tajribaviy RPC uchun ishlaydi</string>
+    <string name="activity_type_invalid">Yaroqli faoliyat turini kiriting (0-5, 4 dan tashqari)</string>
+    <string name="activity_type_not_rich_presence">"Maxsus holat (4) va Hang Status (6) Rich Presence kartalari sifatida ko'rsatilmaydi"</string>
+    <string name="activity_details_label">Tafsilotlar: Asosiy tavsif</string>
+    <string name="enter_details">Ma\'lumotlarni kiriting</string>
+    <string name="activity_state_label">Holat: Ikkinchi darajali holat</string>
+
+    <!-- Activity type display templates -->
+    <string name="activity_playing_title">O\'yin o\'ynayapti</string>
+    <string name="activity_listening_title">%1$s tinglayapti</string>
+    <string name="activity_watching_title">%1$s ko\'rib turibdi</string>
+    <string name="activity_competiting_title">%1$s bilan musobaqa olib boradi</string>
+    <string name="activity_competitive">Raqsarhona</string>
+    <string name="activity_streaming_title">%1$s da strim qilmoqda</string>
+
+    <!-- Activity type auto-detection and overrides -->
+    <string name="auto_detect_template">Avtomatik · %1$s</string>
+    <string name="auto_detect_activity_type">Faoliyat turini avtomatik aniqlash</string>
+    <string name="auto_detect_activity_type_desc">Musiqa ilovalari musiqa, video ilovalari video deb aniqlanadi, shuning uchun YouTube Music endi o\'yin sifatida ko\'rsatilmaydi. Bitta ilova uchun tanlangan tur har doim ustun bo\'ladi.</string>
+    <string name="activity_type_fallback_desc">Aniqlanmagan ilovalar uchun va avtomatik aniqlash o\'chirilganda har bir ilova uchun ishlatiladi.</string>
+    <string name="custom_activity_status">Maxsus faoliyat holati</string>
+    <string name="custom_activity_status_desc">Standart faoliyat holatini almashtiradi</string>
+
+    <!-- Discord online / presence status options -->
+    <string name="status_online">Onlayn</string>
+    <string name="status_idle">Hech nima qilmayapti…</string>
+    <string name="status_dnd">Bezovta qiling</string>
+    <string name="status_invisible_offline">Ko\'rinmaydi va offline sifatida ko\'rsatiladi</string>
+    <string name="status_offline">Oflayn</string>
+
+    <!-- Party size labels and validation -->
+    <string name="party_current_label">Guruh: Guruh hajmi va sig\'imini ko\'rsatadi</string>
+    <string name="party_max">Maksimal guruh hajmi</string>
+    <string name="user_profile_party">(%2$d dan %1$d)</string>
+    <string name="party_invalid_number">Guruh hajmi butun sona bo\'lishi kerak</string>
+    <string name="party_less_than_zero">Guruh hajmi noldan katta bo\'lishi kerak</string>
+    <string name="party_greater_than_max">Hozirgi guruh hajmi maksimal hajmdan oshmasligi kerak</string>
+    <string name="party_max_cannot_be_empty">Maksimal guruh hajmi bo\'sh bo\'lmasligi kerak</string>
+
+    <!-- Timestamps and elapsed/remaining labels -->
+    <string name="enable_timestamps">Vaqt belgilari yoqish</string>
+    <string name="activity_start_timestamps">Boshlanish vaqtlari</string>
+    <string name="activity_stop_timestamps">Tugash vaqtlari</string>
+    <string name="start_timestamp_ms">Boshlanish vaqti (millisekundlarda)</string>
+    <string name="end_timestamp_ms">Tugash vaqti (millisekundlarda)</string>
+    <string name="timestamp_mode">Vaqt belgisi rejimi</string>
+    <string name="timestamp_mode_default">Media / Ilova (standart)</string>
+    <string name="timestamp_mode_current">Kununning hozirgi vaqti bilan bir xil</string>
+    <string name="timestamp_mode_custom">Maxsus</string>
+    <string name="time_elapsed">%1$s o\'tdi</string>
+    <string name="time_left">%1$s qoldi</string>
+
+    <!-- Supported platforms -->
+    <string name="activity_platform">Faoliyat platformasi</string>
+    <string name="platform_none_desktop">Yo\'q (Desktop)</string>
+    <string name="platform_desktop">Kompyuter</string>
+    <string name="platform_web">Veb</string>
+
+    <!-- Buttons and URLs -->
+    <string name="rpc_buttons">RPC tugmalari</string>
+    <string name="button1_label">Faoliyat 1 tugmasi matni</string>
+    <string name="button1_url">1-tugma URL</string>
+    <string name="button2_label">Faoliyat 2 tugmasi matni</string>
+    <string name="button2_url">2-tugma URL</string>
+    <string name="activity_button_max_character">Belgi chegarasi 31</string>
+    <string name="use_custom_buttons">O\'z tugmalaringizdan foydalaning</string>
+    <string name="use_custom_buttons_desc">Media RPC va Ilova aniqlash RPC\'da ko\'rsatish uchun oldindan belgilangan tugmalardan foydalaning.</string>
+    <string name="stream_url">Strim URL</string>
+    <string name="stream_url_info">Faqat https://twitch.tv/ va https://youtube.com/ URL\'lari ishlaydi.</string>
+
+    <!-- Deep-link URLs for activity fields and assets -->
+    <string name="rpc_details_url">Tafsilotlar URL</string>
+    <string name="rpc_state_url">Holat URL</string>
+    <string name="rpc_large_url">Katta rasm URL</string>
+    <string name="rpc_small_url">Kichik rasm URL</string>
+
+    <!-- Cover art, image pickers, cache controls, and image proxies -->
+    <string name="large_image">Faoliyat katta rasm</string>
+    <string name="small_image">Faoliyat kichik rasm</string>
+    <string name="large_text">Faoliyat katta matn</string>
+    <string name="small_text">Faoliyat kichik matn</string>
+    <string name="browse_files">Fayllarni ko\'rish</string>
+    <string name="upload_image">Rasm yuklash</string>
+    <string name="show_cover_art">Muqova ko\'rsatish</string>
+    <string name="show_cover_art_desc">Albom muqovasini katta rasm sifatida ko\'rsatish</string>
+    <string name="rpc_hide_cover_art">Muqova rasmlarini yashirish</string>
+    <string name="rpc_hide_cover_art_desc">"Barcha RPC turlarida (Media, Maxsus, Konsol, Tajribaviy) faqat matnni ko'rsatish. Muqovalar Discord'da paydo bo'lmaydi."</string>
+    <string name="rpc_default_cover_art_large">"Standart katta muqova san'ati"</string>
+    <string name="rpc_default_cover_art_large_desc">"Bildirishnomada muqova bo'lmasa, katta muqova sifatida ishlatish uchun rasm URL"</string>
+    <string name="rpc_default_cover_art_small">"Standart kichik muqova san'ati"</string>
+    <string name="rpc_default_cover_art_small_desc">"Bildirishnomada muqova bo'lmasa, kichik muqova sifatida ishlatish uchun rasm URL"</string>
+    <string name="use_low_res_icon">Past aniqlikdagi rasmlardan foydalaning</string>
+    <string name="use_low_res_icon_desc">"RPC'da ko'rsatish uchun pastroq aniqlikdagi ilova belgisidan foydalaning (RPC qulay boshlasa, uni yoqib qo'ying). Bu sozlama Ilovalarga ham qo'llaniladi."</string>
+    <string name="delete_saved_icon_urls">Saqlangan ikon havolalarini o\'chirish</string>
+    <string name="delete_saved_icon_urls_desc">"Lokal fayllarda saqlangan ilova belgisi URL'larini o'chirish (faqat zarar bo'lsa foydalaning, chunki bu Discord serverlariga rasmni qayta yuboradi va ko'proq ma'lumot sarflaydi)"</string>
+    <string name="use_imgur_desc">Imgur\'dan muqobil rasm proksi sifatida foydalaning.</string>
+    <string name="set_imgur_client_id">Imgur mijoz ID\'sini o\'rnating</string>
+    <string name="set_imgur_client_id_desc">"Imgur bilan rasm ko'rinmasa, o'zingizning Mijoz ID'nizni sozlashga urinib ko'rishingiz mumkin"</string>
+
+    <!-- ===================================================================== -->
+    <!-- Custom RPC, Configs & Console Presets                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Config management dialogs and directory settings -->
+    <string name="preview_rpc">RPC ko\'rish</string>
+    <string name="config_name">Konfiguratsiya nomi</string>
+    <string name="config_name_empty">Konfiguratsiya nomi bo\'sh bo\'lmasligi kerak</string>
+    <string name="load_config">Fayllardan yuklash</string>
+    <string name="save_config">Konfiguratsiyani saqlash</string>
+    <string name="delete_configs">Konfiguratsiyani o\'chirish</string>
+    <string name="share_config">Konfiguratsiyani ulashish</string>
+    <string name="select_a_config">Konfiguratsiya tanlang</string>
+    <string name="configs_directory">Konfiguratsiyalar katalogi</string>
+    <string name="custom_rpc_directory">Custom RPC konfiguratsiyalarini saqlash katalogi</string>
+    <string name="select_directory">Katalog tanlang</string>
+    <string name="saved_config_toast">&quot;%1$s&quot; muvaffaqiyatli saqlandi</string>
+    <string name="error_saving_config_toast">Konfiguratsiyani saqlashda xato</string>
+    <string name="delete_config_successfully_toast">%1$s muvaffaqiyat bilan o\'chirildi</string>
+
+    <!-- Previous run and presence copying helpers -->
+    <string name="set_previous_run_config_in_custom_rpc">"Oldingi ishga tushirish sozlamasini Maxsus RPC maydonlariga o'rnatish"</string>
+    <string name="set_previous_run_config_in_custom_rpc_desc">"Maxsus RPC maydonlarini oxirgi ishga tushirilgan RPC'dan avtomatik o'rnatish"</string>
+    <string name="copy_to_custom_rpc">"Maxsus RPC'ga nusxalash"</string>
+    <string name="copy_to_custom_rpc_desc">"Joriy media/qo'lda mavjudligini Maxsus RPC tahrirchisiga nusxalash"</string>
+    <string name="copied_to_custom_rpc">Maxsus RPC sozlamasiga nusxalandi</string>
+    <string name="copy_to_custom_rpc_no_presence">"Nusxalash uchun mavjudlik yo'q"</string>
+
+    <!-- Custom RPC Board -->
+    <string name="custom_rpc_board">Maxsus RPC kengashi</string>
+    <string name="custom_rpc_board_open">Maxsus RPC kengashini ochish</string>
+    <string name="custom_rpc_board_open_desc">Maxsus mavjudlik kengashlarini boshqarish va faollashtirish</string>
+    <string name="custom_rpc_board_add">"Kengash qo'shish"</string>
+    <string name="custom_rpc_board_edit">Kengashni tahrirlash</string>
+    <string name="custom_rpc_board_delete">"Kengashni o'chirish"</string>
+    <string name="custom_rpc_board_activate">Faollashtirish</string>
+    <string name="custom_rpc_board_deactivate">"O'chirish"</string>
+    <string name="custom_rpc_board_label">"Kengash yorlig'i"</string>
+
+    <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Maxsus RPC</string>
     <string name="rpc_tab_console_presets">Konsol RPC</string>
     <string name="rpc_tab_console_presets_desc">Console RPC-ni tez sozlash uchun oldindan belgilangan variantni tanlang. Keyin har bir qiymatni Custom RPC yorlig\'ida o\'zgartirishingiz mumkin.</string>
     <string name="rpc_tab_back_to_settings">Custom RPC sozlamalariga qaytish</string>
-    <string name="console_buttons">Tugmalar</string>
-    <string name="console_buttons_desc">Maxsus tugmalarni sozlash</string>
-    <string name="rpc_settings_button_configs">Media va AppDetection RPC uchun tugma sozlamalari</string>
-    <string name="use_custom_buttons">O\'z tugmalaringizdan foydalaning</string>
-    <string name="use_custom_buttons_desc">"Media va Ilova aniqlash RPC'da ko'rsatish uchun oldindan belgilangan tugmalardan foydalaning"</string>
+    <string name="console_options_title">Konsol RPC variantlari</string>
+    <string name="console_presets_title">Sozlamalar</string>
+    <string name="console_games_title">"O'yinlar"</string>
+    <string name="console_preset_games">Oldindan belgilangan o\'yinlar</string>
+    <string name="console_detected">Aniqlandi</string>
+    <string name="console_detected_in_game">O\'yin ichida</string>
+    <string name="console_detected_games">"Aniqlangan o'yinlar"</string>
+    <string name="console_detected_hint">Bu o\'yinni Console RPC uchun ishlatish uchun bosing</string>
+    <string name="console_game_selected">%1$s Konsol RPC uchun tanlandi</string>
+    <string name="console_auto_detect">DroidDeck / Eden ni avtomatik aniqlash</string>
+    <string name="console_include_spoofed">Soxta qurilmalarni qo\'shish</string>
+    <string name="console_preset_name">Sozlama nomi</string>
+    <string name="console_preset_new">Yangi sozlama</string>
+    <string name="console_preset_edit">Sozlamani tahrirlash</string>
+    <string name="console_preset_applied">"Sozlama qo'llanildi"</string>
+    <string name="console_preset_delete_title">"Sozlamani o'chirishmi?"</string>
+    <string name="console_preset_delete_desc">"Sozlama ro'yxatdan olib tashlanadi. O'rnatilgan sozlamalarni o'chirib bo'lmaydi."</string>
+    <string name="console_preset_embedded">"O'rnatilgan"</string>
+
+    <!-- ===================================================================== -->
+    <!-- Media Detection, App Selection & Template Variables                   -->
+    <!-- ===================================================================== -->
+
+    <!-- App filtering and bulk media RPC toggles -->
+    <string name="app_selection">Ilova tanlash</string>
+    <string name="app_preferences">Ilova sozlamalari</string>
+    <string name="app_preferences_desc">Manual RPC uchun qaysi ilovalar yoqilganini tanlang</string>
+    <string name="turn_on_all_apps">Barcha ilovalarni yoqish</string>
+    <string name="turn_on_all_apps_desc">"Barcha ilovalar uchun Media RPC'ni yoqish"</string>
+    <string name="turn_off_all_apps">"Barcha ilovalarni o'chirish"</string>
+    <string name="turn_off_all_apps_desc">"Barcha ilovalar uchun Media RPC'ni o'chirish"</string>
+
+    <!-- Media metadata and display toggles -->
+    <string name="enable_artist_name">Ijrochi nomini yoqish</string>
+    <string name="enable_album_name">Albom nomini yoqish</string>
+    <string name="show_app_icon">Ilova ikonkasini ko\'rsatish</string>
+    <string name="show_channel_icon">"Kanal belgisini ko'rsatish"</string>
+    <string name="show_channel_icon_desc">"Video/kanal avatarini kichik rasm sifatida ko'rsatish (faqat bitta kanal video/musiqa uchun)"</string>
+    <string name="show_playback_state">Ijro holatini ko\'rsatish</string>
+    <string name="show_song_as_title">Qo\'shiqni sarlavha sifatida ko\'rsatish</string>
+    <string name="show_app_name_in_details">"Tafsilotlarda ilova nomini ko'rsatish"</string>
+    <string name="show_app_name_in_details_desc">"Media RPC mavjudligining tafsilot qatoriga (2-qator) \" • ilova nomi\" qo'shing"</string>
+    <string name="media_rpc_use_apps_rpc">"Ilovallar va o'yinlarni ko'rsatish"</string>
+    <string name="media_rpc_use_apps_rpc_desc">"Hech qanday media o'ynatilmasa, ochiq ilova yoki o'yinni Discord faolligingiz sifatida ko'rsatish"</string>
+
+    <!-- Automatic media and artist links -->
+    <string name="use_youtube_button">Media tugmasini qo\'shing</string>
+    <string name="use_youtube_button_desc">"Media o'ynatilganda bosiladigan tugmani (YouTube, Spotify,
+ Apple Music, Deezer, SoundCloud, StreetVoice, YMusic) avtomatik qo'shish"</string>
+    <string name="link_to_artist_channel">Ijrochi kanaliga havola</string>
+    <string name="link_to_artist_channel_desc">Button links to artist channel instead of track/video</string>
+
+    <!-- Manual RPC detection and title source options -->
+    <string name="manual_rpc_detect_apps">Manual RPC ishlayotgan ilovalarni aniqlashga ruxsat bering</string>
+    <string name="manual_rpc_detect_media">Manual RPC media ijrosini aniqlashga ruxsat bering</string>
+    <string name="manual_rpc_detect_artist">"Qo'lda RPC ijrochi nomini ko'rsatishga ruxsat berish"</string>
+    <string name="manual_rpc_detect_album">"Qo'lda RPC albom nomini ko'rsatishga ruxsat berish"</string>
+    <string name="manual_rpc_title_toggle">Sarlavha</string>
+    <string name="manual_rpc_title_toggle_desc">"Ilova nomi o'rniga faoliyat sarlavhasida qo'shiq ma'lumotini ko'rsatish"</string>
+    <string name="title_source_song">Qo\'shiq nomi</string>
+    <string name="title_source_artist">Ijrochi</string>
+    <string name="rpc_settings_button_configs">Media RPC va AppDetection RPC uchun tugma sozlamalari</string>
+
+    <!-- Template variables and completion labels -->
+    <string name="completion_app_name_short">Ilova nomi</string>
+    <string name="completion_app_name_detected">Aniqlangan ilova nomi</string>
+    <string name="completion_media_title">Qo\'shiq/video nomi</string>
+    <string name="completion_media_artist">Asosiy ijrochi</string>
+    <string name="completion_media_author">Asosiy muallif</string>
+    <string name="completion_media_album">Albom nomi</string>
+    <string name="completion_media_album_artist">Albom ijrochisi</string>
+    <string name="completion_media_duration">Trek davomiyligi</string>
+    <string name="completion_media_writer">Matn muallifi</string>
+    <string name="completion_media_composer">Kompozitor</string>
+    <string name="completion_battery">Batareya darajasi</string>
+    <string name="completion_playback">Ijro holati</string>
+
+    <!-- ===================================================================== -->
+    <!-- Discord Account, OAuth & User Profile                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Auth, logout, and Discord application IDs -->
+    <string name="login_with_discord">Discord orqali kirish</string>
+    <string name="logged_in">Kirildi</string>
+    <string name="logout">Chiqish</string>
+    <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
+    <string name="application_id">Ilova ID</string>
+    <string name="custom_application_id">Maxsus Discord ilova ID</string>
+    <string name="custom_application_id_desc">Standart Discord ilova ID\'sini almashtiradi</string>
+
+    <!-- Connection method and OAuth2 -->
+    <string name="rpc_connection_method">Ulanish usuli</string>
+    <string name="rpc_connection_method_desc">Kizzy Discord\'ga qanday ulanishini tanlang</string>
+    <string name="rpc_connection_method_oauth2">OAuth (sizning Discord hisobingiz)</string>
+    <string name="discord_oauth2_authorize">Discord\'ga ulanish</string>
+    <string name="discord_oauth2_authorize_desc">Kizzy\'ga Discord profilingizda faolligingizni ko\'rsatishga ruxsat bering</string>
+    <string name="discord_oauth2_client_id">Discord OAuth Mijoz ID</string>
+
+    <!-- Profile view, bio, RPC preview, and status strings -->
+    <string name="user_profile">Foydalanuvchi profili</string>
+    <string name="go_to_profile">Profilga o\'tish</string>
+    <string name="user_profile_bio">MEN HAQIMDA</string>
+    <string name="user_profile_no_bio" tools:ignore="MissingTranslation">"Hali bio yo'q."</string>
+    <string name="user_profile_bio_oauth_note" tools:ignore="MissingTranslation">"Bio Discord OAuth2 orqali mavjud emas. Ko'rsatish uchun hisob tokeni bilan kiring."</string>
+    <string name="profile_view_full_bio" tools:ignore="MissingTranslation">"To'liq bio'ni ko'rish"</string>
+    <string name="profile_show_less" tools:ignore="MissingTranslation">"Kamroq ko'rsatish"</string>
+    <string name="profile_open_rpc_preview" tools:ignore="MissingTranslation">"RPC ko'rinishini ochish"</string>
+    <string name="user_profile_special_button">Maxsus tugma</string>
+    <string name="user_profile_error">Foydalanuvchi profili yangilanmadi:</string>
+    <string name="no_internet_user_profile">Internet aloqasi yo\'q. Keyinroq urinib ko\'ring.</string>
+
+    <!-- ===================================================================== -->
+    <!-- Theme, Appearance & Setup Guide                                       -->
+    <!-- ===================================================================== -->
+
+    <!-- Theme modes and accent colors -->
+    <string name="dark_theme">Qorong\'i mavzu</string>
+    <string name="amoled_theme">AMOLED mavzu</string>
     <string name="follow_system">Tizimga moslash</string>
-    <string name="advance_settings">Ilg\'or sozlamalar</string>
-    <string name="amoled">AMOLED mavzu</string>
     <string name="dynamic_color">Dinamik rang</string>
     <string name="dynamic_color_desc">Fon rangi ranglarini qo\'llang</string>
-    <string name="theme_style">Mavzu uslubi</string>
-    <string name="theme_style_desc">"Ilova bo'ylab ishlatiladigan dizayn tanlang"</string>
-    <string name="theme_style_kizzy">Kizzy (Dinamik)</string>
-    <string name="theme_style_discord_dark">"Discord Qorong'i"</string>
-    <string name="theme_style_discord_light">"Discord Yorug'"</string>
-    <string name="cancel">Bekor qilish</string>
-    <string name="confirm">Tasdiqlash</string>
     <string name="primary_color">Asosiy rang</string>
-    <string name="primary_color_hint">Masalan #666666 yoki 666666</string>
-    <string name="android_on">Yoqilgan</string>
-    <string name="android_off">O\'chirilgan</string>
+
+    <!-- Design system styles -->
+    <string name="theme_style" tools:ignore="MissingTranslation">Mavzu uslubi</string>
+    <string name="theme_style_desc" tools:ignore="MissingTranslation">"Ilova bo'ylab ishlatiladigan dizayn tanlang"</string>
+
+    <!-- Onboarding and Discord activity privacy setup -->
     <string name="setup">Sozlash</string>
-    <string name="user_data_policy">Bu ilova foydalanuvchi ma\'lumotlarini yig\'maydi</string>
     <string name="setup_desc">"Davom etishdan oldin, ilovaning barcha funksiyalari ishlashini ta'minlash uchun zarur amallarni bajarish tavsiya etiladi."</string>
     <string name="discord_setup_title">Boshlashdan oldin</string>
     <string name="discord_setup_desc">Discord faoliyatingizning profilingizda ko\'rinishiga ruxsat berishini tekshiring.</string>
@@ -135,338 +393,104 @@
     <string name="discord_step3_content">Holatingizni bosing (foydalanuvchi nomingiz ostida) va Onlayn, Bekor qilmaydi yoki Bezovta qiling\' deb tanlang. ⚠️ Ko\'rinmaydigan holatdan foydalanmang — ko\'rinmaganda Discord Kizzy faolligini yashiradi.</string>
     <string name="discord_tip_title">"Faoliyatimni ulashish" topilmadimi?</string>
     <string name="discord_tip_content">Discordning ba\'zi mobil versiyalari bu tugmani yashiradi. Chrome\'da discord.com ni oching → Desktop saytni yoqing → tizimga kiring → Sozlamalar (⚙️) → Faoliyat maxfiyligi → "Faoliyatimni ulashish" ni yoqing.</string>
+
+    <!-- ===================================================================== -->
+    <!-- Permissions, Background Execution & Logs                              -->
+    <!-- ===================================================================== -->
+
+    <!-- Generic permission states -->
+    <string name="permission_required">Ruxsat talab qilinadi</string>
     <string name="permission_granted">Berilgan</string>
     <string name="permission_not_granted">Berilmagan, ruxsat berish uchun bosing</string>
-    <string name="activity_large_text">Faoliyat katta matn</string>
-    <string name="activity_small_text">Faoliyat kichik matn</string>
-    <string name="contributors">Hammashtechilar</string>
-    <string name="stream_url">Strim URL</string>
-    <string name="stream_url_info">Faqat https://twitch.tv/ va https://youtube.com/ URL\'lari ishlaydi.</string>
-    <string name="rpc_details_url">Tafsilotlar URL</string>
-    <string name="rpc_state_url">Holat URL</string>
-    <string name="rpc_large_url">Katta rasm URL</string>
-    <string name="rpc_small_url">Kichik rasm URL</string>
-    <string name="activity_button_max_character">Belgi chegarasi 31</string>
-    <string name="set_previous_run_config_in_custom_rpc">"Oldingi ishga tushirish sozlamasini Maxsus RPC maydonlariga o'rnatish"</string>
-    <string name="set_previous_run_config_in_custom_rpc_desc">"Maxsus RPC maydonlarini oxirgi ishga tushirilgan RPC'dan avtomatik o'rnatish"</string>
-    <string name="clear_all_fields">Barcha maydonlarni tozalash</string>
-    <string name="activity_button_maxCharacter">Maksimal belgilar chegarasi 31</string>
-    <string name="activity_competingTitle">Raqsarhona sarlavhasi</string>
-    <string name="activity_competing_title">Raqsarhona sarlavhasi</string>
-    <string name="activity_competitive">Raqsarhona</string>
-    <string name="activity_largeText">Faoliyat katta matni</string>
-    <string name="activity_listeningTitle">Tinglayapti</string>
-    <string name="activity_playingTitle">"O'ynayapti"</string>
-    <string name="activity_smallText">Faoliyat kichik matni</string>
-    <string name="activity_streamingTitle">Efirda</string>
-    <string name="activity_watchingTitle">"Ko'ryapti"</string>
-    <string name="advanceSettings">"Ilg'or sozlamalar"</string>
-    <string name="app_preferencesDesc">Ilova afzalliklari tavsifi</string>
-    <string name="completion_appName">Ilova nomi</string>
-    <string name="completion_media_albumArtist">Albom ijrochisi</string>
-    <string name="config_nameEmpty">"Nom bo'sh"</string>
-    <string name="creditsDesc">Hisob yozuvlari tavsifi</string>
-    <string name="designCredits">Dizayn hisoblari</string>
-    <string name="dynamicColorDesc">Dinamik rang tavsifi</string>
-    <string name="enableAlbumName">Albom nomini yoqish</string>
-    <string name="enableAppsRpc">"Ilovalar RPC'sini yoqish"</string>
-    <string name="enableCustomRpc">"Maxsus RPC'ni yoqish"</string>
-    <string name="enableMediaRpc">"Media RPC'ni yoqish"</string>
-    <string name="enableTimestamps">Vaqt yozuvlarini yoqish</string>
-    <string name="enable_albumName">Albom nomini yoqish</string>
-    <string name="permissionRequired">Ruxsat kerak</string>
-    <string name="primaryColor">Asosiy rang</string>
-    <string name="primary_colorHint">Asosiy rang maslahati</string>
-    <string name="privacy_policyDesc">Maxfiylik siyosati tavsifi</string>
-    <string name="requestForStorageAccess">"Xotira kirishini so'rash"</string>
-    <string name="request_for_notificationAccess">"Bildirishnoma kirishini so'rash"</string>
-    <string name="request_for_postNotification">"Bildirishnoma joylashini so'rash"</string>
-    <string name="request_for_post_notcription">"Bildirishnoma joylashini so'rash"</string>
-    <string name="request_for_storageAccess">"Xotira kirishini so'rash"</string>
-    <string name="set_imgur_client_idDesc">Imgur Mijoz ID sozlamasi tavsifi</string>
-    <string name="set_previousRunConfigInCustomRpc">"Oldingi ishga tushirish sozlamasini Maxsus RPC'ga o'rnatish"</string>
-    <string name="set_previousRunConfigInCustomRpcDesc">"Oldingi ishga tushirish sozlamasini Maxsus RPC'ga o'rnatish tavsifi"</string>
-    <string name="set_previousRunConfigInCustom_rpc_desc">"Oldingi ishga tushirish sozlamasini Maxsus RPC'ga o'rnatish tavsifi"</string>
-    <string name="set_previous_run_config_in_customRpc">"Oldingi ishga tushirish sozlamasini Maxsus RPC'ga o'rnatish"</string>
-    <string name="shareCrashLogs">Zararli jurnallarni ulashish</string>
-    <string name="share_crashLogsDesc">Zararli jurnallarni ulashish tavsifi</string>
-    <string name="share_crash_logsDesc">Zararli jurnallarni ulashish tavsifi</string>
-    <string name="showAppIcon">"Ilova belgisini ko'rsatish"</string>
-    <string name="show_appIcon">"Ilova belgisini ko'rsatish"</string>
-    <string name="show_coverArt">"Muqova san'atini ko'rsatish"</string>
-    <string name="show_coverArtDesc">"Muqova san'atini ko'rsatish tavsifi"</string>
-    <string name="show_coverArt_desc">"Muqova san'atini ko'rsatish tavsifi"</string>
-    <string name="show_playbackState">"Ijro holatini ko'rsatish"</string>
-    <string name="show_songAsTitle">"Qo'shiqni sarlavha sifatida ko'rsatish"</string>
-    <string name="startTimestampMs">Boshlanish vaqt yozuvi</string>
-    <string name="start_appDetectionToast">Ilova aniqlash boshlanish xabarnomasi</string>
-    <string name="start_appNow">Ilovani hozir boshlash</string>
-    <string name="start_app_detection">Ilova aniqlashni boshlash</string>
-    <string name="start_app_detection_toast">Ilova aniqlash boshlanish xabarnomasi</string>
-    <string name="start_manual_rpc">Manual RPC boshlash</string>
-    <string name="start_manual_rpc_toast">Manual RPC boshlandi</string>
-    <string name="start_media_rpc">Media RPC boshlash</string>
-    <string name="start_media_rpc_toast">Media RPC boshlandi</string>
-    <string name="stop_rpcToast">"RPC to'xtatish xabarnomasi"</string>
-    <string name="streamUrl">Efir URL</string>
-    <string name="streamUrlInfo">"Efir URL ma'lumotlari"</string>
-    <string name="textAfterPermissionDenied">Ruxsat rad etilgandan keyingi matn</string>
-    <string name="timestampMode">Vaqt yozuvi rejimi</string>
-    <string name="timestamp_mode_common">Umumiy vaqt yozuvi rejimi</string>
-    <string name="type_toInsertVariable">"O'zgaruvchi kiritish uchun yozing"</string>
-    <string name="update_check_forUpdate">Yangilanish uchun tekshirish</string>
-    <string name="update_noUpdatesAvailable">"Yangilanishlar yo'q"</string>
-    <string name="usageAccess">Ishlatish kirishi</string>
-    <string name="usageAccessDesc">Ishlatish kirishi tavsifi</string>
-    <string name="usage_accessDesc">Ishlatish kirishi tavsifi</string>
-    <string name="useLowResIcon">Past aniqlikli belgidan foydalanish</string>
-    <string name="useLowResIconDesc">Past aniqlikli belgidan foydalanish tavsifi</string>
-    <string name="use_a_vpnDesc">"VPN'dan foydalanish tavsifi"</string>
-    <string name="use_custom_buttonsDesc">Maxsus tugmalardan foydalanish tavsifi</string>
-    <string name="use_imgurDesc">"Imgur'dan foydalanish tavsifi"</string>
-    <string name="use_youtubeButton">YouTube tugmasidan foydalanish</string>
-    <string name="use_youtubeButtonDesc">YouTube tugmasidan foydalanish tavsifi</string>
-    <string name="use_youtubeButton_desc">YouTube tugmasidan foydalanish tavsifi</string>
-    <string name="user_dataPolicy">"Foydalanuvchi ma'lumotlari siyosati"</string>
-    <string name="user_profileError">Foydalanuvchi profili xatosi</string>
-    <string name="user_profileRpcName">Foydalanuvchi profili RPC nomi</string>
-    <string name="user_profile_rpcName">Foydalanuvchi profili RPC nomi</string>
-    <string name="user_profile_specialButton">Foydalanuvchi profili maxsus tugmasi</string>
-    <string name="share_config">Konfiguratsiyani ulashish</string>
-    <string name="change_log">O\'zgarishlar tarixi</string>
-    <string name="update">Yangilash</string>
-    <string name="configs_directory">Konfiguratsiyalar katalogi</string>
-    <string name="custom_activity_type">Maxsus faoliyat turi</string>
-    <string name="custom_activity_type_desc">Standart faoliyat turini bekor qiladi. Faqat media va tajribaviy RPC uchun ishlaydi</string>
-    <string name="custom_activity_status">Maxsus faoliyat holati</string>
-    <string name="custom_activity_status_desc">Standart faoliyat holatini almashtiradi</string>
-    <string name="search">Qidirish</string>
-    <string name="selected">Tanlandi</string>
-    <string name="clear">Tozalash</string>
-    <string name="search_placeholder">Qidirish…</string>
-    <string name="hide_on_pause">To\'xtatilganda RPC yashirish</string>
-    <string name="idling_notification">Hech nima qilmayapti…</string>
-    <string name="main_appDetection">Ilova aniqlash</string>
-    <string name="main_appDetection_details">"Kizzy qurilmangizda qaysi ilovadan foydalanayotganingizni aniqlash orqali Discord'dagi joriy faolingizni ulashishga imkon beradi."</string>
-    <string name="main_mediaRpc">Media RPC</string>
-    <string name="main_mediaRpc_details">"Kizzy hozir tinglayotgan yoki ko'rayotgan qo'shiq yoki video kabi joriy media faolingizni Discord'da ulashishga imkon beradi."</string>
-    <string name="main_customRpc">Maxsus RPC</string>
-    <string name="main_consoleRpc">Konsol RPC</string>
-    <string name="main_consoleRpc_details">"Kizzy Discord'da mavjudligingizni o'rnatish uchun ba'zi oldindan belgilangan sozlamalardan foydalanishga imkon beradi."</string>
-    <string name="main_ManualRpc">"\"Qo'lda RPC"</string>
-    <string name="main_ManualRpc_details">"Qo'lda RPC — Kizzy'dagi Ilovalar RPC va Media RPC o'rtasida doimiy almashuvchi funksiya."</string>
-    <string name="main_customRpc_details">"Kizzy Discord uchun o'zingizning to'liq moslashtirilgan rich presence yaratishga imkon beradi."</string>
-    <string name="add_rpc_title">"RPC qo'shish"</string>
-    <string name="home_add_rpc">"RPC qo'shish"</string>
-    <string name="add_rpc_select_type">RPC turini tanlang:</string>
-    <string name="main_comingSoon">Tez orada</string>
-    <string name="exit">Chiqish</string>
-    <string name="logs">Loglar</string>
-    <string name="drawer_subtitle_help">YORDAM</string>
-    <string name="drawer_faq">Savollar</string>
-    <string name="go_to_profile">Profilga o\'tish</string>
-    <string name="version">Versiya</string>
-    <string name="try_again">Qayta urinib ko\'ring</string>
-    <string name="request_for_notification_access">Notification Access is needed for app to extract
-        media information.</string>
-    <string name="update_check_for_update">Yangilanishlar tekshirilmoqda…</string>
-    <string name="update_no_updates_available">Yangilanishlar mavjud emas</string>
-    <string name="compact_mode">Qisqa rejim</string>
-    <string name="are_you_sure">Ishoningiz komilmi?</string>
-    <string name="yes">Ha</string>
-    <string name="user_profile_error">Foydalanuvchi profili yangilanmadi:</string>
-    <string name="no_internet_user_profile">Internet aloqasi yo\'q. Keyinroq urinib ko\'ring.</string>
-    <string name="user_profile_rpc_name">KIZZY RICH PRESENCE ishlatilmoqda</string>
-    <string name="user_profile_bio">MEN HAQIMDA</string>
-    <string name="user_profile_no_bio">"Hali bio yo'q."</string>
-    <string name="user_profile_bio_oauth_note">"Bio Discord OAuth2 orqali mavjud emas. Ko'rsatish uchun hisob tokeni bilan kiring."</string>
-    <string name="profile_view_full_bio">"To'liq bio'ni ko'rish"</string>
-    <string name="profile_show_less">"Kamroq ko'rsatish"</string>
-    <string name="profile_open_rpc_preview">"RPC ko'rinishini ochish"</string>
-    <string name="user_profile_special_button">Maxsus tugma</string>
-    <string name="user_profile">Foydalanuvchi profili</string>
-    <string name="logout">Chiqish</string>
-    <string name="custom_rpc_directory">Custom RPC konfiguratsiyalarini saqlash katalogi</string>
-    <string name="select_directory">Katalog tanlang</string>
-    <string name="enter_details">Ma\'lumotlarni kiriting</string>
-    <string name="status_online">Onlayn</string>
-    <string name="status_idle">Hech nima qilmayapti…</string>
-    <string name="status_dnd">Bezovta qiling</string>
-    <string name="status_invisible_offline">Ko\'rinmaydi va offline sifatida ko\'rsatiladi</string>
-    <string name="status_offline">Oflayn</string>
+    <string name="grant_permission">Ruxsat berish</string>
+
+    <!-- Storage permission -->
+    <string name="storage_access">Saqlashga kirish</string>
+    <string name="request_for_storage_access">Sozlamalar funksiyalari uchun xotira ruxsati talab qilinadi. Iltimos, ruxsat bering.</string>
+    <string name="text_after_permission_denied">Bu ilova sozlamalarni ochiq kataloglarda saqlash uchun xotira kirishiga ehtiyoj bor. Iltimos, ruxsat bering.</string>
+
+    <!-- Notification access and usage stats permissions -->
     <string name="notification_access">Bildirishnoma ruxsati</string>
+    <string name="usage_access">Foydalanishga kirish talab qilinadi</string>
+    <string name="usage_access_desc">Ilova joriy ishlayotgan ilovani olish uchun foydalanishga kirish kerak</string>
+    <string name="allow_usage_access">Ishlatish kirishiga ruxsat berish</string>
+    <string name="allow_usage_access_desc">"2-qadam: Ishlatish kirish sozlamalarini oching va Kizzy-Enhanced'ni yoqib qo'ying."</string>
+    <string name="usage_access_required_for_app_detection_rpc">Ilovalarni aniqlash RPC uchun Ishlatish kirishi kerak. Iltimos, Sozlamalarda uni ruxsat bering.</string>
     <string name="post_notification">Bildirishnoma yuborish</string>
     <string name="request_for_post_notification">Bildirishnoma ko\'rsatish uchun ruxsat bering</string>
-    <string name="storage_access">Saqlashga kirish</string>
+    <string name="request_for_notification_access">Notification Access is needed for app to extract
+        media information.</string>
+
+    <!-- Background execution, battery, network, VPN, and privacy notes -->
     <string name="battery_optimization">Batareya optimizatsiyasi</string>
     <string name="battery_optimization_desc">"Discord Rich Presence birozdan keyin to'xtamasligi uchun Kizzy'ni orqa fonda ishlatishda qoldiring"</string>
     <string name="battery_optimization_unrestricted">Cheklanmagan</string>
     <string name="battery_optimization_restricted">Cheklangan</string>
-    <string name="start_app_now">Ilovani hozir boshlash</string>
-    <string name="skip">O\'tkazib yuborish</string>
-    <string name="party_current">Hozirgi guruh hajmi</string>
-    <string name="party_max">Maksimal guruh hajmi</string>
-    <string name="user_profile_party">(%2$d dan %1$d)</string>
-    <string name="auto_scroll">Avtomatik skroll</string>
-    <string name="party_invalid_number">Guruh hajmi butun sona bo\'lishi kerak</string>
-    <string name="party_less_than_zero">Guruh hajmi noldan katta bo\'lishi kerak</string>
-    <string name="party_greater_than_max">Hozirgi guruh hajmi maksimal hajmdan oshmasligi kerak</string>
-    <string name="party_max_cannot_be_empty">Maksimal guruh hajmi bo\'sh bo\'lmasligi kerak</string>
-    <string name="learn_more">Ko\'proq o\'rganing</string>
-    <string name="browse_files">Fayllarni ko\'rish</string>
-    <string name="upload_image">Rasm yuklash</string>
-    <string name="save">Saqlash</string>
-    <string name="set_timestamps">Vaqt belgilarini o\'rnating</string>
-    <string name="saved_config_toast">&quot;%1$s&quot; muvaffaqiyatli saqlandi</string>
-    <string name="error_saving_config_toast">Konfiguratsiyani saqlashda xato</string>
-    <string name="config_name">Konfiguratsiya nomi</string>
-    <string name="delete">O\'chirish</string>
-    <string name="mandatory">Majburiy</string>
-    <string name="optional">Ixtiyoriy</string>
-    <string name="general_settings">Umumiy</string>
-    <string name="activity_playing_title">O\'yin o\'ynayapti</string>
-    <string name="activity_listening_title">%1$s tinglayapti</string>
-    <string name="activity_watching_title">%1$s ko\'rib turibdi</string>
-    <string name="activity_competiting_title">%1$s bilan musobaqa olib boradi</string>
-    <string name="activity_streaming_title">%1$s da strim qilmoqda</string>
-    <string name="delete_config_successfully_toast">%1$s muvaffaqiyat bilan o\'chirildi</string>
-    <string name="service_enabled">Xizmat yoqilgan</string>
-    <string name="no_internet_connection">Internet aloqasi yo\'q</string>
-    <string name="unknown_error">Kutilmagan xato yuz berdi</string>
-    <string name="rpc_buttons">RPC tugmalari</string>
-    <string name="choose_rpc">RPC tanlang</string>
-    <string name="off">O\'chirilgan</string>
-    <string name="time_elapsed">%1$s o\'tdi</string>
-    <string name="time_left">%1$s qoldi</string>
-    <string name="config_name_empty">Konfiguratsiya nomi bo\'sh bo\'lmasligi kerak</string>
-    <string name="restart">Qayta ishga tushirish</string>
-    <string name="custom_rpc_running">Custom RPC ishlayapti</string>
-    <string name="use_imgur">Imgur rasm proksi sifatida</string>
-    <string name="use_imgur_desc">Imgur\'dan muqobil rasm proksi sifatida foydalaning.</string>
-    <string name="start_appDetection">Ilova aniqlashni boshlash</string>
-    <string name="stop_rpc">RPC to\'xtatish</string>
-    <string name="stop">To\'xtatish</string>
-    <string name="start_appDetection_toast">Ilova aniqlash boshlandi</string>
-    <string name="stop_rpc_toast">Barcha xizmatlar to\'xtatildi</string>
-    <string name="show_playback_state">Ijro holatini ko\'rsatish</string>
-    <string name="copied_to_clipboard">Buferga nusxalandi</string>
-    <string name="application_id">Ilova ID</string>
-    <string name="custom_application_id">Maxsus Discord ilova ID</string>
-    <string name="custom_application_id_desc">Standart Discord ilova ID\'sini almashtiradi</string>
+    <string name="background_data_usage">Fon ma\'lumotlaridan foydalanish</string>
+    <string name="background_data_usage_desc">Kizzy-ga mobil maʼlumotlardan fonda foydalanishga ruxsat bering, shunda Rich Presence ilova yopilganda ham ishlaydi</string>
+    <string name="background_data_usage_allowed">Ruxsat berilgan</string>
+    <string name="background_data_usage_restricted">Cheklangan</string>
+    <string name="background_data_open_settings">Ma\'lumotlar sozlamalarini oching</string>
+    <string name="background_data_settings_error">Bu qurilmada fon maʼlumotlari sozlamalarini ochib boʻlmadi</string>
+    <string name="background_data_fallback_hint">Agar qurilmangiz Ilova haqida maʼlumotni ochgan boʻlsa, “Fon maʼlumotlari”, “Maʼlumotlardan foydalanish” yoki “Batareya/ilova batareya quvvatini tejash” bandlarini qidiring va fonda ishlashga ruxsat bering.</string>
     <string name="use_a_vpn_desc">"VPN/DPI'siz mamlakatingizda Discord kirishi ishlamasligi mumkin.
  Davom etish uchun VPN/DPI'dan foydalaning."</string>
-    <string name="rpc_templates_note">"'{{app_name}}', '{{media_title}}' kabi o'rinlaridan foydalaning.
-        Bo'sh maydonlar standart xatti-harakatdan foydalanadi yoki tashlanadi."</string>
-    <string name="manual_rpc_detect_apps">Manual RPC ishlayotgan ilovalarni aniqlashga ruxsat bering</string>
-    <string name="manual_rpc_detect_media">Manual RPC media ijrosini aniqlashga ruxsat bering</string>
-    <string name="manual_rpc_detect_artist">"Qo'lda RPC ijrochi nomini ko'rsatishga ruxsat berish"</string>
-    <string name="manual_rpc_detect_album">"Qo'lda RPC albom nomini ko'rsatishga ruxsat berish"</string>
-    <string name="app_preferences">Ilova sozlamalari</string>
-    <string name="app_preferences_desc">Manual RPC uchun qaysi ilovalar yoqilganini tanlang</string>
-    <string name="completion_media_title">Qo\'shiq/video nomi</string>
-    <string name="completion_media_artist">Asosiy ijrochi</string>
-    <string name="completion_app_name">Aniqlangan ilova nomi</string>
-    <string name="show_cover_art">Muqova ko\'rsatish</string>
-    <string name="show_cover_art_desc">Albom muqovasini katta rasm sifatida ko\'rsatish</string>
-    <string name="enable_manualRpc">Manual RPC yoqish</string>
-    <string name="completion_media_author">Asosiy muallif</string>
-    <string name="completion_media_album">Albom nomi</string>
-    <string name="completion_media_album_artist">Albom ijrochisi</string>
-    <string name="completion_media_duration">Trek davomiyligi</string>
-    <string name="completion_media_writer">Matn muallifi</string>
-    <string name="completion_media_composer">Kompozitor</string>
-    <string name="completion_battery">Batareya darajasi</string>
-    <string name="completion_playback">Ijro holati</string>
-    <string name="imgur_client_id">Imgur mijoz ID</string>
-    <string name="set_imgur_client_id">Imgur mijoz ID\'sini o\'rnating</string>
-    <string name="set_imgur_client_id_desc">"Imgur bilan rasm ko'rinmasa, o'zingizning Mijoz ID'nizni sozlashga urinib ko'rishingiz mumkin"</string>
-    <string name="show_song_as_title">Qo\'shiqni sarlavha sifatida ko\'rsatish</string>
-    <string name="show_app_name_in_details">"Tafsilotlarda ilova nomini ko'rsatish"</string>
-    <string name="show_app_name_in_details_desc">"Media RPC mavjudligining tafsilot qatoriga (2-qator) \" • ilova nomi\" qo'shing"</string>
-    <string name="media_rpc_use_apps_rpc">"Ilovallar va o'yinlarni ko'rsatish"</string>
-    <string name="media_rpc_use_apps_rpc_desc">"Hech qanday media o'ynatilmasa, ochiq ilova yoki o'yinni Discord faolligingiz sifatida ko'rsatish"</string>
-    <string name="use_youtube_button">Media tugmasini qo\'shing</string>
-    <string name="use_youtube_button_desc">"Media o'ynatilganda bosiladigan tugmani (YouTube, Spotify,
- Apple Music, Deezer, SoundCloud, StreetVoice, YMusic) avtomatik qo'shish"</string>
-    <string name="link_to_artist_channel">Ijrochi kanaliga havola</string>
-    <string name="link_to_artist_channel_desc">Button links to artist channel instead of track/video</string>
-    <string name="manual_rpc_title_toggle">Sarlavha</string>
-    <string name="manual_rpc_title_toggle_desc">"Ilova nomi o'rniga faoliyat sarlavhasida qo'shiq ma'lumotini ko'rsatish"</string>
-    <string name="title_source_song">Qo\'shiq nomi</string>
-    <string name="title_source_artist">Ijrochi</string>
-    <string name="type_to_insert_variable">"O'zgaruvchi kiritish uchun '{{' deb yozing"</string>
-    <string name="app_selection">Ilova tanlash</string>
-    <string name="platform_none_desktop">Yo\'q (Desktop)</string>
-    <string name="platform_desktop">Kompyuter</string>
-    <string name="platform_web">Veb</string>
-    <string name="platform_android">Android</string>
-    <string name="platform_ios">iOS</string>
-    <string name="platform_xbox">Xbox</string>
-    <string name="platform_playstation">Playstation</string>
-    <string name="platform_vr">VR</string>
-    <string name="platform_samsung">Samsung</string>
-    <string name="platform_ps4">PlayStation 4</string>
-    <string name="platform_ps5">PlayStation 5</string>
-    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
-    <string name="platform_droideck">DroidDeck</string>
-    <string name="platform_eden">Eden</string>
-    <string name="timestamp_mode_default">Media / Ilova (standart)</string>
-    <string name="timestamp_mode_current">Kununning hozirgi vaqti bilan bir xil</string>
-    <string name="timestamp_mode_custom">Maxsus</string>
-    <string name="update_installing">O\'rnatilmoqda…</string>
-    <string name="update_download_error">Yuklab olish amalga oshmadi. Qayta urinib ko\'ring.</string>
+    <string name="user_data_policy">Bu ilova foydalanuvchi ma\'lumotlarini yig\'maydi</string>
+
+    <!-- Log viewer and crash log sharing -->
+    <string name="logs">Loglar</string>
+    <string name="pause_logs">Loglarni pauza qilish</string>
+    <string name="resume_logs">Loglarni davom ettirish</string>
+    <string name="filter_logs">Loglarni filtrlash</string>
+    <string name="jump_to_top">Boshiga o\'tish</string>
+    <string name="jump_to_bottom">Oxiriga o\'tish</string>
     <string name="save_logs_to_file">Loglarni faylga saqlash</string>
-    <string name="rpc_hide_cover_art">Muqova rasmlarini yashirish</string>
-    <string name="rpc_hide_cover_art_desc">"Barcha RPC turlarida (Media, Maxsus, Konsol, Tajribaviy) faqat matnni ko'rsatish. Muqovalar Discord'da paydo bo'lmaydi."</string>
-    <string name="rpc_default_cover_art_large">"Standart katta muqova san'ati"</string>
-    <string name="rpc_default_cover_art_large_desc">"Bildirishnomada muqova bo'lmasa, katta muqova sifatida ishlatish uchun rasm URL"</string>
-    <string name="rpc_default_cover_art_small">"Standart kichik muqova san'ati"</string>
-    <string name="rpc_default_cover_art_small_desc">"Bildirishnomada muqova bo'lmasa, kichik muqova sifatida ishlatish uchun rasm URL"</string>
-    <string name="rpc_connection_method">Ulanish usuli</string>
-    <string name="rpc_connection_method_desc">Kizzy Discord\'ga qanday ulanishini tanlang</string>
-    <string name="rpc_connection_method_gateway">Gateway (bot tokeni)</string>
-    <string name="rpc_connection_method_oauth2">OAuth (sizning Discord hisobingiz)</string>
-    <string name="discord_oauth2_authorize">Discord\'ga ulanish</string>
-    <string name="discord_oauth2_authorize_desc">Kizzy\'ga Discord profilingizda faolligingizni ko\'rsatishga ruxsat bering</string>
-    <string name="discord_oauth2_client_id">Discord OAuth Mijoz ID</string>
-    <string name="discord_oauth2_client_id_desc">"Ixtiyoriy: Discord Ilova ID'ingizni (Mijoz ID) https://discord.com/developers/applications'dan kiriting. Buning o'rniga Gateway ulanishidan foydalanish uchun bo'sh qoldiring."</string>
     <string name="logs_saved_toast">Loglar %1$s fayliga saqlandi</string>
     <string name="logs_save_error">Loglarni saqlab bo\'lmadi</string>
-    <string name="turn_on_all_apps">Barcha ilovalarni yoqish</string>
-    <string name="turn_on_all_apps_desc">"Barcha ilovalar uchun Media RPC'ni yoqish"</string>
-    <string name="turn_off_all_apps">"Barcha ilovalarni o'chirish"</string>
-    <string name="turn_off_all_apps_desc">"Barcha ilovalar uchun Media RPC'ni o'chirish"</string>
-    <string name="console_preset_android">Android</string>
-    <string name="console_preset_applied">"Sozlama qo'llanildi"</string>
-    <string name="console_preset_delete_desc">"Sozlama ro'yxatdan olib tashlanadi. O'rnatilgan sozlamalarni o'chirib bo'lmaydi."</string>
-    <string name="console_preset_delete_title">"Sozlamani o'chirishmi?"</string>
-    <string name="console_preset_embedded">"O'rnatilgan"</string>
-    <string name="console_preset_droideck">DroidDeck</string>
-    <string name="console_preset_eden">Eden (Switch)</string>
-    <string name="console_preset_edit">Sozlamani tahrirlash</string>
-    <string name="console_preset_ios">iOS</string>
-    <string name="console_preset_name">Sozlama nomi</string>
-    <string name="console_preset_new">Yangi sozlama</string>
-    <string name="console_preset_ps4">PlayStation 4</string>
-    <string name="console_preset_ps5">PlayStation 5</string>
-    <string name="console_preset_samsung">Samsung</string>
-    <string name="console_presets_title">Sozlamalar</string>
-    <string name="console_games_title">"O'yinlar"</string>
-    <string name="console_options_title">Konsol RPC variantlari</string>
-    <string name="console_detected_games">"Aniqlangan o'yinlar"</string>
-    <string name="console_game_selected">%1$s Konsol RPC uchun tanlandi</string>
-    <string name="console_large_cover_art">Katta muqova URL</string>
-    <string name="console_small_cover_art">Kichik muqova URL</string>
-    <string name="lastfm_settings_title">Last.fm skroblingi</string>
+    <string name="tap_to_collapse">Yig\'ish uchun bosing</string>
+    <string name="app_crashed">Ilova ishdan to\'xtadi</string>
+    <string name="share_crash_logs">LOGLARNI ULASHING</string>
+    <string name="share_crash_logs_desc">Iltimos, jurnalni quyidagi stacktrace bilen Discord kanaliga yuboring :</string>
+
+    <!-- ===================================================================== -->
+    <!-- Updates, About & Help                                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- App updates and changelog -->
+    <string name="change_log">O\'zgarishlar tarixi</string>
+    <string name="update_check_for_update">Yangilanishlar tekshirilmoqda…</string>
+    <string name="update_no_updates_available">Yangilanishlar mavjud emas</string>
+    <string name="update_installing">O\'rnatilmoqda…</string>
+    <string name="update_download_error">Yuklab olish amalga oshmadi. Qayta urinib ko\'ring.</string>
+    <string name="auto_check_update">Avtomatik yangilanishni tekshirish</string>
+    <string name="auto_check_update_desc">Ilova ishga tushganda yangi ilova versiyalarini avtomatik tekshirish.</string>
+
+    <!-- Repository, legal, credits, and help links -->
+    <string name="github_readme">README</string>
+    <string name="github_readme_desc">GitHub repositoriyasini ko\'ring</string>
+    <string name="github_latest_release">&quot;Oxirgi chiqarish &quot;</string>
+    <string name="github_latest_release_desc">Yangi versiya va o\'zgarishlar tarixini qidiring</string>
+    <string name="github_issue">GitHub masalasi</string>
+    <string name="github_issue_desc">Xato hisoboti yoki yangi imkoniyat so\'rovi uchun masala yuboring</string>
+    <string name="privacy_policy">Maxfiylik siyosati</string>
+    <string name="privacy_policy_desc">Maxfiylik siyosatini ko\'ring</string>
+    <string name="credits">E\'tirof</string>
+    <string name="credits_desc">Foydalanilgan kutubxonalar va hammashtechilarga e\'tirof</string>
+    <string name="design_credits">Dizayn e\'tirofi</string>
+    <string name="contributors">Hammashtechilar</string>
+    <string name="drawer_subtitle_help">YORDAM</string>
+    <string name="drawer_faq">Savollar</string>
+
+    <!-- ===================================================================== -->
+    <!-- Scrobbling (Last.fm, Libre.fm, ListenBrainz)                          -->
+    <!-- ===================================================================== -->
+
+    <!-- Last.fm integration -->
     <string name="lastfm_enabled">"Last.fm'ni yoqish"</string>
     <string name="lastfm_api_key">API Key</string>
     <string name="lastfm_secret">Secret</string>
     <string name="lastfm_username">Foydalanuvchi nomi</string>
     <string name="lastfm_password">Parol</string>
-    <string name="lastfm_show_timestamps">"Vaqt yozuvlarini ko'rsatish"</string>
-    <string name="lastfm_show_cover_art">"Muqova san'atini ko'rsatish"</string>
-    <string name="lastfm_show_party_current">"Joriy guruh hajmini ko'rsatish"</string>
-    <string name="lastfm_show_party_max">"Maksimal guruh hajmini ko'rsatish"</string>
     <string name="lastfm_login">Kirish</string>
     <string name="lastfm_logout">Chiqish</string>
     <string name="lastfm_get_token">Token olish</string>
@@ -475,108 +499,29 @@
     <string name="lastfm_not_authenticated">Autentifikatsiya qilmagan</string>
     <string name="lastfm_show_password">"Parolni ko'rsatish"</string>
     <string name="lastfm_hide_password">Parolni yashirish</string>
-    <string name="librefm_settings_title">Libre.fm skroblingi</string>
+
+    <!-- Libre.fm integration -->
     <string name="librefm_enabled">"Libre.fm'ni yoqish"</string>
     <string name="librefm_api_key">Libre.fm API kaliti</string>
     <string name="librefm_secret">Libre.fm API sirri</string>
     <string name="librefm_username">Libre.fm foydalanuvchi nomi</string>
     <string name="librefm_password">Libre.fm paroli</string>
-    <string name="librefm_api_key_desc">"https://libre.fm/api-keys.php'da API kaliti yarating. Libre.fm Last.fm bilan mos API'dan foydalanadi."</string>
-    <string name="listenbrainz_settings_title">ListenBrainz skroblingi</string>
+
+    <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">"ListenBrainz'ni yoqish"</string>
     <string name="listenbrainz_user_token">Foydalanuvchi tokeni</string>
-    <string name="listenbrainz_user_token_desc">Tokeningizni https://listenbrainz.org/profile/ oling</string>
-    <string name="listenbrainz_show_timestamps">"Vaqt yozuvlarini ko'rsatish"</string>
-    <string name="listenbrainz_show_cover_art">"Muqova san'atini ko'rsatish"</string>
-    <string name="listenbrainz_show_party_current">"Joriy guruh hajmini ko'rsatish"</string>
-    <string name="listenbrainz_show_party_max">"Maksimal guruh hajmini ko'rsatish"</string>
-    <string name="androidOff">"O'chiq"</string>
-    <string name="androidOn">Yoniq</string>
-    <string name="clear_allFields">Barcha maydonlarni tozalash</string>
-    <string name="copied_toClipboard">Nusxa xotirasiga nusxalandi</string>
-    <string name="custom_application_idDesc">"Standart Discord Ilova ID'sini bekor qiladi"</string>
-    <string name="custom_rpcDirectory">Maxsus RPC katalogi</string>
-    <string name="custom_rpcRunning">Maxsus RPC ishlayapti</string>
-    <string name="deleteSavedIconUrls">"Saqlangan belgi URL'larini o'chirish"</string>
-    <string name="deleteSavedIconUrlsDesc">"Lokal saqlangan maxsus belgi URL'larini o'chirish"</string>
-    <string name="delete_config_successfullyToast">"%1$s muvaffaqiyatli o'chirildi"</string>
-    <string name="drawer_subtitleHelp">Chiqmas sarlavha yordami</string>
-    <string name="enableArtistName">Ijrochi nomini yoqish</string>
-    <string name="enable_artistName">Ijrochi nomini yoqish</string>
-    <string name="enable_consoleRpc">"Konsol RPC'ni yoqish"</string>
-    <string name="endTimestampMs">Tugash vaqt yozuvi (millisekund)</string>
-    <string name="error_savingConfig_toast">Sozlamani saqlashda xato</string>
-    <string name="githubIssue">GitHub masalasi</string>
-    <string name="githubIssueDesc">"Xato hisoboti yoki funksiya so'rovi uchun masala yuborish"</string>
-    <string name="github_issueDesc">"Xato hisoboti yoki funksiya so'rovi uchun masala yuborish"</string>
-    <string name="github_latestRelease">Oxirgi chiqarish</string>
-    <string name="github_latestReleaseDesc">"Yangi Android chiqarishlari va o'zgarishlar jurnalini tekshirish"</string>
-    <string name="github_readmeDesc">"GitHub repozitoriyasini ko'rish"</string>
-    <string name="grantPermission">Ruxsat berish</string>
-    <string name="hide_onPause">"Pauzada RPC'ni yashirish"</string>
-    <string name="idlingNotiification">"Bo'shda…"</string>
-    <string name="link_toArtistChannel">Ijrochi kanaliga havola</string>
-    <string name="link_toArtistChannelDesc">Ijrochi kanaliga havola</string>
-    <string name="link_toArtistChannel_desc">Ijrochi kanaliga havola</string>
-    <string name="link_to_artistChannel">Ijrochi kanaliga havola</string>
-    <string name="link_to_artistChannel_desc">Ijrochi kanaliga havola</string>
-    <string name="main_ManualRpcDetails">"Tajribaviy RPC — Ilovalar RPC va Media RPC o'rtasida almashuvchi funksiya."</string>
-    <string name="main_appDetectionDetails">Qurilmangizda qaysi ilova ishlayotganini aniqlash uchun ishlatiladi</string>
-    <string name="main_app_detection_details">Qurilmangizda qaysi ilova ishlayotganini aniqlash uchun ishlatiladi</string>
-    <string name="main_consoleRpcDetails">"Oldindan belgilangan sozlamalar yordamida Discord mavjudligingizni o'rnatishga imkon beradi"</string>
-    <string name="main_console_rpc">Konsol RPC</string>
-    <string name="main_console_rpc_details">"Oldindan belgilangan sozlamalar yordamida Discord mavjudligingizni o'rnatishga imkon beradi"</string>
-    <string name="main_customRpcDetails">Maxsus Rich Presence yaratishga imkon beradi</string>
-    <string name="main_custom_rpc">Maxsus RPC</string>
-    <string name="main_custom_rpc_details">Maxsus Rich Presence yaratishga imkon beradi</string>
-    <string name="main_manual_rpc">"Qo'lda RPC"</string>
-    <string name="main_manual_rpc_details">"Qo'lda RPC tafsilotlari"</string>
-    <string name="main_mediaRpcDetails">Discord uchun joriy media kombinatsiyangizdan foydalanadi</string>
-    <string name="main_media_rpc">Media RPC</string>
-    <string name="main_media_rpc_details">Discord uchun joriy media kombinatsiyangizdan foydalanadi</string>
-    <string name="no_internetConnection">"Internet ulanishi yo'q"</string>
-    <string name="no_internetUserProfile">"Internet ulanishi yo'q. Qayta urinib ko'ring."</string>
-    <string name="party_greaterThanMax">Joriy guruh hajmi maksimaldan katta</string>
-    <string name="party_invalidNumber">"Guruh hajmi butun son bo'lishi kerak"</string>
-    <string name="party_lessThanZero">"Guruh hajmi noldan katta bo'lishi kerak"</string>
-    <string name="party_maxCannotBeEmpty">"Maksimal guruh hajmi bo'sh bo'la olmaydi"</string>
-    <string name="permissionGranted">Ruxsat berildi</string>
-    <string name="permissionNotGranted">Ruxsat berilmadi</string>
-    <string name="permissionNot_granted">Ruxsat berilmadi</string>
-    <string name="set_previous_run_config_in_custom_rpcDesc">"Maxsus RPC maydonlarini oldingi ishga tushirishdan avtomatik o'rnatish"</string>
-    <string name="setupDesc">"O'rnatish"</string>
-    <string name="copy_to_custom_rpc">"Maxsus RPC'ga nusxalash"</string>
-    <string name="copy_to_custom_rpc_desc">"Joriy media/qo'lda mavjudligini Maxsus RPC tahrirchisiga nusxalash"</string>
-    <string name="copied_to_custom_rpc">Maxsus RPC sozlamasiga nusxalandi</string>
-    <string name="copy_to_custom_rpc_no_presence">"Nusxalash uchun mavjudlik yo'q"</string>
-    <string name="custom_rpc_board">Maxsus RPC kengashi</string>
-    <string name="custom_rpc_board_open">Maxsus RPC kengashini ochish</string>
-    <string name="custom_rpc_board_open_desc">Maxsus mavjudlik kengashlarini boshqarish va faollashtirish</string>
-    <string name="custom_rpc_board_add">"Kengash qo'shish"</string>
-    <string name="custom_rpc_board_edit">Kengashni tahrirlash</string>
-    <string name="custom_rpc_board_delete">"Kengashni o'chirish"</string>
-    <string name="custom_rpc_board_activate">Faollashtirish</string>
-    <string name="custom_rpc_board_deactivate">"O'chirish"</string>
-    <string name="custom_rpc_board_label">"Kengash yorlig'i"</string>
-    <string name="custom_rpc_board_application_id">Ilova ID</string>
-    <string name="custom_rpc_board_activity_type">Faoliyat turi</string>
-    <string name="custom_rpc_board_activity_type_invalid">Yaroqli faoliyat turini kiriting (0-5, 4 dan tashqari)</string>
-    <string name="custom_rpc_board_activity_type_not_rich_presence">"Maxsus holat (4) va Hang Status (6) Rich Presence kartalari sifatida ko'rsatilmaydi"</string>
-    <string name="custom_rpc_board_name">Faoliyat nomi</string>
-    <string name="custom_rpc_board_details">Faoliyat tafsilotlari</string>
-    <string name="custom_rpc_board_state">Faoliyat holati</string>
-    <string name="custom_rpc_board_large_image">Katta rasm kaliti</string>
-    <string name="custom_rpc_board_small_image">Kichik rasm kaliti</string>
-    <string name="custom_rpc_board_large_text">Katta rasm matni</string>
-    <string name="custom_rpc_board_small_text">Kichik rasm matni</string>
-    <string name="custom_rpc_board_button1_label">"Tugma 1 yorlig'i"</string>
-    <string name="custom_rpc_board_button1_url">Tugma 1 URL</string>
-    <string name="custom_rpc_board_button2_label">"Tugma 2 yorlig'i"</string>
-    <string name="custom_rpc_board_button2_url">Tugma 2 URL</string>
+
+    <!-- Shared scrobbling display labels -->
+    <string name="scrobble_show_party_current">"Joriy guruh hajmini ko'rsatish"</string>
+
+    <!-- ===================================================================== -->
+    <!-- Discord Leaderboard                                                   -->
+    <!-- ===================================================================== -->
+
+    <!-- Leaderboard configuration, posting, and score submission -->
     <string name="discord_leaderboard">Discord reyting jadvali</string>
     <string name="discord_leaderboard_desc">Reyting jadvalini Discord kanaliga joylashtirish</string>
     <string name="discord_leaderboard_enabled">Discord reyting jadvalini yoqish</string>
-    <string name="discord_leaderboard_enabled_desc">Reyting jadvali yangilanishlarini Discord kanaliga joylashtirish</string>
     <string name="discord_leaderboard_bot_token">Bot tokeni</string>
     <string name="discord_leaderboard_bot_token_desc">Kanal kirishiga ega Discord bot tokeni</string>
     <string name="discord_leaderboard_channel_id">Kanal ID</string>
@@ -608,20 +553,4 @@
     <string name="discord_leaderboard_game_id_optional">"O'yin ID (ixtiyoriy)"</string>
     <string name="discord_leaderboard_score_saved">Hisob yuborildi</string>
     <string name="discord_leaderboard_entry_points">%1$d ball</string>
-    <string name="copy">Copy</string>
-    <string name="tap_to_collapse">Tap to collapse</string>
-    <string name="pause_logs">Pause Logs</string>
-    <string name="resume_logs">Resume Logs</string>
-    <string name="filter_logs">Filter Logs</string>
-    <string name="jump_to_top">Jump to Top</string>
-    <string name="jump_to_bottom">Jump to Bottom</string>
-    <string name="developer_mode">Developer Mode</string>
-    <string name="all">ALL</string>
-    <string name="background_data_usage">Fon ma\'lumotlaridan foydalanish</string>
-    <string name="background_data_usage_desc">Kizzy-ga mobil maʼlumotlardan fonda foydalanishga ruxsat bering, shunda Rich Presence ilova yopilganda ham ishlaydi</string>
-    <string name="background_data_usage_allowed">Ruxsat berilgan</string>
-    <string name="background_data_usage_restricted">Cheklangan</string>
-    <string name="background_data_open_settings">Ma\'lumotlar sozlamalarini oching</string>
-    <string name="background_data_settings_error">Bu qurilmada fon maʼlumotlari sozlamalarini ochib boʻlmadi</string>
-    <string name="background_data_fallback_hint">Agar qurilmangiz Ilova haqida maʼlumotni ochgan boʻlsa, “Fon maʼlumotlari”, “Maʼlumotlardan foydalanish” yoki “Batareya/ilova batareya quvvatini tejash” bandlarini qidiring va fonda ishlashga ruxsat bering.</string>
 </resources>
