@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Bersaing</string>
     <string name="activity_type_hang_status">Status gantung</string>
     <string name="activity_type_auto">Automatik</string>
+    <string name="activity_fallback_music">muzik</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatis · %1$s</string>

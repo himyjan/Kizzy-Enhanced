@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Competiție</string>
     <string name="activity_type_hang_status">Starea de întâlnire</string>
     <string name="activity_type_auto">Automat</string>
+    <string name="activity_fallback_music">muzică</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automat · %1$s</string>

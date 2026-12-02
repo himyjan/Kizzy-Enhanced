@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Kompetitiv</string>
     <string name="activity_type_hang_status">Hang-Zoustand</string>
     <string name="activity_type_auto">Automatesch</string>
+    <string name="activity_fallback_music">Musek</string>
+    <string name="activity_fallback_video">Video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatesch · %1$s</string>

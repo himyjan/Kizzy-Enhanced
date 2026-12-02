@@ -136,6 +136,8 @@
     <string name="activity_type_competing">સ્પર્ધા</string>
     <string name="activity_type_hang_status">હેંગ સ્ટેટસ</string>
     <string name="activity_type_auto">ઓટો</string>
+    <string name="activity_fallback_music">સંગીત</string>
+    <string name="activity_fallback_video">વિડિઓ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ઓટોમેટિક · %1$s</string>

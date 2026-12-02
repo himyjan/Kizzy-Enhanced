@@ -136,6 +136,8 @@
     <string name="activity_type_competing">పోటీ</string>
     <string name="activity_type_hang_status">హాంగ్ స్థితి</string>
     <string name="activity_type_auto">స్వయంచాలకంగా</string>
+    <string name="activity_fallback_music">సంగీతం</string>
+    <string name="activity_fallback_video">వీడియో</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">స్వయంచాలక · %1$s</string>

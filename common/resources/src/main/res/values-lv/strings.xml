@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Sacensības</string>
     <string name="activity_type_hang_status">Hang statuss</string>
     <string name="activity_type_auto">Automātiski</string>
+    <string name="activity_fallback_music">mūzika</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automātiski · %1$s</string>

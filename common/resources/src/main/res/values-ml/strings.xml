@@ -136,6 +136,8 @@
     <string name="activity_type_competing">മത്സരം</string>
     <string name="activity_type_hang_status">Hang സ്റ്റാറ്റസ്</string>
     <string name="activity_type_auto">സ്വയമായി</string>
+    <string name="activity_fallback_music">സംഗീതം</string>
+    <string name="activity_fallback_video">വീഡിയോ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">സ്വയമായി · %1$s</string>

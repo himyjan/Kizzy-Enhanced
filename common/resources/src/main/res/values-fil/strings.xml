@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Nakikipagkompetensya</string>
     <string name="activity_type_hang_status">Kalagayang Hang</string>
     <string name="activity_type_auto">Awtomatiko</string>
+    <string name="activity_fallback_music">musika</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Awtomatiko · %1$s</string>

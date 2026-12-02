@@ -136,6 +136,8 @@
     <string name="activity_type_competing">መወዳደር</string>
     <string name="activity_type_hang_status">የሃንግ ሁኔታ</string>
     <string name="activity_type_auto">ራስ-ሰር</string>
+    <string name="activity_fallback_music">ሙዚቃ</string>
+    <string name="activity_fallback_video">ቪዲዮ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ራስ-አርተ · %1$s</string>

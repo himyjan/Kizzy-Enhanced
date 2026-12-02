@@ -137,6 +137,8 @@
     <string name="activity_type_competing">තරගය</string>
     <string name="activity_type_hang_status">හැන්ග් තත්ත්වය</string>
     <string name="activity_type_auto">ස්වයංක්‍රීය</string>
+    <string name="activity_fallback_music">සංගීත</string>
+    <string name="activity_fallback_video">වීඩියෝ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ස්වයංක්‍රිය · %1$s</string>

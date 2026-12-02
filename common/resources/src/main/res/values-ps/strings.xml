@@ -137,6 +137,8 @@
     <string name="activity_type_competing">سیالي</string>
     <string name="activity_type_hang_status">د Hang حالت</string>
     <string name="activity_type_auto">اتومات</string>
+    <string name="activity_fallback_music">موسیقي</string>
+    <string name="activity_fallback_video">ویډیو</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">خودکار · %1$s</string>

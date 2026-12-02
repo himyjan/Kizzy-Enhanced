@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Thi đấu</string>
     <string name="activity_type_hang_status">Trạng thái Hang</string>
     <string name="activity_type_auto">Tự động</string>
+    <string name="activity_fallback_music">nhạc</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Tự động · %1$s</string>

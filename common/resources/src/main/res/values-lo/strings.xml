@@ -136,6 +136,8 @@
     <string name="activity_type_competing">ການແຂ່ງຂັນ</string>
     <string name="activity_type_hang_status">ສະຖານະ Hang</string>
     <string name="activity_type_auto">ອັດຕະໂນມັດ</string>
+    <string name="activity_fallback_music">ດົນຕີ</string>
+    <string name="activity_fallback_video">ວິດີໂອ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ອັດຕະໂນມັດ · %1$s</string>

@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Спаборніцтва</string>
     <string name="activity_type_hang_status">Стан Hang</string>
     <string name="activity_type_auto">Аўтаматычна</string>
+    <string name="activity_fallback_music">музыка</string>
+    <string name="activity_fallback_video">відэа</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Аўтаматычна · %1$s</string>

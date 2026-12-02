@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Մրցակցություն</string>
     <string name="activity_type_hang_status">Hang կարգավիճակ</string>
     <string name="activity_type_auto">Ավտոմատ</string>
+    <string name="activity_fallback_music">երաժշտություն</string>
+    <string name="activity_fallback_video">տեսանյութ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Ավտոմատիկ · %1$s</string>

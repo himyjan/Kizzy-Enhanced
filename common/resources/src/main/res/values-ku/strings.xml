@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Pêşbazî</string>
     <string name="activity_type_hang_status">Rewşa daleqandî</string>
     <string name="activity_type_auto">Otomatîk</string>
+    <string name="activity_fallback_music">mûzîk</string>
+    <string name="activity_fallback_video">vîdyo</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatîk · %1$s</string>
