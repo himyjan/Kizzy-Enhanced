@@ -256,12 +256,8 @@ fun ActivityRow(
             ?: stringResource(R.string.activity_playing_title)
     }
 
-    val renderedDetails = if (isPlaying) {
-        rpcConfig.details.takeIf { it.isNotEmpty() }
-            ?: Prefs.get<String>(Prefs.USER_BIO, "").takeIf { it.isNotBlank() } ?: stringResource(id = R.string.user_profile)
-    } else {
-        rpcConfig?.details?.takeIf { it.isNotEmpty() } ?: Prefs.get<String>(Prefs.USER_BIO, "").takeIf { it.isNotBlank() }
-    }
+    val renderedDetails = rpcConfig?.details?.takeIf { it.isNotEmpty() }
+        ?: Prefs.get<String>(Prefs.USER_BIO, "").takeIf { it.isNotBlank() } ?: stringResource(id = R.string.user_profile)
     val renderedState = rpcConfig?.state?.takeIf { it.isNotEmpty() }
     val renderedLargeText = rpcConfig?.largeText?.takeIf { it.isNotEmpty() }
     val cfg = rpcConfig
