@@ -12,7 +12,6 @@
 
 package com.himyjan.kizzy.data.rpc
 
-import android.util.LruCache
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -20,6 +19,39 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * A simple, pure-Kotlin/JVM bounded LRU cache.
+ *
+ * Uses an access-ordered [LinkedHashMap] for eviction and synchronized blocks for
+ * thread safety, so it can be used in plain JVM unit tests without Robolectric
+ * or Android framework stubs.
+ */
+private class BoundedLruCache<K, V>(private val maxSize: Int) {
+    private val map = LinkedHashMap<K, V>(16, 0.75f, true)
+
+    fun get(key: K): V? = synchronized(map) { map[key] }
+
+    fun put(key: K, value: V) = synchronized(map) {
+        map[key] = value
+        evictIfNeeded()
+    }
+
+    fun remove(key: K) = synchronized(map) { map.remove(key) }
+
+    fun evictAll() = synchronized(map) { map.clear() }
+
+    private fun evictIfNeeded() {
+        if (maxSize <= 0) {
+            map.clear()
+            return
+        }
+        while (map.size > maxSize) {
+            val eldestKey = map.entries.first().key
+            map.remove(eldestKey)
+        }
+    }
+}
 
 /**
  * Resolves source image URLs into Discord asset keys.
@@ -34,7 +66,7 @@ class DiscordAssetKeyResolver(
     private val uploadToWorker: suspend (sourceUrl: String) -> String?,
     private val resolveExternalKey: (suspend (sourceUrl: String) -> String?)? = null,
 ) {
-    private val cache = object : LruCache<String, String>(maxCacheEntries) {}
+    private val cache = BoundedLruCache<String, String>(maxCacheEntries)
     private val mutex = Mutex()
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
