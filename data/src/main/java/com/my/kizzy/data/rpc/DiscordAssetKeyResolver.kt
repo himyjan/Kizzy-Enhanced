@@ -1,16 +1,18 @@
 /*
  *
- * ******************************************************************
- * *  * Copyright (C) 2026
- * *  * DiscordAssetKeyResolver.kt is part of Kizzy
- * *  *  and can not be copied and/or distributed without the express
- * *  * permission of yzziK(Vaibhav)
- * * ******************************************************************
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * SecurePrefs.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
  *
  */
 
 package com.my.kizzy.data.rpc
 
+import android.util.LruCache
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -18,31 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
-
-/**
- * Bounded JVM-safe LRU cache utilizing [LinkedHashMap] with access-order eviction.
- */
-private class BoundedLruCache<K, V>(private val maxSize: Int) {
-    private val map = object : LinkedHashMap<K, V>(maxSize, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean {
-            return size > maxSize
-        }
-    }
-
-    @Synchronized
-    fun get(key: K): V? = map[key]
-
-    @Synchronized
-    fun put(key: K, value: V): V? = map.put(key, value)
-
-    @Synchronized
-    fun remove(key: K): V? = map.remove(key)
-
-    @Synchronized
-    fun evictAll() {
-        map.clear()
-    }
-}
 
 /**
  * Resolves source image URLs into Discord asset keys.
@@ -57,7 +34,7 @@ class DiscordAssetKeyResolver(
     private val uploadToWorker: suspend (sourceUrl: String) -> String?,
     private val resolveExternalKey: (suspend (sourceUrl: String) -> String?)? = null,
 ) {
-    private val cache = BoundedLruCache<String, String>(maxCacheEntries)
+    private val cache = object : LruCache<String, String>(maxCacheEntries) {}
     private val mutex = Mutex()
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
@@ -117,13 +94,7 @@ class DiscordAssetKeyResolver(
 
     private suspend fun uploadWithTimeout(sourceUrl: String): String? {
         val rawKey = withTimeoutOrNull(uploadTimeoutMs) {
-            try {
-                uploadToWorker(sourceUrl)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
+            runCatching { uploadToWorker(sourceUrl) }.getOrNull()
         } ?: return null
         return normalizeAttachmentKey(rawKey, sourceUrl)
     }
