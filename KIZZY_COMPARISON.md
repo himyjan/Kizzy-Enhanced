@@ -116,13 +116,13 @@ This document compares the three Kizzy-related repositories found in `~/Download
 |---|---|---|---|
 | **Gradle Wrapper** | 9.9.2 | 8.13.2 | Not specified |
 | **AGP** | 9.6.0-alpha07 | 8.13.2 | 9.x |
-| **Kotlin** | 2.5.0-RC2 | 1.9.23 | 2.x |
+| **Kotlin** | 2.5.0 | 1.9.23 | 2.x |
 | **KSP / Kapt** | KSP 2.3.14 | Kapt | Kapt |
 | **DI** | `jakarta.inject` | `javax.inject` | `javax.inject` |
 | **Ktor** | 3.6.2 | 2.3.0 | 2.3.0 |
 | **Coil** | 3.6.3 (Coil3) | 2.1.0 | Not specified |
 | **Hilt** | 2.60.1 | 2.51.1 | Not specified |
-| **Compose BOM** | 2026.11.01 | 2025.06.01 | Not specified |
+| **Compose BOM** | 2026.12.00 | 2025.06.01 | Not specified |
 | **Macrobenchmark** | ✅ Included | ❌ | ❌ |
 | **Baseline Profiles** | ✅ Included | ❌ | ❌ |
 
