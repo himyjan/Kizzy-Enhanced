@@ -35,6 +35,7 @@
     <string name="clear_all_fields">ټول میدانګونه پاکول</string>
     <string name="copy">کاپی کړئ</string>
     <string name="copied_to_clipboard">کاپي شو</string>
+    <string name="paste">پیست کړئ</string>
     <string name="update">نوی کړل</string>
     <string name="restart">بیا پیلول</string>
     <string name="stop">درول</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">د اپلیکیشن کشف RPC پیل شو</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">میدیا RPC</string>
     <string name="media_rpc_details">د Discord لپاره ستاسو اوسني رسنی ترکیب څخه Media RPC سره کار اخلي.</string>
     <string name="enable_media_rpc">Media RPC فعالول</string>
     <string name="start_media_rpc">Media RPC پیلول</string>
     <string name="start_media_rpc_toast">Media RPC پیل شو</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">دودیز RPC</string>
     <string name="custom_rpc_details">دودیز Rich Presence Custom RPC سره جوړولو ته اجازه ورکوي.</string>
     <string name="enable_custom_rpc">Custom RPC فعالول</string>
     <string name="start_custom_rpc_toast">Custom RPC پیل شو</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC پیل شو</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">لاسي RPC</string>
     <string name="manual_rpc_details">د اپلیکیشن کشف RPC او رسنیو RPC ترمنځ څرخیږئ.</string>
     <string name="enable_manual_rpc">Manual RPC فعالول</string>
     <string name="start_manual_rpc">Manual RPC پیلول</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">په Discord کې ننوتل</string>
+    <string name="paste_account_token">خپل حساب ټوکن په لاسه پیست کړئ</string>
     <string name="logged_in">ننوتل شوی</string>
     <string name="logout">وتل</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">د اپلیکیشن ID</string>
     <string name="custom_application_id">دېځودل شوی Discord اپلیکیشن ID</string>
     <string name="custom_application_id_desc">اصلي Discord اپلیکیشن ID ځایږوي</string>
+    <string name="application_id_invalid">مهرباني وکړئ یوه معتبره د اپلیکیشن ID داخل کړئ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">د اتصال لاره</string>
     <string name="rpc_connection_method_desc">وټاکړئ چې Kizzy څنګه له Discord سره اړتیا ده</string>
+    <string name="currently_using">اوس کاروی: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ستاسو Discord حساب)</string>
     <string name="discord_oauth2_authorize">له Discord سره اړتیا</string>
     <string name="discord_oauth2_authorize_desc">اجازه ورکړئ چې Kizzy ستاسو فعالیت ستاسو پروفایل کې ښودلی شي</string>
     <string name="discord_oauth2_client_id">د Discord OAuth مراجع ID</string>
+    <string name="discord_oauth2_client_id_desc">اختیاري Discord Application ID (Client ID) ترلاسه کړئ له https://discord.com/developers/applications. که خالي پرېږدئ، د Gateway اتصال وکاروئ.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC اپلیکیشن %1$s</string>
+    <string name="tap_to_authorize_app">ټاپ وړئ ترڅو اپلیکیشن %1$s ته اجازه ورکړل شي</string>
+    <string name="authorized_app">اجازه ورکړل شوی • اپلیکیشن %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC اپلیکیشن %1$s ته اجازه ورکړل شوه</string>
+    <string name="authorization_failed">د اجازې ورکول ناکام شو</string>
+    <string name="unexpected_error">غیر متوقعه تېروتنه: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">د کارونکي پروفایل</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">لاستې وځنډوئ</string>
     <string name="resume_logs">لاستې بیا پیل کړئ</string>
     <string name="filter_logs">لاستې فلټر کړئ</string>
+    <string name="log_level_verbose">تفصیلي</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">خبرداری</string>
+    <string name="log_level_error">تېروتنه</string>
     <string name="jump_to_top">پورته ځئ</string>
     <string name="jump_to_bottom">لانې ځئ</string>
     <string name="save_logs_to_file">لاستې په فایل کې خوندي کړئ</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">نوی کړل شتون نلري</string>
     <string name="update_installing">نصب کېږي…</string>
     <string name="update_download_error">ښکته کول ناکام شو. بیا هڅه وکړئ.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">ډیلټا ښکته کیږي</string>
+    <string name="ota_stage_applying_delta">ډیلټا پلي کیږي</string>
+    <string name="ota_stage_downloading_entry_bundle">د Entry Bundle ښکته کیږي</string>
+    <string name="ota_stage_applying_entry_delta">د Entry Delta پلي کیږي</string>
+    <string name="ota_stage_rebuilding_apk">APK بیا جوړیږي</string>
+    <string name="ota_stage_downloading_update">نوی کړل ښکته کیږي</string>
+    <string name="ota_stage_verifying_checksum">Checksum تایید کیږي</string>
+    <string name="ota_update_ready">نوی کړل چمتو دی</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) د نصب لپاره چمتو دی.</string>
+    <string name="ota_reconstructed_delta">له ABI delta patch سره بیا جوړ شو &amp; تایید شو.</string>
+    <string name="ota_full_apk_verified">بشپړ APK ښکته شو &amp; تایید شو.</string>
+    <string name="ota_install">نصب کړئ</string>
+    <string name="ota_update_error">د نوي کړل تېروتنه</string>
+    <string name="update_status_ready">چمتو دی</string>
+    <string name="update_status_preparing_delta">د Entry delta patch چمتو کیږي...</string>
+    <string name="update_status_downloading_full">بشپړ د ریلیس APK ښکته کیږي...</string>
+    <string name="update_status_patched_ready">patch شوی APK د نصب لپاره چمتو دی</string>
+    <string name="update_status_full_ready">بشپړ APK د نصب لپاره چمتو دی</string>
+    <string name="update_status_update_ready">نوی کړل د نصب لپاره چمتو دی</string>
+    <string name="update_status_installing">د پېکيج نصب کوونکی خلاصیږي...</string>
+    <string name="update_status_failed">نوی کړل ناکام شو</string>
+    <string name="update_install_delta">ډیلټا نصب کړئ</string>
+    <string name="update_install_apk">APK نصب کړئ</string>
+    <string name="update_unable_launch_installer">د نصب کوونکی نه شو پیل کیدی</string>
+    <string name="update_prepare_failed">د نوي کړل چمتو کول ناکام شو</string>
+    <string name="update_enable_unknown_apps">مهرباني وکړئ د Kizzy لپاره \'نامعلوم اپلیکیشنونه ونصب کړئ\' فعال کړئ، بیا هڅه وکړئ.</string>
+    <string name="update_entry_delta_fallback">د Entry delta نصب بشپړ نه شو; بشپړ APK ښکته کیږي.</string>
+    <string name="apk_missing_or_unreadable">APK فایل شتون نلري یا نه شي لوستل کیدی: %1$s</string>
+    <string name="apk_fileprovider_error">د FileProvider لارې تېروتنه: %1$s</string>
+    <string name="apk_no_installer">په دې وسیله کې Android د پېکيج نصب کوونکی شتون نلري</string>
+    <string name="apk_permission_denied">د APK نصب کوونکي پیل کولو کې اجازه نه ورکړل شوه</string>
+    <string name="apk_installer_launch_failed">د APK نصب کوونکی نه شو پیل کیدی</string>
+    <string name="apk_unknown_sources_error">د نامعلومو سرچینو تنظیمات نه شي خلاص کیدی</string>
     <string name="auto_check_update">د نوي کړل په اتوماتيک ډول چک کړئ</string>
     <string name="auto_check_update_desc">د اپلیکیشن تازه نسخې په اتوماتيک ډول د پیل وخت کې وګورئ.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">د GitHub repository وګورئ</string>
     <string name="github_latest_release">&quot;وروستۍ خپرونه &quot;</string>
     <string name="github_latest_release_desc">نوی نسخه او د تغییرات تاریخ ولټئ</string>
+    <string name="github_discussions">GitHub بحثونه</string>
+    <string name="github_discussions_desc">پوښتنې وپوښئ، تېروتنې رپورټ کړئ یا فیدبک شریک کړئ</string>
     <string name="github_issue">د GitHub ستونزه</string>
     <string name="github_issue_desc">د تېروتنې د رپورټ یا نوې وړتیا د غواښتنې په لپاره issue ولیکئ</string>
     <string name="privacy_policy">د محرمانیت پالیسۍ</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">تایید شوی نه دی</string>
     <string name="lastfm_show_password">پاسورډ ښکاره کړئ</string>
     <string name="lastfm_hide_password">پاسورډ پټ کړئ</string>
+    <string name="login_with_username_password">په کارن نوم او پاسورډ سره ننوتل</string>
+    <string name="lastfm_authorize_toast">په براوزر کې اجازه ورکړئ، بیا \'ناسته ترلاسه کړئ\' کلیک وکړئ</string>
+    <string name="lastfm_enter_credentials">لومدی کارن نوم او پاسورډ داخل کړئ</string>
+    <string name="lastfm_get_session_failed">Last.fm ناسته ترلاسه کول ناکام شو: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm ننوتل ناکام شو</string>
+    <string name="lastfm_login_failed_detail">Last.fm ننوتل ناکام شو: %1$s</string>
+    <string name="lastfm_logged_in">په Last.fm کې ننوتل شوی</string>
+    <string name="lastfm_logged_in_as">په Last.fm کې په %1$s نوم ننوتل شوی</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm فعال کړئ</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz فعال کړئ</string>
     <string name="listenbrainz_user_token">د کارونکي ټوکن</string>
+    <string name="listenbrainz_user_token_desc">خپل ټوکن ترلاسه کړئ: https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">د ListenBrainz کارن ټوکن</string>
+    <string name="listenbrainz_setup_desc">خپل د ListenBrainz پروفایل د AuthTabIntent له لارې خلاص کړئ، خپل کارن ټوکن کاپی کړئ، بیا لاندې پیست کړئ.</string>
+    <string name="open_listenbrainz_profile">د ListenBrainz پروفایل خلاص کړئ</string>
+    <string name="connected_as">په %1$s نوم نښلول شوی</string>
+    <string name="verify_and_save">تایید &amp; خوندي کړئ</string>
+    <string name="listenbrainz_enter_token_first">لومدی خپل د ListenBrainz کارن ټوکن داخل کړئ</string>
+    <string name="listenbrainz_token_saved">د ListenBrainz ټوکن خوندي شو</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">د ډلې اوسنی شمیر ښکاره کړئ</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">அனைத்து புலங்களையும் அழிக்கவும்</string>
     <string name="copy">நகலெடு</string>
     <string name="copied_to_clipboard">கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது</string>
+    <string name="paste">ஒட்டு</string>
     <string name="update">அப்டேட் செய்ய</string>
     <string name="restart">ஓடி</string>
     <string name="stop">நிறுத்து</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">செயலி கண்டறிதல் RPC தொடக்க அறிவிப்பு</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">மீடியா RPC</string>
     <string name="media_rpc_details">Discord-க்கான உங்கள் தற்போதைய மீடியாக் கலவையைப் Media RPC பயன்படுத்துகிறது.</string>
     <string name="enable_media_rpc">மீடியா RPC இயக்க</string>
     <string name="start_media_rpc">மீடியா RPC தொடங்கு</string>
     <string name="start_media_rpc_toast">மீடியா RPC தொடங்கியது</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">தனிப்பயன் RPC</string>
     <string name="custom_rpc_details">தனிப்பயன் Rich Presence-ஐ Custom RPC பயன்படுத்தி உருவாக்க அனுமதிக்கிறது.</string>
     <string name="enable_custom_rpc">சநுருதி RPC இயக்க</string>
     <string name="start_custom_rpc_toast">கஸ்டம் RPC தொடங்கியது</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">கன்சோல் RPC தொடங்கியது</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">கைமுறை RPC</string>
     <string name="manual_rpc_details">ஆப் கண்டறிதல் RPC மற்றும் மீடியா RPC இடையே மாற்றவும்.</string>
     <string name="enable_manual_rpc">எக்ஸ்பீரிமெண்டல் RPC இயக்க</string>
     <string name="start_manual_rpc">எக்ஸ்பெரிமெண்டல் RPC தொடங்கு</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord மூலம் உள்ளே setzten</string>
+    <string name="paste_account_token">உங்கள் கணக்கு டோக்கன் கைமுறையில் ஒட்டுங்கள்</string>
     <string name="logged_in">உள்ளே நுழைந்தது</string>
     <string name="logout">லாக்ஔட்டே</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">பயன்பாட்டு ID</string>
     <string name="custom_application_id">கஸ்டம் செயல்பாடு அப்ளிகேஷன் ஆectomy</string>
     <string name="custom_application_id_desc">டிஃபால்ட் டிஸ்கார்டு அப்ளிகேஷன் ஆemblyதாக வைக்கிறது</string>
+    <string name="application_id_invalid">செல்லுபடியாகும் பயன்பாட்டு ID-ஐ உள்ளிடவும்</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">இணைப்பு முறை</string>
     <string name="rpc_connection_method_desc">Kizzy எப்படி Discord-உடன் இணைகிறது என்பதைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="currently_using">தற்போது பயன்படுத்தப்படுவது: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (உங்கள் Discord கணக்கு)</string>
     <string name="discord_oauth2_authorize">Discord-உடன் இணைக்கவும்</string>
     <string name="discord_oauth2_authorize_desc">உங்கள் Discord சுயவிவரத்தில் உங்கள் செயல்பாட்டைக் காட்ட Kizzy-க்கு அனுமதியுங்கள்</string>
     <string name="discord_oauth2_client_id">Discord OAuth கிளையன்ட் ID</string>
+    <string name="discord_oauth2_client_id_desc">https://discord.com/developers/applications இலிருந்து விருப்ப Discord Application ID (Client ID). Gateway இணைப்பைப் பயன்படுத்த காலியாக விடவும்.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC செயலி %1$s</string>
+    <string name="tap_to_authorize_app">செயலி %1$s-ஐ அங்கீகரிக்கத் தொடுக்கவும்</string>
+    <string name="authorized_app">அங்கீகரிக்கப்பட்டது • செயலி %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC செயலி %1$s அங்கீகரிக்கப்பட்டது</string>
+    <string name="authorization_failed">அங்கீகாரம் தோல்வியடைந்தது</string>
+    <string name="unexpected_error">எதிர்பாராத பிழை: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">யூசர்ர் ப்ரோஃபைல்</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">லாக்கை இடைநிறுத்தவும்</string>
     <string name="resume_logs">லாக்கைத் தொடரவும்</string>
     <string name="filter_logs">லாக்கை வடிகட்டவும்</string>
+    <string name="log_level_verbose">விரிவான</string>
+    <string name="log_level_debug">டீபக்</string>
+    <string name="log_level_info">தகவல்</string>
+    <string name="log_level_warn">எச்சரிக்கை</string>
+    <string name="log_level_error">பிழை</string>
     <string name="jump_to_top">மேலே செல்லவும்</string>
     <string name="jump_to_bottom">கீழே செல்லவும்</string>
     <string name="save_logs_to_file">பதிவுகளை கோப்பில் சேமிக்கவும்</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">புதுப்பிப்புகள் எதுவும் இல்லை</string>
     <string name="update_installing">இன்ஸ்டால்ams</string>
     <string name="update_download_error">பதிவிறக்கம் தோல்வியடைந்தது. மீண்டும் முயற்சிக்கவும்.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">டெல்டா பதிவிறக்கம் செய்யப்படுகிறது</string>
+    <string name="ota_stage_applying_delta">டெல்டா பயன்படுத்தப்படுகிறது</string>
+    <string name="ota_stage_downloading_entry_bundle">என்ட்ரி பண்டில் பதிவிறக்கம் செய்யப்படுகிறது</string>
+    <string name="ota_stage_applying_entry_delta">என்ட்ரி டெல்டா பயன்படுத்தப்படுகிறது</string>
+    <string name="ota_stage_rebuilding_apk">APK மீண்டும் உருவாக்கப்படுகிறது</string>
+    <string name="ota_stage_downloading_update">புதுப்பிப்பு பதிவிறக்கம் செய்யப்படுகிறது</string>
+    <string name="ota_stage_verifying_checksum">செக்சம் சரிபார்க்கப்படுகிறது</string>
+    <string name="ota_update_ready">புதுப்பிப்பு தயார்</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) நிறுவ தயாராக உள்ளது.</string>
+    <string name="ota_reconstructed_delta">ABI டெல்டா பேட்ச் மூலம் மீண்டும் உருவாக்கப்பட்டு &amp; சரிபார்க்கப்பட்டது.</string>
+    <string name="ota_full_apk_verified">முழு APK பதிவிறக்கம் செய்யப்பட்டு &amp; சரிபார்க்கப்பட்டது.</string>
+    <string name="ota_install">நிறுவு</string>
+    <string name="ota_update_error">புதுப்பிப்பு பிழை</string>
+    <string name="update_status_ready">தயார்</string>
+    <string name="update_status_preparing_delta">என்ட்ரி-டெல்டா பேட்ச் தயார்படுத்தப்படுகிறது...</string>
+    <string name="update_status_downloading_full">முழு வெளியீடு APK பதிவிறக்கம் செய்யப்படுகிறது...</string>
+    <string name="update_status_patched_ready">பேட்ச் செய்யப்பட்ட APK நிறுவ தயார்</string>
+    <string name="update_status_full_ready">முழு APK நிறுவ தயார்</string>
+    <string name="update_status_update_ready">புதுப்பிப்பு நிறுவ தயார்</string>
+    <string name="update_status_installing">பேக்கேஜ் நிறுவி திறக்கப்படுகிறது...</string>
+    <string name="update_status_failed">புதுப்பிப்பு தோல்வியடைந்தது</string>
+    <string name="update_install_delta">டெல்டாவை நிறுவு</string>
+    <string name="update_install_apk">APK-ஐ நிறுவு</string>
+    <string name="update_unable_launch_installer">நிறுவியைத் தொடங்க முடியவில்லை</string>
+    <string name="update_prepare_failed">புதுப்பிப்பைத் தயார்படுத்த முடியவில்லை</string>
+    <string name="update_enable_unknown_apps">Kizzy-க்காக \'அறியாத செயலிகளை நிறுவுதல்\' என்பதை இயக்கவும், பின்னர் மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="update_entry_delta_fallback">என்ட்ரி-டெல்டா நிறுவு முடியவில்லை; முழு APK பதிவிறக்கம் செய்யப்படுகிறது.</string>
+    <string name="apk_missing_or_unreadable">APK கோப்பு இல்லை அல்லது படிக்க முடியவில்லை: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider பாதை பிழை: %1$s</string>
+    <string name="apk_no_installer">இந்தச் சாதனத்தில் Android பேக்கேஜ் நிறுவி இல்லை</string>
+    <string name="apk_permission_denied">APK நிறுவியைத் தொடங்கும்போது அனுமதி மறுக்கப்பட்டது</string>
+    <string name="apk_installer_launch_failed">APK நிறுவியைத் தொடங்க முடியவில்லை</string>
+    <string name="apk_unknown_sources_error">அறியாத செயலி மூலங்கள் அமைப்புகளைத் திறக்க முடியவில்லை</string>
     <string name="auto_check_update">புதுப்பிப்புக்குத் தானாகச் சரிபார்க்கவும்</string>
     <string name="auto_check_update_desc">தொடக்கத்தில் புதிய செயலி பதிப்புகளைத் தானாகச் சரிபார்க்கும்.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">GitHub கிளgoritham பார்க்கவும்</string>
     <string name="github_latest_release">&amp;quot;புதிய பதிப்பு &amp;quot;</string>
     <string name="github_latest_release_desc">புதிய பதிப்பு மற்றும் மாற்ற விவரம் தேடவும்</string>
+    <string name="github_discussions">GitHub விவாதங்கள்</string>
+    <string name="github_discussions_desc">கேள்விகளைக் கேளுங்கள், பிழைகளைப் புகாரளிக்கவும் அல்லது கருத்துப் பகிர்ந்துகொள்ளுங்கள்</string>
     <string name="github_issue">GitHub பிரச்சினை</string>
     <string name="github_issue_desc">போக்குறுதி அறிக்கை அல்லது அம்சக் கோரிக்கை ஒப்படைக்கவும்</string>
     <string name="privacy_policy">Operations</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">சரிபார்க்கப்படவில்லை</string>
     <string name="lastfm_show_password">கடவுச்சொல்லைக் காட்டு</string>
     <string name="lastfm_hide_password">கடவுச்சொல்லை மறை</string>
+    <string name="login_with_username_password">பயனர்ப்பெயர்/கடவுச்சொல்லுடன் உள்நுழை</string>
+    <string name="lastfm_authorize_toast">உலாவியில் அங்கீகரித்து, பின்னர் அமர்வைப் பெறு என்பதைக் கிளிக் செய்யவும்</string>
+    <string name="lastfm_enter_credentials">முதலில் பயனர்ப்பெயர் மற்றும் கடவுச்சொல்லை உள்ளிடவும்</string>
+    <string name="lastfm_get_session_failed">Last.fm அமர்வைப் பெறுதல் தோல்வியடைந்தது: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm உள்நுழைவு தோல்வியடைந்தது</string>
+    <string name="lastfm_login_failed_detail">Last.fm உள்நுழைவு தோல்வியடைந்தது: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm-இல் உள்நுழைந்தது</string>
+    <string name="lastfm_logged_in_as">Last.fm-இல் %1$s ஆக உள்நுழைந்தது</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-ஐ இயக்கு</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-ஐ இயக்கு</string>
     <string name="listenbrainz_user_token">பயனர் டோக்கன்</string>
+    <string name="listenbrainz_user_token_desc">உங்கள் டோக்கனை https://listenbrainz.org/profile/ இலிருந்து பெறவும்.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz பயனர் டோக்கன்</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent மூலம் உங்கள் ListenBrainz சுயவிவரத்தைத் திறந்து, உங்கள் பயனர் டோக்கனை நகலெடுத்து, பின்னர் கீழே ஒட்டவும்.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz சுயவிவரத்தைத் திற</string>
+    <string name="connected_as">%1$s ஆக இணைக்கப்பட்டது</string>
+    <string name="verify_and_save">சரிபார்த்து &amp; சேமி</string>
+    <string name="listenbrainz_enter_token_first">முதலில் உங்கள் ListenBrainz பயனர் டோக்கனை உள்ளிடவும்</string>
+    <string name="listenbrainz_token_saved">ListenBrainz டோக்கன் சேமிக்கப்பட்டது</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">தற்போதைய குழு அளவைக் காட்டு</string>

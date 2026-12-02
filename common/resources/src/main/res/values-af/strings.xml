@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Maak alle velde skoon</string>
     <string name="copy">Kopiëer</string>
     <string name="copied_to_clipboard">Na knipbord gekopieer</string>
+    <string name="paste">Plak</string>
     <string name="update">Werk by</string>
     <string name="restart">Herbegin</string>
     <string name="stop">Stop</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">App-deteksie RPC het begin</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">media RPC</string>
     <string name="media_rpc_details">Gebruik jou huidige media-kombinasie vir Discord met Media RPC.</string>
     <string name="enable_media_rpc">Aktiveer Media RPC</string>
     <string name="start_media_rpc">Begin Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC het begin</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Eie RPC</string>
     <string name="custom_rpc_details">Laat die skep van eie rijkteenwoordigheid toe met Custom RPC.</string>
     <string name="enable_custom_rpc">Aktiveer Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC het begin</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC het begin</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Handmatige RPC</string>
     <string name="manual_rpc_details">Wissel tussen App-deteksie RPC en Media RPC.</string>
     <string name="enable_manual_rpc">Aktiveer Manual RPC</string>
     <string name="start_manual_rpc">Begin Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Meld aan met Discord</string>
+    <string name="paste_account_token">Plak jou rekeningtoken met die hand</string>
     <string name="logged_in">Aangemeld</string>
     <string name="logout">Meld af</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Toepassings-ID</string>
     <string name="custom_application_id">Aangepaste Discord-toepassings-ID</string>
     <string name="custom_application_id_desc">Oorheers die standaard Discord-toepassings-ID</string>
+    <string name="application_id_invalid">Voer asseblief \'n geldige Toepassings-ID in</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Verbindingsmetode</string>
     <string name="rpc_connection_method_desc">Kies hoe Kizzy met Discord verbind</string>
+    <string name="currently_using">Tans gebruik: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Jou Discord-rekening)</string>
     <string name="discord_oauth2_authorize">Verbind met Discord</string>
     <string name="discord_oauth2_authorize_desc">Magtig Kizzy toe om jou aktiwiteit op jou Discord-profiel te vertoon</string>
     <string name="discord_oauth2_client_id">Discord OAuth Kliënt-ID</string>
+    <string name="discord_oauth2_client_id_desc">Opsionele Discord Application ID (Client ID) vanaf https://discord.com/developers/applications. Laat leeg om Gateway-verbinding te gebruik.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-app %1$s</string>
+    <string name="tap_to_authorize_app">Tik om app %1$s te magtig</string>
+    <string name="authorized_app">Gemagtig • app %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-app %1$s gemagtig</string>
+    <string name="authorization_failed">Magtiging het misluk</string>
+    <string name="unexpected_error">Onverwagte fout: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Gebruikersprofiel</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">Pouseer logboeke</string>
     <string name="resume_logs">Hervat logboeke</string>
     <string name="filter_logs">Filter logboeke</string>
+    <string name="log_level_verbose">UITVOERIG</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INLIGTING</string>
+    <string name="log_level_warn">WAARSKWING</string>
+    <string name="log_level_error">FOUT</string>
     <string name="jump_to_top">Spring na bo</string>
     <string name="jump_to_bottom">Spring na onder</string>
     <string name="save_logs_to_file">Logboeke na lêer stuur</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">Geen opdaterings beskikbaar nie</string>
     <string name="update_installing">Installeer…</string>
     <string name="update_download_error">Aflaai het gefaal. Probeer weer.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta word afgelaai</string>
+    <string name="ota_stage_applying_delta">Delta word toegepas</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry-bondel word afgelaai</string>
+    <string name="ota_stage_applying_entry_delta">Entry-delta word toegepas</string>
+    <string name="ota_stage_rebuilding_apk">APK word herbou</string>
+    <string name="ota_stage_downloading_update">Opdatering word afgelaai</string>
+    <string name="ota_stage_verifying_checksum">Kontrolesom word geverifieer</string>
+    <string name="ota_update_ready">Opdatering gereed</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) is gereed om te installeer.</string>
+    <string name="ota_reconstructed_delta">Heropgebou met ABI-delta-patch &amp; geverifieer.</string>
+    <string name="ota_full_apk_verified">Volledige APK afgelaai &amp; geverifieer.</string>
+    <string name="ota_install">Installeer</string>
+    <string name="ota_update_error">Opdateringsfout</string>
+    <string name="update_status_ready">Gereed</string>
+    <string name="update_status_preparing_delta">Entry-delta word voorberei...</string>
+    <string name="update_status_downloading_full">Volledige vrystellings-APK word afgelaai...</string>
+    <string name="update_status_patched_ready">Gepaste APK is gereed om te installeer</string>
+    <string name="update_status_full_ready">Volledige APK is gereed om te installeer</string>
+    <string name="update_status_update_ready">Opdatering is gereed om te installeer</string>
+    <string name="update_status_installing">Pakketinstalleerder word geopen...</string>
+    <string name="update_status_failed">Opdatering het misluk</string>
+    <string name="update_install_delta">Installeer Delta</string>
+    <string name="update_install_apk">Installeer APK</string>
+    <string name="update_unable_launch_installer">Kan die installeerder nie begin nie</string>
+    <string name="update_prepare_failed">Kon die opdatering nie voorberei nie</string>
+    <string name="update_enable_unknown_apps">Aktiveer asseblief \'Installeer onbekende apps\' vir Kizzy, en probeer weer.</string>
+    <string name="update_entry_delta_fallback">Instelling van die entry-delta is nie voltooi nie; volledige APK word afgelaai.</string>
+    <string name="apk_missing_or_unreadable">APK-lêer ontbreek of is onleesbaar: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-padfout: %1$s</string>
+    <string name="apk_no_installer">Geen Android-pakketinstalleerder beskikbaar op hierdie toestel nie</string>
+    <string name="apk_permission_denied">Toestemming geweier terwyl die APK-installeerder geopen word</string>
+    <string name="apk_installer_launch_failed">Kon die APK-installeerder nie begin nie</string>
+    <string name="apk_unknown_sources_error">Kan die instellings vir onbekende apps nie open nie</string>
     <string name="auto_check_update">Outomaties kyk vir opdatering</string>
     <string name="auto_check_update_desc">Kyk outomaties vir nuwe appweergawes wanneer die app begin.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">Ky die GitHub-bewaar</string>
     <string name="github_latest_release">&quot;Nuutste vrystelling &quot;</string>
     <string name="github_latest_release_desc">Kyk vir nuwe weergawe en wysigingslog</string>
+    <string name="github_discussions">GitHub-besprekings</string>
+    <string name="github_discussions_desc">Stel vrae, rapporteer foute of deel terugvoer</string>
     <string name="github_issue">GitHub-probleem</string>
     <string name="github_issue_desc">Dien \'n probleem in vir foutverslag of funksieversoek</string>
     <string name="privacy_policy">Privaatheidbeleid</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">Nie geëntifiseer nie</string>
     <string name="lastfm_show_password">Wys wagwoord</string>
     <string name="lastfm_hide_password">Versteek wagwoord</string>
+    <string name="login_with_username_password">Meld aan met gebruikersnaam/wagwoord</string>
+    <string name="lastfm_authorize_toast">Magtig in die blaaier, en klik dan Kry sessie</string>
+    <string name="lastfm_enter_credentials">Voer eers gebruikersnaam en wagwoord in</string>
+    <string name="lastfm_get_session_failed">Last.fm het sessie nie kon kry nie: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-aanmelding het misluk</string>
+    <string name="lastfm_login_failed_detail">Last.fm-aanmelding het misluk: %1$s</string>
+    <string name="lastfm_logged_in">Aangemeld by Last.fm</string>
+    <string name="lastfm_logged_in_as">Aangemeld by Last.fm as %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm aktiveer</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz aktiveer</string>
     <string name="listenbrainz_user_token">Gebruiker-token</string>
+    <string name="listenbrainz_user_token_desc">Kry jou token vanaf https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz-gebruiker-token</string>
+    <string name="listenbrainz_setup_desc">Maak jou ListenBrainz-profiel via AuthTabIntent oop, kopieer jou gebruiker-token en plak dit dan hieronder.</string>
+    <string name="open_listenbrainz_profile">Maak ListenBrainz-profiel oop</string>
+    <string name="connected_as">Verbind as %1$s</string>
+    <string name="verify_and_save">Verifieer &amp; Stoor</string>
+    <string name="listenbrainz_enter_token_first">Voer eers jou ListenBrainz-gebruiker-token in</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-token gestoor</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Wys huidige partygroottte</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Барлық өрістерді тазарту</string>
     <string name="copy">Көшіру</string>
     <string name="copied_to_clipboard">Буферге көшірілді</string>
+    <string name="paste">Кірістіру</string>
     <string name="update">Жаңарту</string>
     <string name="restart">Қайта іске қосу</string>
     <string name="stop">Тоқтату</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Қолданбаны анықтау RPC басталды</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медиа RPC</string>
     <string name="media_rpc_details">Discord үшін ағымдағы медиа үйлесіміңізді Media RPC арқылы пайдаланады.</string>
     <string name="enable_media_rpc">Media RPC қосу</string>
     <string name="start_media_rpc">Media RPC бастау</string>
     <string name="start_media_rpc_toast">Media RPC басталды</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Реттелген RPC</string>
     <string name="custom_rpc_details">Реттелген Rich Presence жасауға Custom RPC арқылы мүмкіндік береді.</string>
     <string name="enable_custom_rpc">Custom RPC қосу</string>
     <string name="start_custom_rpc_toast">Custom RPC басталды</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC басталды</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Қолмен RPC</string>
     <string name="manual_rpc_details">Қолданбаларды анықтау RPC және Media RPC арасында ауысыңыз.</string>
     <string name="enable_manual_rpc">Manual RPC қосу</string>
     <string name="start_manual_rpc">Manual RPC бастау</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord арқылы кіру</string>
+    <string name="paste_account_token">Оралу токеніңізді қолмен күшіріңіз</string>
     <string name="logged_in">Кірген</string>
     <string name="logout">Шығу</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Қолданба идентификаторы</string>
     <string name="custom_application_id">Арнаулы Discord қолданба идентификаторы</string>
     <string name="custom_application_id_desc">Әдефолтты Discord қолданба идентификаторын алмастырады</string>
+    <string name="application_id_invalid">Жарамды қолданба идентификаторын енгізіңіз</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Қосылу жолы</string>
     <string name="rpc_connection_method_desc">Kizzy Discord-қа қалай қосылатынын таңдаңыз</string>
+    <string name="currently_using">Қазір қолданылуда: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (сіздің Discord аккаунтыңыз)</string>
     <string name="discord_oauth2_authorize">Discord-қа қосылу</string>
     <string name="discord_oauth2_authorize_desc">Kizzy-ға Discord профиліңіздегі әрекетіңізді көрсетуге рұқсат беріңіз</string>
     <string name="discord_oauth2_client_id">Discord OAuth клиент ID-сі</string>
+    <string name="discord_oauth2_client_id_desc">https://discord.com/developers/applications мекенжайынан қалыпты Discord қолданба идентификаторы (Client ID). Gateway қосылуын пайдалану үшін бос қалдырыңыз.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC қолданбасы %1$s</string>
+    <string name="tap_to_authorize_app">Қолданба %1$s-ке рұқсат беру үшін басыңыз</string>
+    <string name="authorized_app">Рұқсат берілді • қолданба %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC қолданбасы %1$s рұқсат берілді</string>
+    <string name="authorization_failed">Авторизация сәтсіз аяқталды</string>
+    <string name="unexpected_error">Күтпеген қате: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Пайдаланушы профилі</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">Журналдарды кідірту</string>
     <string name="resume_logs">Журналдарды жалғастыру</string>
     <string name="filter_logs">Журналдарды сүзгілеу</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Жоғарыға өту</string>
     <string name="jump_to_bottom">Төменге өту</string>
     <string name="save_logs_to_file">Журналдарды файлға сақтау</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">Жаңарту жоқ</string>
     <string name="update_installing">Орнатылуда…</string>
     <string name="update_download_error">Жүктеу сәтсіз аяқталды. Қайта көріңіз.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta жүктеуде</string>
+    <string name="ota_stage_applying_delta">Delta қолдануда</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle жүктеуде</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta қолдануда</string>
+    <string name="ota_stage_rebuilding_apk">APK қайта құрастыруда</string>
+    <string name="ota_stage_downloading_update">Жаңарту жүктеуде</string>
+    <string name="ota_stage_verifying_checksum">Чексумма тексеруде</string>
+    <string name="ota_update_ready">Жаңарту дайын</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) орнатуға дайын.</string>
+    <string name="ota_reconstructed_delta">ABI delta патчі арқылы қайта құрылды &amp; тексерілді.</string>
+    <string name="ota_full_apk_verified">Толық APK жүктелді &amp; тексерілді.</string>
+    <string name="ota_install">Орнату</string>
+    <string name="ota_update_error">Жаңарту қатесі</string>
+    <string name="update_status_ready">Дайын</string>
+    <string name="update_status_preparing_delta">Entry-delta патчін дайындауда...</string>
+    <string name="update_status_downloading_full">Толық релиз APK жүктеуде...</string>
+    <string name="update_status_patched_ready">Патчталған APK орнатуға дайын</string>
+    <string name="update_status_full_ready">Толық APK орнатуға дайын</string>
+    <string name="update_status_update_ready">Жаңарту орнатуға дайын</string>
+    <string name="update_status_installing">Орнатқышты ашуда...</string>
+    <string name="update_status_failed">Жаңарту сәтсіз аяқталды</string>
+    <string name="update_install_delta">Delta орнату</string>
+    <string name="update_install_apk">APK орнату</string>
+    <string name="update_unable_launch_installer">Орнатқышты іске қосу мүмкін емес</string>
+    <string name="update_prepare_failed">Жаңартуды дайындау мүмкін болмады</string>
+    <string name="update_enable_unknown_apps">Kizzy үшін \'Install unknown apps\' опциясын қосыңыз, содан кейін қайта көріңіз.</string>
+    <string name="update_entry_delta_fallback">Entry-delta орнату аяқталмады; толық APK жүктелуде.</string>
+    <string name="apk_missing_or_unreadable">APK файлы жоқ немесе оқу мүмкін емес: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider жолы қатесі: %1$s</string>
+    <string name="apk_no_installer">Бұл құрылғыда Android пакет орнатқышы жоқ</string>
+    <string name="apk_permission_denied">APK орнатқышын іске қосу кезінде рұқсат берілмеді</string>
+    <string name="apk_installer_launch_failed">APK орнатқышын іске қосу мүмкін болмады</string>
+    <string name="apk_unknown_sources_error">Белгісіз қолданбалар параметрлерін ашу мүмкін емес</string>
     <string name="auto_check_update">Жаңартуды автоматты тексеру</string>
     <string name="auto_check_update_desc">Қолданбаның жаңа нұсқаларын іске қосқанда автоматты тексеру.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">GitHub репозиторийін қараңыз</string>
     <string name="github_latest_release">&quot;Соңғы шығарылым &quot;</string>
     <string name="github_latest_release_desc">Жаңа нұсқа мен өзгерістер журналын іздеңіз</string>
+    <string name="github_discussions">GitHub талқылаулары</string>
+    <string name="github_discussions_desc">Сұрақ қойыңыз, қателерді хабарлаңыз немесе пікір бөлісіңіз</string>
     <string name="github_issue">GitHub мәселесі</string>
     <string name="github_issue_desc">Қате туралы есеп немесе функция сұрауы үшін мәселе жіберіңіз</string>
     <string name="privacy_policy">Құпиялылық саясаты</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">Расталмады</string>
     <string name="lastfm_show_password">Құпиясөзді көрсету</string>
     <string name="lastfm_hide_password">Құпиясөзді жасыру</string>
+    <string name="login_with_username_password">Пайдаланушы аты/құпиясөзбен кіру</string>
+    <string name="lastfm_authorize_toast">Браузерде авторизация беріңіз, содан кейін «Сеансты алу» батырмасын басыңыз</string>
+    <string name="lastfm_enter_credentials">Алдымен пайдаланушы аты мен құпиясөзді енгізіңіз</string>
+    <string name="lastfm_get_session_failed">Last.fm сеансын алу сәтсіз аяқталды: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm кіру сәтсіз аяқталды</string>
+    <string name="lastfm_login_failed_detail">Last.fm кіру сәтсіз аяқталды: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm-ге кірдіңіз</string>
+    <string name="lastfm_logged_in_as">Last.fm-ге %1$s ретінде кірдіңіз</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-ді қосу</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-ді қосу</string>
     <string name="listenbrainz_user_token">Пайдаланушы токені</string>
+    <string name="listenbrainz_user_token_desc">Токеніңізді https://listenbrainz.org/profile/ мекенжайынан алыңыз.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz пайдаланушы токені</string>
+    <string name="listenbrainz_setup_desc">ListenBrainz профиліңізді AuthTabIntent арқылы ашыңыз, Пайдаланушы токенін көшіріңіз, содан кейін оны төменге енгізіңіз.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz профилін ашу</string>
+    <string name="connected_as">%1$s ретінде қосылды</string>
+    <string name="verify_and_save">Тексеру &amp; Сақтау</string>
+    <string name="listenbrainz_enter_token_first">Алдымен ListenBrainz пайдаланушы токенін енгізіңіз</string>
+    <string name="listenbrainz_token_saved">ListenBrainz токені сақталды</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Топтың ағымдағы өлшемін көрсету</string>

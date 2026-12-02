@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Whakakorea ngā Mara Katoa</string>
     <string name="copy">Tāhuatia</string>
     <string name="copied_to_clipboard">Kua tāruatia ki te papatopenga</string>
+    <string name="paste">Whakapāngo</string>
     <string name="update">Whakahou</string>
     <string name="restart">Tīmata anō</string>
     <string name="stop">Whakamutu</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Kua tīmata te Kimi Taupānga RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC Pāpāho</string>
     <string name="media_rpc_details">Ka whakamahi i tō huinga pāpāho o nāianei mō Discord mā te Media RPC.</string>
     <string name="enable_media_rpc">Whakakā i te RPC Pāpāho</string>
     <string name="start_media_rpc">Tīmata te RPC Pāpāho</string>
     <string name="start_media_rpc_toast">Kua tīmata te RPC Pāpāho</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC whakaritea</string>
     <string name="custom_rpc_details">Ka whakaae kia waihangahia he Aroaro Whai Rawa ritenga mā te Custom RPC.</string>
     <string name="enable_custom_rpc">Whakakā i te RPC Ritenga</string>
     <string name="start_custom_rpc_toast">Karere tīmatanga o te RPC whakaritea</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Karere tīmatanga o te RPC tūhoko</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC ā-Ringa</string>
     <string name="manual_rpc_details">Huri i waenga i te Kimi Taupānga RPC me te RPC Pāpāho.</string>
     <string name="enable_manual_rpc">Whakakā i te RPC ā-Ringa</string>
     <string name="start_manual_rpc">Tīmata te RPC ā-Ringa</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Takiuru ki a Discord</string>
+    <string name="paste_account_token">Whakapirihia tō tohu o te kaute ā-ringa</string>
     <string name="logged_in">Kua takiuru</string>
     <string name="logout">Takahi</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID Tono</string>
     <string name="custom_application_id">ID Tono Mahi Ritenga</string>
     <string name="custom_application_id_desc">Ka whakakapi i te ID tono taunoa a Discord</string>
+    <string name="application_id_invalid">Tēnā koa, tāuruhia he ID Tono e tika ana</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Tikina huarahi</string>
     <string name="rpc_connection_method_desc">Whiriwhiri te manner Kizzy e hono ki Discord</string>
+    <string name="currently_using">E whakamahia ana ināianei: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (tou kōtuitanga Discord)</string>
     <string name="discord_oauth2_authorize">Hono ki Discord</string>
     <string name="discord_oauth2_authorize_desc">Tuku Kizzy ki te whakaatu i tō mahi ki tō kōtuitanga Discord</string>
     <string name="discord_oauth2_client_id">ID Kiritaki OAuth a Discord</string>
+    <string name="discord_oauth2_client_id_desc">ID Tono Discord (Client ID) kōwhiringa mai i https://discord.com/developers/applications. Waiho kia kore ki te whakamahi i te hononga Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Taupānga RPC %1$s</string>
+    <string name="tap_to_authorize_app">Pāwhiritia kia whakaaetia te taupānga %1$s</string>
+    <string name="authorized_app">Kua whakaaetia • taupānga %1$s</string>
+    <string name="rpc_app_authorized_toast">Kua whakaaetia te taupānga RPC %1$s</string>
+    <string name="authorization_failed">Kua rahua te whakaaetanga</string>
+    <string name="unexpected_error">Hapa kāore i tumanakohia: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Kōtaha Kaiwhakamahi</string>
@@ -443,6 +458,11 @@
     <string name="pause_logs">Tātai ngā Taki</string>
     <string name="resume_logs">Tīmata anō ngā Taki</string>
     <string name="filter_logs">Tātari ngā Taki</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Peke ki te Runga</string>
     <string name="jump_to_bottom">Peke ki te Raro</string>
     <string name="save_logs_to_file">Tiaki ngā rauhere ki te kōpua</string>
@@ -464,6 +484,40 @@
     <string name="update_no_updates_available">Kāore he whakahou e wātea ana</string>
     <string name="update_installing">Kei te Whakauru…</string>
     <string name="update_download_error">Kua rahua te Tango. Whakamātau Anō.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Kei te tango i te Delta</string>
+    <string name="ota_stage_applying_delta">Kei te whakamahia te Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Kei te tango i te Kete Tīmatanga</string>
+    <string name="ota_stage_applying_entry_delta">Kei te whakamahia te Delta Tīmatanga</string>
+    <string name="ota_stage_rebuilding_apk">Kei te hanga anō i te APK</string>
+    <string name="ota_stage_downloading_update">Kei te tango i te whakahou</string>
+    <string name="ota_stage_verifying_checksum">Kei te tautuhi i te checksum</string>
+    <string name="ota_update_ready">Kua rite te whakahou</string>
+    <string name="ota_ready_to_install">Kua rite %1$s (%2$d) ki te tāuta.</string>
+    <string name="ota_reconstructed_delta">Kua hanga anō mā te paeti delta ABI &amp; kua tautuhia.</string>
+    <string name="ota_full_apk_verified">Kua tango i te APK katoa &amp; kua tautuhia.</string>
+    <string name="ota_install">Tāuta</string>
+    <string name="ota_update_error">Hapa Whakahou</string>
+    <string name="update_status_ready">Kua rite</string>
+    <string name="update_status_preparing_delta">Kei te whakarite i te paeti delta...</string>
+    <string name="update_status_downloading_full">Kei te tango i te APK katoa...</string>
+    <string name="update_status_patched_ready">Kua paeti te APK, kua rite ki te tāuta</string>
+    <string name="update_status_full_ready">Kua rite te APK katoa ki te tāuta</string>
+    <string name="update_status_update_ready">Kua rite te whakahou ki te tāuta</string>
+    <string name="update_status_installing">Kei te huaki te kaiwhakauru pakete...</string>
+    <string name="update_status_failed">Kua rahua te whakahou</string>
+    <string name="update_install_delta">Tāuta te Delta</string>
+    <string name="update_install_apk">Tāuta te APK</string>
+    <string name="update_unable_launch_installer">Kāore e taea te tīmatanga i te kaiwhakauru</string>
+    <string name="update_prepare_failed">Kua rahua te whakarite i te whakahou</string>
+    <string name="update_enable_unknown_apps">Tēnā koa, whakakāhia \'Install unknown apps\' mō a Kizzy, ka whakamātau anō.</string>
+    <string name="update_entry_delta_fallback">Kāore i oti te tāuta delta o te Kete Tīmatanga; kei te tango i te APK katoa.</string>
+    <string name="apk_missing_or_unreadable">Kāore he kōnae APK, kāore e taea te pānui: %1$s</string>
+    <string name="apk_fileprovider_error">Hapa ara FileProvider: %1$s</string>
+    <string name="apk_no_installer">Kāore he kaiwhakauru pakete Android kei tēnei wharekete</string>
+    <string name="apk_permission_denied">Kua whakakorea te whakaaetanga i te tīmatanga i te kaiwhakauru APK</string>
+    <string name="apk_installer_launch_failed">Kua rahua te tīmatanga i te kaiwhakauru APK</string>
+    <string name="apk_unknown_sources_error">Kāore e taea te huaki i ngā tautuhinga Taupānga Kore e Mōhiohia</string>
     <string name="auto_check_update">Arotake Whakahou Aunoa</string>
     <string name="auto_check_update_desc">Arotake aunoa mō ngā tukinga hou o te taupānga i te tīmatanga.</string>
 
@@ -472,6 +526,8 @@
     <string name="github_readme_desc">Tirohia te putunga GitHub</string>
     <string name="github_latest_release">&quot;Tukunga hōu rawa atu &quot;</string>
     <string name="github_latest_release_desc">Rapua he putanga hōu me te rārangi huringa</string>
+    <string name="github_discussions">Ngā Kōrero GitHub</string>
+    <string name="github_discussions_desc">Pātai atu, pūrongo pepeke, tohaina rānei he urupare</string>
     <string name="github_issue">Take GitHub</string>
     <string name="github_issue_desc">Tukuna he take mō te purongo pepeke, te tono āhuatanga rānei</string>
     <string name="privacy_policy">Kaupapa Tūmataiti</string>
@@ -501,6 +557,14 @@
     <string name="lastfm_not_authenticated">Kāore i Manatoko</string>
     <string name="lastfm_show_password">Whakaatu i te Kupuhipa</string>
     <string name="lastfm_hide_password">Huna i te Kupuhipa</string>
+    <string name="login_with_username_password">Takiuru ki te Ingoa Kaiwhakamahi me te Irirangi</string>
+    <string name="lastfm_authorize_toast">Whakaaetia i te pūtirotui, kātahi pāwhiritia te Tikina te Wātū</string>
+    <string name="lastfm_enter_credentials">Tāuruhia tuatahi te ingoa kaiwhakamahi me te irirangi</string>
+    <string name="lastfm_get_session_failed">Kua rahua te tikina i te Wātū Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Kua rahua te takiuru ki a Last.fm</string>
+    <string name="lastfm_login_failed_detail">Kua rahua te takiuru ki a Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Kua takiuru ki a Last.fm</string>
+    <string name="lastfm_logged_in_as">Kua takiuru ki a Last.fm hei %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Whakakā i a Libre.fm</string>
@@ -512,6 +576,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Whakakā i a ListenBrainz</string>
     <string name="listenbrainz_user_token">Tohu Kaiwhakamahi</string>
+    <string name="listenbrainz_user_token_desc">Tikina tō tohu mai i https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Tohu Kaiwhakamahi ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Huakina tō profil ListenBrainz mā te AuthTabIntent, tāruatia tō Tohu Kaiwhakamahi, ka whakapāngo i raro nei.</string>
+    <string name="open_listenbrainz_profile">Huakina te Profil ListenBrainz</string>
+    <string name="connected_as">Kua hono hei %1$s</string>
+    <string name="verify_and_save">Tautuhi &amp; Tiaki</string>
+    <string name="listenbrainz_enter_token_first">Tāuruhia tuatahi tō Tohu Kaiwhakamahi ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Kua tiakina te Tohu ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Whakaatu i te Rahi o te Rōpū o Nāianei</string>

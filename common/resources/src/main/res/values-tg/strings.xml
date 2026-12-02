@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Ҳамаи майдонҳоро тоза кунед</string>
     <string name="copy">Нусха баред</string>
     <string name="copied_to_clipboard">Ба буфери хотира нусхабардорӣ шуд</string>
+    <string name="paste">Гузоштан</string>
     <string name="update">Навсозӣ</string>
     <string name="restart">Аз нав оғоз кардан</string>
     <string name="stop">Қатъ кардан</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Набурдани барномаҳо RPC оғоз шуд</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медиа RPC</string>
     <string name="media_rpc_details">Комбинатсияи ҷории медиаии худро барои Discord бо Media RPC истифода мебарад.</string>
     <string name="enable_media_rpc">RPC-и медиаро фаъол созед</string>
     <string name="start_media_rpc">RPC-и медиаро оғоз кунед</string>
     <string name="start_media_rpc_toast">RPC-и медиаӣ оғоз шуд</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC-и шахсӣ</string>
     <string name="custom_rpc_details">Барои сохтани Rich Presence-и шахсӣ бо Custom RPC имкон медиҳад.</string>
     <string name="enable_custom_rpc">RPC-и шахсиро фаъол созед</string>
     <string name="start_custom_rpc_toast">Огоҳии оғози RPC-и фард</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Огоҳии оғози RPC-и консол</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC-и дастӣ</string>
     <string name="manual_rpc_details">Байни Набурдани Барномаҳо RPC ва Media RPC гузаред.</string>
     <string name="enable_manual_rpc">RPC-и дастӣ-ро фаъол созед</string>
     <string name="start_manual_rpc">RPC-и дастӣ оғоз кунед</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Воридшавӣ тавассути Discord</string>
+    <string name="paste_account_token">Нишонаи ҳисобро ба таврии дастӣ часп кунед</string>
     <string name="logged_in">Даромадааст</string>
     <string name="logout">Баромадан</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID-и барнома</string>
     <string name="custom_application_id">ID-и барномаи фаъолияти шахсӣ</string>
     <string name="custom_application_id_desc">ID-и барномаи Discord-и пешфарзро пушти сар мекунад</string>
+    <string name="application_id_invalid">Лутфан ID-и барномаи эътибордорро ворид кунед</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Усули пайвастшавӣ</string>
     <string name="rpc_connection_method_desc">Интихобед ку да Kizzy бо Discord пайваст шавад</string>
+    <string name="currently_using">Дар истифода: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ҳисоби Discord-и шумо)</string>
     <string name="discord_oauth2_authorize">Бо Discord пайваст шавед</string>
     <string name="discord_oauth2_authorize_desc">Иҷозод ба Kizzy фаъолияти шуморо дар профили Discord-и шумто нишон диҳад</string>
     <string name="discord_oauth2_client_id">ID-и мизоҷи Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">ID-и ихтиёрии барномаи Discord (Client ID) аз https://discord.com/developers/applications. Барои истифодаи пайвасти Gateway холӣ гузоред.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Барномаи RPC %1$s</string>
+    <string name="tap_to_authorize_app">Барои иҷозат додан ба барномаи %1$s занед</string>
+    <string name="authorized_app">Иҷозат дода шуд • барномаи %1$s</string>
+    <string name="rpc_app_authorized_toast">Ба барномаи RPC %1$s иҷозат дода шуд</string>
+    <string name="authorization_failed">Иҷозат додан ноком шуд</string>
+    <string name="unexpected_error">Хатогии ғайричашмдошт: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Профили корбар</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Қайдҳоро таваққуф кунед</string>
     <string name="resume_logs">Қайдҳоро идома диҳед</string>
     <string name="filter_logs">Қайдҳоро филтр кунед</string>
+    <string name="log_level_verbose">МУФАССАЛ</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">МАЪЛУМОТ</string>
+    <string name="log_level_warn">ҲУШДОР</string>
+    <string name="log_level_error">ХАТОГӢ</string>
     <string name="jump_to_top">Ба боло гузаред</string>
     <string name="jump_to_bottom">Ба поён гузаред</string>
     <string name="save_logs_to_file">Саҳротҳоро дар файл захир кунед</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Ҳеҷ навсозӣ дастрас нест</string>
     <string name="update_installing">Насб мешавад…</string>
     <string name="update_download_error">Боргирӣ ноком шуд. Боз кӯшиш кунед.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Делта бор мешавад</string>
+    <string name="ota_stage_applying_delta">Делта татбиқ мешавад</string>
+    <string name="ota_stage_downloading_entry_bundle">Бастаи вурудӣ бор мешавад</string>
+    <string name="ota_stage_applying_entry_delta">Делтаи вурудӣ татбиқ мешавад</string>
+    <string name="ota_stage_rebuilding_apk">APK аз нав сохта мешавад</string>
+    <string name="ota_stage_downloading_update">Навсозӣ бор мешавад</string>
+    <string name="ota_stage_verifying_checksum">Суммаи назоратӣ санҷида мешавад</string>
+    <string name="ota_update_ready">Навсозӣ тайёр аст</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) барои насб тайёр аст.</string>
+    <string name="ota_reconstructed_delta">Аз тариқи ислоҳи делтаи ABI аз нав сохта шуд &amp; тасдиқ шуд.</string>
+    <string name="ota_full_apk_verified">APK-и пурра боргирӣ шуд &amp; тасдиқ шуд.</string>
+    <string name="ota_install">Насб кардан</string>
+    <string name="ota_update_error">Хатои навсозӣ</string>
+    <string name="update_status_ready">Тайёр</string>
+    <string name="update_status_preparing_delta">Тайёр кардани ислоҳи делтаи вурудӣ...</string>
+    <string name="update_status_downloading_full">Боргирӣ кардани APK-и пурраи релиз...</string>
+    <string name="update_status_patched_ready">APK-и ислоҳшуда барои насб тайёр аст</string>
+    <string name="update_status_full_ready">APK-и пурра барои насб тайёр аст</string>
+    <string name="update_status_update_ready">Навсозӣ барои насб тайёр аст</string>
+    <string name="update_status_installing">Кушодани насбкунандаи бастаҳо...</string>
+    <string name="update_status_failed">Навсозӣ ноком шуд</string>
+    <string name="update_install_delta">Насби делта</string>
+    <string name="update_install_apk">Насби APK</string>
+    <string name="update_unable_launch_installer">Насбкунандаро оғоз кардан имконпазир нест</string>
+    <string name="update_prepare_failed">Навсозиро тайёр кардан ноком шуд</string>
+    <string name="update_enable_unknown_apps">Лутфан барои Kizzy \'Насби барномаҳои номаълум\'-ро фаъол кунед, сипас боз кӯшиш кунед.</string>
+    <string name="update_entry_delta_fallback">Насби делтаи вурудӣ анҷом нашуд; APK-и пурра бор мешавад.</string>
+    <string name="apk_missing_or_unreadable">Файли APK вуҷуд надорад ё хонда намешавад: %1$s</string>
+    <string name="apk_fileprovider_error">Хатогии роҳи FileProvider: %1$s</string>
+    <string name="apk_no_installer">Дар ин дастгоҳ насбкунандаи бастаҳои Android мавҷуд нест</string>
+    <string name="apk_permission_denied">Ҳангоми оғози насбкунандаи APK иҷозат дода нашуд</string>
+    <string name="apk_installer_launch_failed">Насбкунандаи APK оғоз карда нашуд</string>
+    <string name="apk_unknown_sources_error">Танзимоти Барномаҳои номаълумро кушодан имконпазир нест</string>
     <string name="auto_check_update">Санҷидани худкори навсозӣ</string>
     <string name="auto_check_update_desc">Ҳангоми оғоз навсозиҳои нави барномаро ба таври худкор санҷед.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Маҷмӯи GitHub-ро санҷед</string>
     <string name="github_latest_release">&quot;Охирин нашр &quot;</string>
     <string name="github_latest_release_desc">Барои версияи нав ва тағйирот ҷустуҷӯ кунед</string>
+    <string name="github_discussions">Муҳокимаҳои GitHub</string>
+    <string name="github_discussions_desc">Савол диҳед, хатогӣ гузориш диҳед ё фикр мубодила кунед</string>
     <string name="github_issue">Масъалаи GitHub</string>
     <string name="github_issue_desc">Барои гузориши хато ё дархости имконият масъала пешниҳод кунед</string>
     <string name="privacy_policy">Сиёсати махфият</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Тасдиқ нашудааст</string>
     <string name="lastfm_show_password">Рамзро нишон диҳед</string>
     <string name="lastfm_hide_password">Рамзро пинҳон кунед</string>
+    <string name="login_with_username_password">Воридшавӣ бо номи корбар/рамз</string>
+    <string name="lastfm_authorize_toast">Дар браузер иҷозат диҳед, сипас \'Ҷаласа гиред\'-ро клик кунед</string>
+    <string name="lastfm_enter_credentials">Аввал номи корбар ва рамзро ворид кунед</string>
+    <string name="lastfm_get_session_failed">Гирифтани Ҷалса аз Last.fm ноком шуд: %1$s</string>
+    <string name="lastfm_login_failed">Воридшавӣ ба Last.fm ноком шуд</string>
+    <string name="lastfm_login_failed_detail">Воридшавӣ ба Last.fm ноком шуд: %1$s</string>
+    <string name="lastfm_logged_in">Ба Last.fm ворид шудед</string>
+    <string name="lastfm_logged_in_as">Ба Last.fm ҳамчун %1$s ворид шудед</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-ро фаъол созед</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-ро фаъол созед</string>
     <string name="listenbrainz_user_token">Нишонаи корбар</string>
+    <string name="listenbrainz_user_token_desc">Нишонаи худро аз ин суроға гиред: https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Нишонаи корбари ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Профили ListenBrainz-и худро тавассути AuthTabIntent кушоед, Нишонаи корбарии худро нусха баред, сипас онро дар поён гузошед.</string>
+    <string name="open_listenbrainz_profile">Кушодани профили ListenBrainz</string>
+    <string name="connected_as">Пайвастшуда ҳамчун %1$s</string>
+    <string name="verify_and_save">Санҷидан &amp; Захира кардан</string>
+    <string name="listenbrainz_enter_token_first">Аввал нишонаи корбари ListenBrainz-и худро ворид кунед</string>
+    <string name="listenbrainz_token_saved">Нишонаи ListenBrainz захира шуд</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Андозаи ҷории гурӯҳро нишон диҳед</string>

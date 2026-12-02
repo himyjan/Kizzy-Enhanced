@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Rensa alla fält</string>
     <string name="copy">Kopiera</string>
     <string name="copied_to_clipboard">Kopierat till urklipp</string>
+    <string name="paste">Klistra in</string>
     <string name="update">Uppdatera</string>
     <string name="restart">Starta om</string>
     <string name="stop">Stoppa</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Appdetektering RPC startad</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Media-RPC</string>
     <string name="media_rpc_details">Använder din nuvarande mediakombination för Discord med Media RPC.</string>
     <string name="enable_media_rpc">Aktivera Media RPC</string>
     <string name="start_media_rpc">Starta Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC har startats</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Anpassad RPC</string>
     <string name="custom_rpc_details">Tillåter skapande av anpassad Rich Presence med Custom RPC.</string>
     <string name="enable_custom_rpc">Aktivera Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC har startats</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC har startats</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuell RPC</string>
     <string name="manual_rpc_details">Växla mellan Appidentifiering RPC och Media RPC.</string>
     <string name="enable_manual_rpc">Aktivera Manual RPC</string>
     <string name="start_manual_rpc">Starta Manual RPC</string>
@@ -336,20 +340,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Logga in med Discord</string>
+    <string name="paste_account_token">Klistra in ditt kontotoken manuellt</string>
     <string name="logged_in">Inloggad</string>
     <string name="logout">Logga ut</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Program-ID</string>
     <string name="custom_application_id">Custom applikations-ID</string>
     <string name="custom_application_id_desc">Åsidosätter standard Discord-applikations-ID</string>
+    <string name="application_id_invalid">Ange ett giltigt applikations-ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Anslutningsmetod</string>
     <string name="rpc_connection_method_desc">Välj hur Kizzy ansluter till Discord</string>
+    <string name="currently_using">Använder just nu: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ditt Discord-konto)</string>
     <string name="discord_oauth2_authorize">Anslut till Discord</string>
     <string name="discord_oauth2_authorize_desc">Låt Kizzy visa din aktivitet på din Discord-profil</string>
     <string name="discord_oauth2_client_id">Discord OAuth-klient-ID</string>
+    <string name="discord_oauth2_client_id_desc">Valfritt Discord Application ID (Client ID) från https://discord.com/developers/applications. Lämna tomt för att använda Gateway-anslutning.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-app %1$s</string>
+    <string name="tap_to_authorize_app">Tryck för att auktorisera app %1$s</string>
+    <string name="authorized_app">Auktoriserad • app %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-app %1$s auktoriserad</string>
+    <string name="authorization_failed">Auktorisering misslyckades</string>
+    <string name="unexpected_error">Oväntat fel: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Användarprofil</string>
@@ -441,6 +456,11 @@
     <string name="pause_logs">Pausa loggar</string>
     <string name="resume_logs">Återuppta loggar</string>
     <string name="filter_logs">Filtrera loggar</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Hoppa till toppen</string>
     <string name="jump_to_bottom">Hoppa till botten</string>
     <string name="save_logs_to_file">Spara loggar i en fil</string>
@@ -461,6 +481,40 @@
     <string name="update_no_updates_available">Inga uppdateringar tillgängliga</string>
     <string name="update_installing">Installerar…</string>
     <string name="update_download_error">Nedladdningen misslyckades. Försök igen.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Laddar ned delta</string>
+    <string name="ota_stage_applying_delta">Tillämpar delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Laddar ned entry-bundle</string>
+    <string name="ota_stage_applying_entry_delta">Tillämpar entry-delta</string>
+    <string name="ota_stage_rebuilding_apk">Bygger om APK</string>
+    <string name="ota_stage_downloading_update">Laddar ned uppdatering</string>
+    <string name="ota_stage_verifying_checksum">Verifierar checksumma</string>
+    <string name="ota_update_ready">Uppdatering klar</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) är redo att installeras.</string>
+    <string name="ota_reconstructed_delta">Återskapad via ABI-delta-patch &amp; verifierad.</string>
+    <string name="ota_full_apk_verified">Fullständig APK nedladdad &amp; verifierad.</string>
+    <string name="ota_install">Installera</string>
+    <string name="ota_update_error">Uppdateringsfel</string>
+    <string name="update_status_ready">Klar</string>
+    <string name="update_status_preparing_delta">Förbereder entry-delta-patch...</string>
+    <string name="update_status_downloading_full">Laddar ned fullständig release-APK...</string>
+    <string name="update_status_patched_ready">Patchad APK redo att installeras</string>
+    <string name="update_status_full_ready">Fullständig APK redo att installeras</string>
+    <string name="update_status_update_ready">Uppdatering redo att installeras</string>
+    <string name="update_status_installing">Öppnar paketinstalleraren...</string>
+    <string name="update_status_failed">Uppdateringen misslyckades</string>
+    <string name="update_install_delta">Installera delta</string>
+    <string name="update_install_apk">Installera APK</string>
+    <string name="update_unable_launch_installer">Kan inte starta installeraren</string>
+    <string name="update_prepare_failed">Kunde inte förbereda uppdateringen</string>
+    <string name="update_enable_unknown_apps">Aktivera \'Installera okända appar\' för Kizzy och försök igen.</string>
+    <string name="update_entry_delta_fallback">Entry-delta-installationen slutfördes inte; laddar ned fullständig APK.</string>
+    <string name="apk_missing_or_unreadable">APK-filen saknas eller är oläsbar: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-sökvägsfel: %1$s</string>
+    <string name="apk_no_installer">Ingen Android-paketinstallerare tillgänglig på den här enheten</string>
+    <string name="apk_permission_denied">Behörighet nekades vid start av APK-installeraren</string>
+    <string name="apk_installer_launch_failed">Kunde inte starta APK-installeraren</string>
+    <string name="apk_unknown_sources_error">Kan inte öppna inställningarna för okända appar</string>
     <string name="auto_check_update">Automatisk kontroll av uppdateringar</string>
     <string name="auto_check_update_desc">Sök automatiskt efter nya versioner av appen vid start.</string>
 
@@ -469,6 +523,8 @@
     <string name="github_readme_desc">Visa GitHub-lagringsplatsen</string>
     <string name="github_latest_release">&amp;quot;Senaste versionen &amp;quot;</string>
     <string name="github_latest_release_desc">Hitta ny version och ändringslogg</string>
+    <string name="github_discussions">GitHub-diskussioner</string>
+    <string name="github_discussions_desc">Ställ frågor, rapportera buggar eller dela feedback</string>
     <string name="github_issue">GitHub-problem</string>
     <string name="github_issue_desc">Skicka in ett ärende för felrapport eller funktionsbegäran</string>
     <string name="privacy_policy">Integritetspolicy</string>
@@ -498,6 +554,14 @@
     <string name="lastfm_not_authenticated">Inte autentiserad</string>
     <string name="lastfm_show_password">Visa lösenord</string>
     <string name="lastfm_hide_password">Dölj lösenord</string>
+    <string name="login_with_username_password">Logga in med användarnamn/lösenord</string>
+    <string name="lastfm_authorize_toast">Auktorisera i webbläsaren och klicka sedan på Hämta session</string>
+    <string name="lastfm_enter_credentials">Ange användarnamn och lösenord först</string>
+    <string name="lastfm_get_session_failed">Last.fm: kunde inte hämta session: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm inloggning misslyckades</string>
+    <string name="lastfm_login_failed_detail">Last.fm inloggning misslyckades: %1$s</string>
+    <string name="lastfm_logged_in">Inloggad på Last.fm</string>
+    <string name="lastfm_logged_in_as">Inloggad på Last.fm som %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Aktivera Libre.fm</string>
@@ -509,6 +573,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Aktivera ListenBrainz</string>
     <string name="listenbrainz_user_token">Användartoken</string>
+    <string name="listenbrainz_user_token_desc">Hämta din token från https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz-användartoken</string>
+    <string name="listenbrainz_setup_desc">Öppna din ListenBrainz-profil via AuthTabIntent, kopiera din användartoken och klistra in den nedan.</string>
+    <string name="open_listenbrainz_profile">Öppna ListenBrainz-profil</string>
+    <string name="connected_as">Ansluten som %1$s</string>
+    <string name="verify_and_save">Verifiera &amp; Spara</string>
+    <string name="listenbrainz_enter_token_first">Ange din ListenBrainz-användartoken först</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-token sparad</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Visa aktuell partystorlek</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">بارلىق سۆزلەرنى تازىلاش</string>
     <string name="copy">كۆچۈر</string>
     <string name="copied_to_clipboard">كۆچۈرۈلدى</string>
+    <string name="paste">چاپلاش</string>
     <string name="update">يېڭىلاش</string>
     <string name="restart">قايتا باشلاش</string>
     <string name="stop">توختىتىش</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">ئەپ بايقاش RPC باشلاش ئۇقتۇرۇشى</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">ۋاسىتە RPC</string>
     <string name="media_rpc_details">Discord ئۈچۈن نۆۋەتتىكى ۋاسىتە بىرىكمىسىنى ۋاسىتە RPC بىلەن ئىشلىتىدۇ.</string>
     <string name="enable_media_rpc">ۋاسىتە RPC نى قوزغات</string>
     <string name="start_media_rpc">ۋاسىتە RPC نى باشلاش</string>
     <string name="start_media_rpc_toast">ۋاسىتە RPC باشلاندى</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">ئالاھىدە RPC</string>
     <string name="custom_rpc_details">ئالاھىدە Rich Presence نى ئۆز RPC بىلەن قۇرۇشقا يول قويىدۇ.</string>
     <string name="enable_custom_rpc">ئالاھىدە RPC نى قوزغات</string>
     <string name="start_custom_rpc_toast">ئۆز RPC باشلاش ئۇقتۇرۇشى</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">كونسول RPC باشلاش ئۇقتۇرۇشى</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">قولدا RPC</string>
     <string name="manual_rpc_details">ئەپ بايقاش RPC ۋە ۋاسىتە RPC ئارىسىدا ئالماشتۇرۇڭ.</string>
     <string name="enable_manual_rpc">قولدا RPC نى قوزغات</string>
     <string name="start_manual_rpc">قولدا RPC نى باشلاش</string>
@@ -336,20 +340,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord بىلەن كىرىش</string>
+    <string name="paste_account_token">ھېسابات توكېنىڭىزنى قولدىن قوشۇڭ</string>
     <string name="logged_in">كىرىلدى</string>
     <string name="logout">چىقىش</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ئەپ كىملىكى</string>
     <string name="custom_application_id">ئالاھىدە پائالىيەت ئەپ كىملىكى</string>
     <string name="custom_application_id_desc">ئادەتتىكى Discord ئەپ كىملىكىنى قاپلايدۇ</string>
+    <string name="application_id_invalid">ئېنىق ئەپ كىملىكى كىرگۈزۈڭ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">ئۇلىنىش ئۇسۇلى</string>
     <string name="rpc_connection_method_desc">Kizzy Discord قا ئۇلايدىغان ئۇسۇلنى تاللاڭ</string>
+    <string name="currently_using">نۆۋەتتە ئىشلىتىلىۋاتقىنى: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (سىزنىڭ Discord ھېساباتىڭىز)</string>
     <string name="discord_oauth2_authorize">Discord قا ئۇلىنىش</string>
     <string name="discord_oauth2_authorize_desc">Kizzy غا سىزنىڭ Discord پروفايلىڭىزدىكى ئېشغىلىڭىزنى كۆرسىتىشكە رۇخسەت بېرىڭ</string>
     <string name="discord_oauth2_client_id">Discord OAuth خېرىدار كىملىكى</string>
+    <string name="discord_oauth2_client_id_desc">ئىختىياري Discord ئەپ كىملىكى (Client ID) بولۇپ https://discord.com/developers/applications دىن ئېلىنىدۇ. Gateway ئۇلىنىشىنى ئىشلەتكۈسى بولسا قۇرۇق قالدۇرۇڭ.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC ئەپى %1$s</string>
+    <string name="tap_to_authorize_app">ئەپ %1$s غا رۇخسەت بېرىش ئۈچۈن بېسىڭ</string>
+    <string name="authorized_app">رۇخسەت بېرىلدى • ئەپ %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC ئەپى %1$s غا رۇخسەت بېرىلدى</string>
+    <string name="authorization_failed">رۇخسەت بېرىش مەغلۇپ بولدى</string>
+    <string name="unexpected_error">كۈتۈلمىگەن خاتالىق: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ئىشلەتكۈچى سالونى</string>
@@ -441,6 +456,11 @@
     <string name="pause_logs">خاتىرىلەرنى توختات</string>
     <string name="resume_logs">خاتىرىلەرنى داۋاملاشتۇر</string>
     <string name="filter_logs">خاتىرىلەرنى سۈزۈش</string>
+    <string name="log_level_verbose">تەپسىلاتلىق</string>
+    <string name="log_level_debug">دېبگ</string>
+    <string name="log_level_info">ئۇچۇر</string>
+    <string name="log_level_warn">ئاگاھلاندۇرۇش</string>
+    <string name="log_level_error">خاتالىق</string>
     <string name="jump_to_top">ئۈستىگە سەكرە</string>
     <string name="jump_to_bottom">ئاستىغا سەكرە</string>
     <string name="save_logs_to_file">خاتىرىلەرنى ھۆججەتكە ساقلاڭ</string>
@@ -461,6 +481,40 @@
     <string name="update_no_updates_available">يېڭىلاش يوق</string>
     <string name="update_installing">ئورنىتىۋاتىدۇ…</string>
     <string name="update_download_error">چۈشۈرۈش مەغلۇپ بولدى. قايتا سىناڭ.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">دېلتىنى چۈشۈرۈۋاتىدۇ</string>
+    <string name="ota_stage_applying_delta">دېلتىنى قوللىنىۋاتىدۇ</string>
+    <string name="ota_stage_downloading_entry_bundle">كىرىش بوغچىسىنى چۈشۈرۈۋاتىدۇ</string>
+    <string name="ota_stage_applying_entry_delta">كىرىش دېلتىسىنى قوللىنىۋاتىدۇ</string>
+    <string name="ota_stage_rebuilding_apk">APK نى قايتا قۇرۇۋاتىدۇ</string>
+    <string name="ota_stage_downloading_update">يېڭىلاشنى چۈشۈرۈۋاتىدۇ</string>
+    <string name="ota_stage_verifying_checksum">تەكشۈرۈش سانىنى دەلىللەۋاتىدۇ</string>
+    <string name="ota_update_ready">يېڭىلاش تەييار</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ئورنىتىشقا تەييار.</string>
+    <string name="ota_reconstructed_delta">ABI دېلتا يامىسى ئارقىلىق قايتا قۇرۇلدى &amp; دەلىللەندى.</string>
+    <string name="ota_full_apk_verified">تولۇق APK چۈشۈرۈلدى &amp; دەلىللەندى.</string>
+    <string name="ota_install">ئورنىتىش</string>
+    <string name="ota_update_error">يېڭىلاش خاتالىقى</string>
+    <string name="update_status_ready">تەييار</string>
+    <string name="update_status_preparing_delta">كىرىش دېلتا يامىسىنى تەييارلاۋاتىدۇ...</string>
+    <string name="update_status_downloading_full">تولۇق نەشر APK نى چۈشۈرۈۋاتىدۇ...</string>
+    <string name="update_status_patched_ready">يامالغان APK ئورنىتىشقا تەييار</string>
+    <string name="update_status_full_ready">تولۇق APK ئورنىتىشقا تەييار</string>
+    <string name="update_status_update_ready">يېڭىلاش ئورنىتىشقا تەييار</string>
+    <string name="update_status_installing">بوغچا ئورنىتىغۇچنى ئېچىۋاتىدۇ...</string>
+    <string name="update_status_failed">يېڭىلاش مەغلۇپ بولدى</string>
+    <string name="update_install_delta">دېلتىنى ئورنىتىش</string>
+    <string name="update_install_apk">APK نى ئورنىتىش</string>
+    <string name="update_unable_launch_installer">ئورنىتىغۇچنى قوزغاتقىلى بولمىدى</string>
+    <string name="update_prepare_failed">يېڭىلاشنى تەييارلاش مەغلۇپ بولدى</string>
+    <string name="update_enable_unknown_apps">ئېنىق بولمىغان ئەپلەرنى ئورنىتىشنى Kizzy ئۈچۈن قوزغاتىڭ، ئاندىن قايتا سىناڭ.</string>
+    <string name="update_entry_delta_fallback">كىرىش دېلتا ئورنىتىش تاماملانمىدى؛ تولۇق APK چۈشۈرۈۋاتىدۇ.</string>
+    <string name="apk_missing_or_unreadable">APK ھۆججىتى يوق ياكى ئوقۇغىلى بولمايدۇ: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider يول خاتالىقى: %1$s</string>
+    <string name="apk_no_installer">بۇ ئۈسكۈنىدە Android بوغچا ئورنىتىغۇچى يوق</string>
+    <string name="apk_permission_denied">APK ئورنىتىغۇچنى قوزغاتقاندا ھوقۇق رەت قىلىندى</string>
+    <string name="apk_installer_launch_failed">APK ئورنىتىغۇچنى قوزغاتقىلى بولمىدى</string>
+    <string name="apk_unknown_sources_error">ئېنىق بولمىغان مەنبە تەڭشەكلىرىنى ئاچقىلى بولمىدى</string>
     <string name="auto_check_update">يېڭىلاشنى ئاپتوماتىك تەكشۈرۈش</string>
     <string name="auto_check_update_desc">ئېچىلغاندا يېڭى ئەپ نەشرلىرىنى ئاپتوماتىك تەكشۈرۈش.</string>
 
@@ -469,6 +523,8 @@
     <string name="github_readme_desc">GitHub خەنزىسىنى تەكشۈرۈڭ</string>
     <string name="github_latest_release">«ئەڭ يېڭى نەشرى»</string>
     <string name="github_latest_release_desc">يېڭى نەشر ۋە ئۆزگىرىش خاتىرىسىنى ئىزدەڭ</string>
+    <string name="github_discussions">GitHub مۇزاكىرىلىرى</string>
+    <string name="github_discussions_desc">سوال سوراڭ، خاتالىق دوكلات قىلىڭ ياكى ئىنكاسىڭىزنى ھەمبەھىرلەڭ</string>
     <string name="github_issue">GitHub مەسىلىسى</string>
     <string name="github_issue_desc">خاتالىق دوۋىلامى ياكى ئىقتىدار تەلىپى ئۈچۈن مەسىلى يوللاڭ</string>
     <string name="privacy_policy">شەخسىيەت سىياسىتى</string>
@@ -498,6 +554,14 @@
     <string name="lastfm_not_authenticated">دەلىللەنمىدى</string>
     <string name="lastfm_show_password">ئۇقۇم سۆزنى كۆرسەت</string>
     <string name="lastfm_hide_password">ئۇقۇم سۆزنى يوشۇرۇش</string>
+    <string name="login_with_username_password">ئىشلەتكۈچى ئىسى/ئۇقۇم سۆز بىلەن كىرىش</string>
+    <string name="lastfm_authorize_toast">تور كۆرگۈچتە رۇخسەت بېرىڭ، ئاندىن «ئەڭگىرىمە ئېلىش» نى بېسىڭ</string>
+    <string name="lastfm_enter_credentials">ئالدى بىلەن ئىشلەتكۈچى ئىسى ۋە ئۇقۇم سۆزنى كىرگۈزۈڭ</string>
+    <string name="lastfm_get_session_failed">Last.fm ئەڭگىرىمە ئېلىش مەغلۇپ بولدى: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm غا كىرىش مەغلۇپ بولدى</string>
+    <string name="lastfm_login_failed_detail">Last.fm غا كىرىش مەغلۇپ بولدى: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm غا كىرىلدى</string>
+    <string name="lastfm_logged_in_as">%1$s سۈپىتىدە Last.fm غا كىرىلدى</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm نى قوزغات</string>
@@ -509,6 +573,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz نى قوزغات</string>
     <string name="listenbrainz_user_token">ئىشلەتكۈچى توشۇغۇچىسى</string>
+    <string name="listenbrainz_user_token_desc">توشۇغۇچىڭىزنى https://listenbrainz.org/profile/ دىن ئېلىڭ.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz ئىشلەتكۈچى توشۇغۇچىسى</string>
+    <string name="listenbrainz_setup_desc">ListenBrainz سالونىڭىزنى AuthTabIntent ئارقىلىق ئېچىپ، ئىشلەتكۈچى توشۇغۇچىسىنى كۆچۈرۈڭ، ئاندىن تۆۋەندە چاپلاڭ.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz سالونىنى ئېچىش</string>
+    <string name="connected_as">%1$s سۈپىتىدە ئۇلاندى</string>
+    <string name="verify_and_save">دەللەش &amp; ساقلاش</string>
+    <string name="listenbrainz_enter_token_first">ئالدى بىلەن ListenBrainz ئىشلەتكۈچى توشۇغۇچىسىنى كىرگۈزۈڭ</string>
+    <string name="listenbrainz_token_saved">ListenBrainz توشۇغۇچىسى ساقلاندى</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">نۆۋەتتىكى گۇرۇپچا چوڭلۇقىنى كۆرسەت</string>

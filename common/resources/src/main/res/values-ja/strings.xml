@@ -35,6 +35,7 @@
     <string name="clear_all_fields">すべてのフィールドをクリア</string>
     <string name="copy">コピー</string>
     <string name="copied_to_clipboard">クリップボードにコピーしました</string>
+    <string name="paste">貼り付け</string>
     <string name="update">更新</string>
     <string name="restart">再起動</string>
     <string name="stop">停止</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">アプリ検出 RPC を開始しました</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">メディアRPC</string>
     <string name="media_rpc_details">現在のメディア情報をMedia RPCでDiscordに使用します。</string>
     <string name="enable_media_rpc">Media RPC を有効化</string>
     <string name="start_media_rpc">メディア RPC を開始</string>
     <string name="start_media_rpc_toast">Media RPC を開始しました</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">カスタムRPC</string>
     <string name="custom_rpc_details">カスタムリッチプレゼンスをCustom RPCで作成できます。</string>
     <string name="enable_custom_rpc">カスタム RPC を有効化</string>
     <string name="start_custom_rpc_toast">Custom RPC を開始しました</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC を開始しました</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">手動RPC</string>
     <string name="manual_rpc_details">アプリ検出 RPC と Media RPC を切り替えます。</string>
     <string name="enable_manual_rpc">Manual RPC を有効化</string>
     <string name="start_manual_rpc">Manual RPC を開始</string>
@@ -337,20 +341,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discordでログイン</string>
+    <string name="paste_account_token">アカウントトークンを手動で貼り付けてください</string>
     <string name="logged_in">ログイン済み</string>
     <string name="logout">ログアウト</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">アプリケーション ID</string>
     <string name="custom_application_id">カスタムアプリケーション ID</string>
     <string name="custom_application_id_desc">デフォルトの Discord アプリケーション ID をオーバーライドします</string>
+    <string name="application_id_invalid">有効なアプリケーションIDを入力してください</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">接続方法</string>
     <string name="rpc_connection_method_desc">Kizzy が Discord に接続する方式を選択します</string>
+    <string name="currently_using">現在使用中: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth（Discord アカウント）</string>
     <string name="discord_oauth2_authorize">Discord に接続</string>
     <string name="discord_oauth2_authorize_desc">Kizzy が Discord プロフィールにアクティビティを表示できるように許可します</string>
     <string name="discord_oauth2_client_id">Discord OAuthクライアントID</string>
+    <string name="discord_oauth2_client_id_desc">任意のDiscordアプリケーションID (Client ID)。https://discord.com/developers/applications から取得できます。Gateway接続を使う場合は空欄のままにしてください。</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPCアプリ %1$s</string>
+    <string name="tap_to_authorize_app">タップしてアプリ %1$s を許可</string>
+    <string name="authorized_app">許可済み • アプリ %1$s</string>
+    <string name="rpc_app_authorized_toast">RPCアプリ %1$s を許可しました</string>
+    <string name="authorization_failed">許可に失敗しました</string>
+    <string name="unexpected_error">予期しないエラー: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ユーザープロフィール</string>
@@ -442,6 +457,11 @@
     <string name="pause_logs">ログを一時停止</string>
     <string name="resume_logs">ログを再開</string>
     <string name="filter_logs">ログをフィルター</string>
+    <string name="log_level_verbose">詳細</string>
+    <string name="log_level_debug">デバッグ</string>
+    <string name="log_level_info">情報</string>
+    <string name="log_level_warn">警告</string>
+    <string name="log_level_error">エラー</string>
     <string name="jump_to_top">先頭へ移動</string>
     <string name="jump_to_bottom">末尾へ移動</string>
     <string name="save_logs_to_file">ログをファイルに保存</string>
@@ -463,6 +483,40 @@
     <string name="update_no_updates_available">更新はありません</string>
     <string name="update_installing">インストール中…</string>
     <string name="update_download_error">ダウンロードに失敗しました。もう一度お試しください。</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">差分をダウンロード中</string>
+    <string name="ota_stage_applying_delta">差分を適用中</string>
+    <string name="ota_stage_downloading_entry_bundle">エントリバンドルをダウンロード中</string>
+    <string name="ota_stage_applying_entry_delta">エントリ差分を適用中</string>
+    <string name="ota_stage_rebuilding_apk">APKを再構築中</string>
+    <string name="ota_stage_downloading_update">アップデートをダウンロード中</string>
+    <string name="ota_stage_verifying_checksum">チェックサムを検証中</string>
+    <string name="ota_update_ready">アップデート準備完了</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) のインストール準備ができました。</string>
+    <string name="ota_reconstructed_delta">ABI差分パッチで再構築 &amp; 検証しました。</string>
+    <string name="ota_full_apk_verified">完全なAPKをダウンロード &amp; 検証しました。</string>
+    <string name="ota_install">インストール</string>
+    <string name="ota_update_error">アップデートエラー</string>
+    <string name="update_status_ready">準備完了</string>
+    <string name="update_status_preparing_delta">エントリ差分パッチを準備中...</string>
+    <string name="update_status_downloading_full">フルリリースAPKをダウンロード中...</string>
+    <string name="update_status_patched_ready">パッチ適用済みAPKのインストール準備完了</string>
+    <string name="update_status_full_ready">完全なAPKのインストール準備完了</string>
+    <string name="update_status_update_ready">アップデートのインストール準備完了</string>
+    <string name="update_status_installing">パッケージインストーラーを開いています...</string>
+    <string name="update_status_failed">アップデートに失敗しました</string>
+    <string name="update_install_delta">差分をインストール</string>
+    <string name="update_install_apk">APKをインストール</string>
+    <string name="update_unable_launch_installer">インストーラーを起動できません</string>
+    <string name="update_prepare_failed">アップデートの準備に失敗しました</string>
+    <string name="update_enable_unknown_apps">Kizzy の「不明なアプリのインストール」を有効にしてから、もう一度お試しください。</string>
+    <string name="update_entry_delta_fallback">エントリ差分のインストールが完了しなかったため、完全なAPKをダウンロードしています。</string>
+    <string name="apk_missing_or_unreadable">APKファイルが見つからないか読み取れません: %1$s</string>
+    <string name="apk_fileprovider_error">FileProviderのパスエラー: %1$s</string>
+    <string name="apk_no_installer">このデバイスにAndroidパッケージインストーラーがありません</string>
+    <string name="apk_permission_denied">APKインストーラーの起動時に権限が拒否されました</string>
+    <string name="apk_installer_launch_failed">APKインストーラーを起動できませんでした</string>
+    <string name="apk_unknown_sources_error">不明なアプリのソース設定を開けません</string>
     <string name="auto_check_update">アップデートを自動確認</string>
     <string name="auto_check_update_desc">起動時にアプリの新しいバージョンを自動的に確認します。</string>
 
@@ -471,6 +525,8 @@
     <string name="github_readme_desc">GitHubリポジトリを閲覧</string>
     <string name="github_latest_release">&amp;quot;最新バージョン &amp;quot;</string>
     <string name="github_latest_release_desc">最新バージョンと変更履歴を探す</string>
+    <string name="github_discussions">GitHub ディスカッション</string>
+    <string name="github_discussions_desc">質問をしたり、バグを報告したり、フィードバックを共有したりできます</string>
     <string name="github_issue">GitHubの問題</string>
     <string name="github_issue_desc">不具合報告や機能リクエストを送信</string>
     <string name="privacy_policy">プライバシーポリシー</string>
@@ -500,6 +556,14 @@
     <string name="lastfm_not_authenticated">未認証</string>
     <string name="lastfm_show_password">パスワードを表示</string>
     <string name="lastfm_hide_password">パスワードを非表示</string>
+    <string name="login_with_username_password">ユーザー名/パスワードでログイン</string>
+    <string name="lastfm_authorize_toast">ブラウザーで認証し、「セッションを取得」をクリックしてください</string>
+    <string name="lastfm_enter_credentials">まずユーザー名とパスワードを入力してください</string>
+    <string name="lastfm_get_session_failed">Last.fmのセッション取得に失敗しました: %1$s</string>
+    <string name="lastfm_login_failed">Last.fmのログインに失敗しました</string>
+    <string name="lastfm_login_failed_detail">Last.fmのログインに失敗しました: %1$s</string>
+    <string name="lastfm_logged_in">Last.fmにログインしました</string>
+    <string name="lastfm_logged_in_as">%1$s としてLast.fmにログインしました</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fmを有効にする</string>
@@ -511,6 +575,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainzを有効にする</string>
     <string name="listenbrainz_user_token">ユーザートークン</string>
+    <string name="listenbrainz_user_token_desc">トークンは https://listenbrainz.org/profile/ から取得できます。</string>
+    <string name="listenbrainz_setup_title">ListenBrainzユーザートークン</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent経由でListenBrainzプロフィールを開き、ユーザートークンをコピーしてから、以下に貼り付けてください。</string>
+    <string name="open_listenbrainz_profile">ListenBrainzプロフィールを開く</string>
+    <string name="connected_as">%1$s として接続しました</string>
+    <string name="verify_and_save">検証 &amp; 保存</string>
+    <string name="listenbrainz_enter_token_first">まずListenBrainzユーザートークンを入力してください</string>
+    <string name="listenbrainz_token_saved">ListenBrainzトークンを保存しました</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">現在のパーティー人数を表示</string>

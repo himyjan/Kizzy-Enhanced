@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Изчисти всички полета</string>
     <string name="copy">Копиране</string>
     <string name="copied_to_clipboard">Копирано в клипборда</string>
+    <string name="paste">Постави</string>
     <string name="update">Обновяване</string>
     <string name="restart">Рестартиране</string>
     <string name="stop">Спри</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Откриването на приложения RPC започна</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медиен RPC</string>
     <string name="media_rpc_details">Използва текущата ви медийна комбинация за Discord с Media RPC.</string>
     <string name="enable_media_rpc">Включи Media RPC</string>
     <string name="start_media_rpc">Стартирай Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC започна</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Персонализиран RPC</string>
     <string name="custom_rpc_details">Позволява създаването на потребителски Rich Presence с Custom RPC.</string>
     <string name="enable_custom_rpc">Включи Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC стартира</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC стартира</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Ръчен RPC</string>
     <string name="manual_rpc_details">Превключване между откриване на приложения RPC и Media RPC.</string>
     <string name="enable_manual_rpc">Включи Manual RPC</string>
     <string name="start_manual_rpc">Стартирай Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Вход с Discord</string>
+    <string name="paste_account_token">Поставете токена на акаунта си ръчно</string>
     <string name="logged_in">Влязъл</string>
     <string name="logout">Изход</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID на приложението</string>
     <string name="custom_application_id">Персонализиран ID на Discord приложение</string>
     <string name="custom_application_id_desc">Презаписва стандартния ID на Discord приложение</string>
+    <string name="application_id_invalid">Моля, въведете валиден ID на приложение</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Метод на свързване</string>
     <string name="rpc_connection_method_desc">Изберете как Kizzy се свързва с Discord</string>
+    <string name="currently_using">В момента се използва: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Вашият Discord акаунт)</string>
     <string name="discord_oauth2_authorize">Свържи се с Discord</string>
     <string name="discord_oauth2_authorize_desc">Разрешете на Kizzy да показва активността ви в профила ви в Discord</string>
     <string name="discord_oauth2_client_id">ID на клиента Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Незадължителен ID на приложението в Discord (Client ID) от https://discord.com/developers/applications. Оставете празно, за да се използва Gateway връзката.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC приложение %1$s</string>
+    <string name="tap_to_authorize_app">Докоснете, за да разрешите приложението %1$s</string>
+    <string name="authorized_app">Разрешено • приложение %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC приложението %1$s е разрешено</string>
+    <string name="authorization_failed">Авторизацията е неуспешна</string>
+    <string name="unexpected_error">Неочаквана грешка: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Профил на потребителя</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">Пауза на логовете</string>
     <string name="resume_logs">Възобновяване на логовете</string>
     <string name="filter_logs">Филтриране на логовете</string>
+    <string name="log_level_verbose">Подробно</string>
+    <string name="log_level_debug">Отладка</string>
+    <string name="log_level_info">Информация</string>
+    <string name="log_level_warn">Предупреждение</string>
+    <string name="log_level_error">Грешка</string>
     <string name="jump_to_top">Към върха</string>
     <string name="jump_to_bottom">Към дъното</string>
     <string name="save_logs_to_file">Запиши логовете във файл</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">Няма налични обновления</string>
     <string name="update_installing">Инсталиране…</string>
     <string name="update_download_error">Изтеглянето е неуспешно. Опитайте отново.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Изтегляне на делта</string>
+    <string name="ota_stage_applying_delta">Прилагане на делта</string>
+    <string name="ota_stage_downloading_entry_bundle">Изтегляне на входен пакет</string>
+    <string name="ota_stage_applying_entry_delta">Прилагане на входна делта</string>
+    <string name="ota_stage_rebuilding_apk">Преизграждане на APK</string>
+    <string name="ota_stage_downloading_update">Изтегляне на обновление</string>
+    <string name="ota_stage_verifying_checksum">Проверка на контролна сума</string>
+    <string name="ota_update_ready">Обновлението е готово</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) е готово за инсталиране.</string>
+    <string name="ota_reconstructed_delta">Възстановено чрез делта пач &amp; проверено.</string>
+    <string name="ota_full_apk_verified">Пълният APK е изтеглен &amp; проверен.</string>
+    <string name="ota_install">Инсталиране</string>
+    <string name="ota_update_error">Грешка при обновяването</string>
+    <string name="update_status_ready">Готово</string>
+    <string name="update_status_preparing_delta">Подготовка на входния делта пач...</string>
+    <string name="update_status_downloading_full">Изтегляне на пълния APK...</string>
+    <string name="update_status_patched_ready">Пачнатият APK е готов за инсталиране</string>
+    <string name="update_status_full_ready">Пълният APK е готов за инсталиране</string>
+    <string name="update_status_update_ready">Обновлението е готово за инсталиране</string>
+    <string name="update_status_installing">Отваряне на инсталатора...</string>
+    <string name="update_status_failed">Обновяването е неуспешно</string>
+    <string name="update_install_delta">Инсталиране на делта</string>
+    <string name="update_install_apk">Инсталиране на APK</string>
+    <string name="update_unable_launch_installer">Инсталаторът не може да бъде стартиран</string>
+    <string name="update_prepare_failed">Неуспешна подготовка на обновлението</string>
+    <string name="update_enable_unknown_apps">Моля, разрешете „Инсталиране на неизвестни приложения“ за Kizzy, след което опитайте отново.</string>
+    <string name="update_entry_delta_fallback">Инсталирането на входната делта не завърши; изтегляне на пълния APK.</string>
+    <string name="apk_missing_or_unreadable">APK файлът липсва или не може да се прочете: %1$s</string>
+    <string name="apk_fileprovider_error">Грешка в пътя на FileProvider: %1$s</string>
+    <string name="apk_no_installer">На това устройство няма инсталатор за Android пакети</string>
+    <string name="apk_permission_denied">Отказан достъп при стартиране на инсталатора за APK</string>
+    <string name="apk_installer_launch_failed">Инсталаторът за APK не може да бъде стартиран</string>
+    <string name="apk_unknown_sources_error">Настройките за инсталиране на неизвестни приложения не могат да се отворят</string>
     <string name="auto_check_update">Автоматична проверка за обновления</string>
     <string name="auto_check_update_desc">Автоматична проверка за нови версии на приложението при стартиране.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">Проверете GitHub хранилището</string>
     <string name="github_latest_release">Последна версия </string>
     <string name="github_latest_release_desc">Търсете нова версия и списък с промени</string>
+    <string name="github_discussions">Обсъждания в GitHub</string>
+    <string name="github_discussions_desc">Задайте въпроси, съобщавайте за грешки или споделете отзив</string>
     <string name="github_issue">GitHubissue</string>
     <string name="github_issue_desc">Изпратете issue за отчет за грешка или заявка за функция</string>
     <string name="privacy_policy">Политика за поверителност</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">Не е удостоверен</string>
     <string name="lastfm_show_password">Показване на паролата</string>
     <string name="lastfm_hide_password">Скриване на паролата</string>
+    <string name="login_with_username_password">Вход с потребителско име и парола</string>
+    <string name="lastfm_authorize_toast">Разрешете в браузъра, след това натиснете „Получаване на сесия“</string>
+    <string name="lastfm_enter_credentials">Първо въведете потребителско име и парола</string>
+    <string name="lastfm_get_session_failed">Неуспешно получаване на сесия от Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Неуспешен вход в Last.fm</string>
+    <string name="lastfm_login_failed_detail">Неуспешен вход в Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Влязли сте в Last.fm</string>
+    <string name="lastfm_logged_in_as">Влязли сте в Last.fm като %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Включване на Libre.fm</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Включване на ListenBrainz</string>
     <string name="listenbrainz_user_token">Токен на потребителя</string>
+    <string name="listenbrainz_user_token_desc">Вземете токена си от https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Потребителски токен на ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Отворете профила си в ListenBrainz чрез AuthTabIntent, копирайте потребителския си токен, след което го поставете по-долу.</string>
+    <string name="open_listenbrainz_profile">Отвори профила в ListenBrainz</string>
+    <string name="connected_as">Свързани като %1$s</string>
+    <string name="verify_and_save">Провери &amp; запази</string>
+    <string name="listenbrainz_enter_token_first">Първо въведете потребителския си токен в ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Токенът на ListenBrainz е запазен</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Показване на текущия размер на групата</string>

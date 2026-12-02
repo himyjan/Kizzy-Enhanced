@@ -35,6 +35,7 @@
     <string name="clear_all_fields">అన్ని ఫీల్డ్‌లను క్లియర్ చేయండి</string>
     <string name="copy">కాపీ</string>
     <string name="copied_to_clipboard">క్లిప్‌బోర్డ్‌కు కాపీ చేయబడింది</string>
+    <string name="paste">పేస్ట్ చేయండి</string>
     <string name="update">అప్డేట్ చేయండి</string>
     <string name="restart">రీస్టార్ట్ చేయండి</string>
     <string name="stop">నిలిపించండి</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">యాప్ డిటెక్షన్ RPC ప్రారంభమైంది</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">మీడియా RPC</string>
     <string name="media_rpc_details">Discord కోసం మీ ప్రస్తుత మీడియా కాంబినేషన్ మీడియా RPC తో ఉపయోగిస్తుంది.</string>
     <string name="enable_media_rpc">మీడియా RPC ఎనేబుల్ చేయండి</string>
     <string name="start_media_rpc">మీడియా RPC ప్రారంభించండి</string>
     <string name="start_media_rpc_toast">మీడియా RPC ప్రారంభించింది</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">కస్టమ్ RPC</string>
     <string name="custom_rpc_details">Custom RPC తో అనుకూల Rich Presence సృష్టించడానికి అనుమతిస్తుంది.</string>
     <string name="enable_custom_rpc">కస్టమ్ RPC ఎనేబుల్ చేయండి</string>
     <string name="start_custom_rpc_toast">Custom RPC ప్రారంభించింది</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC ప్రారంభించింది</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">మాన్యువల్ RPC</string>
     <string name="manual_rpc_details">యాప్ డిటెక్షన్ RPC మరియు మీడియా RPC మధ్య మారండి.</string>
     <string name="enable_manual_rpc">ఎక్స్పిరిమెంటల్ RPC ఎనేబుల్ చేయండి</string>
     <string name="start_manual_rpc">ఎక్స్పిరిమెంటల్ RPC ప్రారంభించండి</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord ద్వారా లాగిన్ అవ్వండి</string>
+    <string name="paste_account_token">మీ ఖాతా టోకెన్‌ని మాన్యువల్‌గా అతికించండి</string>
     <string name="logged_in">లాగిన్ అయ్యారు</string>
     <string name="logout">లాగౌట్</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">అప్లికేషన్ ఒకే డీ</string>
     <string name="custom_application_id">కస్టమ్Action అప్లికేషన్ ఆది</string>
     <string name="custom_application_id_desc">డిఫాల్ట్ డిస్కార్డ్ అప్లికేషన్ ఆది ఓవేర్రైడ్ చేస్తుంది</string>
+    <string name="application_id_invalid">చెల్లుబాటు అయ్యే అప్లికేషన్ IDని నమోదు చేయండి</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">కనెక్షన్ పద్ధతి</string>
     <string name="rpc_connection_method_desc">Kizzy Discordతో ఎలా కనెక్ట్ అవుతుందో ఎంచుకోండి</string>
+    <string name="currently_using">ప్రస్తుతం ఉపయోగిస్తున్నది: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (మీ Discord ఖాతా)</string>
     <string name="discord_oauth2_authorize">Discordతో కనెక్ట్ అవ్వండి</string>
     <string name="discord_oauth2_authorize_desc">మీ Discord ప్రొఫైల్‌లో మీ కార్యకలాపాన్ని చూపించడానికి Kizzy కు అనుమతి ఇవ్వండి</string>
     <string name="discord_oauth2_client_id">Discord OAuth క్లయింట్ ID</string>
+    <string name="discord_oauth2_client_id_desc">ఐచ్ఛిక Discord అప్లికేషన్ ID (Client ID) https://discord.com/developers/applications నుండి. Gateway కనెక్షన్ ఉపయోగించడానికి ఖాళీగా వదిలేయండి.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC యాప్ %1$s</string>
+    <string name="tap_to_authorize_app">%1$s యాప్‌ను అధికారం ఇవ్వడానికి ట్యాప్ చేయండి</string>
+    <string name="authorized_app">అధికారం ఇవ్వబడింది • యాప్ %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC యాప్ %1$s అధికారం ఇవ్వబడింది</string>
+    <string name="authorization_failed">అధికారం ఇవ్వడం విఫలమైంది</string>
+    <string name="unexpected_error">ఊహించని లోపం: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">యూజర్ ప్రొఫైల్</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">లాగ్‌లను నిలిపివేయండి</string>
     <string name="resume_logs">లాగ్‌లను కొనసాగించండి</string>
     <string name="filter_logs">లాగ్‌లను వడపోత చేయండి</string>
+    <string name="log_level_verbose">వెర్బోస్</string>
+    <string name="log_level_debug">డీబగ్</string>
+    <string name="log_level_info">సమాచారం</string>
+    <string name="log_level_warn">హెచ్చరిక</string>
+    <string name="log_level_error">లోపం</string>
     <string name="jump_to_top">ఎగువకు వెళ్లండి</string>
     <string name="jump_to_bottom">దిగువకు వెళ్లండి</string>
     <string name="save_logs_to_file">లాగ్‌లను ఫైల్‌లో సేవ్ చేయి</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">అప్‌డేట్‌లు అందుబాటులో లేవు</string>
     <string name="update_installing">ఇన్‌స్టాల్ అవుతున్నాయి…</string>
     <string name="update_download_error">డౌన్‌లోడ్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta డౌన్‌లోడ్ అవుతోంది</string>
+    <string name="ota_stage_applying_delta">Delta వర్తింపజేస్తోంది</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle డౌన్‌లోడ్ అవుతోంది</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta వర్తింపజేస్తోంది</string>
+    <string name="ota_stage_rebuilding_apk">APK పునర్నిర్మాణం</string>
+    <string name="ota_stage_downloading_update">అప్‌డేట్ డౌన్‌లోడ్</string>
+    <string name="ota_stage_verifying_checksum">చెక్‌సమ్ తనిఖీ</string>
+    <string name="ota_update_ready">అప్‌డేట్ సిద్ధంగా ఉంది</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది.</string>
+    <string name="ota_reconstructed_delta">ABI delta పాచ్ ద్వారా పునర్నిర్మించబడింది &amp; ధృవీకరించబడింది.</string>
+    <string name="ota_full_apk_verified">పూర్తి APK డౌన్‌లోడ్ అయింది &amp; ధృవీకరించబడింది.</string>
+    <string name="ota_install">ఇన్‌స్టాల్ చేయండి</string>
+    <string name="ota_update_error">అప్‌డేట్ లోపం</string>
+    <string name="update_status_ready">సిద్ధం</string>
+    <string name="update_status_preparing_delta">entry-delta పాచ్ సిద్ధం చేస్తోంది...</string>
+    <string name="update_status_downloading_full">పూర్తి రిలీజ్ APK డౌన్‌లోడ్ అవుతోంది...</string>
+    <string name="update_status_patched_ready">పాచ్ చేసిన APK ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది</string>
+    <string name="update_status_full_ready">పూర్తి APK ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది</string>
+    <string name="update_status_update_ready">అప్‌డేట్ ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది</string>
+    <string name="update_status_installing">ప్యాకేజీ ఇన్‌స్టాలర్ తెరుస్తోంది...</string>
+    <string name="update_status_failed">అప్‌డేట్ విఫలమైంది</string>
+    <string name="update_install_delta">Delta ఇన్‌స్టాల్ చేయండి</string>
+    <string name="update_install_apk">APK ఇన్‌స్టాల్ చేయండి</string>
+    <string name="update_unable_launch_installer">ఇన్‌స్టాలర్ ప్రారంభించడం సాధ్యం కాలేదు</string>
+    <string name="update_prepare_failed">అప్‌డేట్ సిద్ధం చేయడంలో విఫలమైంది</string>
+    <string name="update_enable_unknown_apps">Kizzy కోసం «Install unknown apps» ఆన్ చేసి, ఆపై మళ్లీ ప్రయత్నించండి.</string>
+    <string name="update_entry_delta_fallback">Entry Delta ఇన్‌స్టాల్ పూర్తి కాలేదు; పూర్తి APK డౌన్‌లోడ్ అవుతోంది.</string>
+    <string name="apk_missing_or_unreadable">APK ఫైల్ లేదు లేదా చదవడం సాధ్యం కాదు: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider పాత్ లోపం: %1$s</string>
+    <string name="apk_no_installer">ఈ పరికరంలో Android ప్యాకేజీ ఇన్‌స్టాలర్ లేదు</string>
+    <string name="apk_permission_denied">APK ఇన్‌స్టాలర్ ప్రారంభించేటప్పుడు అనుమతి నిరాకరించబడింది</string>
+    <string name="apk_installer_launch_failed">APK ఇన్‌స్టాలర్ ప్రారంభించడంలో విఫలమైంది</string>
+    <string name="apk_unknown_sources_error">తెలియని మూలాల సెట్టింగ్‌లను తెరవడం సాధ్యం కాలేదు</string>
     <string name="auto_check_update">అప్‌డేట్‌కు స్వయంచాలక తనిఖీ</string>
     <string name="auto_check_update_desc">ప్రారంభంలో యాప్ యొక్క కొత్త వెర్షన్‌లను స్వయంచాలకంగా తనిఖీ చేస్తుంది.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">GitHub రిపోజిటరీ చూడండి</string>
     <string name="github_latest_release">&amp;quot;తాజాAndroid &amp;quot;</string>
     <string name="github_latest_release_desc">కొత్త Android మరియు మార్పు లాగ్ కోల్పోండి</string>
+    <string name="github_discussions">GitHub చర్చలు</string>
+    <string name="github_discussions_desc">ప్రశ్నలు అడగండి, బగ్‌లను నివేదించండి లేదా అభిప్రాయాలను పంచుకోండి</string>
     <string name="github_issue">GitHub సమస్య</string>
     <string name="github_issue_desc">బగ్ రిపోర్ట్ లేదా ఫీచర్ అభ్యర్థన కోసం ఇష్సూను సమర్పించండి</string>
     <string name="privacy_policy">ప్రైవసీ పలసీ</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">ధృవీకరించబడలేదు</string>
     <string name="lastfm_show_password">పాస్‌వర్డ్ చూపించు</string>
     <string name="lastfm_hide_password">పాస్‌వర్డ్ దాచు</string>
+    <string name="login_with_username_password">యూజర్‌నేమ్/పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి</string>
+    <string name="lastfm_authorize_toast">బ్రౌజర్‌లో అధికారం ఇవ్వండి, తర్వాత సెషన్ పొందుపై క్లిక్ చేయండి</string>
+    <string name="lastfm_enter_credentials">ముందుగా యూజర్‌నేమ్ మరియు పాస్‌వర్డ్ నమోదు చేయండి</string>
+    <string name="lastfm_get_session_failed">Last.fm సెషన్ పొందడం విఫలమైంది: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm లాగిన్ విఫలమైంది</string>
+    <string name="lastfm_login_failed_detail">Last.fm లాగిన్ విఫలమైంది: %1$s</string>
+    <string name="lastfm_logged_in">Last.fmలో లాగిన్ అయ్యారు</string>
+    <string name="lastfm_logged_in_as">%1$sగా Last.fmలో లాగిన్ అయ్యారు</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm ఆన్ చేయి</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz ఆన్ చేయి</string>
     <string name="listenbrainz_user_token">యూజర్ టోకెన్</string>
+    <string name="listenbrainz_user_token_desc">మీ టోకెన్‌ను https://listenbrainz.org/profile/ నుండి పొందండి.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz యూజర్ టోకెన్</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent ద్వారా మీ ListenBrainz ప్రొఫైల్‌ను తెరవండి, యూజర్ టోకెన్‌ను కాపీ చేసి, ఆపై దాన్ని కింద పేస్ట్ చేయండి.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz ప్రొఫైల్ తెరవండి</string>
+    <string name="connected_as">%1$sగా కనెక్ట్ అయ్యారు</string>
+    <string name="verify_and_save">తనిఖీ &amp; సేవ్ చేయండి</string>
+    <string name="listenbrainz_enter_token_first">ముందుగా మీ ListenBrainz యూజర్ టోకెన్‌ను నమోదు చేయండి</string>
+    <string name="listenbrainz_token_saved">ListenBrainz టోకెన్ సేవ్ చేయబడింది</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">ప్రస్తుత పార్టీ పరిమాణం చూపించు</string>

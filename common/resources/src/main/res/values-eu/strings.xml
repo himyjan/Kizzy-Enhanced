@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Garbitu eremu guztiak</string>
     <string name="copy">Kopiatu</string>
     <string name="copied_to_clipboard">Arbelera kopiatuta</string>
+    <string name="paste">Itsatsi</string>
     <string name="update">Eguneratu</string>
     <string name="restart">Berriz hasi</string>
     <string name="stop">Gelditu</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Aplikazio-detekzioa RPC hasi da</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Multimedia RPC</string>
     <string name="media_rpc_details">Zure uneko multimedia-konbinazioa erabiltzen du Discorderako Media RPC-rekin.</string>
     <string name="enable_media_rpc">Gaitu Media RPC</string>
     <string name="start_media_rpc">Hasi Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC hasi da</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC pertsonalizatua</string>
     <string name="custom_rpc_details">Rich Presence pertsonalizatua sortzea ahalbidetzen du Custom RPC-rekin.</string>
     <string name="enable_custom_rpc">Gaitu Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC hasi da</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC hasi da</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Eskuzko RPC</string>
     <string name="manual_rpc_details">Txandakatu aplikazioen detekzio RPC eta Media RPC artean.</string>
     <string name="enable_manual_rpc">Gaitu Manual RPC</string>
     <string name="start_manual_rpc">Hasi Manual RPC</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Hasi saioa Discord bidez</string>
+    <string name="paste_account_token">Itsatsi eskuz zure kontu-tokena</string>
     <string name="logged_in">Saioa hasita</string>
     <string name="logout">Amaitu saioa</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Aplikazioaren ID-a</string>
     <string name="custom_application_id">Discord aplikazioaren ID pertsonalizatua</string>
     <string name="custom_application_id_desc">Discord aplikazioaren ID lehenetsia gainditzen du</string>
+    <string name="application_id_invalid">Sartu baliozko Aplikazioaren ID bat</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Konexio metodoa</string>
     <string name="rpc_connection_method_desc">Aukeratu nola Kizzy Discordera konektatzen den</string>
+    <string name="currently_using">Unean erabiltzen: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (zure Discord kontua)</string>
     <string name="discord_oauth2_authorize">Konektatu Discordera</string>
     <string name="discord_oauth2_authorize_desc">Utzi Kizzy-ri zure jardueraren erakustea zure Discord profilearen</string>
     <string name="discord_oauth2_client_id">Discord OAuth bezeroaren ID</string>
+    <string name="discord_oauth2_client_id_desc">Aukerakoa den Discord Aplikazioaren IDa (Bezeroaren IDa) https://discord.com/developers/applications helbidetik. Utzi hutsik Gateway konexioa erabiltzeko.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC aplikazioa %1$s</string>
+    <string name="tap_to_authorize_app">Sakatu %1$s aplikazioa baimentzeko</string>
+    <string name="authorized_app">Baimenduta • aplikazioa %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC aplikazioa %1$s baimendu da</string>
+    <string name="authorization_failed">Baimentzeak huts egin du</string>
+    <string name="unexpected_error">Ustekabeko errorea: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Erabiltzailearen profila</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Erregistroak pausatu</string>
     <string name="resume_logs">Jarraitu erregistroekin</string>
     <string name="filter_logs">Erregistroak iragazi</string>
+    <string name="log_level_verbose">XEHATASUNA</string>
+    <string name="log_level_debug">ARAZKETA</string>
+    <string name="log_level_info">INFORMAZIOA</string>
+    <string name="log_level_warn">ABISUA</string>
+    <string name="log_level_error">ERROREA</string>
     <string name="jump_to_top">Joan gora</string>
     <string name="jump_to_bottom">Joan behera</string>
     <string name="save_logs_to_file">Gorde logak fitxategian</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Eguneraketa ez dago</string>
     <string name="update_installing">Instalatzen…</string>
     <string name="update_download_error">Deskargatzea huts egin du. Saiatu berriro.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta deskargatzen</string>
+    <string name="ota_stage_applying_delta">Delta aplikatzen</string>
+    <string name="ota_stage_downloading_entry_bundle">Sarrerako paketea deskargatzen</string>
+    <string name="ota_stage_applying_entry_delta">Sarrerako delta aplikatzen</string>
+    <string name="ota_stage_rebuilding_apk">APK berreraikitzen</string>
+    <string name="ota_stage_downloading_update">Eguneraketa deskargatzen</string>
+    <string name="ota_stage_verifying_checksum">Checksum-a egiaztatzen</string>
+    <string name="ota_update_ready">Eguneraketa prest</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) instalatzeko prest dago.</string>
+    <string name="ota_reconstructed_delta">ABI delta adabakiaren bidez berreraikia &amp; egiaztatuta.</string>
+    <string name="ota_full_apk_verified">APK osoa deskargatua &amp; egiaztatuta.</string>
+    <string name="ota_install">Instalatu</string>
+    <string name="ota_update_error">Eguneraketaren errorea</string>
+    <string name="update_status_ready">Prest</string>
+    <string name="update_status_preparing_delta">Delta adabakia prestatzen...</string>
+    <string name="update_status_downloading_full">Argitalpen osoaren APK deskargatzen...</string>
+    <string name="update_status_patched_ready">Adabakidun APK instalatzeko prest</string>
+    <string name="update_status_full_ready">APK osoa instalatzeko prest</string>
+    <string name="update_status_update_ready">Eguneraketa instalatzeko prest</string>
+    <string name="update_status_installing">Pakete-instalatzailea irekitzen...</string>
+    <string name="update_status_failed">Eguneraketak huts egin du</string>
+    <string name="update_install_delta">Instalatu delta</string>
+    <string name="update_install_apk">Instalatu APK</string>
+    <string name="update_unable_launch_installer">Ezin da instalatzailea abiarazi</string>
+    <string name="update_prepare_failed">Ezin izan da eguneraketa prestatu</string>
+    <string name="update_enable_unknown_apps">Gaitu \'Instalatu aplikazio ezezagunak\' Kizzy-rako, gero saiatu berriro.</string>
+    <string name="update_entry_delta_fallback">Sarrerako delta instalazioa ez da amaitu; APK osoa deskargatzen.</string>
+    <string name="apk_missing_or_unreadable">APK fitxategia falta da edo ezin da irakurri: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider bidearen errorea: %1$s</string>
+    <string name="apk_no_installer">Ez dago Android-eko pakete-instalatzailerik gailu honetan</string>
+    <string name="apk_permission_denied">Baimena ukatu da APK instalatzailea abiaraztean</string>
+    <string name="apk_installer_launch_failed">APK instalatzailea abiarazi ezin izan da</string>
+    <string name="apk_unknown_sources_error">Ezin dira aplikazio ezezagunak instalatzeko ezarpenak ireki</string>
     <string name="auto_check_update">Egiaztatu eguneraketak automatikoki</string>
     <string name="auto_check_update_desc">Aplikazioen bertsio berriak automatikoki egiaztatzen ditu abiatzean.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Begiratu GitHub biltegia</string>
     <string name="github_latest_release">&quot;Azken bertsioa &quot;</string>
     <string name="github_latest_release_desc">Bilatu bertsio berria eta aldaketen logua</string>
+    <string name="github_discussions">GitHub eztabaidak</string>
+    <string name="github_discussions_desc">Egin galderak, bidali akatsen txostena edo partekatu iruzkinak</string>
     <string name="github_issue">GitHub arazo</string>
     <string name="github_issue_desc">Bidali arazo bat errorearen berreportagatik edo ezaugarri eskaeraren arabera</string>
     <string name="privacy_policy">Pribatutasun politika</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Autentikatu gabe</string>
     <string name="lastfm_show_password">Erakutsi pasahitza</string>
     <string name="lastfm_hide_password">Ezkutatu pasahitza</string>
+    <string name="login_with_username_password">Hasi saioa erabiltzaile-izenarekin/pasahitzarekin</string>
+    <string name="lastfm_authorize_toast">Baimendu nabigatzailean, gero sakatu Lortu saioa</string>
+    <string name="lastfm_enter_credentials">Sartu aurrena erabiltzaile-izena eta pasahitza</string>
+    <string name="lastfm_get_session_failed">Last.fm-en saioa lortzea huts egin du: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-en saioa hasitea huts egin du</string>
+    <string name="lastfm_login_failed_detail">Last.fm-en saioa hasitea huts egin du: %1$s</string>
+    <string name="lastfm_logged_in">Saioa hasita Last.fm-en</string>
+    <string name="lastfm_logged_in_as">Saioa hasita Last.fm-en %1$s gisa</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Gaitu Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Gaitu ListenBrainz</string>
     <string name="listenbrainz_user_token">Erabiltzaile-tokena</string>
+    <string name="listenbrainz_user_token_desc">Lortu zure tokena https://listenbrainz.org/profile/ helbidetik.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz erabiltzaile-tokena</string>
+    <string name="listenbrainz_setup_desc">Ireki zure ListenBrainz profila AuthTabIntent bidez, kopiatu zure erabiltzaile-tokena eta ondoan itsatsi hemen.</string>
+    <string name="open_listenbrainz_profile">Ireki ListenBrainz profila</string>
+    <string name="connected_as">%1$s gisa konektatuta</string>
+    <string name="verify_and_save">Egiaztatu &amp; Gorde</string>
+    <string name="listenbrainz_enter_token_first">Sartu aurrena zure ListenBrainz erabiltzaile-tokena</string>
+    <string name="listenbrainz_token_saved">ListenBrainz tokena gorde da</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Erakutsi taldearen uneko tamaina</string>

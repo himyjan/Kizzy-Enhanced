@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Ryd alle felter</string>
     <string name="copy">Kopier</string>
     <string name="copied_to_clipboard">Kopieret til udklipsholder</string>
+    <string name="paste">Indsæt</string>
     <string name="update">Opdater</string>
     <string name="restart">Genstart</string>
     <string name="stop">Stop</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">App-genkendelse RPC startet</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medie-RPC</string>
     <string name="media_rpc_details">Bruger din aktuelle mediekombination til Discord med Media RPC.</string>
     <string name="enable_media_rpc">Aktiver Media RPC</string>
     <string name="start_media_rpc">Start Medie-RPC</string>
     <string name="start_media_rpc_toast">Media RPC startet</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Brugerdefineret RPC</string>
     <string name="custom_rpc_details">Giver mulighed for at oprette brugerdefineret Rich Presence med Custom RPC.</string>
     <string name="enable_custom_rpc">Aktiver Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC startet</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC startet</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuel RPC</string>
     <string name="manual_rpc_details">Skift mellem app-genkendelse RPC og Media RPC.</string>
     <string name="enable_manual_rpc">Aktiver Manual RPC</string>
     <string name="start_manual_rpc">Start Eksperimentel RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Log ind med Discord</string>
+    <string name="paste_account_token">Indsæt din kontotoken manuelt</string>
     <string name="logged_in">Logget ind</string>
     <string name="logout">Log ud</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Applikations-ID</string>
     <string name="custom_application_id">Brugerdefineret applikations-ID</string>
     <string name="custom_application_id_desc">Overskriver standard Discord-applikations-ID</string>
+    <string name="application_id_invalid">Indtast venligst et gyldigt applikations-ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Forbindelsesmetode</string>
     <string name="rpc_connection_method_desc">Vælg, hvordan Kizzy forbinder til Discord</string>
+    <string name="currently_using">Bruger i øjeblikket: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (din Discord-konto)</string>
     <string name="discord_oauth2_authorize">Forbind til Discord</string>
     <string name="discord_oauth2_authorize_desc">Tillad Kizzy at vise din aktivitet på din Discord-profil</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>
+    <string name="discord_oauth2_client_id_desc">Valgfrit Discord Application ID (Client ID) fra https://discord.com/developers/applications. Lad feltet stå tomt for at bruge Gateway-forbindelsen.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-app %1$s</string>
+    <string name="tap_to_authorize_app">Tryk for at godkende app %1$s</string>
+    <string name="authorized_app">Godkendt • app %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-app %1$s godkendt</string>
+    <string name="authorization_failed">Godkendelse mislykkedes</string>
+    <string name="unexpected_error">Uventet fejl: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Brugerprofil</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Sæt logfiler på pause</string>
     <string name="resume_logs">Genoptag logfiler</string>
     <string name="filter_logs">Filtrer logfiler</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Gå til toppen</string>
     <string name="jump_to_bottom">Gå til bunden</string>
     <string name="save_logs_to_file">Gem logfiler i en fil</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Ingen opdateringer tilgængelige</string>
     <string name="update_installing">Installerer…</string>
     <string name="update_download_error">Download fejlede. Prøv igen.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Downloader Delta</string>
+    <string name="ota_stage_applying_delta">Anvender Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Downloader Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Anvender Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Genopbygger APK</string>
+    <string name="ota_stage_downloading_update">Downloader opdatering</string>
+    <string name="ota_stage_verifying_checksum">Verificerer checksum</string>
+    <string name="ota_update_ready">Opdatering klar</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) er klar til installation.</string>
+    <string name="ota_reconstructed_delta">Genopbygget via ABI-delta-patch &amp; verificeret.</string>
+    <string name="ota_full_apk_verified">Fuldt APK downloadet &amp; verificeret.</string>
+    <string name="ota_install">Installer</string>
+    <string name="ota_update_error">Opdateringsfejl</string>
+    <string name="update_status_ready">Klar</string>
+    <string name="update_status_preparing_delta">Forbereder Entry Delta-patch...</string>
+    <string name="update_status_downloading_full">Downloader fuld release-APK...</string>
+    <string name="update_status_patched_ready">Patchet APK klar til installation</string>
+    <string name="update_status_full_ready">Fuldt APK klar til installation</string>
+    <string name="update_status_update_ready">Opdatering klar til installation</string>
+    <string name="update_status_installing">Åbner installationsprogrammet...</string>
+    <string name="update_status_failed">Opdatering mislykkedes</string>
+    <string name="update_install_delta">Installer Delta</string>
+    <string name="update_install_apk">Installer APK</string>
+    <string name="update_unable_launch_installer">Kunne ikke starte installationsprogrammet</string>
+    <string name="update_prepare_failed">Kunne ikke forberede opdateringen</string>
+    <string name="update_enable_unknown_apps">Aktivér venligst \'Installer ukendte apps\' for Kizzy, og prøv igen.</string>
+    <string name="update_entry_delta_fallback">Installation af Entry Delta blev ikke fuldført; downloader fuldt APK.</string>
+    <string name="apk_missing_or_unreadable">APK-filen mangler eller kan ikke læses: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-stifejl: %1$s</string>
+    <string name="apk_no_installer">Intet Android-pakkeinstallationsprogram tilgængeligt på denne enhed</string>
+    <string name="apk_permission_denied">Tilladelse nægtet ved start af APK-installationsprogram</string>
+    <string name="apk_installer_launch_failed">Kunne ikke starte APK-installationsprogrammet</string>
+    <string name="apk_unknown_sources_error">Kunne ikke åbne indstillingerne for ukendte apps</string>
     <string name="auto_check_update">Tjek automatisk for opdateringer</string>
     <string name="auto_check_update_desc">Tjek automatisk for nye app-versioner ved start.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Se GitHub-lageret</string>
     <string name="github_latest_release">&amp;amp;quot;Seneste version &amp;amp;quot;</string>
     <string name="github_latest_release_desc">Find ny version og ændringslog</string>
+    <string name="github_discussions">GitHub-discussioner</string>
+    <string name="github_discussions_desc">Stil spørgsmål, rapporter fejl, eller del feedback</string>
     <string name="github_issue">GitHub-problem</string>
     <string name="github_issue_desc">Indsend en sag om en fejlrapport eller funktionsanmodning</string>
     <string name="privacy_policy">Privatlivspolitik</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Ikke godkendt</string>
     <string name="lastfm_show_password">Vis adgangskode</string>
     <string name="lastfm_hide_password">Skjul adgangskode</string>
+    <string name="login_with_username_password">Log ind med brugernavn/adgangskode</string>
+    <string name="lastfm_authorize_toast">Godkend i browseren, og klik derefter på Hent session</string>
+    <string name="lastfm_enter_credentials">Indtast først brugernavn og adgangskode</string>
+    <string name="lastfm_get_session_failed">Hentning af session hos Last.fm mislykkedes: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-login mislykkedes</string>
+    <string name="lastfm_login_failed_detail">Last.fm-login mislykkedes: %1$s</string>
+    <string name="lastfm_logged_in">Logget ind på Last.fm</string>
+    <string name="lastfm_logged_in_as">Logget ind på Last.fm som %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Aktivér Libre.fm</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Aktivér ListenBrainz</string>
     <string name="listenbrainz_user_token">Bruger-token</string>
+    <string name="listenbrainz_user_token_desc">Hent dit token fra https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz bruger-token</string>
+    <string name="listenbrainz_setup_desc">Åbn din ListenBrainz-profil via AuthTabIntent, kopier dit bruger-token, og indsæt det nedenfor.</string>
+    <string name="open_listenbrainz_profile">Åbn ListenBrainz-profil</string>
+    <string name="connected_as">Forbundet som %1$s</string>
+    <string name="verify_and_save">Verificer &amp; Gem</string>
+    <string name="listenbrainz_enter_token_first">Indtast først dit ListenBrainz-bruger-token</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-token gemt</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Vis aktuel gruppestørrelse</string>

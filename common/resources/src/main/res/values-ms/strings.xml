@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Kosongkan semua medan</string>
     <string name="copy">Salin</string>
     <string name="copied_to_clipboard">Disalin ke papan klip</string>
+    <string name="paste">Tampal</string>
     <string name="update">Kemas kini</string>
     <string name="restart">Mula semula</string>
     <string name="stop">Henti</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Pengesanan aplikasi RPC bermula</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC Media</string>
     <string name="media_rpc_details">Menggunakan gabungan media semasa anda untuk Discord dengan Media RPC.</string>
     <string name="enable_media_rpc">Dayakan Media RPC</string>
     <string name="start_media_rpc">Mulakan Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC bermula</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC Tersuai</string>
     <string name="custom_rpc_details">Membenarkan penciptaan Kehadiran Kaya tersuai dengan Custom RPC.</string>
     <string name="enable_custom_rpc">Dayakan Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC bermula</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC bermula</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC Manual</string>
     <string name="manual_rpc_details">Beralih antara Pengesanan Aplikasi RPC dan Media RPC.</string>
     <string name="enable_manual_rpc">Dayakan Manual RPC</string>
     <string name="start_manual_rpc">Mulakan Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Log masuk dengan Discord</string>
+    <string name="paste_account_token">Tampal token akaun anda secara manual</string>
     <string name="logged_in">Telah log masuk</string>
     <string name="logout">Log keluar</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID aplikasi</string>
     <string name="custom_application_id">ID aplikasi Discord tersuai</string>
     <string name="custom_application_id_desc">Mengatasi ID aplikasi Discord lalai</string>
+    <string name="application_id_invalid">Sila masukkan ID Aplikasi yang sah</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Kaedah sambungan</string>
     <string name="rpc_connection_method_desc">Pilih cara Kizzy menyambung ke Discord</string>
+    <string name="currently_using">Sedang digunakan: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (akaun Discord anda)</string>
     <string name="discord_oauth2_authorize">Sambung ke Discord</string>
     <string name="discord_oauth2_authorize_desc">Benarkan Kizzy memaparkan aktiviti anda pada profil Discord anda</string>
     <string name="discord_oauth2_client_id">ID Klien OAuth Discord</string>
+    <string name="discord_oauth2_client_id_desc">ID Aplikasi Discord pilihan (Client ID) daripada https://discord.com/developers/applications. Biarkan kosong untuk guna sambungan Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Apl RPC %1$s</string>
+    <string name="tap_to_authorize_app">Ketik untuk meluluskan apl %1$s</string>
+    <string name="authorized_app">Diluluskan • apl %1$s</string>
+    <string name="rpc_app_authorized_toast">Apl RPC %1$s telah diluluskan</string>
+    <string name="authorization_failed">Pengesahan gagal</string>
+    <string name="unexpected_error">Ralat tidak dijangka: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profil pengguna</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">Jeda log</string>
     <string name="resume_logs">Sambung semula log</string>
     <string name="filter_logs">Tapis log</string>
+    <string name="log_level_verbose">TERPERINCI</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">MAKLUMAT</string>
+    <string name="log_level_warn">AMARAN</string>
+    <string name="log_level_error">RALAT</string>
     <string name="jump_to_top">Lompat ke atas</string>
     <string name="jump_to_bottom">Lompat ke bawah</string>
     <string name="save_logs_to_file">Simpan log ke fail</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Tiada kemas kini tersedia</string>
     <string name="update_installing">Memasang…</string>
     <string name="update_download_error">Muat turun gagal. Cuba lagi.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Memuat turun Delta</string>
+    <string name="ota_stage_applying_delta">Mengaplikasikan Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Memuat turun pakej entri</string>
+    <string name="ota_stage_applying_entry_delta">Mengaplikasikan delta entri</string>
+    <string name="ota_stage_rebuilding_apk">Membina semula APK</string>
+    <string name="ota_stage_downloading_update">Memuat turun kemas kini</string>
+    <string name="ota_stage_verifying_checksum">Menyemak checksum</string>
+    <string name="ota_update_ready">Kemas kini sedia</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) sedia untuk dipasang.</string>
+    <string name="ota_reconstructed_delta">Dibina semula melalui tampalan delta ABI &amp; disahkan.</string>
+    <string name="ota_full_apk_verified">APK penuh dimuat turun &amp; disahkan.</string>
+    <string name="ota_install">Pasang</string>
+    <string name="ota_update_error">Ralat kemas kini</string>
+    <string name="update_status_ready">Sedia</string>
+    <string name="update_status_preparing_delta">Menyediakan tampalan delta entri...</string>
+    <string name="update_status_downloading_full">Memuat turun APK keluaran penuh...</string>
+    <string name="update_status_patched_ready">APK ditampal sedia untuk dipasang</string>
+    <string name="update_status_full_ready">APK penuh sedia untuk dipasang</string>
+    <string name="update_status_update_ready">Kemas kini sedia untuk dipasang</string>
+    <string name="update_status_installing">Membuka pemasang pakej...</string>
+    <string name="update_status_failed">Kemas kini gagal</string>
+    <string name="update_install_delta">Pasang Delta</string>
+    <string name="update_install_apk">Pasang APK</string>
+    <string name="update_unable_launch_installer">Tidak dapat membuka pemasang</string>
+    <string name="update_prepare_failed">Gagal menyediakan kemas kini</string>
+    <string name="update_enable_unknown_apps">Sila dayakan \'Pasang aplikasi daripada sumber yang tidak diketahui\' untuk Kizzy, kemudian cuba lagi.</string>
+    <string name="update_entry_delta_fallback">Pemasangan delta entri tidak lengkap; memuat turun APK penuh.</string>
+    <string name="apk_missing_or_unreadable">Fail APK hilang atau tidak boleh dibaca: %1$s</string>
+    <string name="apk_fileprovider_error">Ralat laluan FileProvider: %1$s</string>
+    <string name="apk_no_installer">Tiada pemasang pakej Android pada peranti ini</string>
+    <string name="apk_permission_denied">Kebenaran ditolak semasa membuka pemasang APK</string>
+    <string name="apk_installer_launch_failed">Gagal membuka pemasang APK</string>
+    <string name="apk_unknown_sources_error">Tidak dapat membuka tetapan pasang apl daripada sumber yang tidak diketahui</string>
     <string name="auto_check_update">Semak kemas kini secara automatik</string>
     <string name="auto_check_update_desc">Semak versi apl baharu secara automatik semasa permulaan.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Semak repositori GitHub</string>
     <string name="github_latest_release">&amp;quot;Keluaran terkini &amp;quot;</string>
     <string name="github_latest_release_desc">Cari versi baharu dan log perubahan</string>
+    <string name="github_discussions">Perbincangan GitHub</string>
+    <string name="github_discussions_desc">Bertanya, laporan pepijat, atau kongsi maklum balas</string>
     <string name="github_issue">Isu GitHub</string>
     <string name="github_issue_desc">Hantar isu untuk laporan pepijat atau permintaan ciri</string>
     <string name="privacy_policy">Dasar privasi</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Tidak disahkan</string>
     <string name="lastfm_show_password">Tunjuk kata laluan</string>
     <string name="lastfm_hide_password">Sembunyikan kata laluan</string>
+    <string name="login_with_username_password">Log masuk dengan Nama Pengguna/Kata Laluan</string>
+    <string name="lastfm_authorize_toast">Luluskan dalam pelayar, kemudian klik Dapatkan Sesi</string>
+    <string name="lastfm_enter_credentials">Masukkan nama pengguna dan kata laluan dahulu</string>
+    <string name="lastfm_get_session_failed">Gagal mendapatkan sesi Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Gagal log masuk ke Last.fm</string>
+    <string name="lastfm_login_failed_detail">Gagal log masuk ke Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Telah log masuk ke Last.fm</string>
+    <string name="lastfm_logged_in_as">Telah log masuk ke Last.fm sebagai %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Hidupkan Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Hidupkan ListenBrainz</string>
     <string name="listenbrainz_user_token">Token Pengguna</string>
+    <string name="listenbrainz_user_token_desc">Dapatkan token anda daripada https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Token Pengguna ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Buka profil ListenBrainz anda melalui AuthTabIntent, salin Token Pengguna anda, kemudian tampal di bawah.</string>
+    <string name="open_listenbrainz_profile">Buka Profil ListenBrainz</string>
+    <string name="connected_as">Disambungkan sebagai %1$s</string>
+    <string name="verify_and_save">Sahkan &amp; Simpan</string>
+    <string name="listenbrainz_enter_token_first">Masukkan token pengguna ListenBrainz anda dahulu</string>
+    <string name="listenbrainz_token_saved">Token ListenBrainz disimpan</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Tunjuk Saiz Semasa Kumpulan</string>

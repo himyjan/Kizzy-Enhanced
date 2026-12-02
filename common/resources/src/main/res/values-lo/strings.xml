@@ -35,6 +35,7 @@
     <string name="clear_all_fields">ລ້າງຂໍ້ອມຄຳທັງໝົດ</string>
     <string name="copy">ຄັດລອກ</string>
     <string name="copied_to_clipboard">ຄັດລອກໄປທີ່ clipboard ແລ້ວ</string>
+    <string name="paste">ວາງ</string>
     <string name="update">ອັບເດດ</string>
     <string name="restart">ເລີ່ມ</string>
     <string name="stop">ຢຸດ</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">ການກວດຈັບແອັບ RPC ເລີ່ມແລ້ວ</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC ສື່</string>
     <string name="media_rpc_details">ໃຊ້ການປະສົມສື່ປັດຈຸບັນຂອງທ່ານສຳລັບ Discord ໂດຍໃຊ້ Media RPC.</string>
     <string name="enable_media_rpc">ເປີດ Media RPC</string>
     <string name="start_media_rpc">ເລີ່ມ Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC ເລີ່ມແລ້ວ</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC ແບບກຳນົດເອງ</string>
     <string name="custom_rpc_details">ອະນຸຍາດໃຫ້ສ້າງ Rich Presence ແບບກຳນົດເອງດ້ວຍ Custom RPC.</string>
     <string name="enable_custom_rpc">ເປີດ Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC ເລີ່ມແລ້ວ</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC ເລີ່ມແລ້ວ</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC ດ້ວຍມື</string>
     <string name="manual_rpc_details">ສະຫຼັບລະຫວ່າງການກວດຈັບແອັບ RPC ແລະ Media RPC.</string>
     <string name="enable_manual_rpc">ເປີດ Manual RPC</string>
     <string name="start_manual_rpc">ເລີ່ມ Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">ເຂົ້າສູ່ Discord</string>
+    <string name="paste_account_token">ວາງໂທເກັນບັນຊີຂອງທ່ານດ້ວຍຕົນເອງ</string>
     <string name="logged_in">ເຂົ້າສູ່ລະບົບແລ້ວ</string>
     <string name="logout">ອອກຈາກລະບົບ</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID ແອັບ</string>
     <string name="custom_application_id">ID ແອັບ Discord ກຳເພີ່າ</string>
     <string name="custom_application_id_desc">ບົນລັບ ID ແອັບ Discord ປົວກຳລັບ</string>
+    <string name="application_id_invalid">ກະລຸນາໃສ່ ID ແອັບທີ່ຖືກຕ້ອງ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">ວິທີເຊື່ອມຕໍ່</string>
     <string name="rpc_connection_method_desc">ເລືອກວ່າ Kizzy ຕໍ່າຮ່ວມຕໍ່ Discord ແນວໃດ</string>
+    <string name="currently_using">ກຳລັງໃຊ້ຢູ່: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ບັນຊີ Discord ຂອງທ່ານ)</string>
     <string name="discord_oauth2_authorize">ເຊື່ອມຕໍ່ Discord</string>
     <string name="discord_oauth2_authorize_desc">ອະນຸຍໃຫ້ Kizzy ສະແດງກິດຈະກຳຂອງທ່ານໃນໂປໄຟລ໌ Discord</string>
     <string name="discord_oauth2_client_id">ID ລູກຄ້າ Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">ID ແອັບ Discord (Client ID) ທີ່ບໍ່ບັງຄັບຈາກ https://discord.com/developers/applications. ປະໃຫ່າງເພື່ອໃຊ້ການເຊື່ອມຕໍ່ Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">ແອັບ RPC %1$s</string>
+    <string name="tap_to_authorize_app">ແຕະເພື່ອອະນຸຍາດແອັບ %1$s</string>
+    <string name="authorized_app">ອະນຸຍາດແລ້ວ • ແອັບ %1$s</string>
+    <string name="rpc_app_authorized_toast">ອະນຸຍາດແອັບ RPC %1$s ແລ້ວ</string>
+    <string name="authorization_failed">ການອະນຸຍາດລົ້ມເຫຼວ</string>
+    <string name="unexpected_error">ຂໍ້ຜິດພາດທີ່ບໍ່ຄາດໝາການ: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ໂປໍໄປາຜູ້ໃຊ້</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">ຢຸດບັນທຶກຊົ່ວຄາວ</string>
     <string name="resume_logs">ສືບຕໍ່ບັນທຶກ</string>
     <string name="filter_logs">ກອງບັນທຶກ</string>
+    <string name="log_level_verbose">ລາຍລະອຽດ</string>
+    <string name="log_level_debug">ດີບັກ</string>
+    <string name="log_level_info">ຂໍ້ມູນ</string>
+    <string name="log_level_warn">ເຕືອນ</string>
+    <string name="log_level_error">ຂໍ້ຜິດພາດ</string>
     <string name="jump_to_top">ໄປເທິງສຸດ</string>
     <string name="jump_to_bottom">ໄປລຸ່ມສຸດ</string>
     <string name="save_logs_to_file">ບັນທຶກບາງໄຟລ໌</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">ບໍ່ມີການອັບເດດ</string>
     <string name="update_installing">ກຳລັງຕິດຕັ້ງ…</string>
     <string name="update_download_error">ດາວໂຫຼດບໍ່ສຳເລັດ. ລອງໃໝ່ອີ້.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">ດາວໂຫຼດ Delta</string>
+    <string name="ota_stage_applying_delta">ນຳໃຊ້ Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">ດາວໂຫຼດ Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">ນຳໃຊ້ Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">ສ້າງ APK ຄືນໃໝ່</string>
+    <string name="ota_stage_downloading_update">ດາວໂຫຼດການອັບເດດ</string>
+    <string name="ota_stage_verifying_checksum">ກວດສອບ checksum</string>
+    <string name="ota_update_ready">ການອັບເດດພ້ອມແລ້ວ</string>
+    <string name="ota_ready_to_install">%1$s (%2$d)ພ້ອມຕິດຕັ້ງແລ້ວ.</string>
+    <string name="ota_reconstructed_delta">ສ້າງຄືນດ້ວຍ ABI delta patch &amp; ກວດສອບແລ້ວ.</string>
+    <string name="ota_full_apk_verified">ດາວໂຫຼດ APK ທັງໝົດ &amp; ກວດສອບແລ້ວ.</string>
+    <string name="ota_install">ຕິດຕັ້ງ</string>
+    <string name="ota_update_error">ຂໍ້ຜິດພາດການອັບເດດ</string>
+    <string name="update_status_ready">ພ້ອມແລ້ວ</string>
+    <string name="update_status_preparing_delta">ກະກຽມ patch entry-delta...</string>
+    <string name="update_status_downloading_full">ດາວໂຫຼດ APK ອອກສະບັບເຕັມ...</string>
+    <string name="update_status_patched_ready">APK ທີ່ປັບແຕ່ງແລ້ວພ້ອມຕິດຕັ້ງ</string>
+    <string name="update_status_full_ready">APK ທັງໝົດພ້ອມຕິດຕັ້ງ</string>
+    <string name="update_status_update_ready">ການອັບເດດພ້ອມຕິດຕັ້ງແລ້ວ</string>
+    <string name="update_status_installing">ກຳລັງເປີດໂປຣແກຣມຕິດຕັ້ງ...</string>
+    <string name="update_status_failed">ການອັບເດດລົ້ມເຫຼວ</string>
+    <string name="update_install_delta">ຕິດຕັ້ງ Delta</string>
+    <string name="update_install_apk">ຕິດຕັ້ງ APK</string>
+    <string name="update_unable_launch_installer">ບໍ່ສາມາດເປີດໂປຣແກຣມຕິດຕັ້ງໄດ້</string>
+    <string name="update_prepare_failed">ບໍ່ສາມາດກະກຽມການອັບເດດ</string>
+    <string name="update_enable_unknown_apps">ກະລຸນາເປີດໃຊ້ «Install unknown apps» ສຳລັບ Kizzy ຈາກນັ້ນລອງໃໝ່.</string>
+    <string name="update_entry_delta_fallback">ການຕິດຕັ້ງ Entry Delta ບໍ່ສຳເລັດ; ດາວໂຫຼດ APK ທັງໝົດ.</string>
+    <string name="apk_missing_or_unreadable">ໄຟລ໌ APK ບໍ່ມີ ຫຼື ອ່ານບໍ່ໄດ້: %1$s</string>
+    <string name="apk_fileprovider_error">ຂໍ້ຜິດພາດເສັ້ນທາງ FileProvider: %1$s</string>
+    <string name="apk_no_installer">ບໍ່ມີໂປຣແກຣມຕິດຕັ້ງ Android ໃນອຸປະກອນນີ້</string>
+    <string name="apk_permission_denied">ໄດ້ຮັບການປະຕິເສດສິດໃນການເປີດໂປຣແກຣມຕິດຕັ້ງ APK</string>
+    <string name="apk_installer_launch_failed">ເປີດໂປຣແກຣມຕິດຕັ້ງ APK ບໍ່ສຳເລັດ</string>
+    <string name="apk_unknown_sources_error">ບໍ່ສາມາດເປີດການຕັ້ງຄ່າແຫຼ່ງທີ່ບໍ່ຮູ້ຈັກໄດ້</string>
     <string name="auto_check_update">ກວດຫາການອັບເດດອັດຕະໂນມັດ</string>
     <string name="auto_check_update_desc">ກວດວ່າມີເວີຊັນແອັບໃໝ່ອັດຕະໂນມັດໃນເວລາເປີດແອັບ.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">ເບິ່ງ repository GitHub</string>
     <string name="github_latest_release">&quot;ສະບັບລ່າສຸດ &quot;</string>
     <string name="github_latest_release_desc">ຄົ້ນຫາຮູບສານລຸ້ານໃໝ່ ແລະປະຫວັດການປ່ຽນແປງ</string>
+    <string name="github_discussions">ການສົນທະນາ GitHub</string>
+    <string name="github_discussions_desc">ຖາມຄຳຖາມ, ລາຍງານບັກ ຫຼື ແບ່ງປັນຄໍາຄິດເຫັນ</string>
     <string name="github_issue">ບັນຫວັດ GitHub</string>
     <string name="github_issue_desc">ສົ່ງບັນຫວັດສຳລັບຂົ້ອງບົນຫລືຂໍ້ຮ້ອງຟີເຈັມ</string>
     <string name="privacy_policy">ນະໂນບາຄວາມໃບ້ສະພາບ</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">ບໍ່ໄດ້ຮັບການຢືນຢັນ</string>
     <string name="lastfm_show_password">ສະແດງລະຫັດຜ່ານ</string>
     <string name="lastfm_hide_password">ເຊື່ອງລະຫັດຜ່ານ</string>
+    <string name="login_with_username_password">ເຂົ້າສູ່ລະບົບດ້ວຍຊື່ຜູ້ໃຊ້/ລະຫັດຜ່ານ</string>
+    <string name="lastfm_authorize_toast">ອະນຸຍາດໃນບຣາວເຊີ ຈາກນັ້ນກົດຮັບ Session</string>
+    <string name="lastfm_enter_credentials">ໃສ່ຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານກ່ອນ</string>
+    <string name="lastfm_get_session_failed">ຮັບ Session ຂອງ Last.fm ບໍ່ສຳເລັດ: %1$s</string>
+    <string name="lastfm_login_failed">ເຂົ້າສູ່ລະບົບ Last.fm ບໍ່ສຳເລັດ</string>
+    <string name="lastfm_login_failed_detail">ເຂົ້າສູ່ລະບົບ Last.fm ບໍ່ສຳເລັດ: %1$s</string>
+    <string name="lastfm_logged_in">ເຂົ້າສູ່ Last.fm ແລ້ວ</string>
+    <string name="lastfm_logged_in_as">ເຂົ້າສູ່ Last.fm ເປັນ %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">ເປີດໃຊ້ Libre.fm</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ເປີດໃຊ້ ListenBrainz</string>
     <string name="listenbrainz_user_token">ໂທເກັນ ຂອງຜູ້ໃຊ້</string>
+    <string name="listenbrainz_user_token_desc">ຮັບໂທເກັນຂອງທ່ານຈາກ https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ໂທເກັນ ຂອງຜູ້ໃຊ້ ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">ເປີດໂປຣໄຟລ໌ ListenBrainz ຂອງທ່ານຜ່ານ AuthTabIntent, ຄັດລອກໂທເກັນ ຂອງຜູ້ໃຊ້ ຈາກນັ້ນວາງໄວ້ຂ້າງລຸ່ມນີ້.</string>
+    <string name="open_listenbrainz_profile">ເປີດໂປຣໄຟລ໌ ListenBrainz</string>
+    <string name="connected_as">ເຊື່ອມຕໍ່ເປັນ %1$s</string>
+    <string name="verify_and_save">ກວດສອບ &amp; ບັນທຶກ</string>
+    <string name="listenbrainz_enter_token_first">ໃສ່ໂທເກັນ ຂອງຜູ້ໃຊ້ ListenBrainz ກ່ອນ</string>
+    <string name="listenbrainz_token_saved">ບັນທຶກໂທເກັນ ListenBrainz ແລ້ວ</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">ສະແດງຂະໜາດກຸ່ມປັດຈຸບັນ</string>

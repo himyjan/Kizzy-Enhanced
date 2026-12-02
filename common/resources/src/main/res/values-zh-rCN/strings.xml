@@ -35,6 +35,7 @@
     <string name="clear_all_fields">清除所有字段</string>
     <string name="copy">复制</string>
     <string name="copied_to_clipboard">已复制到剪贴板</string>
+    <string name="paste">粘贴</string>
     <string name="update">更新</string>
     <string name="restart">重新启动</string>
     <string name="stop">停止</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">应用程序检测 RPC 已启动</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">媒体 RPC</string>
     <string name="media_rpc_details">通过 Media RPC 为 Discord 使用您当前的媒体组合。</string>
     <string name="enable_media_rpc">启用 Media RPC</string>
     <string name="start_media_rpc">启动 Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC 已启动</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">自定义 RPC</string>
     <string name="custom_rpc_details">允许通过 Custom RPC 创建自定义丰富在线状态。</string>
     <string name="enable_custom_rpc">启用 Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC 已启动</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC 已启动</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">手动 RPC</string>
     <string name="manual_rpc_details">在应用程序检测 RPC 和 Media RPC 之间切换。</string>
     <string name="enable_manual_rpc">启用 Manual RPC</string>
     <string name="start_manual_rpc">启动 Manual RPC</string>
@@ -336,20 +340,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">使用 Discord 登录</string>
+    <string name="paste_account_token">手动粘贴您的账户令牌</string>
     <string name="logged_in">已登录</string>
     <string name="logout">注销</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">应用程序 ID</string>
     <string name="custom_application_id">自定义活动应用程序 ID</string>
     <string name="custom_application_id_desc">替换默认 Discord 应用程序 ID</string>
+    <string name="application_id_invalid">请输入有效的应用程序 ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">连接方式</string>
     <string name="rpc_connection_method_desc">选择 Kizzy 如何连接到 Discord</string>
+    <string name="currently_using">当前使用：%1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth（你的 Discord 账号）</string>
     <string name="discord_oauth2_authorize">连接到 Discord</string>
     <string name="discord_oauth2_authorize_desc">允许 Kizzy 在你的 Discord 个人资料上显示你的活动状态</string>
     <string name="discord_oauth2_client_id">Discord OAuth 客户端 ID</string>
+    <string name="discord_oauth2_client_id_desc">可选的 Discord 应用程序 ID（Client ID）来自以下地址：https://discord.com/developers/applications. 留空则使用 Gateway 连接。</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC 应用 %1$s</string>
+    <string name="tap_to_authorize_app">点按以授权应用 %1$s</string>
+    <string name="authorized_app">已授权 • 应用 %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC 应用 %1$s 已授权</string>
+    <string name="authorization_failed">授权失败</string>
+    <string name="unexpected_error">意外错误：%1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">用户配置文件</string>
@@ -441,6 +456,11 @@
     <string name="pause_logs">暂停日志</string>
     <string name="resume_logs">继续日志</string>
     <string name="filter_logs">筛选日志</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">跳到顶部</string>
     <string name="jump_to_bottom">跳到底部</string>
     <string name="save_logs_to_file">将日志保存到文件</string>
@@ -461,6 +481,40 @@
     <string name="update_no_updates_available">没有可用更新</string>
     <string name="update_installing">正在安装…</string>
     <string name="update_download_error">下载失败。请重试。</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">正在下载增量</string>
+    <string name="ota_stage_applying_delta">正在应用增量</string>
+    <string name="ota_stage_downloading_entry_bundle">正在下载入口包</string>
+    <string name="ota_stage_applying_entry_delta">正在应用入口增量</string>
+    <string name="ota_stage_rebuilding_apk">正在重新构建 APK</string>
+    <string name="ota_stage_downloading_update">正在下载更新</string>
+    <string name="ota_stage_verifying_checksum">正在验证校验和</string>
+    <string name="ota_update_ready">更新就绪</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) 已可安装。</string>
+    <string name="ota_reconstructed_delta">已通过 ABI 增量补丁重建并验证。</string>
+    <string name="ota_full_apk_verified">已下载完整 APK 并验证。</string>
+    <string name="ota_install">安装</string>
+    <string name="ota_update_error">更新错误</string>
+    <string name="update_status_ready">就绪</string>
+    <string name="update_status_preparing_delta">正在准备入口增量补丁...</string>
+    <string name="update_status_downloading_full">正在下载完整发布 APK...</string>
+    <string name="update_status_patched_ready">已修补的 APK 可安装</string>
+    <string name="update_status_full_ready">完整 APK 可安装</string>
+    <string name="update_status_update_ready">更新可安装</string>
+    <string name="update_status_installing">正在打开软件包安装程序...</string>
+    <string name="update_status_failed">更新失败</string>
+    <string name="update_install_delta">安装增量</string>
+    <string name="update_install_apk">安装 APK</string>
+    <string name="update_unable_launch_installer">无法启动安装程序</string>
+    <string name="update_prepare_failed">准备更新失败</string>
+    <string name="update_enable_unknown_apps">请为 Kizzy 启用“安装未知应用”，然后重试。</string>
+    <string name="update_entry_delta_fallback">入口增量安装未完成；正在下载完整 APK。</string>
+    <string name="apk_missing_or_unreadable">APK 文件缺失或无法读取：%1$s</string>
+    <string name="apk_fileprovider_error">FileProvider 路径错误：%1$s</string>
+    <string name="apk_no_installer">此设备上没有可用的 Android 软件包安装程序</string>
+    <string name="apk_permission_denied">启动 APK 安装程序时权限被拒绝</string>
+    <string name="apk_installer_launch_failed">启动 APK 安装程序失败</string>
+    <string name="apk_unknown_sources_error">无法打开未知来源应用设置</string>
     <string name="auto_check_update">自动检查更新</string>
     <string name="auto_check_update_desc">启动时自动检查应用新版本。</string>
 
@@ -469,6 +523,8 @@
     <string name="github_readme_desc">查看 GitHub 仓库</string>
     <string name="github_latest_release">最新版本</string>
     <string name="github_latest_release_desc">查找新版本和变更日志</string>
+    <string name="github_discussions">GitHub 讨论</string>
+    <string name="github_discussions_desc">提出问题、报告错误或分享反馈</string>
     <string name="github_issue">GitHub 问题</string>
     <string name="github_issue_desc">提交问题反馈或功能请求</string>
     <string name="privacy_policy">隐私政策</string>
@@ -498,6 +554,14 @@
     <string name="lastfm_not_authenticated">未认证</string>
     <string name="lastfm_show_password">显示密码</string>
     <string name="lastfm_hide_password">隐藏密码</string>
+    <string name="login_with_username_password">使用用户名/密码登录</string>
+    <string name="lastfm_authorize_toast">在浏览器中授权，然后点击获取会话</string>
+    <string name="lastfm_enter_credentials">请先输入用户名和密码</string>
+    <string name="lastfm_get_session_failed">Last.fm 获取会话失败：%1$s</string>
+    <string name="lastfm_login_failed">Last.fm 登录失败</string>
+    <string name="lastfm_login_failed_detail">Last.fm 登录失败：%1$s</string>
+    <string name="lastfm_logged_in">已登录 Last.fm</string>
+    <string name="lastfm_logged_in_as">已以 %1$s 身份登录 Last.fm</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">启用 Libre.fm</string>
@@ -509,6 +573,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">启用 ListenBrainz</string>
     <string name="listenbrainz_user_token">用户令牌</string>
+    <string name="listenbrainz_user_token_desc">获取您的令牌：https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz 用户令牌</string>
+    <string name="listenbrainz_setup_desc">通过 AuthTabIntent 打开您的 ListenBrainz 个人资料，复制您的用户令牌，然后将其粘贴到下方。</string>
+    <string name="open_listenbrainz_profile">打开 ListenBrainz 个人资料</string>
+    <string name="connected_as">已连接为 %1$s</string>
+    <string name="verify_and_save">验证 &amp; 保存</string>
+    <string name="listenbrainz_enter_token_first">请先输入您的 ListenBrainz 用户令牌</string>
+    <string name="listenbrainz_token_saved">ListenBrainz 令牌已保存</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">显示当前队伍大小</string>

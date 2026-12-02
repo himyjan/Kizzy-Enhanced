@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Εκκαθάριση όλων των πεδίων</string>
     <string name="copy">Αντιγραφή</string>
     <string name="copied_to_clipboard">Αντιγράφηκε στο πρόχειρο</string>
+    <string name="paste">Επικόλληση</string>
     <string name="update">Ενημέρωση</string>
     <string name="restart">Επανακίνηση</string>
     <string name="stop">Σταμάτησέ</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Η ανίχνευση εφαρμογών RPC ξεκίνησε</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC πολυμέσων</string>
     <string name="media_rpc_details">Χρησιμοποιεί τον τρέχοντα συνδυασμό πολυμέσων σας για το Discord με Media RPC.</string>
     <string name="enable_media_rpc">Ενεργοποίηση Media RPC</string>
     <string name="start_media_rpc">Έναρξη Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC ξεκίνησε</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Προσαρμοσμένο RPC</string>
     <string name="custom_rpc_details">Επιτρέπει τη δημιουργία προσαρμοσμένης εμπλουτισμένης παρουσίας με Custom RPC.</string>
     <string name="enable_custom_rpc">Ενεργοποίηση Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC ξεκίνησε</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC ξεκίνησε</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Χειροκίνητο RPC</string>
     <string name="manual_rpc_details">Εναλλάσσεται μεταξύ ανίχνευσης εφαρμογών RPC και Media RPC.</string>
     <string name="enable_manual_rpc">Ενεργοποίηση Manual RPC</string>
     <string name="start_manual_rpc">Έναρξη Manual RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Σύνδεση με το Discord</string>
+    <string name="paste_account_token">Επικολλήστε το διακριτικό λογαριασμού σας χειροκίνητα</string>
     <string name="logged_in">Συνδεδεμένος</string>
     <string name="logout">Αποσύνδεση</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Κωδικός εφαρμογής</string>
     <string name="custom_application_id">Προσαρμοσμένη εφαρμογή δραστηριότητας κωδικός</string>
     <string name="custom_application_id_desc">Παράβιαση του πρε δείκτης της εφαρμογής Discord</string>
+    <string name="application_id_invalid">Παρακαλώ εισαγάγετε έγκυρο Κωδικό εφαρμογής</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Μέθοδος σύνδεσης</string>
     <string name="rpc_connection_method_desc">Επιλέξτε πώς συνδέεται το Kizzy με το Discord</string>
+    <string name="currently_using">Χρησιμοποιείται τώρα: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ο λογαριασμός σας στο Discord)</string>
     <string name="discord_oauth2_authorize">Σύνδεση στο Discord</string>
     <string name="discord_oauth2_authorize_desc">Επιτρέψτε στο Kizzy να εμφανίζει τη δραστηριότητά σας στο προφίλ σας στο Discord</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>
+    <string name="discord_oauth2_client_id_desc">Προαιρετικός Κωδικός εφαρμογής Discord (Client ID) από https://discord.com/developers/applications. Αφήστε το κενό για χρήση της σύνδεσης Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Εφαρμογή RPC %1$s</string>
+    <string name="tap_to_authorize_app">Πατήστε για εξουσιοδότηση της εφαρμογής %1$s</string>
+    <string name="authorized_app">Εξουσιοδοτημένη • εφαρμογή %1$s</string>
+    <string name="rpc_app_authorized_toast">Η εφαρμογή RPC %1$s εξουσιοδοτήθηκε</string>
+    <string name="authorization_failed">Η εξουσιοδότηση απέτυχε</string>
+    <string name="unexpected_error">Απροσδόκητο σφάλμα: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Προφίλ χρήστη</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Παύση αρχείων καταγραφής</string>
     <string name="resume_logs">Συνέχιση αρχείων καταγραφής</string>
     <string name="filter_logs">Φιλτράρισμα αρχείων καταγραφής</string>
+    <string name="log_level_verbose">ΛΕΠΤΟΜΕΡΗΣ</string>
+    <string name="log_level_debug">ΑΠΟΣΦΑΛΜΑΤΩΣΗ</string>
+    <string name="log_level_info">ΠΛΗΡΟΦΟΡΙΑ</string>
+    <string name="log_level_warn">ΠΡΟΕΙΔΟΠΟΙΗΣΗ</string>
+    <string name="log_level_error">ΣΦΑΛΜΑ</string>
     <string name="jump_to_top">Μετάβαση στην κορυφή</string>
     <string name="jump_to_bottom">Μετάβαση στο κάτω μέρος</string>
     <string name="save_logs_to_file">Αποθήκευση αρχείων καταγραφής σε αρχείο</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Δεν υπάρχουν ενημερώσεις</string>
     <string name="update_installing">Εγκατάσταση…</string>
     <string name="update_download_error">Το λήψimas απέτυχε. Ελέγξτε ξανά.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Λήψη Delta</string>
+    <string name="ota_stage_applying_delta">Εφαρμογή Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Λήψη Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Εφαρμογή Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Αναδόμηση APK</string>
+    <string name="ota_stage_downloading_update">Λήψη ενημέρωσης</string>
+    <string name="ota_stage_verifying_checksum">Επαλήθευση αθροίσματος ελέγχου</string>
+    <string name="ota_update_ready">Η ενημέρωση είναι έτοιμη</string>
+    <string name="ota_ready_to_install">Το %1$s (%2$d) είναι έτοιμο για εγκατάσταση.</string>
+    <string name="ota_reconstructed_delta">Ανασυντέθηκε μέσω διόρθωσης ABI delta &amp; επαληθεύτηκε.</string>
+    <string name="ota_full_apk_verified">Το πλήρες APK κατέβηκε &amp; επαληθεύτηκε.</string>
+    <string name="ota_install">Εγκατάσταση</string>
+    <string name="ota_update_error">Σφάλμα ενημέρωσης</string>
+    <string name="update_status_ready">Έτοιμο</string>
+    <string name="update_status_preparing_delta">Προετοιμασία διόρθωσης entry-delta...</string>
+    <string name="update_status_downloading_full">Λήψη πλήρους APK έκδοσης...</string>
+    <string name="update_status_patched_ready">Το διορθωμένο APK είναι έτοιμο για εγκατάσταση</string>
+    <string name="update_status_full_ready">Το πλήρες APK είναι έτοιμο για εγκατάσταση</string>
+    <string name="update_status_update_ready">Η ενημέρωση είναι έτοιμη για εγκατάσταση</string>
+    <string name="update_status_installing">Ανοίγει ο εγκαταστάτης πακέτων...</string>
+    <string name="update_status_failed">Η ενημέρωση απέτυχε</string>
+    <string name="update_install_delta">Εγκατάσταση Delta</string>
+    <string name="update_install_apk">Εγκατάσταση APK</string>
+    <string name="update_unable_launch_installer">Δεν ήταν δυνατή η εκκίνηση του εγκαταστάτη</string>
+    <string name="update_prepare_failed">Αποτυχία προετοιμασίας ενημέρωσης</string>
+    <string name="update_enable_unknown_apps">Ενεργοποιήστε «Εγκατάσταση εφαρμογών από άγνωστες πηγές» για το Kizzy, έπειτα δοκιμάστε ξανά.</string>
+    <string name="update_entry_delta_fallback">Η εγκατάσταση της Entry Delta δεν ολοκληρώθηκε; λήψη πλήρους APK.</string>
+    <string name="apk_missing_or_unreadable">Το αρχείο APK λείπει ή δεν είναι αναγνώσιμο: %1$s</string>
+    <string name="apk_fileprovider_error">Σφάλμα διαδρομής FileProvider: %1$s</string>
+    <string name="apk_no_installer">Δεν υπάρχει εγκαταστάτης πακέτων Android σε αυτήν τη συσκευή</string>
+    <string name="apk_permission_denied">Άρνηση άδειας κατά την εκκίνηση του εγκαταστάτη APK</string>
+    <string name="apk_installer_launch_failed">Αποτυχία εκκίνησης του εγκαταστάτη APK</string>
+    <string name="apk_unknown_sources_error">Δεν ήταν δυνατό το άνοιγμα των ρυθμίσεων για άγνωστες πηγές εφαρμογών</string>
     <string name="auto_check_update">Αυτόματος έλεγχος για ενημερώσεις</string>
     <string name="auto_check_update_desc">Έλεγχος για νέες εκδόσεις της εφαρμογής αυτόματα κατά την εκκίνηση.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Δείτε το αποθετήριο GitHub</string>
     <string name="github_latest_release">&amp;quot;Τελευταία έκδοση &amp;quot;</string>
     <string name="github_latest_release_desc">Επιλογή της τελευταίας έκδοσης και αλλαγών</string>
+    <string name="github_discussions">Συζητήσεις GitHub</string>
+    <string name="github_discussions_desc">Ρωτήστε, αναφέρετε σφάλματα ή μοιραστείτε σχόλια</string>
     <string name="github_issue">Θέμα GitHub</string>
     <string name="github_issue_desc">Υποβολή ζητήματος για αναφορά σφάλματος ή αίτημα δυνατότητας</string>
     <string name="privacy_policy">Πολιτική απορρήτου</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Μη πιστοποιημένο</string>
     <string name="lastfm_show_password">Εμφάνιση κωδικού</string>
     <string name="lastfm_hide_password">Απόκρυψη κωδικού</string>
+    <string name="login_with_username_password">Σύνδεση με όνομα χρήστη και κωδικό πρόσβασης</string>
+    <string name="lastfm_authorize_toast">Εξουσιοδοτήστε στον περιηγητή, στη συνέχεια πατήστε Λήψη συνεδρίας</string>
+    <string name="lastfm_enter_credentials">Εισαγάγετε πρώτα το όνομα χρήστη και τον κωδικό πρόσβασης</string>
+    <string name="lastfm_get_session_failed">Αποτυχία λήψης συνεδρίας Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Η σύνδεση στο Last.fm απέτυχε</string>
+    <string name="lastfm_login_failed_detail">Η σύνδεση στο Last.fm απέτυχε: %1$s</string>
+    <string name="lastfm_logged_in">Συνδεδεμένο στο Last.fm</string>
+    <string name="lastfm_logged_in_as">Συνδεδεμένο στο Last.fm ως %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Ενεργοποίηση Libre.fm</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Ενεργοποίηση ListenBrainz</string>
     <string name="listenbrainz_user_token">Διακριτικό χρήστη</string>
+    <string name="listenbrainz_user_token_desc">Αποκτήστε το διακριτικό σας από https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Διακριτικό χρήστη ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Ανοίξτε το προφίλ σας στο ListenBrainz μέσω AuthTabIntent, αντιγράψτε το Διακριτικό χρήστη και επικολλήστε το παρακάτω.</string>
+    <string name="open_listenbrainz_profile">Άνοιγμα προφίλ ListenBrainz</string>
+    <string name="connected_as">Συνδεδεμένο ως %1$s</string>
+    <string name="verify_and_save">Επαλήθευση &amp; Αποθήκευση</string>
+    <string name="listenbrainz_enter_token_first">Εισαγάγετε πρώτα το διακριτικό χρήστη ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Το διακριτικό ListenBrainz αποθηκεύτηκε</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Εμφάνιση τρέχοντος μεγέθους ομάδας</string>

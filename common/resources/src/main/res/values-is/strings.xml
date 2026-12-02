@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Hreinsa öll svæðin</string>
     <string name="copy">Afrita</string>
     <string name="copied_to_clipboard">Afritað á klippiborð</string>
+    <string name="paste">Líma</string>
     <string name="update">Uppfæra</string>
     <string name="restart">Endurræsa</string>
     <string name="stop">Stöðva</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Greining forrita RPC hófst</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Miðla RPC</string>
     <string name="media_rpc_details">Notar núverandi margmiðlunarsamsetningu þína fyrir Discord með Media RPC.</string>
     <string name="enable_media_rpc">Kveikja á Media RPC</string>
     <string name="start_media_rpc">Ræsa Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC hófst</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Sérsniðið RPC</string>
     <string name="custom_rpc_details">Gerir kleift að búa til sérsniðna ríka nærveru með Custom RPC.</string>
     <string name="enable_custom_rpc">Kveikja á Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC hófst</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC hófst</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Handvirkt RPC</string>
     <string name="manual_rpc_details">Skipta á milli greiningar forrita RPC og Media RPC.</string>
     <string name="enable_manual_rpc">Kveikja á Manual RPC</string>
     <string name="start_manual_rpc">Ræsa Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Skrá inn með Discord</string>
+    <string name="paste_account_token">Límdu auðkenni reiknings handvirkt</string>
     <string name="logged_in">Innskráð</string>
     <string name="logout">Skrá út</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Forritsauðkenni</string>
     <string name="custom_application_id">Sérstokkt Discord forritsauðkenni</string>
     <string name="custom_application_id_desc">Sérstokkt auðkenni tekur fram yfir sjálfgefið auðkenni</string>
+    <string name="application_id_invalid">Sláðu inn gilt forritsauðkenni</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Tengingarháttur</string>
     <string name="rpc_connection_method_desc">Veldu hvernig Kizzy tengist Discord</string>
+    <string name="currently_using">Nota nú: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord aðgangurinn þinn)</string>
     <string name="discord_oauth2_authorize">Tengjast Discord</string>
     <string name="discord_oauth2_authorize_desc">Leyfðu Kizzy að sýna virkni þína á Discord profilinu þínu</string>
     <string name="discord_oauth2_client_id">Discord OAuth auðkenni biðlara</string>
+    <string name="discord_oauth2_client_id_desc">Valfrjálst Discord Application ID (Client ID) frá https://discord.com/developers/applications. Skildu eftir autt til að nota Gateway tengingu.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC forrit %1$s</string>
+    <string name="tap_to_authorize_app">Ýttu til að heimilda forrit %1$s</string>
+    <string name="authorized_app">Heimilað • forrit %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC forrit %1$s heimilað</string>
+    <string name="authorization_failed">Heimildun mistókst</string>
+    <string name="unexpected_error">Óvænt villa: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Notandasnið</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Gera hlé á skrám</string>
     <string name="resume_logs">Hætta hléi á skrám</string>
     <string name="filter_logs">Sía skrár</string>
+    <string name="log_level_verbose">Ítarlegt</string>
+    <string name="log_level_debug">Villuleit</string>
+    <string name="log_level_info">Upplýsing</string>
+    <string name="log_level_warn">Viðvörun</string>
+    <string name="log_level_error">Villa</string>
     <string name="jump_to_top">Fara efst</string>
     <string name="jump_to_bottom">Fara neðst</string>
     <string name="save_logs_to_file">Vista skrár í skrá</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Engin uppfærsla í boði</string>
     <string name="update_installing">Setur upp…</string>
     <string name="update_download_error">Niðurhal tókst ekki. Reyndu aftur.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Sækir delta</string>
+    <string name="ota_stage_applying_delta">Beitir delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Sækir upphafspakka</string>
+    <string name="ota_stage_applying_entry_delta">Beitir delta á upphafspakka</string>
+    <string name="ota_stage_rebuilding_apk">Endurbyggir APK</string>
+    <string name="ota_stage_downloading_update">Sækir uppfærslu</string>
+    <string name="ota_stage_verifying_checksum">Staðfestir prófunarsummu</string>
+    <string name="ota_update_ready">Uppfærsla tilbúin</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) er tilbúið til uppsetningar.</string>
+    <string name="ota_reconstructed_delta">Endurbyggt með ABI delta-plástri &amp; staðfest.</string>
+    <string name="ota_full_apk_verified">Heilt APK sótt &amp; staðfest.</string>
+    <string name="ota_install">Setja upp</string>
+    <string name="ota_update_error">Villa við uppfærslu</string>
+    <string name="update_status_ready">Tilbúið</string>
+    <string name="update_status_preparing_delta">Undirbýr delta-plástur...</string>
+    <string name="update_status_downloading_full">Sækir fullt uppfærslu-APK...</string>
+    <string name="update_status_patched_ready">Plástrað APK tilbúið til uppsetningar</string>
+    <string name="update_status_full_ready">Heilt APK tilbúið til uppsetningar</string>
+    <string name="update_status_update_ready">Uppfærsla tilbúin til uppsetningar</string>
+    <string name="update_status_installing">Opnar uppsetjara...</string>
+    <string name="update_status_failed">Uppfærsla mistókst</string>
+    <string name="update_install_delta">Setja upp delta</string>
+    <string name="update_install_apk">Setja upp APK</string>
+    <string name="update_unable_launch_installer">Gat ekki ræst uppsetjara</string>
+    <string name="update_prepare_failed">Mistókst að undirbúa uppfærslu</string>
+    <string name="update_enable_unknown_apps">Vinsamlegast kveiktu á \'Setja upp óþekkt forrit\' fyrir Kizzy og reyndu aftur.</string>
+    <string name="update_entry_delta_fallback">Uppsetning upphafspakka með delta kláraðist ekki; sækir heilt APK.</string>
+    <string name="apk_missing_or_unreadable">APK skrá vantar eða er ólæsileg: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider slóðarvilla: %1$s</string>
+    <string name="apk_no_installer">Enginn Android pakkningasetjari í boði á þessu tæki</string>
+    <string name="apk_permission_denied">Heimild neitað við ræsingu APK uppsetjara</string>
+    <string name="apk_installer_launch_failed">Mistókst að ræsa APK uppsetjara</string>
+    <string name="apk_unknown_sources_error">Gat ekki opnað stillingar óþekktra forrita</string>
     <string name="auto_check_update">Sjálfvirk leit að uppfærslu</string>
     <string name="auto_check_update_desc">Athugar nýjar útgáfur forritsins sjálfkrafa við ræsingu.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Skoðaðu GitHub geymið</string>
     <string name="github_latest_release">&quot;Nýjasta útgáfa &quot;</string>
     <string name="github_latest_release_desc">Leitaðu að nýrri útgáfu og breytingarskrá</string>
+    <string name="github_discussions">GitHub umræður</string>
+    <string name="github_discussions_desc">Spurðu spurninga, tilgreindu villur eða deildu viðbrögðum</string>
     <string name="github_issue">GitHub-mál</string>
     <string name="github_issue_desc">Sendu mál fyrir villu eða nýja eiginleika</string>
     <string name="privacy_policy">Persónuverndarstefna</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Ekki auðkennt</string>
     <string name="lastfm_show_password">Sýna lykilorð</string>
     <string name="lastfm_hide_password">Fela lykilorð</string>
+    <string name="login_with_username_password">Skrá inn með notandanafni/lykilorði</string>
+    <string name="lastfm_authorize_toast">Heimilaðu í vafra og smeldtu síðan á Fá lotu</string>
+    <string name="lastfm_enter_credentials">Sláðu fyrst inn notandanafn og lykilorð</string>
+    <string name="lastfm_get_session_failed">Last.fm mistókst að fá lotu: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm innskráning mistókst</string>
+    <string name="lastfm_login_failed_detail">Last.fm innskráning mistókst: %1$s</string>
+    <string name="lastfm_logged_in">Skráð inn á Last.fm</string>
+    <string name="lastfm_logged_in_as">Skráð inn á Last.fm sem %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Virkja Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Virkja ListenBrainz</string>
     <string name="listenbrainz_user_token">Auðkenni notanda</string>
+    <string name="listenbrainz_user_token_desc">Sæktu auðkennið þitt af https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz notendaauðkenni</string>
+    <string name="listenbrainz_setup_desc">Opnaðu ListenBrainz prófið þitt með AuthTabIntent, afritaðu notendaauðkennið og límdu það hér fyrir neðan.</string>
+    <string name="open_listenbrainz_profile">Opna ListenBrainz próf</string>
+    <string name="connected_as">Tengt sem %1$s</string>
+    <string name="verify_and_save">Staðfesta &amp; vista</string>
+    <string name="listenbrainz_enter_token_first">Sláðu fyrst inn ListenBrainz notendaauðkenni</string>
+    <string name="listenbrainz_token_saved">ListenBrainz notendaauðkenni vistað</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Sýna núverandi fjölda í hópi</string>

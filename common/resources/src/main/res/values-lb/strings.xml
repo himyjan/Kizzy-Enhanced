@@ -35,6 +35,7 @@
     <string name="clear_all_fields">All Felder läschen</string>
     <string name="copy">Kopéieren</string>
     <string name="copied_to_clipboard">An de Tëschenträger kopiert</string>
+    <string name="paste">Apechen</string>
     <string name="update">Aktualiséierung</string>
     <string name="restart">Neistart</string>
     <string name="stop">Stoppen</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Notifikatioun fir Applikatiounserkennung RPC gestart</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medien-RPC</string>
     <string name="media_rpc_details">Benotzt Är aktuell Mediekombinatioun fir Discord mat Media RPC.</string>
     <string name="enable_media_rpc">Medien-RPC aktivéieren</string>
     <string name="start_media_rpc">Medien-RPC starten</string>
     <string name="start_media_rpc_toast">Medien-RPC gestart</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Personaliséiert RPC</string>
     <string name="custom_rpc_details">Erlaabt eng personaliséiert Rich Presence mat Custom RPC ze kreéieren.</string>
     <string name="enable_custom_rpc">Personaliséiert RPC aktivéieren</string>
     <string name="start_custom_rpc_toast">Eigenes RPC gestart</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Konsolen-RPC gestart</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuell RPC</string>
     <string name="manual_rpc_details">Zwischen Applikatiounserkennung RPC a Medien-RPC wiesselen.</string>
     <string name="enable_manual_rpc">Manual RPC aktivéieren</string>
     <string name="start_manual_rpc">Manuell RPC starten</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Mat Discord umellen</string>
+    <string name="paste_account_token">Kolléieren däi Kont-Token manuell</string>
     <string name="logged_in">Angemeld</string>
     <string name="logout">Ofmellen</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Applikatiouns-ID</string>
     <string name="custom_application_id">Personaliséiert Aktivitéit Applikatiouns-ID</string>
     <string name="custom_application_id_desc">"Iwwerschreift d'Standard Discord Applikatiouns-ID"</string>
+    <string name="application_id_invalid">W.e.g. gitt eng gëlteg Applikatiouns-ID an</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Verbindungsmethode</string>
     <string name="rpc_connection_method_desc">Wielt wéi Kizzy sech mam Discord verbinnt</string>
+    <string name="currently_using">Aktuell benotzt: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ären Discord-Konto)</string>
     <string name="discord_oauth2_authorize">Mat Discord verbannen</string>
     <string name="discord_oauth2_authorize_desc">Erlaabt Kizzy, Är Aktivité op Ärem Discord-Profil ze weisen</string>
     <string name="discord_oauth2_client_id">Discord OAuth Applikatiouns-ID</string>
+    <string name="discord_oauth2_client_id_desc">Optiounale Discord Applikatiouns-ID (Client ID) vu https://discord.com/developers/applications. Loosst eidel fir d\'Gateway-Verbindung ze benotzen.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC Applikatioun %1$s</string>
+    <string name="tap_to_authorize_app">Klickt fir d\'App %1$s ze autoriséieren</string>
+    <string name="authorized_app">Autoriséiert • App %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC App %1$s autoriséiert</string>
+    <string name="authorization_failed">Autoriséierung feelgeschloss</string>
+    <string name="unexpected_error">Onerwaarte Feeler: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Benotzerprofil</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">Protokoller pauséieren</string>
     <string name="resume_logs">Protokoller weiderféieren</string>
     <string name="filter_logs">Protokoller filteren</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">No uewe sprangen</string>
     <string name="jump_to_bottom">No ënnen sprangen</string>
     <string name="save_logs_to_file">Protokoller an eng Datei späicheren</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">Keng Aktualiséierung verfügbar</string>
     <string name="update_installing">Installatioun…</string>
     <string name="update_download_error">Eroflueden fehlgeschlagen. Probéiert et nach eng Kéier.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta eroplueden</string>
+    <string name="ota_stage_applying_delta">Delta uwenden</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle eroplueden</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta uwenden</string>
+    <string name="ota_stage_rebuilding_apk">APK nei bauen</string>
+    <string name="ota_stage_downloading_update">Aktualiséierung eroplueden</string>
+    <string name="ota_stage_verifying_checksum">Checksummi kontrolléieren</string>
+    <string name="ota_update_ready">Aktualiséierung färdeg</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ass färdeg fir installéiert ze ginn.</string>
+    <string name="ota_reconstructed_delta">Iwwer ABI-Delta-Patch rekonstruéiert &amp; kontrolléiert.</string>
+    <string name="ota_full_apk_verified">Vollstänneg APK eroplued ginn &amp; kontrolléiert.</string>
+    <string name="ota_install">Installéieren</string>
+    <string name="ota_update_error">Aktualiséierungsfehler</string>
+    <string name="update_status_ready">Färdeg</string>
+    <string name="update_status_preparing_delta">Entry-Delta-Patch virbereeden...</string>
+    <string name="update_status_downloading_full">Vollstänneg Release-APK eroplueden...</string>
+    <string name="update_status_patched_ready">Gepatchte APK färdeg fir ze installéieren</string>
+    <string name="update_status_full_ready">Vollstänneg APK färdeg fir ze installéieren</string>
+    <string name="update_status_update_ready">Aktualiséierung färdeg fir ze installéieren</string>
+    <string name="update_status_installing">Package-Installer opmaachen...</string>
+    <string name="update_status_failed">Aktualiséierung fehlgeschlagen</string>
+    <string name="update_install_delta">Delta installéieren</string>
+    <string name="update_install_apk">APK installéieren</string>
+    <string name="update_unable_launch_installer">Kann den Installer net starten</string>
+    <string name="update_prepare_failed">Kann d\'Aktualiséierung net virbereeden</string>
+    <string name="update_enable_unknown_apps">W.e.g. aktivéiert "Install unknown apps" fir Kizzy a probéiert duerno nach eng Kéier.</string>
+    <string name="update_entry_delta_fallback">D\'Entry-Delta-Installatioun huet sech net ofgeschloss; d\'voll APK gëtt eroplued.</string>
+    <string name="apk_missing_or_unreadable">D\'APK-Fichier feelt oder ass net liesbar: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-Weefehler: %1$s</string>
+    <string name="apk_no_installer">Keng Android Package-Installer op dësem Apparat verfügbar</string>
+    <string name="apk_permission_denied">Permissioun verleent beim Starten vum APK-Installer</string>
+    <string name="apk_installer_launch_failed">Kann den APK-Installer net starten</string>
+    <string name="apk_unknown_sources_error">Kann d\'Astellunge fir onbekannt Applikatiounsquellen net opmaachen</string>
     <string name="auto_check_update">Update automatesch kontrolléieren</string>
     <string name="auto_check_update_desc">Nei Versioune vun der Applikatioun beim Start automatesch kontrolléieren.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">De GitHub-Repository kucken</string>
     <string name="github_latest_release">&quot;Lescht Versioun &quot;</string>
     <string name="github_latest_release_desc">No neier Versioun an Ännerungsprotokoll sichen</string>
+    <string name="github_discussions">GitHub Diskussiounen</string>
+    <string name="github_discussions_desc">Froen stellen, Bugs mellen oder Feedback deelen</string>
     <string name="github_issue">GitHub-Problem</string>
     <string name="github_issue_desc">En Problem fir e Bugreport oder eng Fonctiounsufro ofginn</string>
     <string name="privacy_policy">Dateschutz</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">Net authentifiéiert</string>
     <string name="lastfm_show_password">Passwuert weisen</string>
     <string name="lastfm_hide_password">Passwuert verstoppen</string>
+    <string name="login_with_username_password">Umellen mat Benotzernumm/Passwuert</string>
+    <string name="lastfm_authorize_toast">Autoriséiert am Browser an klickt duerno op Sessioun kréien</string>
+    <string name="lastfm_enter_credentials">Gitt éischter Benotzernumm a Passwuert an</string>
+    <string name="lastfm_get_session_failed">Last.fm Sessioun kréien feelgeschloss: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm Umellung feelgeschloss</string>
+    <string name="lastfm_login_failed_detail">Last.fm Umellung feelgeschloss: %1$s</string>
+    <string name="lastfm_logged_in">Umelt op Last.fm</string>
+    <string name="lastfm_logged_in_as">Umelt op Last.fm als %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm aktivéieren</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz aktivéieren</string>
     <string name="listenbrainz_user_token">Benotzer-Zougangsschlëssel</string>
+    <string name="listenbrainz_user_token_desc">Kritt Ären Zougangsschlëssel vu https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz Benotzer-Zougangsschlëssel</string>
+    <string name="listenbrainz_setup_desc">Maacht Är ListenBrainz-Profil iwwer AuthTabIntent op, kopéiert Ären Benotzer-Zougangsschlëssel a fügt en hei drënner an.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz-Profil opmaachen</string>
+    <string name="connected_as">Verbannen als %1$s</string>
+    <string name="verify_and_save">Iwwerpréiwen &amp; Späicheren</string>
+    <string name="listenbrainz_enter_token_first">Gitt éischter Ären ListenBrainz-Benotzer-Zougangsschlëssel an</string>
+    <string name="listenbrainz_token_saved">ListenBrainz Zougangsschlëssel gespäichert</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Aktuell Gruppgréisst weisen</string>

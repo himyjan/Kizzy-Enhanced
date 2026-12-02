@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Bütün sahələri təmizlə</string>
     <string name="copy">Kopyala</string>
     <string name="copied_to_clipboard">Buferə kopyalandı</string>
+    <string name="paste">Yapışdır</string>
     <string name="update">Yenilə</string>
     <string name="restart">Yenidən başlat</string>
     <string name="stop">Dayandır</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Tətbiq Aşkarlanması RPC başladı</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Mediə RPC</string>
     <string name="media_rpc_details">Discord üçün cari media birləşmənizdən Media RPC ilə istifadə edir.</string>
     <string name="enable_media_rpc">Media RPC-ni aktivləşdir</string>
     <string name="start_media_rpc">Media RPC-ni başlat</string>
     <string name="start_media_rpc_toast">Media RPC başladı</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Fərdi RPC</string>
     <string name="custom_rpc_details">Fərdi Zəngin Statusu Custom RPC ilə yaratmağa imkan verir.</string>
     <string name="enable_custom_rpc">Custom RPC-ni aktivləşdir</string>
     <string name="start_custom_rpc_toast">Custom RPC başladı</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC başladı</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Əl İlə RPC</string>
     <string name="manual_rpc_details">Tətbiq Aşkarlanması RPC ilə Media RPC arasında dövran edin.</string>
     <string name="enable_manual_rpc">Manual RPC-ni aktivləşdir</string>
     <string name="start_manual_rpc">Manual RPC-ni başlat</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord ilə daxil ol</string>
+    <string name="paste_account_token">Hesab tokenini əl ilə yapışdırın</string>
     <string name="logged_in">Daxil olunub</string>
     <string name="logout">Çıxış et</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Tətbiq ID-si</string>
     <string name="custom_application_id">Fərdi Discord Tətbiq ID-si</string>
     <string name="custom_application_id_desc">Standart Discord Tətbiq ID-sini əvəz edir</string>
+    <string name="application_id_invalid">Zəhmət olmasa etibarlı Tətbiq ID-si daxil edin</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Bağlantı üsulu</string>
     <string name="rpc_connection_method_desc">Kizzy-nin Discord-a necə qoşulacağını seçin</string>
+    <string name="currently_using">Hal-hazırda istifadə olunur: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord hesabınız)</string>
     <string name="discord_oauth2_authorize">Discord-a qoşul</string>
     <string name="discord_oauth2_authorize_desc">Kizzy-yə fəaliyyətinizi Discord profilinizdə göstərməyə icazə verin</string>
     <string name="discord_oauth2_client_id">Discord OAuth Müştəri ID-si</string>
+    <string name="discord_oauth2_client_id_desc">İstəyə bağlı Discord Tətbiq ID-si (Müştəri ID) https://discord.com/developers/applications ünvanından. Gateway bağlantısı üçün boş buraxın.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC Tətbiqi %1$s</string>
+    <string name="tap_to_authorize_app">Tətbiq %1$s-ə icazə vermək üçün toxunun</string>
+    <string name="authorized_app">İcazə verilib • tətbiq %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC Tətbiqi %1$s üçün icazə verildi</string>
+    <string name="authorization_failed">Avtorizasiya uğursuz oldu</string>
+    <string name="unexpected_error">Gözlənilməz xəta: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">İstifadəçi profili</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Qeydləri dayandır</string>
     <string name="resume_logs">Qeydləri davam etdir</string>
     <string name="filter_logs">Qeydləri süzgəclə</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">MƏLUMAT</string>
+    <string name="log_level_warn">XƏBƏRDARLIQ</string>
+    <string name="log_level_error">XƏTA</string>
     <string name="jump_to_top">Yuxarı keç</string>
     <string name="jump_to_bottom">Aşağı keç</string>
     <string name="save_logs_to_file">Qeydləri faylda saxla</string>
@@ -472,6 +492,40 @@
     <string name="update_no_updates_available">Yeniləmə yoxdur</string>
     <string name="update_installing">Quraşdırılır…</string>
     <string name="update_download_error">Yükləmə uğursuz oldu. Yenidən cəhd edin.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta yüklənir</string>
+    <string name="ota_stage_applying_delta">Delta tətbiq olunur</string>
+    <string name="ota_stage_downloading_entry_bundle">Giriş paketi yüklənir</string>
+    <string name="ota_stage_applying_entry_delta">Giriş deltası tətbiq olunur</string>
+    <string name="ota_stage_rebuilding_apk">APK yenidən qurulur</string>
+    <string name="ota_stage_downloading_update">Yeniləmə yüklənir</string>
+    <string name="ota_stage_verifying_checksum">Yoxlama summası yoxlanılır</string>
+    <string name="ota_update_ready">Yeniləmə hazırdır</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) quraşdırmağa hazırdır.</string>
+    <string name="ota_reconstructed_delta">ABI delta yaması ilə yenidən quruldu &amp; yoxlanıldı.</string>
+    <string name="ota_full_apk_verified">Tam APK yükləndi &amp; yoxlanıldı.</string>
+    <string name="ota_install">Quraşdır</string>
+    <string name="ota_update_error">Yeniləmə xətası</string>
+    <string name="update_status_ready">Hazırdır</string>
+    <string name="update_status_preparing_delta">Giriş delta yaması hazırlanır...</string>
+    <string name="update_status_downloading_full">Tam buraxılış APK-sı yüklənir...</string>
+    <string name="update_status_patched_ready">Yama APK-sı quraşdırmağa hazırdır</string>
+    <string name="update_status_full_ready">Tam APK quraşdırmağa hazırdır</string>
+    <string name="update_status_update_ready">Yeniləmə quraşdırmağa hazırdır</string>
+    <string name="update_status_installing">Paket quraşdırıcısı açılır...</string>
+    <string name="update_status_failed">Yeniləmə uğursuz oldu</string>
+    <string name="update_install_delta">Delta-nı quraşdır</string>
+    <string name="update_install_apk">APK-nı quraşdır</string>
+    <string name="update_unable_launch_installer">Quraşdırıcını başlatmaq mümkün deyil</string>
+    <string name="update_prepare_failed">Yeniləməni hazırlamaq mümkün olmadı</string>
+    <string name="update_enable_unknown_apps">Kizzy üçün \'Naməlum tətbiqləri quraşdır\' ayarını aktivləşdirin, sonra yenidən cəhd edin.</string>
+    <string name="update_entry_delta_fallback">Giriş delta quraşdırması tamamlanmadı; tam APK yüklənir.</string>
+    <string name="apk_missing_or_unreadable">APK faylı yoxdur və ya oxuna bilmir: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider yolu xətası: %1$s</string>
+    <string name="apk_no_installer">Bu cihazda Android paket quraşdırıcısı yoxdur</string>
+    <string name="apk_permission_denied">APK quraşdırıcısı işə salınarkən icazə rədd edildi</string>
+    <string name="apk_installer_launch_failed">APK quraşdırıcısını başlatmaq mümkün olmadı</string>
+    <string name="apk_unknown_sources_error">Naməlum tətbiq mənbələri parametrlərini açmaq mümkün deyil</string>
     <string name="auto_check_update">Yeniləməni avtomatik yoxla</string>
     <string name="auto_check_update_desc">Tətbiq başladıqda yeni versiyaları avtomatik yoxla.</string>
 
@@ -480,6 +534,8 @@
     <string name="github_readme_desc">GitHub repositoriyasına baxın</string>
     <string name="github_latest_release">&quot;Son buraxılış &quot;</string>
     <string name="github_latest_release_desc">Yeni versiya və dəyişiklik jurnalını axtarın</string>
+    <string name="github_discussions">GitHub Müzakirələri</string>
+    <string name="github_discussions_desc">Sual verin, səhv hesabatı göndərin və ya rəy paylaşın</string>
     <string name="github_issue">GitHub problemi</string>
     <string name="github_issue_desc">Səhv hesabatı və ya xüsusiyyət tələbi üçün problem göndərin</string>
     <string name="privacy_policy">Məxfilik siyasəti</string>
@@ -509,6 +565,14 @@
     <string name="lastfm_not_authenticated">Autentifikasiya Edilməyib</string>
     <string name="lastfm_show_password">Parolu Göstər</string>
     <string name="lastfm_hide_password">Parolu Gizlət</string>
+    <string name="login_with_username_password">İstifadəçi adı/parol ilə daxil ol</string>
+    <string name="lastfm_authorize_toast">Brauzerdə icazə verin, sonra Sessiya Al düyməsini klikləyin</string>
+    <string name="lastfm_enter_credentials">Əvvəlcə istifadəçi adı və parolu daxil edin</string>
+    <string name="lastfm_get_session_failed">Last.fm sessiya alınması uğursuz oldu: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-ə daxil olmaq uğursuz oldu</string>
+    <string name="lastfm_login_failed_detail">Last.fm-ə daxil olmaq uğursuz oldu: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm-ə daxil olundu</string>
+    <string name="lastfm_logged_in_as">Last.fm-ə %1$s kimi daxil olundu</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-i Aktivləşdir</string>
@@ -520,6 +584,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-i Aktivləşdir</string>
     <string name="listenbrainz_user_token">İstifadəçi Tokeni</string>
+    <string name="listenbrainz_user_token_desc">Tokeninizi https://listenbrainz.org/profile/ ünvanından əldə edin.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz İstifadəçi Tokeni</string>
+    <string name="listenbrainz_setup_desc">Profilinizi AuthTabIntent vasitəsilə açın, İstifadəçi Tokeninizi kopyalayın və sonra onu aşağıya yapışdırın.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz Profilini Aç</string>
+    <string name="connected_as">%1$s kimi qoşuldu</string>
+    <string name="verify_and_save">Yoxla &amp; Saxla</string>
+    <string name="listenbrainz_enter_token_first">Əvvəlcə ListenBrainz istifadəçi tokeninizi daxil edin</string>
+    <string name="listenbrainz_token_saved">ListenBrainz tokeni saxlanıldı</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Qrupun Cari Ölçüsünü Göstər</string>

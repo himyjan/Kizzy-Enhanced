@@ -35,6 +35,7 @@
     <string name="clear_all_fields">ყველა ველის გასუფთავება</string>
     <string name="copy">კოპირება</string>
     <string name="copied_to_clipboard">დაკოპირდა ბუფერში</string>
+    <string name="paste">ჩასმა</string>
     <string name="update">განახლება</string>
     <string name="restart">გადაგაშვება</string>
     <string name="stop">შეჩერება</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">აპლიკაციების აღმოჩენა RPC დაიწყო</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">მედია RPC</string>
     <string name="media_rpc_details">Kizzy გაძლავს მიმდინარე მედიის აქტივობის გაზიარებას Discord-ზე Media RPC-ით.</string>
     <string name="enable_media_rpc">Media RPC-ის ჩართვა</string>
     <string name="start_media_rpc">Media RPC-ის გაშვება</string>
     <string name="start_media_rpc_toast">Media RPC დაიწყო</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">მორგებული RPC</string>
     <string name="custom_rpc_details">Kizzy გაძლავს სრულად კასტომიზებდაგი Rich Presence-ის შექმნას Discord-ისთვის Custom RPC-ით.</string>
     <string name="enable_custom_rpc">Custom RPC-ის ჩართვა</string>
     <string name="start_custom_rpc_toast">Custom RPC დაიწყო</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC დაიწყო</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">მექანიკური RPC</string>
     <string name="manual_rpc_details">გადართეთ აპლიკაციების აღმოჩენის RPC-სა და მედია RPC-ს შორის.</string>
     <string name="enable_manual_rpc">Manual RPC-ის ჩართვა</string>
     <string name="start_manual_rpc">Manual RPC-ის გაშვება</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord-ით შესვლა</string>
+    <string name="paste_account_token">ანგარიშის ტოკენი ხელით ჩასვით</string>
     <string name="logged_in">შესულია</string>
     <string name="logout">გამოსვლა</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">აპლიკაციის ID</string>
     <string name="custom_application_id">მორგალური აქტივობის აპლიკაციის ID</string>
     <string name="custom_application_id_desc">ნაგულისხმავ Discord აპლიკაციის ID-ს ცვლის</string>
+    <string name="application_id_invalid">შეიყვანეთ სწორი Application ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">კავშირის მეთოდი</string>
     <string name="rpc_connection_method_desc">აირჩიეთ, როგორ აკავშირებს Kizzy Discord-ს</string>
+    <string name="currently_using">ამჟამად გამოიყენება: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (თქვენი Discord ანგანტი)</string>
     <string name="discord_oauth2_authorize">დაკავშირება Discord-თან</string>
     <string name="discord_oauth2_authorize_desc">მიეცალით Kizzy-გან აჩვენეთ თქვენი აქტივობა თქვენს Discord პროფილზე</string>
     <string name="discord_oauth2_client_id">Discord OAuth კლიენტის ID</string>
+    <string name="discord_oauth2_client_id_desc">სასურველი Discord Application ID (Client ID) მისამართიდან https://discord.com/developers/applications. Gateway კავშირის გამოსაყენებლად დატოვეთ ცარიელი.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC აპი %1$s</string>
+    <string name="tap_to_authorize_app">აპის %1$s ავტორიზაციისთვის დააჭირეთ</string>
+    <string name="authorized_app">ავტორიზებული • აპი %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC აპი %1$s ავტორიზებულია</string>
+    <string name="authorization_failed">ავტორიზაცია ვერ მოხერხდა</string>
+    <string name="unexpected_error">მოულოდნელი შეცდომა: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">მომხმარებლის პროფილი</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">ჟურნალების შეჩერება</string>
     <string name="resume_logs">ჟურნალების გაგრძელება</string>
     <string name="filter_logs">ჟურნალების ფილტრავა</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">ზედა ნაწილზე გადასვლა</string>
     <string name="jump_to_bottom">ქვედა ნაწილზე გადასვლა</string>
     <string name="save_logs_to_file">ჟურნალების შენახვა ფაილში</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">განახლებები არ არის ხელმისაწყომი</string>
     <string name="update_installing">ინსტალაცია…</string>
     <string name="update_download_error">ჩამოტვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">დელტას ჩამოტვირთვა</string>
+    <string name="ota_stage_applying_delta">დელტას გამოყენება</string>
+    <string name="ota_stage_downloading_entry_bundle">შესავალი პაკეტის ჩამოტვირთვა</string>
+    <string name="ota_stage_applying_entry_delta">შესავალი დელტას გამოყენება</string>
+    <string name="ota_stage_rebuilding_apk">APK-ის ხელახლა აგება</string>
+    <string name="ota_stage_downloading_update">განახლების ჩამოტვირთვა</string>
+    <string name="ota_stage_verifying_checksum">ჩექსუმის შემოწმება</string>
+    <string name="ota_update_ready">განახლება მზადაა</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) მზადაა ინსტალაციისთვის.</string>
+    <string name="ota_reconstructed_delta">აღდგენილია ABI დელტა-პაჩით &amp; შემოწმებულია.</string>
+    <string name="ota_full_apk_verified">სრული APK ჩამოტვირთულია &amp; შემოწმებულია.</string>
+    <string name="ota_install">დაყენება</string>
+    <string name="ota_update_error">განახლების შეცდომა</string>
+    <string name="update_status_ready">მზადაა</string>
+    <string name="update_status_preparing_delta">შესავალი დელტა-პაჩის მომზადება...</string>
+    <string name="update_status_downloading_full">სრული გამოშვების APK-ის ჩამოტვირთვა...</string>
+    <string name="update_status_patched_ready">გადაკეთებული APK მზადაა ინსტალაციისთვის</string>
+    <string name="update_status_full_ready">სრული APK მზადაა ინსტალაციისთვის</string>
+    <string name="update_status_update_ready">განახლება მზადაა ინსტალაციისთვის</string>
+    <string name="update_status_installing">პაკეტის ინსტალატორი იხსნება...</string>
+    <string name="update_status_failed">განახლება ვერ მოხერხდა</string>
+    <string name="update_install_delta">დელტას დაყენება</string>
+    <string name="update_install_apk">APK-ის დაყენება</string>
+    <string name="update_unable_launch_installer">ინსტალატორის გაშვება შეუძლებელია</string>
+    <string name="update_prepare_failed">განახლების მომზადება ვერ მოხერხდა</string>
+    <string name="update_enable_unknown_apps">გთხოვთ, ჩართოთ \'უცნობი აპლიკაციების დაყენება\' Kizzy-სთვის, შემდეგ სცადეთ ხელახლა.</string>
+    <string name="update_entry_delta_fallback">შესავალი დელტა-ინსტალაცია არ დასრულებულა; სრული APK ჩამოიტვირთება.</string>
+    <string name="apk_missing_or_unreadable">APK ფაილი არ არის ან ვერ იკითხება: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider გზის შეცდომა: %1$s</string>
+    <string name="apk_no_installer">ამ მოწყობილობაზე Android პაკეტის ინსტალატორი არ არის ხელმისაწვდომი</string>
+    <string name="apk_permission_denied">APK ინსტალატორის გაშვებისას ნება არ მიენიჭა</string>
+    <string name="apk_installer_launch_failed">APK ინსტალატორის გაშვება ვერ მოხერხდა</string>
+    <string name="apk_unknown_sources_error">უცნობი აპლიკაციების წყაროების პარამეტრების გახსნა შეუძლებელია</string>
     <string name="auto_check_update">განახლების ავტომატური შემოწმება</string>
     <string name="auto_check_update_desc">განახლებების შემოწმება ავტომატურად გაშვებისას.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">ნახეთ GitHub საცავი</string>
     <string name="github_latest_release">&amp;quot;უახლესი გამოცემა &amp;quot;</string>
     <string name="github_latest_release_desc">მოძებნეთ ახალი ვერსია და ცვლილებების ჩანაწერი</string>
+    <string name="github_discussions">GitHub განხილვები</string>
+    <string name="github_discussions_desc">დასვით კითხვები, შეატყობინეთ შეცდომები ან გაუზიარეთ უკუკავშირი</string>
     <string name="github_issue">GitHub საკითხი</string>
     <string name="github_issue_desc">გააგზავნე პრობლემა შეცდომის ან ფუნქციის მოთხოვნისთვის</string>
     <string name="privacy_policy">კონფიდენციალობის პოლიტიკა</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">არ არის ავტორიზებული</string>
     <string name="lastfm_show_password">პაროლის ჩვენება</string>
     <string name="lastfm_hide_password">პაროლის დამალვა</string>
+    <string name="login_with_username_password">შესვლა მომხმარებლის სახელით/პაროლით</string>
+    <string name="lastfm_authorize_toast">ავტორიზებთ ბრაუზერში, შემდეგ დააჭირეთ სესიის მიღება</string>
+    <string name="lastfm_enter_credentials">ჯერ შეიყვანეთ მომხმარებლის სახელი და პაროლი</string>
+    <string name="lastfm_get_session_failed">Last.fm სესიის მიღება ვერ მოხერხდა: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-ზე შესვლა ვერ მოხერხდა</string>
+    <string name="lastfm_login_failed_detail">Last.fm-ზე შესვლა ვერ მოხერხდა: %1$s</string>
+    <string name="lastfm_logged_in">შესულია Last.fm-ზე</string>
+    <string name="lastfm_logged_in_as">შესულია Last.fm-ზე %1$s-ის სახელით</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-ის ჩართვა</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-ის ჩართვა</string>
     <string name="listenbrainz_user_token">მომხმარებლის ტოკენი</string>
+    <string name="listenbrainz_user_token_desc">მიიღეთ თქვენი ტოკენი მისამართიდან https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz მომხმარებლის ტოკენი</string>
+    <string name="listenbrainz_setup_desc">გახსენით თქვენი ListenBrainz პროფილი AuthTabIntent-ით, დააკოპირეთ მომხმარებლის ტოკენი, შემდეგ ჩასვით ქვემოთ.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz პროფილის გახსნა</string>
+    <string name="connected_as">დაკავშირებულია როგორც %1$s</string>
+    <string name="verify_and_save">შემოწმება &amp; შენახვა</string>
+    <string name="listenbrainz_enter_token_first">ჯერ შეიყვანეთ თქვენი ListenBrainz მომხმარებლის ტოკენი</string>
+    <string name="listenbrainz_token_saved">ListenBrainz ტოკენი შენახულია</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">ჯგუფის მიმდინარე ზომის ჩვენება</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Hemî qadan paqij bike</string>
     <string name="copy">Kopî bike</string>
     <string name="copied_to_clipboard">Hate kopîkirin bo clipboard</string>
+    <string name="paste">Pêç bike</string>
     <string name="update">Nûve bike</string>
     <string name="restart">Ji nû ve bide destpêkirin</string>
     <string name="stop">Rawestîne</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Tespîtkirina sepanê RPC dest pê kir</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medya RPC</string>
     <string name="media_rpc_details">Têkeliya medyaya we ya niha ji bo Discord bi medya RPC re bikar tîne.</string>
     <string name="enable_media_rpc">medya RPC çalak bike</string>
     <string name="start_media_rpc">medya RPC bidest bixe</string>
     <string name="start_media_rpc_toast">Medya RPC dest pê kir</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC-ya xwerû</string>
     <string name="custom_rpc_details">Destûrê dide afirandina rewşa dewlemend a xwerû bi Custom RPC re.</string>
     <string name="enable_custom_rpc">RPC-ya xwerû çalak bike</string>
     <string name="start_custom_rpc_toast">RPC-yê bi taybet destpêkirî</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">RPC-yê ji bo konsolê destpêkirî</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC-ya destî</string>
     <string name="manual_rpc_details">Li navbera Tespîtkirina sepanê RPC û medya RPC de biguhere.</string>
     <string name="enable_manual_rpc">RPC-ya destî çalak bike</string>
     <string name="start_manual_rpc">RPC-ya destî bidest bixe</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Bi Discord re Têkeve</string>
+    <string name="paste_account_token">Koda hesabê xwe bi destan bixin</string>
     <string name="logged_in">Têketî</string>
     <string name="logout">Derkeve</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Nasnameya sepanê</string>
     <string name="custom_application_id">Nasnameya sepanê ya çalakiya xwerû</string>
     <string name="custom_application_id_desc">Nasnameya sepanê ya Discord-ê ya pêşwext diguherîne</string>
+    <string name="application_id_invalid">Ji kerema xwe nasnameyeke derbasdar ya sepanê binivîse</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Şêwirmethod</string>
     <string name="rpc_connection_method_desc">Hilbijardine Kizzy çawa bi Discordê têkev</string>
+    <string name="currently_using">Di heta niha de bikar tîne: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (hesaba Discord ya te)</string>
     <string name="discord_oauth2_authorize">Bi Discordê ve</string>
     <string name="discord_oauth2_authorize_desc">Kizzy bê xwe bibeşê bibe ku egirtekên te di profîla Discord ya te de nîşan bide</string>
     <string name="discord_oauth2_client_id">Nasnameya xerîdar a Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Nasnameya sepanê ya Discord (Client ID) ya vebijarkî ji https://discord.com/developers/applications. Ji bo bikaranîna girêdana Gateway vala bimêre.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Sepanê RPC %1$s</string>
+    <string name="tap_to_authorize_app">Ji bo destûrbikirina sepanê %1$s bitikîne</string>
+    <string name="authorized_app">Destûr hat dayîn • sepanê %1$s</string>
+    <string name="rpc_app_authorized_toast">Sepanê RPC %1$s destûr hat dayîn</string>
+    <string name="authorization_failed">Destûrbikirin têk çû</string>
+    <string name="unexpected_error">Çewtiyeke nenas: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profîla bikarhêner</string>
@@ -451,6 +466,11 @@
     <string name="pause_logs">Tomaran rawestîne</string>
     <string name="resume_logs">Tomaran dewam bike</string>
     <string name="filter_logs">Tomaran parzûn bike</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Here serê</string>
     <string name="jump_to_bottom">Here jêrê</string>
     <string name="save_logs_to_file">Têgehneyan di pelê de tom bike</string>
@@ -472,6 +492,40 @@
     <string name="update_no_updates_available">Tu nûvekirin tune</string>
     <string name="update_installing">Tê sazkirin…</string>
     <string name="update_download_error">Dakêşandin têk çû. Dîsa biceribîne.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta tê dakêşin</string>
+    <string name="ota_stage_applying_delta">Delta tê sepandin</string>
+    <string name="ota_stage_downloading_entry_bundle">Benda Entry tê dakêşin</string>
+    <string name="ota_stage_applying_entry_delta">Delta-ya Entry tê sepandin</string>
+    <string name="ota_stage_rebuilding_apk">APK ji nû ve tê avêkirin</string>
+    <string name="ota_stage_downloading_update">Nûvekirin tê dakêşin</string>
+    <string name="ota_stage_verifying_checksum">Checksum tê kontrolkirin</string>
+    <string name="ota_update_ready">Nûvekirin amade ye</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ji bo sazkirinê amade ye.</string>
+    <string name="ota_reconstructed_delta">Bi patcha delta ABI ve hat avekirin &amp; hat kontrolkirin.</string>
+    <string name="ota_full_apk_verified">APK-ya temam hat dakêşin &amp; hat kontrolkirin.</string>
+    <string name="ota_install">Saz bike</string>
+    <string name="ota_update_error">Xeletiya Nûvekirinê</string>
+    <string name="update_status_ready">Amade ye</string>
+    <string name="update_status_preparing_delta">Patcha delta-ya entry tê amadekirin...</string>
+    <string name="update_status_downloading_full">APK-ya temam a guhertoyê tê dakêşin...</string>
+    <string name="update_status_patched_ready">APK-ya patch kirî ji bo sazkirinê amade ye</string>
+    <string name="update_status_full_ready">APK-ya temam ji bo sazkirinê amade ye</string>
+    <string name="update_status_update_ready">Nûvekirin ji bo sazkirinê amade ye</string>
+    <string name="update_status_installing">Pakêjkerê sazkirinê tê vekirin...</string>
+    <string name="update_status_failed">Nûvekirin têk çû</string>
+    <string name="update_install_delta">Delta saz bike</string>
+    <string name="update_install_apk">APK saz bike</string>
+    <string name="update_unable_launch_installer">Nikare sazkerê bide destpêkirinê</string>
+    <string name="update_prepare_failed">Amadekirina nûvekirinê têk çû</string>
+    <string name="update_enable_unknown_apps">Ji kerema xwe ji bo Kizzy \'Sazkirina sepanên nenasan\' çalak bike, paşê dîsa biceribîne.</string>
+    <string name="update_entry_delta_fallback">Sazkirina delta-ya entry neqed; APK-ya temam tê dakêşin.</string>
+    <string name="apk_missing_or_unreadable">Pele APK tune ye an nikare bixwîne: %1$s</string>
+    <string name="apk_fileprovider_error">Xeletiya yola FileProvider: %1$s</string>
+    <string name="apk_no_installer">Di vê cîhazê de tu sazkerê pakêjê Android tune</string>
+    <string name="apk_permission_denied">Dema sazkerê APK tê bide destpêkirinê destûr nehat dayîn</string>
+    <string name="apk_installer_launch_failed">Sazkerê APK nehat bide destpêkirinê</string>
+    <string name="apk_unknown_sources_error">Nikare Mîhengên Sepanên Nenasan veke</string>
     <string name="auto_check_update">Nûvekirin otomatîk kontrol bike</string>
     <string name="auto_check_update_desc">Kontrola guhertoyên nû a sepanê li destpêkê bi awayê otomatîk bike.</string>
 
@@ -480,6 +534,8 @@
     <string name="github_readme_desc">Depoya GitHub-ê kontrol bike</string>
     <string name="github_latest_release">&quot;Guhertoya herî dawî &quot;</string>
     <string name="github_latest_release_desc">Li guhertoya nû û tomara guhertinan bigere</string>
+    <string name="github_discussions">Diskûrayên GitHub</string>
+    <string name="github_discussions_desc">Pirsgirêk bîne, xeletî rapor bike, an ragerîn parve bike</string>
     <string name="github_issue">Pirsgirêka GitHub-ê</string>
     <string name="github_issue_desc">Ji bo rapora xeletiyê an daxwaza taybetmendiyê pirsgirêkekê bişîne</string>
     <string name="privacy_policy">Polîtîkaya Taybetmendiyê</string>
@@ -509,6 +565,14 @@
     <string name="lastfm_not_authenticated">Ne erêkirî</string>
     <string name="lastfm_show_password">Şîfre nîşan bide</string>
     <string name="lastfm_hide_password">Şîfre veşêre</string>
+    <string name="login_with_username_password">Bi Navê Bikarhêner û Şîfre Têkeve</string>
+    <string name="lastfm_authorize_toast">Di borwer de destûrê bide, paşê bitikîne Rûniştinê bigire</string>
+    <string name="lastfm_enter_credentials">Pêşî navê bikarhêner û şîfre binivîse</string>
+    <string name="lastfm_get_session_failed">Last.fm rûniştinê nigirtin têk çû: %1$s</string>
+    <string name="lastfm_login_failed">Têketina Last.fm têk çû</string>
+    <string name="lastfm_login_failed_detail">Têketina Last.fm têk çû: %1$s</string>
+    <string name="lastfm_logged_in">Têketî ya Last.fm</string>
+    <string name="lastfm_logged_in_as">Têketî ya Last.fm wekî %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm çalak bike</string>
@@ -520,6 +584,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz çalak bike</string>
     <string name="listenbrainz_user_token">Koda bikarhêner</string>
+    <string name="listenbrainz_user_token_desc">Koda xwe ji https://listenbrainz.org/profile/ bigire.</string>
+    <string name="listenbrainz_setup_title">Koda Bikarhêner a ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Bi AuthTabIntent re profîla ListenBrainz vekin, Koda Bikarhêner kopî bike, paşê wê li jêr pêç bike.</string>
+    <string name="open_listenbrainz_profile">Profîla ListenBrainz Vekin</string>
+    <string name="connected_as">Girêdayî wekî %1$s</string>
+    <string name="verify_and_save">Kontrol bike &amp; Tomar bike</string>
+    <string name="listenbrainz_enter_token_first">Pêşî koda bikarhêner a ListenBrainz binivîse</string>
+    <string name="listenbrainz_token_saved">Koda ListenBrainz hat tomarkirin</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Hejmara heyî ya komê nîşan bide</string>

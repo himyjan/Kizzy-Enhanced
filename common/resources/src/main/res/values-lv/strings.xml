@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Notīrīt visus laukus</string>
     <string name="copy">Kopēt</string>
     <string name="copied_to_clipboard">Kopēts starpliktuvē</string>
+    <string name="paste">Ielīmēt</string>
     <string name="update">Atjaunināt</string>
     <string name="restart">Atkārtoti sākt</string>
     <string name="stop">Noliet</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Lietotņu noteikšanas RPC sākšanas paziņojums</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Multivides RPC</string>
     <string name="media_rpc_details">Izmanto jūsu pašreizējo multivides kombināciju Discord ar Media RPC.</string>
     <string name="enable_media_rpc">Iespēlēt Media RPC</string>
     <string name="start_media_rpc">Sākt Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC sākta</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Pielāgotais RPC</string>
     <string name="custom_rpc_details">Ļauj izveidot pielāgotu bagātināto klātbūtni ar Custom RPC.</string>
     <string name="enable_custom_rpc">Iespēlēt Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC sākts</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC sākts</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuālā RPC</string>
     <string name="manual_rpc_details">Pārslēgties starp Lietotņu atklāšana RPC un Media RPC.</string>
     <string name="enable_manual_rpc">Iespējot Manual RPC</string>
     <string name="start_manual_rpc">Sākt Manual RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Pierakstīties ar Discord</string>
+    <string name="paste_account_token">Ielīmē savu konta toķenu manuāli</string>
     <string name="logged_in">Pieslēdzies</string>
     <string name="logout">Iziet no konta</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Lietotnes ID</string>
     <string name="custom_application_id">Izstrādāto lietotņu ID</string>
     <string name="custom_application_id_desc">Izmanto standarta discordu ID</string>
+    <string name="application_id_invalid">Lūdzu, ievadiet derīgu lietotnes ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Savienojuma metode</string>
     <string name="rpc_connection_method_desc">Izvēlieties, kā Kizzy savienojas ar Discord</string>
+    <string name="currently_using">Pašlaik izmanto: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (jūsu Discord konts)</string>
     <string name="discord_oauth2_authorize">Savienoties ar Discord</string>
     <string name="discord_oauth2_authorize_desc">Atļaujiet Kizzy rādīt jūsu aktivitāti savā Discord profilā</string>
     <string name="discord_oauth2_client_id">Discord OAuth klienta ID</string>
+    <string name="discord_oauth2_client_id_desc">Neobligāts Discord lietotnes ID (klienta ID) no https://discord.com/developers/applications. Atstājiet tukšu, lai izmantotu Gateway savienojumu.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC lietotne %1$s</string>
+    <string name="tap_to_authorize_app">Pieskarieties, lai autorizētu lietotni %1$s</string>
+    <string name="authorized_app">Autorizēta • lietotne %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC lietotne %1$s autorizēta</string>
+    <string name="authorization_failed">Autorizācija neizdevās</string>
+    <string name="unexpected_error">Negaidīta kļūda: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Lietotāja profils</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Pauzēt žurnālus</string>
     <string name="resume_logs">Turpināt žurnālus</string>
     <string name="filter_logs">Filtrēt žurnālus</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Pāriet uz augšu</string>
     <string name="jump_to_bottom">Pāriet uz leju</string>
     <string name="save_logs_to_file">Saglabāt žurnālus failā</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Nav pieejamu atjauninājumu</string>
     <string name="update_installing">Instalē…</string>
     <string name="update_download_error">Lejuplāde neizdevās. Mēģini atkārtoti.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Lejupielādē Delta</string>
+    <string name="ota_stage_applying_delta">Pielieto Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Lejupielādē Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Pielieto Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Pārbūvē APK</string>
+    <string name="ota_stage_downloading_update">Lejupielādē atjauninājumu</string>
+    <string name="ota_stage_verifying_checksum">Pārbauda kontrolsummu</string>
+    <string name="ota_update_ready">Atjauninājums gatavs</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ir gatavs instalēšanai.</string>
+    <string name="ota_reconstructed_delta">Atjaunots ar ABI delta ielāpu &amp; pārbaudīts.</string>
+    <string name="ota_full_apk_verified">Pilns APK lejupielādēts &amp; pārbaudīts.</string>
+    <string name="ota_install">Instalēt</string>
+    <string name="ota_update_error">Atjaunināšanas kļūda</string>
+    <string name="update_status_ready">Gatavs</string>
+    <string name="update_status_preparing_delta">Gatavo entry-delta ielāpu...</string>
+    <string name="update_status_downloading_full">Lejupielādē pilnu APK izlaidumu...</string>
+    <string name="update_status_patched_ready">Ielāpētais APK gatavs instalēšanai</string>
+    <string name="update_status_full_ready">Pilns APK gatavs instalēšanai</string>
+    <string name="update_status_update_ready">Atjauninājums gatavs instalēšanai</string>
+    <string name="update_status_installing">Atver pakotnes instalētāju...</string>
+    <string name="update_status_failed">Atjaunināšana neizdevās</string>
+    <string name="update_install_delta">Instalēt Delta</string>
+    <string name="update_install_apk">Instalēt APK</string>
+    <string name="update_unable_launch_installer">Nevar palaist instalētāju</string>
+    <string name="update_prepare_failed">Neizdevās sagatavot atjauninājumu</string>
+    <string name="update_enable_unknown_apps">Lūdzu, ieslēdziet \'Instalēt nezināmas lietotnes\' Kizzy un mēģiniet vēlreiz.</string>
+    <string name="update_entry_delta_fallback">Entry-delta instalēšana nepabeidzās; lejupielādē pilnu APK.</string>
+    <string name="apk_missing_or_unreadable">APK fails nav atrasts vai to nevar nolasīt: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider ceļa kļūda: %1$s</string>
+    <string name="apk_no_installer">Šajā ierīcē nav Android pakotnes instalētāja</string>
+    <string name="apk_permission_denied">Atļauja liegta, palaižot APK instalētāju</string>
+    <string name="apk_installer_launch_failed">Neizdevās palaist APK instalētāju</string>
+    <string name="apk_unknown_sources_error">Nevar atvērt nezināmo avotu iestatījumus</string>
     <string name="auto_check_update">Automātiski pārbaudīt atjauninājumus</string>
     <string name="auto_check_update_desc">Automātiski pārbaudīt, vai nav pieejamas jaunas lietotnes versijas, startējot.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Skatīt GitHub sagatavi</string>
     <string name="github_latest_release">&amp;quot;Jaunāka versija &amp;quot;</string>
     <string name="github_latest_release_desc">Meklēt jaunāko versiju un izmaiņu žurnālu</string>
+    <string name="github_discussions">GitHub diskusijas</string>
+    <string name="github_discussions_desc">Uzdodiet jautājumus, ziņojiet par kļūdām vai dalieties ar atsauksmēm</string>
     <string name="github_issue">GitHub problēma</string>
     <string name="github_issue_desc">Iesniegt ziņojumu par kļūdu vai funkcijas pieprasījumu</string>
     <string name="privacy_policy">Privātuma politika</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Nav autentificēts</string>
     <string name="lastfm_show_password">Rādīt paroli</string>
     <string name="lastfm_hide_password">Slēpt paroli</string>
+    <string name="login_with_username_password">Pieslēgties ar lietotājvārdu/paroli</string>
+    <string name="lastfm_authorize_toast">Autorizējiet pārlūkprogrammā un pēc tam noklikšķiniet uz Iegūt sesiju</string>
+    <string name="lastfm_enter_credentials">Vispirms ievadiet lietotājvārdu un paroli</string>
+    <string name="lastfm_get_session_failed">Neizdevās iegūt Last.fm sesiju: %1$s</string>
+    <string name="lastfm_login_failed">Neizdevās pieslēgties Last.fm</string>
+    <string name="lastfm_login_failed_detail">Neizdevās pieslēgties Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Pieslēgts Last.fm</string>
+    <string name="lastfm_logged_in_as">Pieslēgts Last.fm kā %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Ieslēgt Libre.fm</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Ieslēgt ListenBrainz</string>
     <string name="listenbrainz_user_token">Lietotāja marķieris</string>
+    <string name="listenbrainz_user_token_desc">Saņemiet savu marķieri vietnē https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz lietotāja marķieris</string>
+    <string name="listenbrainz_setup_desc">Atveriet savu ListenBrainz profilu, izmantojot AuthTabIntent, kopējiet lietotāja marķieri un pēc tam ielīmējiet to zemāk.</string>
+    <string name="open_listenbrainz_profile">Atvērt ListenBrainz profilu</string>
+    <string name="connected_as">Pieslēgts kā %1$s</string>
+    <string name="verify_and_save">Pārbaudīt &amp; saglabāt</string>
+    <string name="listenbrainz_enter_token_first">Vispirms ievadiet savu ListenBrainz lietotāja marķieri</string>
+    <string name="listenbrainz_token_saved">ListenBrainz marķieris saglabāts</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Rādīt pašreizējo grupas lielumu</string>

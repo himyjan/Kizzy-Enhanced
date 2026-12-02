@@ -35,6 +35,7 @@
     <string name="clear_all_fields">پاک کردن تمام فیلدها</string>
     <string name="copy">کپی</string>
     <string name="copied_to_clipboard">در کلیپ بورد کپی شد</string>
+    <string name="paste">چسباندن</string>
     <string name="update">به روزرسانی</string>
     <string name="restart">راه اندازی مجدد</string>
     <string name="stop">توقف</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">اعلان شروع تشخیص برنامه RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC رسانه</string>
     <string name="media_rpc_details">از ترکیب رسانه فعلی شما برای Discord با Media RPC استفاده میکند.</string>
     <string name="enable_media_rpc">فعال کردن Rpc رسانه</string>
     <string name="start_media_rpc">شروع RPC رسانه</string>
     <string name="start_media_rpc_toast">RPC رسانه شروع شد</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC سفارشی</string>
     <string name="custom_rpc_details">امکان ایجاد Rich Presence سفارشی را با Custom RPC فراهم میکند.</string>
     <string name="enable_custom_rpc">فعال کردن Rpc سفارشی</string>
     <string name="start_custom_rpc_toast">RPC سفارشی شروع شد</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">RPC کنسول شروع شد</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC دستی</string>
     <string name="manual_rpc_details">بین تشخیص برنامه RPC و RPC رسانه جابه‌جا شوید.</string>
     <string name="enable_manual_rpc">فعال‌سازی RPC آزمایشی</string>
     <string name="start_manual_rpc">شروع RPC آزمایشی</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">ورود با Discord</string>
+    <string name="paste_account_token">توکن حساب خود را به صورت دستی بچسبانید</string>
     <string name="logged_in">وارد شدید</string>
     <string name="logout">خروج</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">شناسه برنامه</string>
     <string name="custom_application_id">شناسه برنامه فعالیت سفارشی</string>
     <string name="custom_application_id_desc">شناسه پیش‌فرض Discord Application را لغو می‌کند</string>
+    <string name="application_id_invalid">لطفاً یک شناسهٔ برنامهٔ معتبر وارد کنید</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">روش اتصال</string>
     <string name="rpc_connection_method_desc">انتخاب کنید که Kizzy چگونه به Discord متصل شود</string>
+    <string name="currently_using">در حال استفاده از: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (حساب Discord شما)</string>
     <string name="discord_oauth2_authorize">اتصال به Discord</string>
     <string name="discord_oauth2_authorize_desc">اجازه دهید Kizzy فعالیت شما را در پروفایل Discord نمایش دهد</string>
     <string name="discord_oauth2_client_id">ID مشتری OAuth Discord</string>
+    <string name="discord_oauth2_client_id_desc">شناسهٔ برنامهٔ Discord (Client ID) اختیاری از https://discord.com/developers/applications. برای استفاده از اتصال Gateway خالی بگذارید.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">برنامهٔ RPC %1$s</string>
+    <string name="tap_to_authorize_app">برای مجوز دادن به برنامهٔ %1$s ضربه بزنید</string>
+    <string name="authorized_app">دارای مجوز • برنامهٔ %1$s</string>
+    <string name="rpc_app_authorized_toast">به برنامهٔ RPC %1$s مجوز داده شد</string>
+    <string name="authorization_failed">اعطای مجوز ناموفق بود</string>
+    <string name="unexpected_error">خطای غیرمنتظره: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">نمایه کاربری</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">توقف لاگ‌ها</string>
     <string name="resume_logs">ادامه لاگ‌ها</string>
     <string name="filter_logs">فیلتر لاگ‌ها</string>
+    <string name="log_level_verbose">مفصل</string>
+    <string name="log_level_debug">اشکال‌زدایی</string>
+    <string name="log_level_info">اطلاعات</string>
+    <string name="log_level_warn">هشدار</string>
+    <string name="log_level_error">خطا</string>
     <string name="jump_to_top">رفتن به بالا</string>
     <string name="jump_to_bottom">رفتن به پایین</string>
     <string name="save_logs_to_file">ذخیره گزارش‌ها در فایل</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">به روز رسانی در دسترس نیست</string>
     <string name="update_installing">در حال نصب…</string>
     <string name="update_download_error">دانلود ناموفق بود. دوباره تلاش کنید.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">در حال دانلود دلتا</string>
+    <string name="ota_stage_applying_delta">در حال اعمال دلتا</string>
+    <string name="ota_stage_downloading_entry_bundle">در حال دانلود بستهٔ ورودی</string>
+    <string name="ota_stage_applying_entry_delta">در حال اعمال دلتای ورودی</string>
+    <string name="ota_stage_rebuilding_apk">در حال بازسازی APK</string>
+    <string name="ota_stage_downloading_update">در حال دانلود به‌روزرسانی</string>
+    <string name="ota_stage_verifying_checksum">در حال بررسی چک‌سام</string>
+    <string name="ota_update_ready">به‌روزرسانی آماده است</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) برای نصب آماده است.</string>
+    <string name="ota_reconstructed_delta">بازسازی از طریق وصلهٔ دلتای ABI &amp; تأیید شد.</string>
+    <string name="ota_full_apk_verified">APK کامل دانلود &amp; تأیید شد.</string>
+    <string name="ota_install">نصب</string>
+    <string name="ota_update_error">خطای به‌روزرسانی</string>
+    <string name="update_status_ready">آماده</string>
+    <string name="update_status_preparing_delta">در حال آماده‌سازی وصلهٔ دلتای ورودی...</string>
+    <string name="update_status_downloading_full">در حال دانلود APK نسخهٔ کامل...</string>
+    <string name="update_status_patched_ready">APK وصله‌خورده برای نصب آماده است</string>
+    <string name="update_status_full_ready">APK کامل برای نصب آماده است</string>
+    <string name="update_status_update_ready">به‌روزرسانی برای نصب آماده است</string>
+    <string name="update_status_installing">در حال باز کردن نصب‌کنندهٔ بسته...</string>
+    <string name="update_status_failed">به‌روزرسانی ناموفق بود</string>
+    <string name="update_install_delta">نصب دلتا</string>
+    <string name="update_install_apk">نصب APK</string>
+    <string name="update_unable_launch_installer">نمی‌توان نصب‌کننده را اجرا کرد</string>
+    <string name="update_prepare_failed">آماده‌سازی به‌روزرسانی ناموفق بود</string>
+    <string name="update_enable_unknown_apps">لطفاً «نصب برنامه‌های ناشناخته» را برای Kizzy فعال کنید، سپس دوباره تلاش کنید.</string>
+    <string name="update_entry_delta_fallback">نصب دلتای ورودی کامل نشد؛ در حال دانلود APK کامل.</string>
+    <string name="apk_missing_or_unreadable">فایل APK موجود نیست یا خوانا نیست: %1$s</string>
+    <string name="apk_fileprovider_error">خطای مسیر FileProvider: %1$s</string>
+    <string name="apk_no_installer">هیچ نصب‌کنندهٔ بستهٔ Android در این دستگاه موجود نیست</string>
+    <string name="apk_permission_denied">هنگام اجرای نصب‌کنندهٔ APK مجوز داده نشد</string>
+    <string name="apk_installer_launch_failed">اجرای نصب‌کنندهٔ APK ناموفق بود</string>
+    <string name="apk_unknown_sources_error">باز کردن تنظیمات منابع ناشناخته ممکن نیست</string>
     <string name="auto_check_update">بررسی خودکار بهروزرسانی</string>
     <string name="auto_check_update_desc">بررسی خودکار نسخه‌های جدید برنامه هنگام راه‌اندازی.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">بررسی مخزن گیت هاب</string>
     <string name="github_latest_release">"آخرین نسخه "</string>
     <string name="github_latest_release_desc">بررسی برای نسخه جدید و گذارش تغییرات</string>
+    <string name="github_discussions">بحث‌های GitHub</string>
+    <string name="github_discussions_desc">سؤال بپرسید، باگ گزارش دهید یا بازخورد بدهید</string>
     <string name="github_issue">موضوعات GitHub</string>
     <string name="github_issue_desc">گذارش اشکال یا درخواست یک ویژگی جدید</string>
     <string name="privacy_policy">سیاست حفظ حریم خصوصی</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">احراز هویت نشده</string>
     <string name="lastfm_show_password">نمایش رمز عبور</string>
     <string name="lastfm_hide_password">پنهان کردن رمز عبور</string>
+    <string name="login_with_username_password">ورود با نام کاربری/رمز عبور</string>
+    <string name="lastfm_authorize_toast">در مرورگر مجوز دهید، سپس روی دریافت نشست کلیک کنید</string>
+    <string name="lastfm_enter_credentials">ابتدا نام کاربری و رمز عبور را وارد کنید</string>
+    <string name="lastfm_get_session_failed">دریافت نشست Last.fm ناموفق بود: %1$s</string>
+    <string name="lastfm_login_failed">ورود به Last.fm ناموفق بود</string>
+    <string name="lastfm_login_failed_detail">ورود به Last.fm ناموفق بود: %1$s</string>
+    <string name="lastfm_logged_in">وارد Last.fm شدید</string>
+    <string name="lastfm_logged_in_as">با نام %1$s وارد Last.fm شدید</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">فعال کردن Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">فعال کردن ListenBrainz</string>
     <string name="listenbrainz_user_token">توکن کاربر</string>
+    <string name="listenbrainz_user_token_desc">توکن خود را از https://listenbrainz.org/profile/ دریافت کنید.</string>
+    <string name="listenbrainz_setup_title">توکن کاربر ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">نمایهٔ ListenBrainz خود را از طریق AuthTabIntent باز کنید، توکن کاربر خود را کپی کنید، سپس آن را در زیر بچسبانید.</string>
+    <string name="open_listenbrainz_profile">باز کردن نمایهٔ ListenBrainz</string>
+    <string name="connected_as">متصل شد با نام %1$s</string>
+    <string name="verify_and_save">تأیید &amp; ذخیره</string>
+    <string name="listenbrainz_enter_token_first">ابتدا توکن کاربر ListenBrainz خود را وارد کنید</string>
+    <string name="listenbrainz_token_saved">توکن ListenBrainz ذخیره شد</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">نمایش اندازه فعلی گروه</string>
