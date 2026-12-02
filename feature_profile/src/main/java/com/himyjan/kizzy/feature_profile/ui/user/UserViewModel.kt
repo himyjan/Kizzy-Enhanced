@@ -175,7 +175,8 @@ class UserViewModel @Inject constructor(
     }
 
     /**
-     * Resolves user identity from cache first, then network, and finally local use-case fallback.
+     * Resolves user identity. Always attempts network first so bio/nitro are fresh on every load.
+     * Falls back to cached data only when network is unavailable.
      */
     private suspend fun loadIdentity(token: String, userId: String, cachedJson: String) {
         val cachedUser = decodeCachedUser(cachedJson)
@@ -189,17 +190,7 @@ class UserViewModel @Inject constructor(
             return
         }
 
-        if (cachedUser != null && !cachedUser.id.isNullOrBlank()) {
-            _state.value = UserState.LoadingCompleted(cachedUser, currentRpcConfigs())
-            if (cachedUser.bio.isNullOrBlank()) {
-                refreshBioInBackground(token, cachedUser)
-            }
-            if (shouldRefreshIdentity()) {
-                refreshIdentityInBackground(token, cachedUser)
-            }
-            return
-        }
-
+        // Always try network first so bio/nitro are always fresh on every load.
         val isAccountToken = token.count { it == '.' } >= 2 || token.startsWith("mfa.")
         val fetchedUser = if (!isAccountToken) {
             fetchDiscordUser(token)
@@ -219,6 +210,20 @@ class UserViewModel @Inject constructor(
             return
         }
 
+        // Network failed: fall back to cached user if available.
+        if (cachedUser != null && !cachedUser.id.isNullOrBlank()) {
+            _state.value = UserState.LoadingCompleted(cachedUser, currentRpcConfigs())
+            // Still try to refresh in background for next time.
+            if (cachedUser.bio.isNullOrBlank()) {
+                refreshBioInBackground(token, cachedUser)
+            }
+            if (shouldRefreshIdentity()) {
+                refreshIdentityInBackground(token, cachedUser)
+            }
+            return
+        }
+
+        // Fallback to local use-case.
         val fallbackUser = runCatching {
             val resource = getUserUseCase(userId).first()
             if (resource is Resource.Success) resource.data else null
