@@ -322,8 +322,7 @@ fun ProfileCard(
 
             // --- Badges + Nitro -------------------------------------------
             val allBadges = user.getAllBadges()
-            val showNitroIcon = (user.nitro == true) && allBadges.none { it.icon == NITRO_ICON }
-            if (allBadges.isNotEmpty() || showNitroIcon) {
+            if (allBadges.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier
@@ -344,34 +343,16 @@ fun ProfileCard(
                             contentDescription = badge.name,
                         )
                     }
-                    if (showNitroIcon) {
-                        AsyncImage(
-                            model = NITRO_ICON,
-                            placeholder = painterResource(R.drawable.broken_image),
-                            error = painterResource(R.drawable.broken_image),
-                            modifier = Modifier
-                                .size(30.dp)
-                                .padding(3.dp),
-                            contentDescription = "Nitro",
-                        )
-                    }
                 }
             }
 
             // --- Bio (actual bio, never replaced by custom status) -------
             val bio = user.bio?.takeIf { it.isNotBlank() }
-            Spacer(Modifier.height(16.dp))
-            SectionHeader(text = stringResource(id = R.string.user_profile_bio))
-            if (bio == null) {
-                Text(
-                    text = stringResource(id = R.string.user_profile_no_bio),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                var bioExpanded by remember { mutableStateOf(false) }
-                var bioOverflow by remember { mutableStateOf(false) }
+            var bioExpanded by remember { mutableStateOf(false) }
+            var bioOverflow by remember { mutableStateOf(false) }
+            if (bio != null) {
+                Spacer(Modifier.height(16.dp))
+                SectionHeader(text = stringResource(id = R.string.user_profile_bio))
                 val linkColor = MaterialTheme.colorScheme.primary
                 val textColor = MaterialTheme.colorScheme.onBackground
                 val annotatedBio = remember(bio, linkColor, textColor) {
@@ -400,6 +381,13 @@ fun ProfileCard(
                             .clickable { bioExpanded = !bioExpanded },
                     )
                 }
+            } else {
+                Text(
+                    text = stringResource(id = R.string.user_profile_no_bio),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
             }
 
             if (rpcConfigs.isNotEmpty()) {
