@@ -726,7 +726,7 @@ private fun RpcTextFieldsColumn(
 
                 item {
                     RpcField(
-                        value = status,
+                        value = status ?: "",
                         label = R.string.custom_activity_status,
                         trailingIcon = {
                             Icon(

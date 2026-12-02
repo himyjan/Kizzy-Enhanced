@@ -332,7 +332,7 @@ class AppDetectionService : Service() {
             rpc.updateRPC(
                 commonRpc = commonRpc,
                 enableTimestamps = true,
-                status = "online",
+                status = null,
                 forceRefresh = appChanged,
                 priority = APP_DETECTION_PRIORITY,
             )
@@ -348,7 +348,7 @@ class AppDetectionService : Service() {
                 type = "0",
                 timestampsStart = startMs.toString(),
                 timestampsStop = "",
-                status = "online",
+                status = null,
                 instanceId = currentInstanceId,
             )
             LastPresence.rememberExperimental(rpcConfig)

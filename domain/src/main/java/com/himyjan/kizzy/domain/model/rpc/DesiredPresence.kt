@@ -88,8 +88,8 @@ data class DesiredPresence(
     val url: String? = null,
     /** Controls which field (name, details, state) is used in the user's status display text. → `SetStatusDisplayType` */
     val statusDisplayType: Int? = null,
-    /** Discord member-list status (online / idle / dnd / invisible). */
-    val status: String = "online",
+    /** Discord member-list status (online / idle / dnd / invisible). null = let Discord decide. */
+    val status: String? = null,
     /** Originating detection source (for logging / debugging). */
     val source: String = "unknown",
     /** Epoch-ms when this desire was last updated (internal bookkeeping, not sent to Discord). */

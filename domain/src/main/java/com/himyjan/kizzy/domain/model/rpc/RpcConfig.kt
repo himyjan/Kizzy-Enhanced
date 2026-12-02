@@ -81,7 +81,7 @@ data class RpcConfig(
     @SerialName("statusDisplayType")
     val statusDisplayType: String = "",
     @SerialName("status")
-    val status: String = "",
+    val status: String? = null,
     @SerialName("albumUrl")
     val albumUrl: String = "",
     @SerialName("playlistUrl")
