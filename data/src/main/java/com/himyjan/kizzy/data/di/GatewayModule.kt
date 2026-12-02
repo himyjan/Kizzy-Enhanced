@@ -1,0 +1,82 @@
+package com.himyjan.kizzy.data.di
+
+import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.data.rpc.KizzyRPC
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
+import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.domain.repository.KizzyRepository
+import com.himyjan.kizzy.preference.Prefs
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import jakarta.inject.Singleton
+import kizzy.gateway.DiscordWebSocket
+import kizzy.gateway.DiscordWebSocketImpl
+
+private const val DEFAULT_PLATFORM = "android"
+
+@Module
+@InstallIn(SingletonComponent::class)
+object GatewayModule {
+
+    @Provides
+    @Singleton
+    fun providesDiscordWebsocket(
+        logger: Logger,
+    ): DiscordWebSocket {
+        val rawToken = Prefs[Prefs.TOKEN, ""]
+        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
+        val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?: DEFAULT_PLATFORM
+        val (browser, os, device) = Constants.spoofIdentifyProperties(platform)
+
+        return DiscordWebSocketImpl(
+            token = token,
+            logger = logger,
+            identifyBrowser = browser,
+            identifyOs = os,
+            identifyDevice = device,
+            trackAsPrimaryInstance = true,
+            logTag = "OAuth2RPC[primary]",
+        ).apply {
+            refreshIdentifyProperties(
+                token = token,
+                browser = browser,
+                os = os,
+                device = device,
+            )
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideKizzyRpc(
+        kizzyRepository: KizzyRepository,
+        discordWebSocket: DiscordWebSocket,
+        logger: Logger,
+    ): KizzyRPC {
+        val rawToken = Prefs[Prefs.TOKEN, ""]
+        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
+        return KizzyRPC(
+            token = token,
+            kizzyRepository = kizzyRepository,
+            discordWebSocket = discordWebSocket,
+            logger = logger,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideMultiRpcManager(
+        kizzyRepository: KizzyRepository,
+        logger: Logger,
+    ): MultiRpcManager = MultiRpcManager(
+        kizzyRepository = kizzyRepository,
+        logger = logger,
+    ).apply {
+        loadSessionsFromPrefs()
+    }
+}

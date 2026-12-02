@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.feature_startup"
+    namespace = "com.himyjan.kizzy.feature_startup"
 }
 
 dependencies {

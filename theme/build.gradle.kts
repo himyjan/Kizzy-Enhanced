@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.ui.theme"
+    namespace = "com.himyjan.kizzy.ui.theme"
 }
 
 dependencies {

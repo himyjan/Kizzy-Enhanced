@@ -1,6 +1,6 @@
-package com.my.kizzy
+package com.himyjan.kizzy
 
-import com.my.kizzy.domain.interfaces.LogTags
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Application
 import android.content.Intent
 import android.os.Build
@@ -11,13 +11,13 @@ import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.google.android.material.color.DynamicColors
-import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
-import com.my.kizzy.data.work.WorkManagerHelper
-import com.my.kizzy.feature_logs.LoggerProvider
-import com.my.kizzy.feature_rpc_base.AppUtils
-import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.preference.PreferenceConfig
-import com.my.kizzy.preference.Prefs
+import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
+import com.himyjan.kizzy.data.work.WorkManagerHelper
+import com.himyjan.kizzy.feature_logs.LoggerProvider
+import com.himyjan.kizzy.feature_rpc_base.AppUtils
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.preference.PreferenceConfig
+import com.himyjan.kizzy.preference.Prefs
 import dagger.hilt.android.HiltAndroidApp
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler

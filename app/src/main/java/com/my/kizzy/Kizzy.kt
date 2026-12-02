@@ -10,7 +10,7 @@
  *
  */
 
-package com.my.kizzy
+package com.himyjan.kizzy
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -31,35 +31,35 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.my.kizzy.domain.model.toVersion
+import com.himyjan.kizzy.domain.model.toVersion
 
-import com.my.kizzy.feature_about.about.About
-import com.my.kizzy.feature_about.about.Credits
-import com.my.kizzy.feature_about.about.CreditsScreenViewModel
-import com.my.kizzy.feature_apps_rpc.AppsRPC
-import com.my.kizzy.feature_apps_rpc.AppsScreenViewModel
-import com.my.kizzy.feature_custom_rpc.CustomRPC
-import com.my.kizzy.feature_custom_rpc.CustomScreenViewModel
-import com.my.kizzy.feature_home.Home
-import com.my.kizzy.feature_home.HomeScreenViewModel
-import com.my.kizzy.feature_logs.LogScreen
-import com.my.kizzy.feature_logs.LogsViewModel
-import com.my.kizzy.feature_media_rpc.MediaRPC
-import com.my.kizzy.feature_media_rpc.MediaScreenViewModel
-import com.my.kizzy.feature_profile.ui.component.RpcPreviewScreen
-import com.my.kizzy.feature_profile.ui.component.RpcPreviewViewModel
-import com.my.kizzy.feature_profile.ui.user.UserScreen
-import com.my.kizzy.feature_profile.ui.user.UserState
-import com.my.kizzy.feature_profile.ui.user.UserViewModel
-import com.my.kizzy.feature_settings.language.Language
-import com.my.kizzy.feature_settings.rpc_settings.CustomRpcBoardScreen
-import com.my.kizzy.feature_settings.rpc_settings.LeaderboardSettings
-import com.my.kizzy.feature_settings.rpc_settings.RpcSettings
-import com.my.kizzy.feature_settings.style.Appearance
-import com.my.kizzy.feature_settings.style.DarkThemePreferences
-import com.my.kizzy.feature_startup.StartUp
-import com.my.kizzy.navigation.AppRoute
-import com.my.kizzy.preference.Prefs
+import com.himyjan.kizzy.feature_about.about.About
+import com.himyjan.kizzy.feature_about.about.Credits
+import com.himyjan.kizzy.feature_about.about.CreditsScreenViewModel
+import com.himyjan.kizzy.feature_apps_rpc.AppsRPC
+import com.himyjan.kizzy.feature_apps_rpc.AppsScreenViewModel
+import com.himyjan.kizzy.feature_custom_rpc.CustomRPC
+import com.himyjan.kizzy.feature_custom_rpc.CustomScreenViewModel
+import com.himyjan.kizzy.feature_home.Home
+import com.himyjan.kizzy.feature_home.HomeScreenViewModel
+import com.himyjan.kizzy.feature_logs.LogScreen
+import com.himyjan.kizzy.feature_logs.LogsViewModel
+import com.himyjan.kizzy.feature_media_rpc.MediaRPC
+import com.himyjan.kizzy.feature_media_rpc.MediaScreenViewModel
+import com.himyjan.kizzy.feature_profile.ui.component.RpcPreviewScreen
+import com.himyjan.kizzy.feature_profile.ui.component.RpcPreviewViewModel
+import com.himyjan.kizzy.feature_profile.ui.user.UserScreen
+import com.himyjan.kizzy.feature_profile.ui.user.UserState
+import com.himyjan.kizzy.feature_profile.ui.user.UserViewModel
+import com.himyjan.kizzy.feature_settings.language.Language
+import com.himyjan.kizzy.feature_settings.rpc_settings.CustomRpcBoardScreen
+import com.himyjan.kizzy.feature_settings.rpc_settings.LeaderboardSettings
+import com.himyjan.kizzy.feature_settings.rpc_settings.RpcSettings
+import com.himyjan.kizzy.feature_settings.style.Appearance
+import com.himyjan.kizzy.feature_settings.style.DarkThemePreferences
+import com.himyjan.kizzy.feature_startup.StartUp
+import com.himyjan.kizzy.navigation.AppRoute
+import com.himyjan.kizzy.preference.Prefs
 import xyz.dead8309.feature_manual_rpc.ManualRpcScreen
 import xyz.dead8309.feature_manual_rpc.ManualRpcViewmodel
 import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen

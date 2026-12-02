@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.feature_home"
+    namespace = "com.himyjan.kizzy.feature_home"
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

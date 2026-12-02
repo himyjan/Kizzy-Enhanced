@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.feature_custom_rpc"
+    namespace = "com.himyjan.kizzy.feature_custom_rpc"
 }
 
 dependencies {

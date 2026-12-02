@@ -4,10 +4,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
-import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.my.kizzy.ui.components.RpcField
-import com.my.kizzy.ui.components.RpcFieldWithCompletions
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.himyjan.kizzy.ui.components.RpcField
+import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,8 +35,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.my.kizzy.resources.R
-import com.my.kizzy.ui.components.BrowseFilesButton
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.BrowseFilesButton
 
 /*
  *

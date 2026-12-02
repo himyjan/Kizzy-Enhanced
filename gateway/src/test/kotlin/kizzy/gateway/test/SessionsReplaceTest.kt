@@ -1,6 +1,6 @@
 package kizzy.gateway.test
 
-import com.my.kizzy.domain.interfaces.NoOpLogger
+import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import kizzy.gateway.DiscordWebSocketImpl
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

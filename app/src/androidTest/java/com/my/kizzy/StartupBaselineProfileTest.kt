@@ -1,4 +1,4 @@
-package com.my.kizzy
+package com.himyjan.kizzy
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,7 +36,7 @@ class StartupBaselineProfileTest {
 
         // Wait for the app to be idle and the main screen to appear
         device.waitForIdle()
-        waitForElement(By.res("com.my.kizzy.enhanced:id/features_recycler"), 5000)
+        waitForElement(By.res("com.himyjan.kizzy.enhanced:id/features_recycler"), 5000)
 
         // Navigate to Console RPC screen to trace console RPC initialization
         val consoleRpc = device.findObject(By.text("Console RPC"))
@@ -46,7 +46,7 @@ class StartupBaselineProfileTest {
             waitForElement(By.text("Auto-detect DroidDeck / Eden"), 3000)
 
             // Scroll the games list to trigger composition of list items
-            val recycler = device.findObject(By.res("com.my.kizzy.enhanced:id/games_recycler"))
+            val recycler = device.findObject(By.res("com.himyjan.kizzy.enhanced:id/games_recycler"))
             if (recycler.exists()) {
                 recycler.swipe(UiDevice.Direction.DOWN, 0.5f, 0.5f, 0.2f, 10)
                 device.waitForIdle()

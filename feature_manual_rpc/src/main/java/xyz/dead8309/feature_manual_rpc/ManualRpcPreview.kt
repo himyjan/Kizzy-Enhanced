@@ -4,10 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
-import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.my.kizzy.ui.components.RpcField
-import com.my.kizzy.ui.components.RpcFieldWithCompletions
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.himyjan.kizzy.ui.components.RpcField
+import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -36,10 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.my.kizzy.data.rpc.Constants
-import com.my.kizzy.domain.model.rpc.RpcConfig
-import com.my.kizzy.resources.R
-import com.my.kizzy.feature_profile.ui.component.ActivityRow
+import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.domain.model.rpc.RpcConfig
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.feature_profile.ui.component.ActivityRow
 
 
 

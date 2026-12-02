@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.feature_logs"
+    namespace = "com.himyjan.kizzy.feature_logs"
 }
 
 dependencies {

@@ -1,7 +1,7 @@
 package kizzy.gateway
 
-import com.my.kizzy.domain.interfaces.Logger
-import com.my.kizzy.domain.interfaces.NoOpLogger
+import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession

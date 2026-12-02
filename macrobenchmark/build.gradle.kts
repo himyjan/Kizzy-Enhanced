@@ -8,7 +8,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.my.kizzy.macrobenchmark"
+    namespace = "com.himyjan.kizzy.macrobenchmark"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
