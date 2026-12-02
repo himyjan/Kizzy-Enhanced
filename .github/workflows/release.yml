@@ -551,6 +551,31 @@ jobs:
             done
           } > download-table.md
 
+          # Combined "All APKs" download block for one-click access to every architecture.
+          {
+            printf "## Download All APKs\n\n"
+            printf "Download every architecture at once:\n\n"
+            for FILE in \
+              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-arm64-v8a.apk" \
+              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
+              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86_64.apk" \
+              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86.apk" \
+              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-universal.apk"
+            do
+              [ -f "$FILE" ] || continue
+              NAME=$(basename "$FILE")
+              case "$NAME" in
+                *arm64-v8a*) ARCH="ARM64 (Recommended for modern phones)" ;;
+                *armeabi-v7a*) ARCH="ARMv7 (32-bit ARM devices)" ;;
+                *x86_64*) ARCH="x86_64 (64-bit emulators & Chromebooks)" ;;
+                *x86*) ARCH="x86 (32-bit emulators)" ;;
+                *universal*) ARCH="Universal (Standalone, all architectures)" ;;
+              esac
+              printf "- **%s** (%s): https://github.com/%s/releases/download/%s/%s\n" "$NAME" "$ARCH" "${GITHUB_REPOSITORY}" "$TAG" "$NAME"
+            done
+            printf "\n"
+          } > download-all.md
+
           NOTES="${{ github.event.inputs.notes_en }}"
           if [ -z "$NOTES" ]; then
             NOTES="Automated release build ${VNAME} (${VER})."
@@ -562,7 +587,9 @@ jobs:
             printf -- "---\n\n"
             printf "## Downloads\n\n"
             cat download-table.md
-            printf "\n---\n\n"
+            printf "\n"
+            cat download-all.md
+            printf -- "---\n\n"
             printf "## R8 Configuration Analysis Report\n\n"
             printf "The R8 optimization analysis report has been generated and is available as a release asset below.\n"
             printf "Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n"
