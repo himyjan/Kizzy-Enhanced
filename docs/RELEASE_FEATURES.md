@@ -277,8 +277,9 @@ Added `isConsoleRpcEnabled` state variable synced with `rpcManager.activeRpc`. S
 - Console RPC on/off → only Console RPC starts or stops
 - App Detection RPC on/off → only App Detection starts or stops
 
-Discord still shows only one presence at a time (last sent wins), but all RPC services can run simultaneously.  
-**Files:** `RpcManager.kt` (Set-based state, add=true/stopRpcTypes), `MediaRpc.kt`, `ManualRpcScreen.kt`, `CustomRpc.kt`, `AppsRpc.kt`.
+**Unique Discord Application ID per Instance:** `MultiRpcManager.createGroup()` and `customRpcSession()` now pass `explicitAppId = null` so `assignAppIdLocked()` assigns each built-in RPC instance its own unique Discord Application ID from the pool (3 default Discord OAuth app IDs + any user-configured OAuth apps). Previously all built-in RPCs shared `credential.appId`, causing Discord to merge their presences into one activity. Now each instance sends presence under its own app ID, so Discord shows multiple activities simultaneously — even with identical names/titles (e.g., Media RPC and Manual RPC both showing "Watching Youtube Morphe").  
+**Result:** Discord shows separate activities per RPC instance instead of merging them into one.  
+**Files:** `RpcManager.kt` (Set-based state, add=true/stopRpcTypes), `MultiRpcManager.kt` (`createGroup()`, `customRpcSession()`), `MediaRpc.kt`, `ManualRpcScreen.kt`, `CustomRpc.kt`, `AppsRpc.kt`.
 
 ---
 
@@ -386,3 +387,21 @@ Added download URLs for additional media players so the small app icon links to 
 **Bug:** Cover art click target (`large_url`) was null when no YouTube/album/playlist URL was resolved — e.g. Morphe, AndDea Revanced Patches, and other YouTube wrapper clients that don't publish a YouTube video URL. The cover art showed but clicking did nothing.  
 **Fix:** `largeUrl` now falls back to `smallUrl` (app download page / GitHub releases / store page) when no media URL is available. Applied to both `MediaRpcService` and `ManualRpc`.  
 **Files:** `MediaRpcService.kt`, `ManualRpc.kt`.
+
+---
+
+## 📦 One-Click Download All APKs (GitHub Release)
+
+**Feature:** GitHub Release notes now include a combined **"Download All APKs"** section listing every architecture-specific APK with its direct download URL. Users can grab all architectures from a single block in the release body instead of opening each link individually.
+
+**Architectures:**
+| APK | Description |
+| --- | --- |
+| `KizzyEnhanced-<ver>-arm64-v8a.apk` | ARM64 (Recommended for modern phones) |
+| `KizzyEnhanced-<ver>-armeabi-v7a.apk` | ARMv7 (32-bit ARM devices) |
+| `KizzyEnhanced-<ver>-x86_64.apk` | x86_64 (64-bit emulators & Chromebooks) |
+| `KizzyEnhanced-<ver>-x86.apk` | x86 (32-bit emulators) |
+| `KizzyEnhanced-<ver>-universal.apk` | Universal (Standalone, all architectures) |
+
+Each entry is a clickable Markdown link pointing to `https://github.com/<repo>/releases/download/<tag>/<filename>`.  
+**Files:** `.github/workflows/release.yml` (`download-all.md` generation step).
