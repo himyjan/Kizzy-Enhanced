@@ -152,7 +152,7 @@ class KizzyRepositoryImpl @Inject constructor(
         // Cooldown guard: skip network fetch if checked recently (unless forced).
         val result: Release = if (!force) {
             val lastCheck = Prefs.getLastUpdateCheckMillis()
-            val now = elapsedRealtimeMs()
+            val now = System.currentTimeMillis()
             if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN.inWholeMilliseconds) {
                 Prefs.getSavedLatestRelease() ?: Release()
             } else {
