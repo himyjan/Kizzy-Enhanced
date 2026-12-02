@@ -439,7 +439,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     details = details,
                     state = state,
                     largeImage = runningApp.largeImage,
-                    timestamps = ActivityTimestamps(start = startMs, end = null),
+                    timestamps = ActivityTimestamps(start = startMs / 1000, end = null),
                     packageName = runningApp.packageName,
                     appPackage = runningApp.packageName
                 ),

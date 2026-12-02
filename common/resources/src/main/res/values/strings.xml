@@ -362,6 +362,7 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Login With Discord</string>
+    <string name="paste_account_token">Paste your account token manually</string>
     <string name="logged_in">Logged in</string>
     <string name="logout">Logout</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
