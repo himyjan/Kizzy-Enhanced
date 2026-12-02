@@ -558,8 +558,8 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ) {
-        val startOffset = commonRpc.startOffset.takeIf { enableTimestamps == true }
-        val endOffset = commonRpc.endOffset.takeIf { enableTimestamps == true }
+        val startOffset = if (enableTimestamps == true) commonRpc.startOffset ?: Duration.ZERO else null
+        val endOffset = if (enableTimestamps == true) commonRpc.endOffset else null
 
         if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
             party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
