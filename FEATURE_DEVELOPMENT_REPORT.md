@@ -70,19 +70,20 @@
 57. [Bug Fix: Media RPC Notification — Buttons Always Present & Click-to-Open App](#bug-fix-media-rpc-notification--buttons-always-present--click-to-open-app)
 58. [Bug Fix: Manual RPC — Remove "Using Kizzy RPC" Default Presence Text](#bug-fix-experimental-rpc--remove-using-kizzy-rpc-default-presence-text)
 59. [Bug Fix: Discord WebSocket — Multiple Concurrent Connections Causing 4003 Error](#bug-fix-discord-WebSocket--multiple-concurrent-connections-causing-4003-error)
-60. [CI/CD: GitHub Actions AAPT2 Override](#cicd-github-actions-aapt2-override)
-61. [Known Non-Breaking Warnings](#known-non-breaking-warnings)
-62. [Build Verification](#build-verification)
-63. [New Feature: Console RPC — DroidDeck & Eden/Ruzu Auto-Detection](#105-new-feature-console-rpc--droiddeck--edenruzu-auto-detection)
-64. [Fix: Startup Screen — Unresolved ComposeTracing](#106-fix-startup-screen--unresolved-composetracing)
-65. [Fix: Deprecation Warnings Across Compose APIs](#107-fix-deprecation-warnings-across-compose-apis)
-66. [Migration: MMKV → Jetpack Preferences DataStore](#108-migration-mmkv--jetpack-preferences-datastore)
-67. [New Feature: Discord Token Encrypted at Rest with Tink](#109-new-feature-discord-token-encrypted-at-rest-with-tink)
-68. [Perf: APK Size Reduction & R8 Analysis](#110-perf-apk-size-reduction--r8-analysis)
-69. [CI/CD: App Bundle + bundletool Release Pipeline](#111-cicd-app-bundle--bundletool-release-pipeline)
-70. [New Feature: Baseline Profile for Faster Cold Start](#112-new-feature-baseline-profile-for-faster-cold-start)
-71. [Fix: Compose Tracing Availability (Deferred)](#113-fix-compose-tracing-availability-deferred)
-72. [Build Verification Summary (Console RPC / DataStore / Tink)](#114-build-verification-summary-console-rpc--datastore--tink)
+60. [Bug Fix: Unique Discord Application ID per Built-in RPC Instance](#64-bug-fix-unique-discord-application-id-per-built-in-rpc-instance)
+61. [CI/CD: GitHub Actions AAPT2 Override](#cicd-github-actions-aapt2-override)
+62. [Known Non-Breaking Warnings](#known-non-breaking-warnings)
+63. [Build Verification](#build-verification)
+64. [New Feature: Console RPC — DroidDeck & Eden/Ruzu Auto-Detection](#105-new-feature-console-rpc--droiddeck--edenruzu-auto-detection)
+65. [Fix: Startup Screen — Unresolved ComposeTracing](#106-fix-startup-screen--unresolved-composetracing)
+66. [Fix: Deprecation Warnings Across Compose APIs](#107-fix-deprecation-warnings-across-compose-apis)
+67. [Migration: MMKV → Jetpack Preferences DataStore](#108-migration-mmkv--jetpack-preferences-datastore)
+68. [New Feature: Discord Token Encrypted at Rest with Tink](#109-new-feature-discord-token-encrypted-at-rest-with-tink)
+69. [Perf: APK Size Reduction & R8 Analysis](#110-perf-apk-size-reduction--r8-analysis)
+70. [CI/CD: App Bundle + bundletool Release Pipeline](#111-cicd-app-bundle--bundletool-release-pipeline)
+71. [New Feature: Baseline Profile for Faster Cold Start](#112-new-feature-baseline-profile-for-faster-cold-start)
+72. [Fix: Compose Tracing Availability (Deferred)](#113-fix-compose-tracing-availability-deferred)
+73. [Build Verification Summary (Console RPC / DataStore / Tink)](#114-build-verification-summary-console-rpc--datastore--tink)
 
 ---
 
@@ -3080,6 +3081,44 @@ scope.launch {
 ### Result
 
 Discord's timeline now correctly reflects the dragged position when the user scrubs through a track.
+
+## 64. Bug Fix: Unique Discord Application ID per Built-in RPC Instance
+
+**Files:** `data/src/main/java/com/my/kizzy/data/rpc/MultiRpcManager.kt`
+
+### Problem
+
+All built-in RPC instances (Media RPC / `media_rpc`, Manual RPC / `manual_rpc`, Custom RPC / `custom_rpc`) shared the same Discord Application ID (`credential.appId` from `firstConfiguredCredential()`). Discord's Rich Presence deduplicates activities by `application_id` per user — when two or more RPCs sent `PRESENCE_UPDATE` with the same app ID (even with different names/titles), Discord merged them into a single activity. Only the last presence sent was visible.
+
+This was visible in logs: all three RPC WebSocket connections (`OAuth2RPC[media_rpc]`, `OAuth2RPC[manual_rpc]`, `OAuth2RPC[custom_rpc]`) sent `PRESENCE_UPDATE`, but Discord's `SESSIONS_REPLACE` dispatch rotated which activity was considered "active" — only one appeared in the Discord user profile at a time, even when Media RPC, Manual RPC, and Custom RPC were all running simultaneously.
+
+### Root Cause
+
+`MultiRpcManager.createGroup()` and `customRpcSession()` passed `explicitAppId = credential.appId.takeIf { it.isNotBlank() }` to `buildRpcInstance()`, bypassing `assignAppIdLocked()` which assigns unique app IDs per instance from a pool of 3 default Discord OAuth app IDs plus any user-configured OAuth apps.
+
+Since all built-in instances used the same credential (from `firstConfiguredCredential()`), they all received the same application ID, causing Discord to merge their presences into one.
+
+### Fixes Applied
+
+**`data/src/main/java/com/my/kizzy/data/rpc/MultiRpcManager.kt`**
+
+- `createGroup()` now passes `explicitAppId = null` — each built-in RPC instance gets its own unique application ID via `assignAppIdLocked()`
+- `customRpcSession()` now passes `explicitAppId = null` — same treatment for the built-in Custom RPC
+- Clones with a configured `instance.appId` continue to use their explicit app ID (unchanged behavior)
+
+### Result
+
+| Scenario                          | Before                                           | After                                               |
+|-----------------------------------|--------------------------------------------------|-----------------------------------------------------|
+| Media RPC + Manual RPC both up    | Discord merges into 1 activity (same app ID)     | Discord shows 2 separate activities (unique app IDs) |
+| Same title across multiple RPCs   | Activities merge into one                        | Each RPC shows as a separate activity               |
+| Clones with configured app ID     | Uses explicit app ID (unchanged)                 | Uses explicit app ID (unchanged)                    |
+
+### Testing
+
+- `:data:compileDebugKotlin` — BUILD SUCCESSFUL
+- `:feature_rpc_base:compileDebugKotlin` — BUILD SUCCESSFUL
+- `:gateway:compileDebugKotlin` — BUILD SUCCESSFUL
 
 ---
 
