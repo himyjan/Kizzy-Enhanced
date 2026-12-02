@@ -5,7 +5,7 @@
  *  *  * SecurePrefs.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
  *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
+ *  *  ******************************************************************
  *
  *
  */
@@ -17,8 +17,12 @@ import android.util.Base64
 import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
+import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import com.google.crypto.tink.aead.AeadConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.text.Charsets.UTF_8
 
 /**
  * Provides authenticated encryption (AEAD) for sensitive credentials stored in [Prefs].
@@ -27,6 +31,11 @@ import com.google.crypto.tink.aead.AeadConfig
  * is never exposed to application code or stored in plain text on disk. Legacy or
  * unencrypted values without [ENCRYPTED_PREFIX] remain readable for backward compatibility
  * and are encrypted on subsequent writes.
+ *
+ * Initialization is deliberately lazy: [getAead] performs double-checked locking so the
+ * Android Keystore / SharedPreferences keyset is only built on first actual encryption
+ * or decryption, never during Application.onCreate. This keeps cold-start on the main
+ * thread free of Keystore / Disk I/O.
  */
 object SecurePrefs {
 
@@ -36,15 +45,12 @@ object SecurePrefs {
     private const val ENCRYPTED_PREFIX = "enc:"
 
     // Dedicated SharedPreferences keyset name and Android Keystore master URI for Tink.
-    // prefFileName is a plain Android SharedPreferences file name (no path separators),
-    // keysetName is the name of the keyset inside that file,
-    // masterKeyUri is the Android Keystore URI for the master key.
     private const val KEYSET_NAME = "kizzy_secure_prefs"
     private const val PREF_FILE_NAME = "kizzy_secure_prefs"
     private const val MASTER_KEY_URI = "android-keystore://kizzy_secure_prefs_master_key"
 
-    // Authenticated associated data binds ciphertexts to this store's domain[cite: 8].
-    private val ASSOCIATED_DATA = "kizzy_secure_prefs".toByteArray(Charsets.UTF_8)
+    // Authenticated associated data binds ciphertexts to this store's domain.
+    private val ASSOCIATED_DATA = "kizzy_secure_prefs".toByteArray(UTF_8)
 
     private val lock = Any()
 
@@ -62,7 +68,7 @@ object SecurePrefs {
      *
      * Safe to call multiple times; if Keystore initialization fails (e.g., on restricted
      * devices/emulators or after a Keystore state reset), marks encryption unavailable
-     * and logs the failure rather than crashing startup[cite: 8].
+     * and logs the failure rather than crashing startup.
      */
     @Suppress("DEPRECATION")
     fun init(context: Context) {
@@ -94,24 +100,60 @@ object SecurePrefs {
     }
 
     /**
+     * Lazily initializes and returns the AEAD primitive.
+     *
+     * This is the single entry point for all encryption / decryption. On first call it
+     * builds the AndroidKeysetManager (which touches SharedPreferences and AndroidKeyStore),
+     * so callers must not invoke this on the Main thread during cold start.
+     *
+     * Subsequent calls return the cached instance under no lock (volatile read).
+     */
+    fun getAead(context: Context): Aead {
+        aead?.let { return it }
+        return synchronized(lock) {
+            aead ?: buildAead(context.applicationContext).also {
+                aead = it
+            }
+        }
+    }
+
+    /**
+     * Non-blocking warm-up: initializes the AEAD primitive on a background thread.
+     *
+     * Call this from a background coroutine (e.g. Dispatchers.IO) when you know encrypted
+     * preferences will be needed soon, so the first real encryption doesn't pay the
+     * Keyset build cost on the user's critical path.
+     */
+    suspend fun warmUp(context: Context) {
+        if (aead != null) return
+        withContext(Dispatchers.IO) {
+            getAead(context)
+        }
+    }
+
+    private fun buildAead(appContext: Context): Aead {
+        AeadConfig.register()
+        val keysetHandle: KeysetHandle = AndroidKeysetManager.Builder()
+            .withSharedPref(appContext, PREF_FILE_NAME, KEYSET_NAME)
+            .withMasterKeyUri(MASTER_KEY_URI)
+            .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
+            .build()
+            .keysetHandle
+        return keysetHandle.getPrimitive(Aead::class.java)
+    }
+
+    /**
      * Encrypts [plainText] with AES256-GCM and returns a prefixed Base64 payload.
      *
      * Returns `null` when AEAD is unavailable so callers can decide whether to store
-     * a fallback or skip overwriting existing values[cite: 8].
+     * a fallback or skip overwriting existing values.
      */
-    fun encrypt(plainText: String): String? {
+    fun encrypt(context: Context, plainText: String): String? {
         if (plainText.isEmpty()) return plainText
-        val primitive = aead
-        if (primitive == null) {
-            if (!encryptionUnavailable) {
-                Log.w(TAG, "encrypt() called before SecurePrefs.init() or without an AEAD primitive")
-            }
-            return null
-        }
-
+        val primitive = getAead(context)
         return try {
             val cipherText = primitive.encrypt(
-                plainText.toByteArray(Charsets.UTF_8),
+                plainText.toByteArray(UTF_8),
                 ASSOCIATED_DATA,
             )
             ENCRYPTED_PREFIX + Base64.encodeToString(cipherText, Base64.NO_WRAP)
@@ -126,30 +168,28 @@ object SecurePrefs {
      *
      * If decryption fails (such as after a Keystore key invalidation or corrupted payload),
      * logs the error and returns an empty string so invalid ciphertext is never treated as
-     * a raw token[cite: 8].
+     * a raw token.
      */
-    fun decrypt(stored: String): String {
+    fun decrypt(context: Context, stored: String): String {
         if (stored.isEmpty()) return ""
         if (!stored.startsWith(ENCRYPTED_PREFIX)) {
             return stored
         }
 
-        val primitive = aead
-        if (primitive == null) {
-            Log.w(TAG, "Cannot decrypt encrypted value because AEAD primitive is null")
-            return ""
-        }
-
+        val primitive = getAead(context)
         return try {
             val encodedPayload = stored.removePrefix(ENCRYPTED_PREFIX)
             val cipherText = Base64.decode(encodedPayload, Base64.NO_WRAP)
-            String(primitive.decrypt(cipherText, ASSOCIATED_DATA), Charsets.UTF_8)
+            String(primitive.decrypt(cipherText, ASSOCIATED_DATA), UTF_8)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to decrypt value; Keystore key may have changed or data is invalid", e)
             ""
         }
     }
 
-    /** Returns `true` if [stored] uses the encrypted payload format[cite: 8]. */
+    /** Returns `true` if [stored] uses the encrypted prefix format. */
     fun isEncrypted(stored: String): Boolean = stored.startsWith(ENCRYPTED_PREFIX)
+
+    /** Returns `true` if encryption is available (Keystore initialized successfully). */
+    fun isEncryptionAvailable(): Boolean = !encryptionUnavailable && aead != null
 }

@@ -72,6 +72,9 @@ object Prefs {
     @Volatile
     private var dataStore: DataStore<Preferences>? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
     @PublishedApi
     internal val _prefsState = MutableStateFlow<PrefsMap>(emptyMap())
 
@@ -113,7 +116,8 @@ object Prefs {
      */
     private fun encodeForStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
-        return SecurePrefs.encrypt(value) ?: value
+        val ctx = appContext ?: return value
+        return SecurePrefs.encrypt(ctx, value) ?: value
     }
 
     /**
@@ -123,7 +127,8 @@ object Prefs {
      */
     private fun decodeFromStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
-        val decrypted = SecurePrefs.decrypt(value)
+        val ctx = appContext ?: return value
+        val decrypted = SecurePrefs.decrypt(ctx, value)
         if (value.isNotEmpty() && decrypted.isEmpty()) {
             Log.w(TAG, "Sensitive key '$key' could not be decrypted; check SecurePrefs/Keystore logs")
         }
@@ -235,13 +240,18 @@ object Prefs {
      * Initializes [SecurePrefs] and loads persisted DataStore entries into [_prefsState].
      * Always completes [_initialized] even if initialization or disk reads fail.
      */
-    internal fun initDataStore(context: Context) {
+    /**
+     * Initializes [SecurePrefs] and loads persisted DataStore entries into [_prefsState].
+     * Always completes [_initialized] even if initialization or disk reads fail.
+     */
+    fun initDataStore(context: Context) {
         if (dataStore != null) {
             _initialized.complete(Unit)
             return
         }
         try {
             val appContext = context.applicationContext
+            this.appContext = appContext
             SecurePrefs.init(appContext)
             val store = appContext.appPreferencesDataStore
             dataStore = store
