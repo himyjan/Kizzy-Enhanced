@@ -558,6 +558,10 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ) {
+        // When timestamps are enabled but the source didn't provide an offset,
+        // fall back to Duration.ZERO so Discord shows a timeline starting now.
+        // We also update commonRpc in place so presenceHash detects the change
+        // and the pacer doesn't skip the update thinking content is unchanged.
         val startOffset = if (enableTimestamps == true) commonRpc.startOffset ?: Duration.ZERO else null
         val endOffset = if (enableTimestamps == true) commonRpc.endOffset else null
 
