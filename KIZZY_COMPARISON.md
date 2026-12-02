@@ -123,6 +123,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | **Coil** | 3.6.3 (Coil3) | 2.1.0 | Not specified |
 | **Hilt** | 2.60.1 | 2.51.1 | Not specified |
 | **Compose BOM** | 2026.12.00 | 2025.06.01 | Not specified |
+| **Material3** | 1.6.0-alpha02 | 1.3.0 | Not specified |
 | **Macrobenchmark** | ✅ Included | ❌ | ❌ |
 | **Baseline Profiles** | ✅ Included | ❌ | ❌ |
 
