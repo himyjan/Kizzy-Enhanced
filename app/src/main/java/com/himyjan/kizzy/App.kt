@@ -3,6 +3,7 @@ package com.himyjan.kizzy
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.StrictMode
 import android.util.Log
@@ -91,9 +92,16 @@ class App : Application(), Configuration.Provider {
         } catch (_: Exception) {
         }
 
-        try {
-            PreferenceConfig.apply(this)
-        } catch (_: Exception) {
+        // NOTE: PreferenceConfig.apply(this) is intentionally NOT called here.
+        // Prefs.initDataStore(context) (which touches DataStore + SecurePrefs/Keystore)
+        // is deferred to a background coroutine below to avoid blocking the main thread
+        // during cold start.
+        scope.launch {
+            try {
+                Prefs.initDataStore(applicationContext)
+            } catch (e: Exception) {
+                Log.e(LogTags.APP, "Failed to initialize Prefs DataStore", e)
+            }
         }
 
         try {
@@ -133,16 +141,11 @@ class App : Application(), Configuration.Provider {
                 val stringWriter = StringWriter()
                 throwable.printStackTrace(PrintWriter(stringWriter))
                 val traceText = stringWriter.toString()
-
-                val intent = Intent(this, CrashReportActivity::class.java).apply {
-                    putExtra("KEY_ERROR_LOG", "Thread: [${thread.name}]\n\n$traceText")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
+                Log.e(LogTags.APP, "Uncaught exception on thread ${thread.name}: $traceText")
             } catch (e: Exception) {
-                Log.e(LogTags.APP, "Failed to launch CrashReportActivity", e)
-                previousHandler?.uncaughtException(thread, throwable)
+                Log.e(LogTags.APP, "Failed to handle uncaught exception", e)
             } finally {
+                previousHandler?.uncaughtException(thread, throwable)
                 exitProcess(2)
             }
         }

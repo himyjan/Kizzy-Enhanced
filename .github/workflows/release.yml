@@ -594,7 +594,7 @@ jobs:
             printf '## Release Summary\n\n'
             printf '| Field | Value |\n'
             printf '| :--- | :--- |\n'
-            printf '| Package | `com.my.kizzy.enhanced` |\n'
+            printf '| Package | `com.himyjan.kizzy.enhanced` |\n'
             printf '| Version | `%s` |\n' "$VNAME"
             printf '| Version Code | `%s` |\n' "$VER"
             printf '| Base Project | Kizzy by dead8309 |\n'
