@@ -13,16 +13,16 @@ re-listing everything every time.
 | :--- | :--- | :--- | :--- |
 | Gradle | 8.13.2 | 9.9.2 | Major upgrade |
 | AGP | 8.13.2 | 9.6.0-alpha07 | Major upgrade |
-| Kotlin | 1.9.23 | 2.5.0-RC2 | Major upgrade |
+| Kotlin | 1.9.23 | 2.5.0 | Major upgrade |
 | KSP | (not present) | 2.3.14 | New |
-| Compose BOM | 1.7.6 | 2026.11.01 (alpha) | Major upgrade |
+| Compose BOM | 1.7.6 | 2026.12.00 (alpha) | Major upgrade |
 | Ktor | 2.3.0 | 3.6.2 | Major upgrade |
 | Coil | 2.1.0 | 3.6.3 (Coil3) | Major rewrite |
 | Hilt | 2.51.1 | 2.60.1 | Minor upgrade |
 | Hilt AndroidX | (not present) | 1.4.0 | New |
 | Hilt Work | (not present) | 1.4.0 | New |
 | Material | 1.12.0 | 1.14.0 | Minor upgrade |
-| Material3 | 1.3.0 | 1.6.0-alpha01 | Major upgrade |
+| Material3 | 1.3.0 | 1.6.0-alpha02 | Major upgrade |
 | Material3 Adaptive | (not present) | 1.4.0-alpha03 | New |
 | Kotlinx Coroutines | 1.7.3 | 1.11.0 | Major upgrade |
 | JSON Serialization | 1.6.3 | 1.13.0 | Major upgrade |
