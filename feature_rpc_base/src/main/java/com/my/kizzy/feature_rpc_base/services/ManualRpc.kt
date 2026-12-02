@@ -505,7 +505,7 @@ class ManualRpc : Service(), RpcTargetHost {
                             val startMs = resolveAppStartTimestamp(currentApp.packageName)
                             val appInfo = currentApp.copy(
                                 name = displayName?.takeIf { it.isNotBlank() } ?: currentApp.name,
-                                startOffset = startMs.milliseconds,
+                                startOffset = (System.currentTimeMillis() - startMs).milliseconds,
                             )
                             updatePresence(appInfo = appInfo, forceRefresh = true)
                         } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {

@@ -322,7 +322,7 @@ class AppDetectionService : Service() {
                 type = 0, // Playing activity
                 details = details,
                 state = state,
-                startOffset = startMs.milliseconds,
+                startOffset = (System.currentTimeMillis() - startMs).milliseconds,
                 endOffset = null,
                 statusDisplayType = null,
                 packageName = runningApp.packageName,
