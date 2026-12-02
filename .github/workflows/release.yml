@@ -203,37 +203,47 @@ jobs:
           GITHUB_APK_DIR="app/build/outputs/apk/githubRelease"
           PLAY_AAB_DIR="app/build/outputs/bundle/playRelease"
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
-          mkdir -p "$GITHUB_APK_DIR" "$BUNDLETOOL_OUT"
+          mkdir -p "$GITHUB_APK_DIR" "$PLAY_AAB_DIR" "$BUNDLETOOL_OUT"
 
-          # Rename split/universal release APKs to KizzyEnhanced-<versionCode>-<abi>.apk.
-          for APK in "$GITHUB_APK_DIR"/app-githubRelease-*-release.apk; do
+          # 1. Rename GitHub version Release APKs
+          # Compatible with app-github-*-release.apk and app-githubRelease-*-release.apk
+          for APK in "$GITHUB_APK_DIR"/app-github*-release.apk; do
             [ -f "$APK" ] || continue
             BASE_NAME=$(basename "$APK" .apk)
-            TARGET="${BASE_NAME#app-}"
+            TARGET="${BASE_NAME#app-github-}"
+            TARGET="${TARGET#app-githubRelease-}"
             TARGET="${TARGET%-release}"
+            [ -n "$TARGET" ] || TARGET="standalone"
             cp "$APK" "$GITHUB_APK_DIR/KizzyEnhanced-${VER}-${TARGET}.apk"
           done
 
-          if [ -f "$PLAY_AAB_DIR/app-playRelease.aab" ]; then
-            mv "$PLAY_AAB_DIR/app-playRelease.aab" "$PLAY_AAB_DIR/KizzyEnhanced-${VER}.aab"
+          # 2. Organize Play version AAB
+          # Compatible with app-play-release.aab / app-playRelease.aab
+          RAW_AAB=$(find "$PLAY_AAB_DIR" -maxdepth 1 -name "*.aab" -type f | head -n 1 || true)
+          AAB="$PLAY_AAB_DIR/KizzyEnhanced-${VER}.aab"
+          if [ -n "$RAW_AAB" ] && [ "$RAW_AAB" != "$AAB" ]; then
+            mv "$RAW_AAB" "$AAB"
           fi
-          AAB="$AAB_DIR/KizzyEnhanced-${VER}.aab"
 
-          # Validate APK generation from the signed AAB via bundletool.
+          # 3. Verify APK generation from signed AAB via bundletool
           if [ -f "$AAB" ]; then
             java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
               --bundle="$AAB" \
               --output="$BUNDLETOOL_OUT/KizzyEnhanced-${VER}.apks" \
               --ks="$KEYSTORE_FILE" \
-              --ks-pass=pass:${KEYSTORE_PASSWORD} \
-              --ks-key-alias=${KEY_ALIAS} \
-              --key-pass=pass:${KEY_PASSWORD} \
+              --ks-pass="pass:${KEYSTORE_PASSWORD}" \
+              --ks-key-alias="${KEY_ALIAS}" \
+              --key-pass="pass:${KEY_PASSWORD}" \
               --mode=default \
               --overwrite
+          else
+            echo "Warning: Play AAB not found in $PLAY_AAB_DIR" >&2
           fi
 
           echo "=== Final Standalone Release APKs ==="
           ls -la "$GITHUB_APK_DIR"/KizzyEnhanced-${VER}-*.apk 2>/dev/null || true
+          echo "=== Final Play AAB ==="
+          ls -la "$AAB" 2>/dev/null || true
 
       - name: Download Prior Release APKs for Delta Generation
         id: fetch_prior_releases
@@ -283,7 +293,7 @@ jobs:
             OLD_VER=$(basename "$OLD_ABI_DIR")
 
             for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
-              NEW_APK="$APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+              NEW_APK="$GITHUB_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
               OLD_APK="$OLD_ABI_DIR/KizzyEnhanced-${OLD_VER}-${ABI}.apk"
               [ -f "$NEW_APK" ] && [ -f "$OLD_APK" ] || continue
 
@@ -378,7 +388,7 @@ jobs:
             [ -d "$OLD_ABI_DIR" ] || continue
             OLD_VER=$(basename "$OLD_ABI_DIR")
             for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
-              NEW_APK="$APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+              NEW_APK="$GITHUB_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
               OLD_APK="$OLD_ABI_DIR/KizzyEnhanced-${OLD_VER}-${ABI}.apk"
               [ -f "$NEW_APK" ] && [ -f "$OLD_APK" ] || continue
 
@@ -440,7 +450,7 @@ jobs:
 
             FIRST_APK=1
             for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
-              NEW_APK="$APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+              NEW_APK="$GITHUB_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
               [ -f "$NEW_APK" ] || continue
               NAME=$(basename "$NEW_APK")
               SIZE=$(stat -c%s "$NEW_APK")
