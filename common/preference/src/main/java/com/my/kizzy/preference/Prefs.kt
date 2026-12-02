@@ -343,6 +343,11 @@ object Prefs {
         set(key, json.encodeToString(enabledPackages.distinct()))
     }
 
+    /** Replaces the App Detection enabled package list. */
+    fun setAppsEnabled(enabledPackages: Collection<String>) = synchronized(toggleLock) {
+        set(ENABLED_APPS, json.encodeToString(enabledPackages.distinct()))
+    }
+
     /** Returns the cached Discord [User] profile, or `null` if none is stored or decoding fails. */
     fun getUser(): User? {
         val userJson = get(USER_DATA, "")

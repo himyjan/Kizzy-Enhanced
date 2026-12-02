@@ -166,7 +166,7 @@ fun ActivityTypeChip(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = stringResource(R.string.auto_detect, ActivityType.label(detectedTypeId)),
+                        text = stringResource(R.string.auto_detect_activity_type, ActivityType.label(detectedTypeId)),
                         color = typeColor,
                         maxLines = 1,
                         softWrap = false,

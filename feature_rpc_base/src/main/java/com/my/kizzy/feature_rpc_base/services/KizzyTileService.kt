@@ -90,9 +90,9 @@ class KizzyTileService : TileService() {
 
     private fun createRpcChoosingDialog(ctx: Context): Dialog {
         val rpc = arrayOf(
-            getString(R.string.main_appDetection),
-            getString(R.string.main_mediaRpc),
-            getString(R.string.main_ManualRpc)
+            getString(R.string.media_rpc),
+            getString(R.string.manual_rpc),
+            getString(R.string.custom_rpc)
         )
         return MaterialAlertDialogBuilder(
             ContextThemeWrapper(ctx, com.my.kizzy.feature_rpc_base.R.style.MyTileDialogTheme)
@@ -101,16 +101,16 @@ class KizzyTileService : TileService() {
             .setSingleChoiceItems(rpc, -1) { dialog, which ->
                 when (which) {
                     0 -> {
-                        startRpcService(AppDetectionService::class.java)
-                        Toast.makeText(ctx, getString(R.string.start_appDetection_toast), Toast.LENGTH_SHORT).show()
-                    }
-                    1 -> {
                         startRpcService(MediaRpcService::class.java)
                         Toast.makeText(ctx, getString(R.string.start_media_rpc_toast), Toast.LENGTH_SHORT).show()
                     }
-                    2 -> {
+                    1 -> {
                         startRpcService(ManualRpc::class.java)
                         Toast.makeText(ctx, getString(R.string.start_manual_rpc_toast), Toast.LENGTH_SHORT).show()
+                    }
+                    2 -> {
+                        startRpcService(AppDetectionService::class.java)
+                        Toast.makeText(ctx, getString(R.string.start_custom_rpc_toast), Toast.LENGTH_SHORT).show()
                     }
                 }
                 dialog.dismiss()

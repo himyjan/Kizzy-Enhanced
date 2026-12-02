@@ -228,10 +228,14 @@ internal fun Kizzy(
                     val viewModel = hiltViewModel<AppsScreenViewModel>()
                     val state by viewModel.state.collectAsState()
                     AppsRPC(
-                        onBackPressed = { goBack() },
-                        hasUsageAccess = usageAccessStatus.value,
                         state = state,
                         updateAppEnabled = viewModel::updateAppEnabled,
+                        selectAllApps = viewModel::selectAllApps,
+                        deselectAllApps = viewModel::deselectAllApps,
+                        onAppActivityTypeChanged = viewModel::updateAppActivityType,
+                        activityType = state.activityType,
+                        onBackPressed = { goBack() },
+                        hasUsageAccess = usageAccessStatus.value,
                     )
                 }
 
