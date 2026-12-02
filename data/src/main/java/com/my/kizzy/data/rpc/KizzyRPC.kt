@@ -13,7 +13,6 @@ package com.my.kizzy.data.rpc
 
 import android.media.session.PlaybackState
 import com.my.kizzy.domain.interfaces.Logger
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.Prefs.CUSTOM_ACTIVITY_TYPE
@@ -23,6 +22,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.abs
+import kotlin.time.Duration
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kizzy.gateway.entities.presence.Activity
@@ -58,6 +58,11 @@ private fun String.safeDiscordAsset(): String? = takeIf {
 /**
  * Builds, sanitizes, rate-limits, deduplicates, and sends Discord Rich Presence payloads
  * over [DiscordWebSocket] for a single RPC session instance[cite: 14].
+ *
+ * All timestamps are stored internally as [kotlin.time.Duration] offsets (elapsed from
+ * now for `startOffset`, remaining from now for `endOffset`). They are converted to epoch
+ * milliseconds only at the Discord gateway boundary when constructing the transport
+ * `Timestamps` payload.
  */
 class KizzyRPC @Inject constructor(
     private var token: String,
@@ -95,8 +100,10 @@ class KizzyRPC @Inject constructor(
     private var largeText: String? = null
     private var smallText: String? = null
     private var status: String? = null
-    private var startTimestamps: Long? = null
-    private var stopTimestamps: Long? = null
+    /** Elapsed offset (milliseconds) from now for timestamps start. */
+    private var startOffsetMs: Long? = null
+    /** Remaining offset (milliseconds) from now for timestamps end. */
+    private var endOffsetMs: Long? = null
     private var type: Int = 0
     private var platform: String? = null
     private var url: String? = null
@@ -111,8 +118,8 @@ class KizzyRPC @Inject constructor(
     private var lastPresenceTimeMs: Long = 0L
     private var lastPresenceHash: Int = -1
     private var lastReapplyTimeMs: Long = 0L
-    private var lastPresenceStart: Long? = null
-    private var lastPresenceEnd: Long? = null
+    private var lastPresenceStartOffsetMs: Long? = null
+    private var lastPresenceEndOffsetMs: Long? = null
     private var lastPresence: Presence? = null
 
     init {
@@ -139,10 +146,7 @@ class KizzyRPC @Inject constructor(
         launchReapplyPresence()
     }
 
-    /**
-     * Refreshes the active token (unless pinned), reconnects if changed on a live socket,
-     * and pushes updated identify properties to [DiscordWebSocketImpl].
-     */
+    /** Refreshes the active token (unless pinned), reconnects if changed on a live socket, */
     suspend fun refreshFromPrefs() {
         val explicitToken = pinnedToken?.takeIf { it.isNotBlank() }
         val newToken = explicitToken ?: resolvePrefsToken()
@@ -218,7 +222,7 @@ class KizzyRPC @Inject constructor(
                     val sent = discordWebSocket.sendActivity(latest)
                     if (sent) {
                         lastSuccessfulSendTimeMs = System.currentTimeMillis()
-                        logger.i(logTag, "Presence re-applied (attempt $attempt)")
+                        logger.d(logTag, "Presence re-applied (attempt $attempt)")
                         return@withContext
                     }
                 } catch (e: CancellationException) {
@@ -253,8 +257,8 @@ class KizzyRPC @Inject constructor(
         result = 31 * result + (commonRpc.platform?.hashCode() ?: 0)
         result = 31 * result + imageFingerprint(commonRpc.largeImage)
         result = 31 * result + imageFingerprint(commonRpc.smallImage)
-        result = 31 * result + (commonRpc.timestamps?.start != null).hashCode()
-        result = 31 * result + (commonRpc.timestamps?.end != null).hashCode()
+        result = 31 * result + (commonRpc.startOffset?.inWholeMilliseconds != null).hashCode()
+        result = 31 * result + (commonRpc.endOffset?.inWholeMilliseconds != null).hashCode()
         result = 31 * result + (buttons?.hashCode() ?: 0)
         return result
     }
@@ -273,16 +277,16 @@ class KizzyRPC @Inject constructor(
         is RpcImage.BitmapImage -> image.title.hashCode()
     }
 
-    private fun isTimelineJump(timestamps: ActivityTimestamps?): Boolean {
-        if (timestamps == null) return false
-        val newStart = timestamps.start
-        val newEnd = timestamps.end
-        val prevStart = lastPresenceStart
-        val prevEnd = lastPresenceEnd
-        if (newStart != null && prevStart != null && abs(newStart - prevStart) > TIMELINE_JUMP_TOLERANCE_SEC) {
+    private fun isTimelineJump(startOffset: Duration?, endOffset: Duration?): Boolean {
+        if (startOffset == null && endOffset == null) return false
+        val newStartMs = startOffset?.inWholeMilliseconds
+        val newEndMs = endOffset?.inWholeMilliseconds
+        val prevStartMs = lastPresenceStartOffsetMs
+        val prevEndMs = lastPresenceEndOffsetMs
+        if (newStartMs != null && prevStartMs != null && abs(newStartMs - prevStartMs) > TIMELINE_JUMP_TOLERANCE_MS) {
             return true
         }
-        if (newEnd != null && prevEnd != null && abs(newEnd - prevEnd) > TIMELINE_JUMP_TOLERANCE_SEC) {
+        if (newEndMs != null && prevEndMs != null && abs(newEndMs - prevEndMs) > TIMELINE_JUMP_TOLERANCE_MS) {
             return true
         }
         return false
@@ -311,8 +315,8 @@ class KizzyRPC @Inject constructor(
             }
             lastPresence = null
             lastPresenceHash = -1
-            lastPresenceStart = null
-            lastPresenceEnd = null
+            lastPresenceStartOffsetMs = null
+            lastPresenceEndOffsetMs = null
             lastResolvedLargeImage = null
             lastResolvedSmallImage = null
             activeRpcPriority = null
@@ -350,9 +354,11 @@ class KizzyRPC @Inject constructor(
 
     fun setSmallUrl(smallUrl: String?): KizzyRPC = apply { this.smallUrl = smallUrl }
 
-    fun setStartTimestamps(startTimestamps: Long?): KizzyRPC = apply { this.startTimestamps = startTimestamps }
+    /** Sets the elapsed-start offset from now (Duration). Discord will count upward from this instant. */
+    fun setStartOffsetMs(startOffsetMs: Long?): KizzyRPC = apply { this.startOffsetMs = startOffsetMs }
 
-    fun setStopTimestamps(stopTimestamps: Long?): KizzyRPC = apply { this.stopTimestamps = stopTimestamps }
+    /** Sets the remaining offset from now (Duration). Discord will count downward toward this instant. */
+    fun setEndOffsetMs(endOffsetMs: Long?): KizzyRPC = apply { this.endOffsetMs = endOffsetMs }
 
     fun setType(type: Int): KizzyRPC = apply {
         this.type = if (type in Constants.KNOWN_ACTIVITY_TYPES) type else 0
@@ -363,8 +369,6 @@ class KizzyRPC @Inject constructor(
     fun setPlatform(platform: String?): KizzyRPC = apply { this.platform = platform }
 
     fun currentButtons(): List<ActivityButton>? = snapshotButtons()
-
-    fun currentImageUrls(): Pair<String?, String?> = lastResolvedLargeImage to lastResolvedSmallImage
 
     fun clearButtons(): KizzyRPC = apply {
         buttonsLock.withLock { buttons.clear() }
@@ -397,7 +401,7 @@ class KizzyRPC @Inject constructor(
     fun setApplicationId(applicationId: String?): KizzyRPC = apply {
         this.applicationIdNumber = pinnedApplicationId?.takeIf { it.isNotEmpty() }
             ?: applicationId?.takeIf { it.isNotEmpty() }
-                    ?: ""
+                ?: ""
     }
 
     fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
@@ -438,6 +442,10 @@ class KizzyRPC @Inject constructor(
         val resolvedSmall = smallImage?.resolveImage(kizzyRepository)?.safeDiscordAsset()
         val currentParty = party
 
+        val nowMs = System.currentTimeMillis()
+        val startMs = startOffsetMs?.let { (nowMs - it).coerceAtLeast(0L) }
+        val endMs = endOffsetMs?.let { (nowMs + it).coerceAtLeast(0L) }
+
         val built = Presence(
             activities = listOf(
                 Activity(
@@ -448,10 +456,9 @@ class KizzyRPC @Inject constructor(
                     party = currentParty,
                     type = type,
                     platform = platform?.sanitize(),
-                    timestamps = Timestamps(
-                        start = startTimestamps?.let { it * 1000 },
-                        end = stopTimestamps?.let { it * 1000 },
-                    ).takeIf { startTimestamps != null || stopTimestamps != null },
+                    timestamps = Timestamps(start = startMs, end = endMs)
+                        .takeIf { startMs != null || endMs != null },
+                    url = sanitizeStreamUrl(url, type),
                     assets = Assets(
                         largeImage = resolvedLarge,
                         smallImage = resolvedSmall,
@@ -463,7 +470,6 @@ class KizzyRPC @Inject constructor(
                     buttons = cleanButtons?.map { it.label },
                     metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
                     applicationId = applicationIdNumber.takeIf { it.isNotEmpty() },
-                    url = sanitizeStreamUrl(url, type),
                 ),
             ),
             afk = false,
@@ -552,7 +558,8 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ) {
-        val time = commonRpc.timestamps.takeIf { enableTimestamps == true }
+        val startOffset = commonRpc.startOffset.takeIf { enableTimestamps == true }
+        val endOffset = commonRpc.endOffset.takeIf { enableTimestamps == true }
 
         if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
             party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
@@ -581,8 +588,8 @@ class KizzyRPC @Inject constructor(
             presenceSendMutex.withLock {
                 lastPresenceHash = -1
                 lastPresenceTimeMs = 0L
-                lastPresenceStart = null
-                lastPresenceEnd = null
+                lastPresenceStartOffsetMs = null
+                lastPresenceEndOffsetMs = null
             }
         }
 
@@ -601,7 +608,7 @@ class KizzyRPC @Inject constructor(
             activeRpcPriority = priority
 
             val contentChanged = hash != lastPresenceHash
-            val timelineJumped = isTimelineJump(time)
+            val timelineJumped = isTimelineJump(startOffset, endOffset)
             val isFirstRun = lastPresenceTimeMs == 0L
 
             if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
@@ -654,6 +661,10 @@ class KizzyRPC @Inject constructor(
             ?: commonRpc.smallImageChannelUrl?.takeIf { it.isNotEmpty() }
             ?: commonRpc.stateUrl?.takeIf { it.isNotEmpty() }
 
+        val nowMs = System.currentTimeMillis()
+        val gatewayStartMs = startOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
+        val gatewayEndMs = endOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
+
         val builtPresence = Presence(
             activities = listOf(
                 Activity(
@@ -664,7 +675,8 @@ class KizzyRPC @Inject constructor(
                     stateUrl = sanitizeFieldUrl(commonRpc.stateUrl),
                     type = activityType,
                     platform = commonRpc.platform?.sanitize(),
-                    timestamps = time?.let { Timestamps(start = it.start?.let { it * 1000 }, end = it.end?.let { it * 1000 }) },
+                    timestamps = Timestamps(start = gatewayStartMs, end = gatewayEndMs)
+                        .takeIf { gatewayStartMs != null || gatewayEndMs != null },
                     url = sanitizeStreamUrl(commonRpc.mediaUrl, activityType),
                     assets = Assets(
                         largeImage = finalLargeImageWithDefault,
@@ -697,8 +709,8 @@ class KizzyRPC @Inject constructor(
             lastPresence = builtPresence
             lastPresenceHash = hash
             lastPresenceTimeMs = System.currentTimeMillis()
-            lastPresenceStart = time?.start
-            lastPresenceEnd = time?.end
+            lastPresenceStartOffsetMs = startOffset?.inWholeMilliseconds
+            lastPresenceEndOffsetMs = endOffset?.inWholeMilliseconds
             lastResolvedLargeImage = finalLargeImageWithDefault
             lastResolvedSmallImage = finalSmallImageWithDefault
         }
@@ -707,7 +719,8 @@ class KizzyRPC @Inject constructor(
             rememberLastPresence(
                 commonRpc = commonRpc,
                 buttonsSnapshot = buttonsSnapshot,
-                time = time,
+                startOffset = startOffset,
+                endOffset = endOffset,
                 largeImage = finalLargeImageWithDefault,
                 smallImage = finalSmallImageWithDefault,
             )
@@ -717,7 +730,8 @@ class KizzyRPC @Inject constructor(
     private fun rememberLastPresence(
         commonRpc: CommonRpc,
         buttonsSnapshot: List<ActivityButton>?,
-        time: ActivityTimestamps?,
+        startOffset: Duration?,
+        endOffset: Duration?,
         largeImage: String?,
         smallImage: String?,
     ) {
@@ -732,8 +746,8 @@ class KizzyRPC @Inject constructor(
             details = commonRpc.details.orEmpty(),
             state = commonRpc.state.orEmpty(),
             type = (commonRpc.type ?: 0).toString(),
-            timestampsStart = time?.start?.toString().orEmpty(),
-            timestampsStop = time?.end?.toString().orEmpty(),
+            timestampsStart = startOffset?.inWholeMilliseconds?.toString().orEmpty(),
+            timestampsStop = endOffset?.inWholeMilliseconds?.toString().orEmpty(),
             largeImage = largeImage.orEmpty(),
             smallImage = smallImage.orEmpty(),
             largeText = commonRpc.assets?.largeText.orEmpty(),
@@ -758,7 +772,7 @@ class KizzyRPC @Inject constructor(
         private const val DEFAULT_PLATFORM = "android"
         private const val PRESENCE_MIN_INTERVAL_MS = 4_000L
         private const val POST_CONNECT_DELAY_MS = 2_000L
-        private const val TIMELINE_JUMP_TOLERANCE_SEC = 3L
+        private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
         private const val REAPPLY_COOLDOWN_MS = 1_000L
         private const val RECENT_SEND_THRESHOLD_MS = 15_000L
         private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L

@@ -11,6 +11,8 @@
 
 package com.my.kizzy.domain.model.rpc
 
+import kotlin.time.Duration
+
 /**
  * Normalized activity payload produced by a detection source (foreground app,
  * media session, manual/custom RPC) and consumed by the [Presence Engine].
@@ -29,7 +31,8 @@ package com.my.kizzy.domain.model.rpc
  * @property stateUrl Optional URL that makes the [state] text clickable. → `SetStateUrl`
  * @property applicationId Discord application id to identify with (empty = default app id). → `application_id`
  * @property parentApplicationId Parent application id (for embedded activities). → `parent_application_id`
- * @property timestamps Start/end timestamps for the elapsed or remaining timeline (epoch seconds). → `SetTimestamps`
+ * @property startOffset Elapsed offset from now for timestamps start (Duration). → `SetTimestamps`
+ * @property endOffset Remaining offset from now for timestamps end (Duration). → `SetTimestamps`
  * @property assets Artwork and hover-label object (large/small image + text + URL). → `SetAssets`
  * @property party Party/group info (id, current/max capacity). → `SetParty`
  * @property secrets Join/spectate tokens for game invites and party joins. → `SetSecrets`
@@ -50,7 +53,8 @@ data class RpcActivityPayload(
     val stateUrl: String? = null,
     val applicationId: String = "",
     val parentApplicationId: String = "",
-    val timestamps: ActivityTimestamps? = null,
+    val startOffset: Duration? = null,
+    val endOffset: Duration? = null,
     val assets: ActivityAssets? = null,
     val party: ActivityParty? = null,
     val secrets: ActivitySecrets? = null,

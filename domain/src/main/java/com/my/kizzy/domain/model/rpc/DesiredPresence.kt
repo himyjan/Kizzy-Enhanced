@@ -11,6 +11,8 @@
 
 package com.my.kizzy.domain.model.rpc
 
+import kotlin.time.Duration
+
 /**
  * The single source of truth for what presence *should* be shown on Discord right now.
  *
@@ -24,7 +26,7 @@ package com.my.kizzy.domain.model.rpc
  * - [state] → `SetState`
  * - [stateUrl] → `SetStateUrl`
  * - [applicationId] → `ParentApplicationId` / `application_id`
- * - [timestamps] → `SetTimestamps` (epoch **seconds** per the SDK)
+ * - [startOffset] / [endOffset] → `SetTimestamps` (Duration offset from now)
  * - [assets] → `SetAssets`
  * - [party] → `SetParty`
  * - [secrets] → `SetSecrets`
@@ -58,8 +60,18 @@ data class DesiredPresence(
     val applicationId: String = "",
     /** Parent application ID (for embedded activities). → `parent_application_id` */
     val parentApplicationId: String = "",
-    /** Start/end timestamps for the elapsed or remaining timeline (epoch seconds). → `SetTimestamps` */
-    val timestamps: ActivityTimestamps? = null,
+    /**
+     * Elapsed offset from now for the timestamps start field (epoch seconds).
+     * Set when Discord should count upward from a start instant.
+     * Negative values indicate the start is in the future.
+     */
+    val startOffset: Duration? = null,
+    /**
+     * Remaining offset from now for the timestamps end field (epoch seconds).
+     * Set when Discord should count downward toward an end instant.
+     * Negative values indicate the end is in the past.
+     */
+    val endOffset: Duration? = null,
     /** Artwork and hover-label object (large/small image + text + URL). → `SetAssets` */
     val assets: ActivityAssets? = null,
     /** Party/group info (id, current/max capacity). → `SetParty` */
@@ -97,7 +109,8 @@ data class DesiredPresence(
             stateUrl = payload.stateUrl,
             applicationId = payload.applicationId,
             parentApplicationId = payload.parentApplicationId,
-            timestamps = payload.timestamps,
+            startOffset = payload.startOffset,
+            endOffset = payload.endOffset,
             assets = payload.assets,
             party = payload.party,
             secrets = payload.secrets,
@@ -110,18 +123,6 @@ data class DesiredPresence(
             source = payload.source,
         )
 }
-
-/**
- * Start/end timestamps for a presence timeline, matching Discord's `timestamps` object.
- *
- * The Social SDK uses **epoch seconds** (not milliseconds).
- */
-data class ActivityTimestamps(
-    /** Unix timestamp (seconds) counting elapsed time up. → `SetStart` */
-    val start: Long? = null,
-    /** Unix timestamp (seconds) counting remaining time down (takes display precedence over start). → `SetEnd` */
-    val end: Long? = null,
-)
 
 /**
  * Artwork and hover-label object for a Discord activity, matching `assets`.

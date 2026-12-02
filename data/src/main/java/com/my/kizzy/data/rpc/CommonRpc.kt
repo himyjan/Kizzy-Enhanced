@@ -1,6 +1,6 @@
 /*
  *
- *  ******************************************************************
+ * ******************************************************************
  *  *  * Copyright (C) 2022
  *  *  * CommonRpc.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
@@ -16,11 +16,13 @@ import com.my.kizzy.domain.model.rpc.ActivityAssets
 import com.my.kizzy.domain.model.rpc.ActivityButton
 import com.my.kizzy.domain.model.rpc.ActivityParty
 import com.my.kizzy.domain.model.rpc.ActivitySecrets
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
+import kotlin.time.Duration
 
 /**
  * Normalized internal representation of a Discord Rich Presence activity, modeled
  * directly on Discord's [Social SDK Activity](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
+ *
+ * Every field maps 1:1 to Discord's `discordpp::Activity` / gateway payload fields.
  *
  * Every field maps 1:1 to Discord's `discordpp::Activity` / gateway payload fields.
  *
@@ -37,7 +39,8 @@ import com.my.kizzy.domain.model.rpc.ActivityTimestamps
  * @property stateUrl Optional URL that makes the [state] text clickable. → `SetStateUrl`
  * @property applicationId Application ID associated with the activity. → `application_id`
  * @property parentApplicationId Parent application ID (for embedded activities). → `parent_application_id`
- * @property timestamps Start/end timestamps for elapsed or remaining progress bars (epoch seconds). → `SetTimestamps`
+ * @property startOffset Elapsed offset from now for the timestamps start field (Duration). → `SetTimestamps`
+ * @property endOffset Remaining offset from now for the timestamps end field (Duration). → `SetTimestamps`
  * @property assets Pre-resolved artwork and hover-label object. → `SetAssets`
  * @property party Party/group info (id, current/max capacity). → `SetParty`
  * @property secrets Join/spectate tokens for game invites and party joins. → `SetSecrets`
@@ -80,7 +83,8 @@ data class CommonRpc(
     val stateUrl: String? = null,
     val applicationId: String = "",
     val parentApplicationId: String = "",
-    val timestamps: ActivityTimestamps? = null,
+    val startOffset: Duration? = null,
+    val endOffset: Duration? = null,
     val assets: ActivityAssets? = null,
     val party: ActivityParty? = null,
     val secrets: ActivitySecrets? = null,
@@ -138,7 +142,8 @@ data class CommonRpc(
             stateUrl = stateUrl,
             applicationId = applicationId,
             parentApplicationId = parentApplicationId,
-            timestamps = timestamps,
+            startOffset = startOffset,
+            endOffset = endOffset,
             assets = assets,
             party = party,
             secrets = secrets,
@@ -166,7 +171,8 @@ data class CommonRpc(
                 stateUrl = desired.stateUrl,
                 applicationId = desired.applicationId,
                 parentApplicationId = desired.parentApplicationId,
-                timestamps = desired.timestamps,
+                startOffset = desired.startOffset,
+                endOffset = desired.endOffset,
                 assets = desired.assets,
                 party = desired.party,
                 secrets = desired.secrets,

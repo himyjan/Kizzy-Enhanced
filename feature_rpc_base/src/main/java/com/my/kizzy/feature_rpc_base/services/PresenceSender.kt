@@ -149,7 +149,6 @@ open class PresenceSender @Inject constructor(
         stateUrl = desired.stateUrl,
         applicationId = desired.applicationId,
         parentApplicationId = desired.parentApplicationId,
-        timestamps = desired.timestamps,
         assets = desired.assets,
         party = desired.party,
         secrets = desired.secrets,

@@ -15,7 +15,6 @@ import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.RpcImage
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.domain.model.rpc.ActivityAssets
 import com.my.kizzy.data.rpc.YouTubeResolver
 import com.my.kizzy.data.utils.toRpcImage
@@ -26,6 +25,8 @@ import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Shared session inspector and metadata builder used by [GetCurrentPlayingMedia] and
@@ -252,7 +253,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             smallText = smallTextRpc,
             largeUrl = mediaUrl,
             packageName = "$title::$pkg",
-            timestamps = mediaTimestamps,
+            startOffset = mediaTimestamps,
             mediaUrl = mediaUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
@@ -285,7 +286,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             duration = duration,
             position = position,
             isMusicMetadata = isMusic,
-            timestamps = mediaTimestamps,
+            startOffset = mediaTimestamps,
             audioChannels = audioChannels,
             allArtists = metadataResolver.getAllArtists(metadata),
             mediaUrl = mediaUrl,
@@ -320,7 +321,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         durationMs: Long,
         lastPositionUpdateTimeMs: Long,
         playbackSpeed: Float,
-    ): ActivityTimestamps? {
+    ): Duration? {
         if (durationMs > 0L) {
             var currentPos = positionMs
             if (isPlaybackActive(playbackState) && lastPositionUpdateTimeMs > 0L) {
@@ -329,13 +330,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
                 currentPos += (elapsedSinceUpdate * speed).toLong()
             }
             val clampedPos = currentPos.coerceIn(0L, durationMs)
-            val now = System.currentTimeMillis()
-            val start = now - clampedPos
-            return ActivityTimestamps(start = start / 1000, end = (start + durationMs) / 1000)
+            return clampedPos.milliseconds
         }
         if (positionMs > 0L) {
-            val now = System.currentTimeMillis()
-            return ActivityTimestamps(start = (now - positionMs) / 1000)
+            return positionMs.milliseconds
         }
         return null
     }

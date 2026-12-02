@@ -36,7 +36,6 @@ import com.my.kizzy.data.rpc.MediaServiceResolver
 import com.my.kizzy.data.rpc.MultiRpcManager
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.data.rpc.YouTubeResolver
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
 import com.my.kizzy.data.utils.toUrlString
 import com.my.kizzy.data.work.WorkManagerHelper
 import com.my.kizzy.domain.interfaces.Logger
@@ -70,7 +69,7 @@ import com.my.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
 import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -223,8 +222,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentName: String? = null
     private var lastSentDetails: String? = null
     private var lastSentState: String? = null
-    private var lastSentStartTimestamps: Long? = null
-    private var lastSentStopTimestamps: Long? = null
+    private var lastSentStartOffset: Duration? = null
+    private var lastSentStopOffset: Duration? = null
     private var lastSentLargeImageUrl: String? = null
     private var lastSentPackageName: String? = null
     private var lastPresenceUpdateTime: Long = 0L
@@ -423,7 +422,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 setName(presenceName)
                 setDetails(details)
                 setState(state)
-                setStartTimestamps(startMs)
+                setStartOffsetMs(System.currentTimeMillis() - startMs)
                 setStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "online"])
                 setLargeImage(runningApp.largeImage)
                 clearButtons()
@@ -439,7 +438,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     details = details,
                     state = state,
                     largeImage = runningApp.largeImage,
-                    timestamps = ActivityTimestamps(start = startMs / 1000, end = null),
+                    startOffset = startMs.milliseconds,
                     packageName = runningApp.packageName,
                     appPackage = runningApp.packageName
                 ),
@@ -772,11 +771,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         val playbackStateCode = playbackState?.state ?: playingMedia.playbackState
         val isPlaying = !isPaused &&
             (playbackStateCode == PlaybackState.STATE_PLAYING ||
-                (playbackStateCode == null && playingMedia.timestamps != null))
+                (playbackStateCode == null && playingMedia.startOffset != null))
         val metadataDurationSec = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
             .div(1000L).toInt().coerceAtLeast(0)
         val durationSec = maxOf(currentMediaDurationSec, metadataDurationSec)
-        val timelineStartMs = playingMedia.timestamps?.start
+        val timelineStartMs = playingMedia.startOffset?.inWholeMilliseconds
         val reportedPositionSec = ((playbackState?.position ?: 0L) / 1000L).toInt().coerceAtLeast(0)
 
         if (activeScrobbleTrack != identity) {
@@ -1057,9 +1056,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                 null
             }
 
-            playingMedia.timestamps?.let { time ->
-                val start = time.start ?: 0L
-                val end = time.end ?: 0L
+            playingMedia.startOffset?.let { startOffset ->
+                val start = startOffset.inWholeMilliseconds
+                val end = playingMedia.endOffset?.inWholeMilliseconds ?: 0L
                 currentMediaDurationSec = ((end - start) / 1000).toInt().coerceAtLeast(0)
                 val elapsedMs = System.currentTimeMillis() - start
                 currentMediaPositionMs = elapsedMs.coerceIn(0L, currentMediaDurationSec * 1000L)
@@ -1143,9 +1142,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
-            val currentStart = playingMedia.timestamps?.start
-            val timelineJumped = currentStart != null && lastSentStartTimestamps != null &&
-                abs(currentStart - lastSentStartTimestamps!!) > TIMELINE_JUMP_TOLERANCE_SEC
+            val currentStartOffset = playingMedia.startOffset
+            val timelineJumped = currentStartOffset != null && lastSentStartOffset != null &&
+                abs(currentStartOffset.inWholeMilliseconds - lastSentStartOffset!!.inWholeMilliseconds) > TIMELINE_JUMP_TOLERANCE_SEC * 1000
 
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
@@ -1158,7 +1157,10 @@ class MediaRpcService : Service(), RpcTargetHost {
                 return
             }
 
-            stateRepository.setTimestamps(playingMedia.timestamps?.start, playingMedia.timestamps?.end)
+            stateRepository.setTimestamps(
+                start = playingMedia.startOffset?.inWholeMilliseconds,
+                stop = playingMedia.endOffset?.inWholeMilliseconds,
+            )
 
             val largeImageUrl = if (showCoverArt) {
                 playingMedia.largeImage?.resolveImage(kizzyRepository)
@@ -1172,13 +1174,13 @@ class MediaRpcService : Service(), RpcTargetHost {
             )
             stateRepository.setImageUrls(largeImageUrl, smallImageUrl)
 
-            val effectiveTimestamps = if (hasMeaningfulChange) {
-                playingMedia.timestamps
+            val effectiveStartOffset = if (hasMeaningfulChange) {
+                playingMedia.startOffset
             } else {
-                playingMedia.timestamps?.copy(start = lastSentStartTimestamps ?: playingMedia.timestamps?.start)
+                lastSentStartOffset ?: playingMedia.startOffset
             }
-            val mediaForDispatch = if (effectiveTimestamps != null) {
-                playingMedia.copy(timestamps = effectiveTimestamps)
+            val mediaForDispatch = if (effectiveStartOffset != null) {
+                playingMedia.copy(startOffset = effectiveStartOffset)
             } else {
                 playingMedia
             }
@@ -1190,7 +1192,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     mediaForDispatch
                 } else {
                     getCurrentPlayingMedia(instanceKey).let { inst ->
-                        if (effectiveTimestamps != null) inst.copy(timestamps = effectiveTimestamps) else inst
+                        if (effectiveStartOffset != null) inst.copy(startOffset = effectiveStartOffset) else inst
                     }
                 }
                 sendPresenceUpdate(
@@ -1204,8 +1206,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentName = currentName
             lastSentDetails = currentDetails
             lastSentState = currentState
-            lastSentStartTimestamps = effectiveTimestamps?.start ?: currentStart
-            lastSentStopTimestamps = effectiveTimestamps?.end ?: playingMedia.timestamps?.end
+            lastSentStartOffset = effectiveStartOffset
+            lastSentStopOffset = playingMedia.endOffset ?: lastSentStopOffset
             lastSentLargeImageUrl = currentLargeImageUrl
             lastSentPackageName = playingPkg
             lastSentProgressSec = currentMediaProgressSec
@@ -1329,10 +1331,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             largeText = if (showCoverArtGlobal && showCoverArt) playingMedia.largeText else null,
             largeTextIsPlaylist = playingMedia.largeTextIsPlaylist,
             smallText = playingMedia.smallText,
-            timestamps = if (enableTimestamps && !isPaused) ActivityTimestamps(
-                start = playingMedia.timestamps?.start,
-                end = playingMedia.timestamps?.end
-            ) else null,
+            startOffset = if (enableTimestamps && !isPaused) playingMedia.startOffset else null,
+            endOffset = if (enableTimestamps && !isPaused) playingMedia.endOffset else null,
             packageName = playingMedia.appPackage,
             playbackState = playingMedia.playbackState,
             mediaUrl = playingMedia.mediaUrl
@@ -1417,14 +1417,13 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private fun commonRpcToRpcConfig(commonRpc: CommonRpc): RpcConfig {
-        val timestamps = commonRpc.timestamps
         return RpcConfig(
             name = commonRpc.name,
             details = commonRpc.details.orEmpty(),
             state = commonRpc.state.orEmpty(),
             type = commonRpc.type.toString().orEmpty(),
-            timestampsStart = timestamps?.start?.toString().orEmpty(),
-            timestampsStop = timestamps?.end?.toString().orEmpty(),
+            timestampsStart = commonRpc.startOffset?.inWholeMilliseconds?.toString().orEmpty(),
+            timestampsStop = commonRpc.endOffset?.inWholeMilliseconds?.toString().orEmpty(),
             largeImage = commonRpc.largeImage?.toUrlString().orEmpty(),
             smallImage = commonRpc.smallImage?.toUrlString().orEmpty(),
             largeText = commonRpc.largeText.orEmpty(),
@@ -1747,8 +1746,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastSentName = null
         lastSentDetails = null
         lastSentState = null
-        lastSentStartTimestamps = null
-        lastSentStopTimestamps = null
+        lastSentStartOffset = null
+        lastSentStopOffset = null
         lastSentLargeImageUrl = null
         lastSentPackageName = null
         lastPresenceUpdateTime = 0L
