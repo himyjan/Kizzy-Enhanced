@@ -20,7 +20,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | **Capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
 | **Modern toolchain** | ✅ Gradle 9 + Kotlin 2 + KSP | ❌ Gradle 8 + Kotlin 1.9 + Kapt | ⚠️ Partial |
 | **Encrypted tokens** | ✅ Tink + DataStore | ❌ Plain text | ❌ Plain text |
-| **Full localization** | ✅ 87+ locales | ❌ English only | ❌ English only |
+| **Full localization** | ✅ 87+ locales | ✅ 23 locales | ✅ 24 locales |
 | **Multiple RPCs at once** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
 
 ---
@@ -164,7 +164,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 - ❌ Ktor 2.x + Coil 2.x (older HTTP/image loading)
 - ❌ Only **one RPC active at a time** — Discord shows only 1 activity
 - ❌ No chat/voice/live/widgets/wear
-- ❌ English only, no localization
+- ❌ 23 locales (partial localization vs 87+ in Kizzy-Enhanced)
 
 ---
 
