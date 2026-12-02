@@ -50,7 +50,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | 17 | Profile Page (Discord User) | ✅ Bio, badges, nitro, RPC cards | ✅ | ✅ |
 | 18 | Bio Expand / Collapse | ✅ Show full / Show less | ❌ | ❌ |
 | 19 | Clickable Bio Links | ✅ URL annotation, opens browser | ❌ | ❌ |
-| 20 | Nitro Badge Display | ✅ In badges row | ❌ | ❌ |
+| 20 | Nitro Badge Display | ✅ In badges row | ✅ In badges row | ✅ In badges row |
 | 21 | Localization (locales) | ✅ 87+ string files | ✅ 23 locales | ✅ 24 locales |
 | 22 | RTL Language Support (ar/he/fa) | ✅ | ✅ | ✅ |
 | 23 | Multi-language README | ✅ 16 languages | ❌ English only | ❌ English only |
