@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Tühjenda kõik väljad</string>
     <string name="copy">Kopeeri</string>
     <string name="copied_to_clipboard">Kopeeritud lõikelauale</string>
+    <string name="paste">Kleebi</string>
     <string name="update">Värskenda</string>
     <string name="restart">Käivita uuesti</string>
     <string name="stop">Peata</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Rakenduse tuvastus RPC käivitus</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Meedia RPC</string>
     <string name="media_rpc_details">Kasutab sinu praegust meediaühendust Discordi jaoks Media RPC abil.</string>
     <string name="enable_media_rpc">Otsita Media RPC</string>
     <string name="start_media_rpc">Käivita Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC käivitatud</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Kohandatud RPC</string>
     <string name="custom_rpc_details">Võimaldab luua kohandatud Rich Presence\'i Custom RPC abil.</string>
     <string name="enable_custom_rpc">Otsita Custom RPC</string>
     <string name="start_custom_rpc_toast">Kohandatud RPC käivitatud</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Konsooli RPC käivitatud</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Käsitsi RPC</string>
     <string name="manual_rpc_details">Vaheta rakenduse tuvastus RPC ja Media RPC vahel.</string>
     <string name="enable_manual_rpc">Luba Manual RPC</string>
     <string name="start_manual_rpc">Käivita Manual RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Logige sisse Discordi kaudu</string>
+    <string name="paste_account_token">Kleepi kontotoken käsitsi</string>
     <string name="logged_in">Sisse logitud</string>
     <string name="logout">Logi välja</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Rakenduse ID</string>
     <string name="custom_application_id">Kohandatud rakenduse aktivuse ID</string>
     <string name="custom_application_id_desc">Ülekirjutab standard Discordi rakenduse ID</string>
+    <string name="application_id_invalid">Palun sisesta kehtiv rakenduse ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Ühendusmeetod</string>
     <string name="rpc_connection_method_desc">Vali, kuidas Kizzy Discordiga ühendub</string>
+    <string name="currently_using">Praegu kasutusel: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (teie Discordi konto)</string>
     <string name="discord_oauth2_authorize">Ühenda Discordiga</string>
     <string name="discord_oauth2_authorize_desc">Luba Kizzy-l näidata teie aktiivsust teie Discordi profiilil</string>
     <string name="discord_oauth2_client_id">Discord OAuth kliendi ID</string>
+    <string name="discord_oauth2_client_id_desc">Valikuline Discord Application ID (Client ID) aadressilt https://discord.com/developers/applications. Gateway ühenduse kasutamiseks jäta tühjaks.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC rakendus %1$s</string>
+    <string name="tap_to_authorize_app">Puuduta rakenduse %1$s volitamiseks</string>
+    <string name="authorized_app">Volitatud • rakendus %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC rakendus %1$s volitatud</string>
+    <string name="authorization_failed">Volitamine ebaõnnestus</string>
+    <string name="unexpected_error">Ootamatu tõrge: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Kasutajaprofiil</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Peata logid</string>
     <string name="resume_logs">Jätka logidega</string>
     <string name="filter_logs">Filtreeri logid</string>
+    <string name="log_level_verbose">Üksikasjalik</string>
+    <string name="log_level_debug">Silumine</string>
+    <string name="log_level_info">Info</string>
+    <string name="log_level_warn">Hoiatus</string>
+    <string name="log_level_error">Viga</string>
     <string name="jump_to_top">Liigu üles</string>
     <string name="jump_to_bottom">Liigu alla</string>
     <string name="save_logs_to_file">Salvesta logid faili</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Värskendusi pole saadaval</string>
     <string name="update_installing">Paigaldatakse…</string>
     <string name="update_download_error">Laadimise viga. Proovige uuesti.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta allalaadimine</string>
+    <string name="ota_stage_applying_delta">Delta rakendamine</string>
+    <string name="ota_stage_downloading_entry_bundle">Põhipaki allalaadimine</string>
+    <string name="ota_stage_applying_entry_delta">Põhipaki delta rakendamine</string>
+    <string name="ota_stage_rebuilding_apk">APK ülesehitamine</string>
+    <string name="ota_stage_downloading_update">Värskenduse allalaadimine</string>
+    <string name="ota_stage_verifying_checksum">Kontrollsumma kontrollimine</string>
+    <string name="ota_update_ready">Värskendus valmis</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) on paigaldamiseks valmis.</string>
+    <string name="ota_reconstructed_delta">Taastatud ABI delta-paiga abil &amp; kontrollitud.</string>
+    <string name="ota_full_apk_verified">Täielik APK alla laaditud &amp; kontrollitud.</string>
+    <string name="ota_install">Paigalda</string>
+    <string name="ota_update_error">Värskenduse viga</string>
+    <string name="update_status_ready">Valmis</string>
+    <string name="update_status_preparing_delta">Delta-paranduse ettevalmistamine...</string>
+    <string name="update_status_downloading_full">Täisversiooni APK allalaadimine...</string>
+    <string name="update_status_patched_ready">Parandatud APK on paigaldamiseks valmis</string>
+    <string name="update_status_full_ready">Täielik APK on paigaldamiseks valmis</string>
+    <string name="update_status_update_ready">Värskendus on paigaldamiseks valmis</string>
+    <string name="update_status_installing">Paketi paigaldaja avamine...</string>
+    <string name="update_status_failed">Värskendus ebaõnnestus</string>
+    <string name="update_install_delta">Paigalda delta</string>
+    <string name="update_install_apk">Paigalda APK</string>
+    <string name="update_unable_launch_installer">Paigaldaja käivitamine ei õnnestu</string>
+    <string name="update_prepare_failed">Värskenduse ettevalmistamine ebaõnnestus</string>
+    <string name="update_enable_unknown_apps">Palun luba Kizzy jaoks \'Tundmatute rakenduste paigaldamine\' ja proovi uuesti.</string>
+    <string name="update_entry_delta_fallback">Põhipaki delta paigaldus ei lõpetatud; alla laaditakse täielik APK.</string>
+    <string name="apk_missing_or_unreadable">APK fail puudub või pole loetav: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider asukoha viga: %1$s</string>
+    <string name="apk_no_installer">Selles seadmes pole Androidi paketi paigaldajat</string>
+    <string name="apk_permission_denied">APK paigaldaja käivitamisel on õigus keelatud</string>
+    <string name="apk_installer_launch_failed">APK paigaldaja käivitamine ebaõnnestus</string>
+    <string name="apk_unknown_sources_error">Tundmatute rakenduste seadeid ei saa avada</string>
     <string name="auto_check_update">Automaatne värskenduste kontroll</string>
     <string name="auto_check_update_desc">Kontrollib rakenduse uusi versioone käivitamisel automaatselt.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Vaata GitHubi sardet</string>
     <string name="github_latest_release">&amp;quot;Uusim versioon &amp;quot;</string>
     <string name="github_latest_release_desc">Leiate uimsa versiooni ja muutu logi</string>
+    <string name="github_discussions">GitHubi arutelud</string>
+    <string name="github_discussions_desc">Esita küsimusi, teata vigadest või jaga tagasisidet</string>
     <string name="github_issue">GitHubi probleem</string>
     <string name="github_issue_desc">Esita probleem veateate või funktsioonitaotluse jaoks</string>
     <string name="privacy_policy">Privaatsuspoliitika</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Autentimata</string>
     <string name="lastfm_show_password">Kuva parool</string>
     <string name="lastfm_hide_password">Peida parool</string>
+    <string name="login_with_username_password">Logi sisse kasutajanime ja parooliga</string>
+    <string name="lastfm_authorize_toast">Volita brauseris, klõpsa seejärel Hanki seanss</string>
+    <string name="lastfm_enter_credentials">Sisesta kõigepealt kasutajanimi ja parool</string>
+    <string name="lastfm_get_session_failed">Last.fm seansi hankimine ebaõnnestus: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm sisselogimine ebaõnnestus</string>
+    <string name="lastfm_login_failed_detail">Last.fm sisselogimine ebaõnnestus: %1$s</string>
+    <string name="lastfm_logged_in">Logitud sisse Last.fm-i</string>
+    <string name="lastfm_logged_in_as">Logitud sisse Last.fm-i kasutajana %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Luba Libre.fm</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Luba ListenBrainz</string>
     <string name="listenbrainz_user_token">Kasutaja token</string>
+    <string name="listenbrainz_user_token_desc">Hangi oma token aadressilt https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz kasutaja token</string>
+    <string name="listenbrainz_setup_desc">Ava oma ListenBrainz profiil AuthTabIntent-i kaudu, kopeeri kasutaja token ja kleebi see siia alla.</string>
+    <string name="open_listenbrainz_profile">Ava ListenBrainz profiil</string>
+    <string name="connected_as">Ühendatud kasutajana %1$s</string>
+    <string name="verify_and_save">Kontrolli &amp; salvesta</string>
+    <string name="listenbrainz_enter_token_first">Sisesta kõigepealt oma ListenBrainz kasutaja token</string>
+    <string name="listenbrainz_token_saved">ListenBrainz token salvestatud</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Kuva rühma praegune suurus</string>

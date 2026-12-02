@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Clirio pob maes</string>
     <string name="copy">Copïo</string>
     <string name="copied_to_clipboard">"Wedi\'i gopio i\'r glannau"</string>
+    <string name="paste">Gludo</string>
     <string name="update">Diweddaru</string>
     <string name="restart">Ailgychwyn</string>
     <string name="stop">Stopio</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Canfydiad Apps RPC wedi dechrau</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC Cyfryngau</string>
     <string name="media_rpc_details">Yn defnyddio eich cyfuniad cyfryngau presennol ar gyfer Discord gyda Media RPC.</string>
     <string name="enable_media_rpc">Troi Media RPC ymlaen</string>
     <string name="start_media_rpc">Cychwyn Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC wedi dechrau</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC Personol</string>
     <string name="custom_rpc_details">Yn caniatáu creu Rich Presence personol gyda Custom RPC.</string>
     <string name="enable_custom_rpc">Troi Custom RPC ymlaen</string>
     <string name="start_custom_rpc_toast">Dechrau Custom RPC</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Dechrau Console RPC</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC â Llaw</string>
     <string name="manual_rpc_details">Cylchdroi rhwng Canfydiad Apps RPC a Media RPC.</string>
     <string name="enable_manual_rpc">Troi Manual RPC ymlaen</string>
     <string name="start_manual_rpc">Cychwyn Manual RPC</string>
@@ -339,20 +343,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Mewed â Discord</string>
+    <string name="paste_account_token">Gludwch eich tocyn cyfrif â llaw</string>
     <string name="logged_in">Wedi mewngofnodi</string>
     <string name="logout">Allgofnodi</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID yr ap</string>
     <string name="custom_application_id">ID Dilysiad Discord ar gyfer</string>
     <string name="custom_application_id_desc">"Dyma\'r ID Dilysiad Discord rhestol"</string>
+    <string name="application_id_invalid">Rhowch ID ap dilys</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">dull method cysylltu</string>
     <string name="rpc_connection_method_desc">Dewiswch sut y mae Kizzy yn cysylltu â Discord</string>
+    <string name="currently_using">Yn defnyddio ar hyn o bryd: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (eich cyfrif Discord)</string>
     <string name="discord_oauth2_authorize">Cysylltu â Discord</string>
     <string name="discord_oauth2_authorize_desc">"Canolwch i Kizzy ddangos eich gweithgaredd i\'ch profil Discord"</string>
     <string name="discord_oauth2_client_id">ID Cleient OAuth Discord</string>
+    <string name="discord_oauth2_client_id_desc">ID Ap Discord dewisol (Client ID) o https://discord.com/developers/applications. Gadewch yn wag i ddefnyddio cysylltiad Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Ap RPC %1$s</string>
+    <string name="tap_to_authorize_app">Tapiwch i ddilysu\'r ap %1$s</string>
+    <string name="authorized_app">Wedi\'i ddilysu • ap %1$s</string>
+    <string name="rpc_app_authorized_toast">Ap RPC %1$s wedi\'i ddilysu</string>
+    <string name="authorization_failed">Methwyd dilysu</string>
+    <string name="unexpected_error">Gwall annwysig: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Proffil Defnyddiwr</string>
@@ -448,6 +463,11 @@
     <string name="pause_logs">Oedi Logiadau</string>
     <string name="resume_logs">Parhau â\'r Logiadau</string>
     <string name="filter_logs">Hidlo Logiadau</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Neidio i\'r Brig</string>
     <string name="jump_to_bottom">Neidio i\'r Gwaelod</string>
     <string name="save_logs_to_file">Cadw logiau i ffeil</string>
@@ -469,6 +489,40 @@
     <string name="update_no_updates_available">Nid oes diweddariadau</string>
     <string name="update_installing">Yn gosod…</string>
     <string name="update_download_error">Methwyd lawrlennwyd. Ceisiw eto.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Yn lawrlwytho Delta</string>
+    <string name="ota_stage_applying_delta">Yn cymhwyso Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Yn lawrlwytho Pecyn Entry</string>
+    <string name="ota_stage_applying_entry_delta">Yn cymhwyso Delta Entry</string>
+    <string name="ota_stage_rebuilding_apk">Yn ailadeiladu APK</string>
+    <string name="ota_stage_downloading_update">Yn lawrlwytho Diweddariad</string>
+    <string name="ota_stage_verifying_checksum">Yn gwirio checksum</string>
+    <string name="ota_update_ready">Diweddariad yn barod</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) yn barod i\'w osod.</string>
+    <string name="ota_reconstructed_delta">Wedi\'i ailadeiladu trwy patch delta ABI &amp; wedi\'i wirio.</string>
+    <string name="ota_full_apk_verified">APK llawn wedi\'i lawrlwytho &amp; wedi\'i wirio.</string>
+    <string name="ota_install">Gosod</string>
+    <string name="ota_update_error">Gwall Diweddaru</string>
+    <string name="update_status_ready">Barod</string>
+    <string name="update_status_preparing_delta">Paratoi patch entry-delta...</string>
+    <string name="update_status_downloading_full">Yn lawrlwytho APK rhyddhad llawn...</string>
+    <string name="update_status_patched_ready">APK wedi\'i newid yn barod i\'w osod</string>
+    <string name="update_status_full_ready">APK llawn yn barod i\'w osod</string>
+    <string name="update_status_update_ready">Diweddariad yn barod i\'w osod</string>
+    <string name="update_status_installing">Yn agor y gosodwr pecyn...</string>
+    <string name="update_status_failed">Methwyd diweddaru</string>
+    <string name="update_install_delta">Gosod Delta</string>
+    <string name="update_install_apk">Gosod APK</string>
+    <string name="update_unable_launch_installer">Methu agor y gosodwr</string>
+    <string name="update_prepare_failed">Methwyd paratoi\'r diweddariad</string>
+    <string name="update_enable_unknown_apps">Galluogwch \'Gosod apiau anhysbys\' ar gyfer Kizzy, yna ceisiw eto.</string>
+    <string name="update_entry_delta_fallback">Nid yw gosod entry-delta wedi cwblhau; yn lawrlwytho APK llawn.</string>
+    <string name="apk_missing_or_unreadable">Nid yw ffeil APK yn benn neu yn ddarllenadwy: %1$s</string>
+    <string name="apk_fileprovider_error">Gwall llwybr FileProvider: %1$s</string>
+    <string name="apk_no_installer">Nid oes gosodwr pecyn Android ar gael ar y ddyfais hon</string>
+    <string name="apk_permission_denied">Gwrthodwyd caniatâd wrth agor y gosodwr APK</string>
+    <string name="apk_installer_launch_failed">Methwyd agor y gosodwr APK</string>
+    <string name="apk_unknown_sources_error">Methu agor gosodiadau Apiau Anhysbys</string>
     <string name="auto_check_update">Gwirio am ddiweddariad yn awtomatig</string>
     <string name="auto_check_update_desc">Gwirio am fersiynau newydd o\'r ap yn awtomatig wrth gychwyn.</string>
 
@@ -477,6 +531,8 @@
     <string name="github_readme_desc">Edrych ar y rhestr storio GitHub</string>
     <string name="github_latest_release">&amp;quot;Rhyddhad diweddaraf &amp;quot;</string>
     <string name="github_latest_release_desc">Edrych am fersiwn newydd a hanes newidiadau</string>
+    <string name="github_discussions">Trafodaethau GitHub</string>
+    <string name="github_discussions_desc">Gofynnwch gwestiynau, adroddwch fugs, neu rannwch adborth</string>
     <string name="github_issue">Issue GitHub</string>
     <string name="github_issue_desc">"Cyflwyno issue ar gyfer adrodd bug neu geiriad o\'r system"</string>
     <string name="privacy_policy">Polisi preifatydd</string>
@@ -506,6 +562,14 @@
     <string name="lastfm_not_authenticated">Heb ei ddilysu</string>
     <string name="lastfm_show_password">Dangos cyfrinair</string>
     <string name="lastfm_hide_password">Cuddio cyfrinair</string>
+    <string name="login_with_username_password">Mewngofnodi â Enw Defnyddiwr/Cyfrinair</string>
+    <string name="lastfm_authorize_toast">Dilyswch yn y porwr, yna cliciwch Cael sesiwn</string>
+    <string name="lastfm_enter_credentials">Rhowch enw defnyddiwr a chyfrinair yn gyntaf</string>
+    <string name="lastfm_get_session_failed">Methwyd cael sesiwn Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Methwyd mewngofnodi i Last.fm</string>
+    <string name="lastfm_login_failed_detail">Methwyd mewngofnodi i Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Wedi mewngofnodi i Last.fm</string>
+    <string name="lastfm_logged_in_as">Wedi mewngofnodi i Last.fm fel %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Galluogi Libre.fm</string>
@@ -517,6 +581,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Galluogi ListenBrainz</string>
     <string name="listenbrainz_user_token">Tocyn defnyddiwr</string>
+    <string name="listenbrainz_user_token_desc">Cael eich tocyn o https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Tocyn Defnyddiwr ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Agorwch eich proffil ListenBrainz trwy AuthTabIntent, copïwch eich Tocyn Defnyddiwr, yna gludwch isod.</string>
+    <string name="open_listenbrainz_profile">Agor Proffil ListenBrainz</string>
+    <string name="connected_as">Wedi cysylltu fel %1$s</string>
+    <string name="verify_and_save">Gwirio &amp; Cadw</string>
+    <string name="listenbrainz_enter_token_first">Rhowch eich tocyn defnyddiwr ListenBrainz yn gyntaf</string>
+    <string name="listenbrainz_token_saved">Tocyn ListenBrainz wedi\'i gadw</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Dangos maint cyfredol y grŵp</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Burahin ang lahat ng field</string>
     <string name="copy">Kopyahin</string>
     <string name="copied_to_clipboard">Nakopya sa clipboard</string>
+    <string name="paste">I-paste</string>
     <string name="update">Pag-update</string>
     <string name="restart">I-restart</string>
     <string name="stop">Itigil</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Nagsimula ang Pagtukoy ng Aplikasyon RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Midya RPC</string>
     <string name="media_rpc_details">Ginagamit ang iyong kasalukuyang midya para sa Discord gamit ang Media RPC.</string>
     <string name="enable_media_rpc">Paganahin ang Media RPC</string>
     <string name="start_media_rpc">Simulan ang Media RPC</string>
     <string name="start_media_rpc_toast">Nagsimula ang Media RPC</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Pasadyang RPC</string>
     <string name="custom_rpc_details">Nagpapahintulot sa paggawa ng pasadyang Rich Presence gamit ang Custom RPC.</string>
     <string name="enable_custom_rpc">Paganahin ang Pasadyang RPC</string>
     <string name="start_custom_rpc_toast">Nagsimula ang Custom RPC</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Nagsimula ang Console RPC</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manwal RPC</string>
     <string name="manual_rpc_details">Umiikot sa pagitan ng App Detection RPC at Media RPC.</string>
     <string name="enable_manual_rpc">I-enable ang Manual RPC</string>
     <string name="start_manual_rpc">Simulan ang Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Mag-login gamit ang Discord</string>
+    <string name="paste_account_token">I-paste nang manwal ang token ng account mo</string>
     <string name="logged_in">Nakapasok</string>
     <string name="logout">Mag-logout</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID ng Application</string>
     <string name="custom_application_id">Custom na Discord Application ID</string>
     <string name="custom_application_id_desc">Inaoverride ang default na Discord Application ID</string>
+    <string name="application_id_invalid">Maglagay ng wastong Application ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Paraan ng pagkonekta</string>
     <string name="rpc_connection_method_desc">Piliin kung paano nakokonekta ang Kizzy sa Discord</string>
+    <string name="currently_using">Kasalukuyang ginagamit: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (iyong Discord account mo)</string>
     <string name="discord_oauth2_authorize">Kumonekta sa Discord</string>
     <string name="discord_oauth2_authorize_desc">Payagan ang Kizzy na ipakita ang iyong aktibidad sa iyong Discord profile</string>
     <string name="discord_oauth2_client_id">ID ng Kliyente ng Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Opsyonal na Discord Application ID (Client ID) mula sa https://discord.com/developers/applications. Iwanang blangko upang gamitin ang Gateway connection.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC app %1$s</string>
+    <string name="tap_to_authorize_app">Pindutin upang ma-authorize ang app %1$s</string>
+    <string name="authorized_app">Awtorisado • app %1$s</string>
+    <string name="rpc_app_authorized_toast">Na-awtorisado ang RPC app %1$s</string>
+    <string name="authorization_failed">Nabigo ang awtorisasyon</string>
+    <string name="unexpected_error">Hindi inaasahang error: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profile ng user</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">I-pause ang mga log</string>
     <string name="resume_logs">I-resume ang mga log</string>
     <string name="filter_logs">I-filter ang mga log</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Pumunta sa itaas</string>
     <string name="jump_to_bottom">Pumunta sa ibaba</string>
     <string name="save_logs_to_file">I-save ang mga log sa file</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">Walang available na update</string>
     <string name="update_installing">I-install…</string>
     <string name="update_download_error">Nabigo ang download. Subukan muli.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Dina-download ang Delta</string>
+    <string name="ota_stage_applying_delta">Ina-apply ang Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Dina-download ang Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Ina-apply ang Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Binubuo muli ang APK</string>
+    <string name="ota_stage_downloading_update">Dina-download ang update</string>
+    <string name="ota_stage_verifying_checksum">Vinberipika ang checksum</string>
+    <string name="ota_update_ready">Handa na ang Update</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ay handa nang i-install.</string>
+    <string name="ota_reconstructed_delta">Muling binuo gamit ang ABI delta patch &amp; naberipika.</string>
+    <string name="ota_full_apk_verified">Na-download &amp; naberipika ang buong APK.</string>
+    <string name="ota_install">I-install</string>
+    <string name="ota_update_error">Error sa Pag-update</string>
+    <string name="update_status_ready">Handa</string>
+    <string name="update_status_preparing_delta">Inihahanda ang entry-delta patch...</string>
+    <string name="update_status_downloading_full">Dina-download ang buong release APK...</string>
+    <string name="update_status_patched_ready">Handa nang i-install ang patched na APK</string>
+    <string name="update_status_full_ready">Handa nang i-install ang buong APK</string>
+    <string name="update_status_update_ready">Handa nang i-install ang update</string>
+    <string name="update_status_installing">Binubuksan ang package installer...</string>
+    <string name="update_status_failed">Nabigo ang pag-update</string>
+    <string name="update_install_delta">I-install ang Delta</string>
+    <string name="update_install_apk">I-install ang APK</string>
+    <string name="update_unable_launch_installer">Hindi ma-launch ang installer</string>
+    <string name="update_prepare_failed">Nabigo ang paghahanda ng update</string>
+    <string name="update_enable_unknown_apps">Paganahin ang \'Mag-install ng mga hindi kilalang app\' para sa Kizzy, pagkatapos ay subukan muli.</string>
+    <string name="update_entry_delta_fallback">Hindi natapos ang entry-delta install; dina-download ang buong APK.</string>
+    <string name="apk_missing_or_unreadable">Wala o hindi mabasa ang APK file: %1$s</string>
+    <string name="apk_fileprovider_error">Error sa landas ng FileProvider: %1$s</string>
+    <string name="apk_no_installer">Walang available na package installer ng Android sa device na ito</string>
+    <string name="apk_permission_denied">Tinanggihan ang pahintulot habang nila-launch ang APK installer</string>
+    <string name="apk_installer_launch_failed">Nabigo ang pag-launch ng APK installer</string>
+    <string name="apk_unknown_sources_error">Hindi mabuksan ang mga setting ng Unknown App Sources</string>
     <string name="auto_check_update">Awtomatikong suriin ang update</string>
     <string name="auto_check_update_desc">Awtomatikong suriin ang mga bagong bersyon ng app sa pag-start.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">Suriin ang GitHub repository</string>
     <string name="github_latest_release">"Pinakabagong release "</string>
     <string name="github_latest_release_desc">Maghanap ng bagong bersyon at changelog</string>
+    <string name="github_discussions">Mga Diskusyon sa GitHub</string>
+    <string name="github_discussions_desc">Magtanong, mag-ulat ng bug, o magbahagi ng feedback</string>
     <string name="github_issue">Isyu sa GitHub</string>
     <string name="github_issue_desc">Magsumite ng isyu para sa ulat ng bug o kahilingan sa tampok"</string>
     <string name="privacy_policy">Patakaran sa Privacy</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">Hindi napatunayan</string>
     <string name="lastfm_show_password">Ipakita ang lihim na susi</string>
     <string name="lastfm_hide_password">Itago ang lihim na susi</string>
+    <string name="login_with_username_password">Mag-login gamit ang Username/Password</string>
+    <string name="lastfm_authorize_toast">Awtorisahan sa browser, pagkatapos i-click ang Kumuha ng Sesiya</string>
+    <string name="lastfm_enter_credentials">Ilagay muna ang username at password</string>
+    <string name="lastfm_get_session_failed">Nabigo ang pagkuha ng sesiya sa Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Nabigo ang pag-login sa Last.fm</string>
+    <string name="lastfm_login_failed_detail">Nabigo ang pag-login sa Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Nakapasok sa Last.fm</string>
+    <string name="lastfm_logged_in_as">Nakapasok sa Last.fm bilang %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Paganahin ang Libre.fm</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Paganahin ang ListenBrainz</string>
     <string name="listenbrainz_user_token">Susi ng Gumagamit</string>
+    <string name="listenbrainz_user_token_desc">Kunin ang iyong token mula sa https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Susi ng Gumagamit ng ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Buksan ang iyong ListenBrainz profile sa pamamagitan ng AuthTabIntent, kopyahin ang iyong Susi ng Gumagamit, pagkatapos i-paste ito sa ibaba.</string>
+    <string name="open_listenbrainz_profile">Buksan ang ListenBrainz Profile</string>
+    <string name="connected_as">Nakakonekta bilang %1$s</string>
+    <string name="verify_and_save">I-verify &amp; I-save</string>
+    <string name="listenbrainz_enter_token_first">Ilagay muna ang iyong ListenBrainz user token</string>
+    <string name="listenbrainz_token_saved">Na-save ang ListenBrainz token</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Ipakita ang Kasalukuyang Laki ng Grupo</string>

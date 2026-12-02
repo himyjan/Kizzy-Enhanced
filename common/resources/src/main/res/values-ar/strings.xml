@@ -35,6 +35,7 @@
     <string name="clear_all_fields">مسح جميع الحقول</string>
     <string name="copy">نسخ</string>
     <string name="copied_to_clipboard">تم النسخ إلى الحافظة</string>
+    <string name="paste">لصق</string>
     <string name="update">تحديث</string>
     <string name="restart">إعادة تشغيل</string>
     <string name="stop">توقف</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">تم بدء اكتشاف التطبيقات RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC الوسائط</string>
     <string name="media_rpc_details">يستخدم مزيج الوسائط الحالي الخاص بك لـ Discord مع Media RPC.</string>
     <string name="enable_media_rpc">تفعيل Media RPC</string>
     <string name="start_media_rpc">ابدأ Media RPC</string>
     <string name="start_media_rpc_toast">تم بدء Media RPC</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC مخصص</string>
     <string name="custom_rpc_details">يسمح بإنشاء حضور غني مخصص مع Custom RPC.</string>
     <string name="enable_custom_rpc">تفعيل Custom RPC</string>
     <string name="start_custom_rpc_toast">تم بدء Custom RPC</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">تم بدء Console RPC</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC اليدوي</string>
     <string name="manual_rpc_details">التبديل بين اكتشاف التطبيقات RPC و Media RPC.</string>
     <string name="enable_manual_rpc">تفعيل Manual RPC</string>
     <string name="start_manual_rpc">ابدأ Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">تسجيل الدخول عبر Discord</string>
+    <string name="paste_account_token">الصق رمز حسابك يدوياً</string>
     <string name="logged_in">تم تسجيل الدخول</string>
     <string name="logout">تسجيل الخروج</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">معرف التطبيق</string>
     <string name="custom_application_id">معرف تطبيق النشاط المخصص</string>
     <string name="custom_application_id_desc">يتجاوز معرف تطبيق Discord الافتراضي</string>
+    <string name="application_id_invalid">يرجى إدخال معرف تطبيق صالح</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">طريقة الاتصال</string>
     <string name="rpc_connection_method_desc">اختر كيف يتصل Kizzy بـ Discord</string>
+    <string name="currently_using">يُستخدم حاليًا: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (حساب Discord الخاص بك)</string>
     <string name="discord_oauth2_authorize">الاتصال بـ Discord</string>
     <string name="discord_oauth2_authorize_desc">اسمح لـ Kizzy بعرض نشاطك على ملفك الشخصي على Discord</string>
     <string name="discord_oauth2_client_id">معرّف عميل Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">معرف تطبيق Discord الاختياري (Client ID) من https://discord.com/developers/applications. اتركه فارغًا لاستخدام اتصال Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">تطبيق RPC %1$s</string>
+    <string name="tap_to_authorize_app">اضغط لتوثيق التطبيق %1$s</string>
+    <string name="authorized_app">تم التوثيق • تطبيق %1$s</string>
+    <string name="rpc_app_authorized_toast">تم توثيق تطبيق RPC %1$s</string>
+    <string name="authorization_failed">فشلت المصادقة</string>
+    <string name="unexpected_error">خطأ غير متوقع: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">الملف الشخصي للمستخدم</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">إيقاف السجلات مؤقتًا</string>
     <string name="resume_logs">استئناف السجلات</string>
     <string name="filter_logs">تصفية السجلات</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">الانتقال إلى الأعلى</string>
     <string name="jump_to_bottom">الانتقال إلى الأسفل</string>
     <string name="save_logs_to_file">حفظ السجلات في ملف</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">لا توجد تحديثات متاحة</string>
     <string name="update_installing">جاري التثبيت…</string>
     <string name="update_download_error">فشل التحميل. حاول مرة أخرى.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">جارٍ تنزيل التحديث التفاضلي</string>
+    <string name="ota_stage_applying_delta">جارٍ تطبيق التحديث التفاضلي</string>
+    <string name="ota_stage_downloading_entry_bundle">جارٍ تنزيل الحزمة الأساسية</string>
+    <string name="ota_stage_applying_entry_delta">جارٍ تطبيق التحديث التفاضلي الأساسي</string>
+    <string name="ota_stage_rebuilding_apk">جارٍ إعادة بناء APK</string>
+    <string name="ota_stage_downloading_update">جارٍ تنزيل التحديث</string>
+    <string name="ota_stage_verifying_checksum">جارٍ التحقق من مجموع التجزئة</string>
+    <string name="ota_update_ready">التحديث جاهز</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) جاهز للتثبيت.</string>
+    <string name="ota_reconstructed_delta">أُعيد الإنشاء عبر رقعة ABI التفاضلية &amp; تم التحقق منها.</string>
+    <string name="ota_full_apk_verified">تم تنزيل APK بالكامل &amp; التحقق منه.</string>
+    <string name="ota_install">تثبيت</string>
+    <string name="ota_update_error">خطأ في التحديث</string>
+    <string name="update_status_ready">جاهز</string>
+    <string name="update_status_preparing_delta">جارٍ تجهيز الرقعة التفاضلية...</string>
+    <string name="update_status_downloading_full">جارٍ تنزيل APK الكامل...</string>
+    <string name="update_status_patched_ready">APK المُرقَّع جاهز للتثبيت</string>
+    <string name="update_status_full_ready">APK الكامل جاهز للتثبيت</string>
+    <string name="update_status_update_ready">التحديث جاهز للتثبيت</string>
+    <string name="update_status_installing">جارٍ فتح مثبّت الحزم...</string>
+    <string name="update_status_failed">فشل التحديث</string>
+    <string name="update_install_delta">تثبيت التحديث التفاضلي</string>
+    <string name="update_install_apk">تثبيت APK</string>
+    <string name="update_unable_launch_installer">تعذّر تشغيل المثبّت</string>
+    <string name="update_prepare_failed">فشل تجهيز التحديث</string>
+    <string name="update_enable_unknown_apps">يرجى تفعيل \'تثبيت التطبيقات غير المعروفة\' لـ Kizzy، ثم أعد المحاولة.</string>
+    <string name="update_entry_delta_fallback">لم يكتمل تثبيت الرقعة التفاضلية الأساسية؛ جارٍ تنزيل APK الكامل.</string>
+    <string name="apk_missing_or_unreadable">ملف APK مفقود أو غير قابل للقراءة: %1$s</string>
+    <string name="apk_fileprovider_error">خطأ في مسار FileProvider: %1$s</string>
+    <string name="apk_no_installer">لا يوجد مثبّت حزم Android متاح على هذا الجهاز</string>
+    <string name="apk_permission_denied">رُفض الإذن عند تشغيل مثبّت APK</string>
+    <string name="apk_installer_launch_failed">فشل تشغيل مثبّت APK</string>
+    <string name="apk_unknown_sources_error">تعذّر فتح إعدادات التطبيقات غير المعروفة</string>
     <string name="auto_check_update">التحقق التلقائي من التحديثات</string>
     <string name="auto_check_update_desc">التحقق تلقائيًا من إصدارات التطبيق الجديدة عند بدء التشغيل.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">عرض مستودع GitHub</string>
     <string name="github_latest_release">&quot;آخر إصدار &quot;</string>
     <string name="github_latest_release_desc">البحث عن إصدار جديد وسجل التغييرات</string>
+    <string name="github_discussions">مناقشات GitHub</string>
+    <string name="github_discussions_desc">اطرح أسئلة، أو أبلغ عن أخطاء، أو شارك ملاحظاتك</string>
     <string name="github_issue">مشكلة على GitHub</string>
     <string name="github_issue_desc">إرسال بلاغ خطأ أو طلب ميزة</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">لم تتم المصادقة</string>
     <string name="lastfm_show_password">إظهار كلمة المرور</string>
     <string name="lastfm_hide_password">إخفاء كلمة المرور</string>
+    <string name="login_with_username_password">تسجيل الدخول باسم المستخدم وكلمة المرور</string>
+    <string name="lastfm_authorize_toast">قم بالمصادقة في المتصفح، ثم اضغط على الحصول على الجلسة</string>
+    <string name="lastfm_enter_credentials">أدخل اسم المستخدم وكلمة المرور أولاً</string>
+    <string name="lastfm_get_session_failed">فشل الحصول على جلسة Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">فشل تسجيل الدخول إلى Last.fm</string>
+    <string name="lastfm_login_failed_detail">فشل تسجيل الدخول إلى Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">تم تسجيل الدخول إلى Last.fm</string>
+    <string name="lastfm_logged_in_as">تم تسجيل الدخول إلى Last.fm باسم %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">تفعيل Libre.fm</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">تفعيل ListenBrainz</string>
     <string name="listenbrainz_user_token">رمز المستخدم</string>
+    <string name="listenbrainz_user_token_desc">احصل على رمزك من https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">رمز مستخدم ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">افتح ملفك الشخصي في ListenBrainz عبر AuthTabIntent، وانسخ رمز المستخدم، ثم الصقه أدناه.</string>
+    <string name="open_listenbrainz_profile">فتح الملف الشخصي في ListenBrainz</string>
+    <string name="connected_as">متصل باسم %1$s</string>
+    <string name="verify_and_save">تحقق &amp; احفظ</string>
+    <string name="listenbrainz_enter_token_first">أدخل رمز مستخدم ListenBrainz أولاً</string>
+    <string name="listenbrainz_token_saved">تم حفظ رمز ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">إظهار الحجم الحالي للمجموعة</string>

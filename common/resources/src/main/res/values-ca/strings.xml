@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Neteja tots els camps</string>
     <string name="copy">Copia</string>
     <string name="copied_to_clipboard">Copiat al porta-retalls</string>
+    <string name="paste">Enganxa</string>
     <string name="update">Actualitza</string>
     <string name="restart">Reinicia</string>
     <string name="stop">Atura</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">La detecció d\'aplicacions RPC s\'ha iniciat</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC de multimèdia</string>
     <string name="media_rpc_details">Fes servir la combinació de multimèdia actual per a Discord amb el Media RPC.</string>
     <string name="enable_media_rpc">Activa el RPC de multimèdia</string>
     <string name="start_media_rpc">Inicia el RPC de multimèdia</string>
     <string name="start_media_rpc_toast">El RPC de multimèdia s\'ha iniciat</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC personalitzat</string>
     <string name="custom_rpc_details">Permet crear una Rich Presence personalitzada amb el Custom RPC.</string>
     <string name="enable_custom_rpc">Activa el RPC personalitzat</string>
     <string name="start_custom_rpc_toast">RPC personalitzat iniciat</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">RPC de consola iniciat</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC manual</string>
     <string name="manual_rpc_details">Alterna entre el RPC de detecció d\'aplicacions i el RPC de multimèdia.</string>
     <string name="enable_manual_rpc">Activa el RPC manual</string>
     <string name="start_manual_rpc">Inicia el RPC manual</string>
@@ -339,20 +343,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Inicia sessió amb Discord</string>
+    <string name="paste_account_token">Enganxa manualment el teu testimoni de compte</string>
     <string name="logged_in">Sessió iniciada</string>
     <string name="logout">Tanca la sessió</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">"\"ID de l\'aplicació\""</string>
     <string name="custom_application_id">"\"ID d\'aplicació de l\'activitat personalitzada\""</string>
     <string name="custom_application_id_desc">"\"Substitueix l\'ID d\'aplicació predeterminat de Discord\""</string>
+    <string name="application_id_invalid">Introdueix una ID d\'aplicació vàlida</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Mètode de connexió</string>
     <string name="rpc_connection_method_desc">Tria com es connecta Kizzy amb Discord</string>
+    <string name="currently_using">Ús actual: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (el teu compte de Discord)</string>
     <string name="discord_oauth2_authorize">"Connecta\'t a Discord"</string>
     <string name="discord_oauth2_authorize_desc">Permet que Kizzy mostri la teva activitat al teu perfil de Discord</string>
     <string name="discord_oauth2_client_id">ID de client OAuth de Discord</string>
+    <string name="discord_oauth2_client_id_desc">ID d\'aplicació de Discord opcional (Client ID) de https://discord.com/developers/applications. Deixa-ho buit per a usar la connexió Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Aplicació RPC %1$s</string>
+    <string name="tap_to_authorize_app">Toca per autoritzar l\'aplicació %1$s</string>
+    <string name="authorized_app">Autoritzat • aplicació %1$s</string>
+    <string name="rpc_app_authorized_toast">Aplicació RPC %1$s autoritzada</string>
+    <string name="authorization_failed">Ha fallat l\'autorització</string>
+    <string name="unexpected_error">Error inesperat: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">"\"Perfil d\'usuari\""</string>
@@ -447,6 +462,11 @@
     <string name="pause_logs">Pausa els registres</string>
     <string name="resume_logs">Reprèn els registres</string>
     <string name="filter_logs">Filtra els registres</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Ves a dalt</string>
     <string name="jump_to_bottom">Ves a baix</string>
     <string name="save_logs_to_file">Desa els registres en un fitxer</string>
@@ -468,6 +488,40 @@
     <string name="update_no_updates_available">No hi ha actualitzacions disponibles</string>
     <string name="update_installing">"\"S\'està instal·lant…\""</string>
     <string name="update_download_error">La descàrrega ha fallat. Torna-ho a provar.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Descarregant el delta</string>
+    <string name="ota_stage_applying_delta">Aplicant el delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Descarregant el paquet d\'entrada</string>
+    <string name="ota_stage_applying_entry_delta">Aplicant el delta d\'entrada</string>
+    <string name="ota_stage_rebuilding_apk">Reconstruint l\'APK</string>
+    <string name="ota_stage_downloading_update">Descarregant l\'actualització</string>
+    <string name="ota_stage_verifying_checksum">Verificant la suma de verificació</string>
+    <string name="ota_update_ready">Actualització preparada</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) està llest per instal·lar.</string>
+    <string name="ota_reconstructed_delta">Reconstruït mitjançant el pedaç delta ABI i verificat.</string>
+    <string name="ota_full_apk_verified">APK complet descarregat i verificat.</string>
+    <string name="ota_install">Instal·la</string>
+    <string name="ota_update_error">Error d\'actualització</string>
+    <string name="update_status_ready">Preparat</string>
+    <string name="update_status_preparing_delta">Preparant el pedaç delta d\'entrada...</string>
+    <string name="update_status_downloading_full">Descarregant l\'APK de la versió completa...</string>
+    <string name="update_status_patched_ready">APK parchejat llest per instal·lar</string>
+    <string name="update_status_full_ready">APK complet llest per instal·lar</string>
+    <string name="update_status_update_ready">Actualització llesta per instal·lar</string>
+    <string name="update_status_installing">S\'està obrint l\'instal·lador de paquets...</string>
+    <string name="update_status_failed">Ha fallat l\'actualització</string>
+    <string name="update_install_delta">Instal·la el delta</string>
+    <string name="update_install_apk">Instal·la l\'APK</string>
+    <string name="update_unable_launch_installer">No s\'ha pogut iniciar l\'instal·lador</string>
+    <string name="update_prepare_failed">No s\'ha pogut preparar l\'actualització</string>
+    <string name="update_enable_unknown_apps">Activa «Instal·lar aplicacions desconegudes» per a Kizzy i torna-ho a provar.</string>
+    <string name="update_entry_delta_fallback">La instal·lació del delta d\'entrada no s\'ha completat; s\'està descarregant l\'APK complet.</string>
+    <string name="apk_missing_or_unreadable">El fitxer APK no existeix o no es pot llegir: %1$s</string>
+    <string name="apk_fileprovider_error">Error de ruta de FileProvider: %1$s</string>
+    <string name="apk_no_installer">No hi ha cap instal·lador de paquets d\'Android disponible en aquest dispositiu</string>
+    <string name="apk_permission_denied">Permís denegat en iniciar l\'instal·lador d\'APK</string>
+    <string name="apk_installer_launch_failed">No s\'ha pogut iniciar l\'instal·lador d\'APK</string>
+    <string name="apk_unknown_sources_error">No es pot obrir la configuració d\'aplicacions d\'origen desconegut</string>
     <string name="auto_check_update">Comprovació automàtica d\'actualitzacions</string>
     <string name="auto_check_update_desc">Comprova automàticament noves versions de l\'aplicació en iniciar.</string>
 
@@ -476,6 +530,8 @@
     <string name="github_readme_desc">Consulta el repositori de GitHub</string>
     <string name="github_latest_release">&amp;quot;Última versió &amp;quot;</string>
     <string name="github_latest_release_desc">Cerca una nova versió i el registre de canvis</string>
+    <string name="github_discussions">Debats de GitHub</string>
+    <string name="github_discussions_desc">Fes preguntes, informa d\'errors o comparteix comentaris</string>
     <string name="github_issue">Incidència de GitHub</string>
     <string name="github_issue_desc">"\"Envia una incidència per informar d\'un error o demanar una funció\""</string>
     <string name="privacy_policy">Política de privadesa</string>
@@ -505,6 +561,14 @@
     <string name="lastfm_not_authenticated">No autenticat</string>
     <string name="lastfm_show_password">Mostra la contrasenya</string>
     <string name="lastfm_hide_password">Amaga la contrasenya</string>
+    <string name="login_with_username_password">Inicia sessió amb nom d\'usuari i contrasenya</string>
+    <string name="lastfm_authorize_toast">Autoritza-ho al navegador i després fes clic a Obtén la sessió</string>
+    <string name="lastfm_enter_credentials">Primer introdueix el nom d\'usuari i la contrasenya</string>
+    <string name="lastfm_get_session_failed">No s\'ha pogut obtenir la sessió de Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Ha fallat l\'inici de sessió de Last.fm</string>
+    <string name="lastfm_login_failed_detail">Ha fallat l\'inici de sessió de Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Sessió iniciada a Last.fm</string>
+    <string name="lastfm_logged_in_as">Sessió iniciada a Last.fm com a %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Activa Libre.fm</string>
@@ -516,6 +580,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Activa ListenBrainz</string>
     <string name="listenbrainz_user_token">"\"Testimoni d\'usuari\""</string>
+    <string name="listenbrainz_user_token_desc">Obtén el teu testimoni de https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Testimoni d\'usuari de ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Obre el teu perfil de ListenBrainz mitjançant AuthTabIntent, copia el testimoni d\'usuari i enganxa\'l a continuació.</string>
+    <string name="open_listenbrainz_profile">Obre el perfil de ListenBrainz</string>
+    <string name="connected_as">Connectat com a %1$s</string>
+    <string name="verify_and_save">Verifica &amp; Desa</string>
+    <string name="listenbrainz_enter_token_first">Primer introdueix el teu testimoni d\'usuari de ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Testimoni de ListenBrainz desat</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Mostra la mida actual del grup</string>

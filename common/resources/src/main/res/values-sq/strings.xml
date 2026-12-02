@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Pastro të gjitha fushat</string>
     <string name="copy">Kopjo</string>
     <string name="copied_to_clipboard">Kopjuar në clipboard</string>
+    <string name="paste">Ngjit</string>
     <string name="update">Përditëso</string>
     <string name="restart">Rinis</string>
     <string name="stop">Ndalo</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Zbulimi i Aplikacionit RPC filloi</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC e medias</string>
     <string name="media_rpc_details">Përdor kombinimin tuaj mediatik të tanishëm për Discord me Media RPC.</string>
     <string name="enable_media_rpc">Aktivizo Media RPC</string>
     <string name="start_media_rpc">Nis Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC filloi</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC personalizuar</string>
     <string name="custom_rpc_details">Lejon krijimin e Rich Presence personalizuar me Custom RPC.</string>
     <string name="enable_custom_rpc">Aktivizo Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC filloi</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC filloi</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC manuale</string>
     <string name="manual_rpc_details">Kalo ndërmjet Zbulimit të Aplikacioneve RPC dhe Media RPC.</string>
     <string name="enable_manual_rpc">Aktivizo Manual RPC</string>
     <string name="start_manual_rpc">Nis Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Hyr me Discord</string>
+    <string name="paste_account_token">Ngjitë manualisht tokenin e llogarisë</string>
     <string name="logged_in">Hyrë</string>
     <string name="logout">Dil</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID-ja e aplikacionit</string>
     <string name="custom_application_id">ID e personalizuar e aplikacionit Discord</string>
     <string name="custom_application_id_desc">Zëvendëson ID-në standarde të aplikacionit Discord</string>
+    <string name="application_id_invalid">Ju lutemi shkruani një ID të vlefshme aplikacioni</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Metoda e lidhjes</string>
     <string name="rpc_connection_method_desc">Zgjidhni se si Kizzy lidhet me Discord</string>
+    <string name="currently_using">Po përdoret aktualisht: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (llogaria juaj e Discord)</string>
     <string name="discord_oauth2_authorize">Lidhu me Discord</string>
     <string name="discord_oauth2_authorize_desc">Lejo Kizzy të shfaqë aktivitetin tuaj në profilin tënd të Discord</string>
     <string name="discord_oauth2_client_id">ID e Klientit Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">ID opsionale e aplikacionit Discord (Client ID) nga https://discord.com/developers/applications. Lëreni bosh për të përdorur lidhjen Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Aplikacioni RPC %1$s</string>
+    <string name="tap_to_authorize_app">Prekni për të autorizuar aplikacionin %1$s</string>
+    <string name="authorized_app">I autorizuar • aplikacioni %1$s</string>
+    <string name="rpc_app_authorized_toast">Aplikacioni RPC %1$s u autorizua</string>
+    <string name="authorization_failed">Autorizimi dështoi</string>
+    <string name="unexpected_error">Gabim i papritur: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profili i përdoruesit</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">Pauzo regjistrat</string>
     <string name="resume_logs">Rifillo regjistrat</string>
     <string name="filter_logs">Filtro regjistrat</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Shko në krye</string>
     <string name="jump_to_bottom">Shko në fund</string>
     <string name="save_logs_to_file">Ruaj regjistrat në skedar</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">Nuk ka përditësime të disponueshme</string>
     <string name="update_installing">Po instalohet…</string>
     <string name="update_download_error">Shkarkimi dështoi. Provo përsëri.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Duke shkarkuar delta</string>
+    <string name="ota_stage_applying_delta">Duke aplikuar delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Duke shkarkuar paketën fillestare</string>
+    <string name="ota_stage_applying_entry_delta">Duke aplikuar delta-n fillestare</string>
+    <string name="ota_stage_rebuilding_apk">Duke rindërtuar APK</string>
+    <string name="ota_stage_downloading_update">Duke shkarkuar përditësimin</string>
+    <string name="ota_stage_verifying_checksum">Duke verifikuar checksum-in</string>
+    <string name="ota_update_ready">Përditësimi gati</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) është gati për t\'u instaluar.</string>
+    <string name="ota_reconstructed_delta">Rindërtuar përmes patch-it delta ABI dhe i verifikuar.</string>
+    <string name="ota_full_apk_verified">APK e plotë u shkarkua dhe u verifikua.</string>
+    <string name="ota_install">Instalo</string>
+    <string name="ota_update_error">Gabim përditësimi</string>
+    <string name="update_status_ready">Gati</string>
+    <string name="update_status_preparing_delta">Duke përgatitur patch-in delta fillestar...</string>
+    <string name="update_status_downloading_full">Duke shkarkuar APK e plotë të lëshimit...</string>
+    <string name="update_status_patched_ready">APK e patch-uar gati për t\'u instaluar</string>
+    <string name="update_status_full_ready">APK e plotë gati për t\'u instaluar</string>
+    <string name="update_status_update_ready">Përditësimi gati për t\'u instaluar</string>
+    <string name="update_status_installing">Duke hapur instaluesin e paketave...</string>
+    <string name="update_status_failed">Përditësimi dështoi</string>
+    <string name="update_install_delta">Instalo delta</string>
+    <string name="update_install_apk">Instalo APK</string>
+    <string name="update_unable_launch_installer">Nuk mund të hapet instaluesi</string>
+    <string name="update_prepare_failed">Dështoi përgatitja e përditësimit</string>
+    <string name="update_enable_unknown_apps">Ju lutemi aktivizoni \'Instalo aplikacionet e panjohura\' për Kizzy, më pas provoni përsëri.</string>
+    <string name="update_entry_delta_fallback">Instalimi me delta fillestare nuk përfundoi; duke shkarkuar APK të plotë.</string>
+    <string name="apk_missing_or_unreadable">Skedari APK mungson ose nuk mund të lexohet: %1$s</string>
+    <string name="apk_fileprovider_error">Gabim i rrugës FileProvider: %1$s</string>
+    <string name="apk_no_installer">Nuk ka instalues paketash Android në këtë pajisje</string>
+    <string name="apk_permission_denied">Leja u refuzua gjatë hapjes së instaluesit APK</string>
+    <string name="apk_installer_launch_failed">Dështoi hapja e instaluesit APK</string>
+    <string name="apk_unknown_sources_error">Nuk mund të hapen cilësimet e burimeve të panjohura të aplikacioneve</string>
     <string name="auto_check_update">Kontroll automatik për përditësim</string>
     <string name="auto_check_update_desc">Kontrollo automatikisht versionet e reja të aplikacionit gjatë nisjes.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">Shikoni repositorin e GitHub</string>
     <string name="github_latest_release">&quot;Versioni më i ri &quot;</string>
     <string name="github_latest_release_desc">Kërkoni version të ri dhe histori ndryshimesh</string>
+    <string name="github_discussions">Diskutime në GitHub</string>
+    <string name="github_discussions_desc">Bëni pyetje, raportoni gabime ose ndani përshtypje</string>
     <string name="github_issue">Problem në GitHub</string>
     <string name="github_issue_desc">Dërgo një problem për raportim të gabimit ose kërkesë funksioni</string>
     <string name="privacy_policy">Politika e privatësisë</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">Jo e autentikuar</string>
     <string name="lastfm_show_password">Shfaq fjalëkalimin</string>
     <string name="lastfm_hide_password">Fshih fjalëkalimin</string>
+    <string name="login_with_username_password">Hyr me emër përdoruesi/fjalëkalim</string>
+    <string name="lastfm_authorize_toast">Autorizohuni në shfletues, më pas klikoni Merr Seancën</string>
+    <string name="lastfm_enter_credentials">Fillimisht shkruani emrin e përdoruesit dhe fjalëkalimin</string>
+    <string name="lastfm_get_session_failed">Marrja e seancës në Last.fm dështoi: %1$s</string>
+    <string name="lastfm_login_failed">Hyrja në Last.fm dështoi</string>
+    <string name="lastfm_login_failed_detail">Hyrja në Last.fm dështoi: %1$s</string>
+    <string name="lastfm_logged_in">Hyrë në Last.fm</string>
+    <string name="lastfm_logged_in_as">Hyrë në Last.fm si %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Aktivizo Libre.fm</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Aktivizo ListenBrainz</string>
     <string name="listenbrainz_user_token">Token i Përdoruesit</string>
+    <string name="listenbrainz_user_token_desc">Merrni token-in tuaj nga https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Token i Përdoruesit ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Hapni profilin tuaj ListenBrainz përmes AuthTabIntent, kopjoni Token-in e Përdoruesit, më pas ngjitni atë më poshtë.</string>
+    <string name="open_listenbrainz_profile">Hap Profilin ListenBrainz</string>
+    <string name="connected_as">I lidhur si %1$s</string>
+    <string name="verify_and_save">Verifiko &amp; Ruaj</string>
+    <string name="listenbrainz_enter_token_first">Fillimisht shkruani token-in e përdoruesit tuaj ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Token ListenBrainz u ruajt</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Shfaq Madhësinë Aktuale të Ekipit</string>

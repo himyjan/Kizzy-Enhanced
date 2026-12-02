@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Ähli Alanlary Arassa Et</string>
     <string name="copy">Göçür</string>
     <string name="copied_to_clipboard">Wagtlaýyn ýatda saklanyldy</string>
+    <string name="paste">Goý</string>
     <string name="update">Täzelemek</string>
     <string name="restart">Täzeden başlamak</string>
     <string name="stop">Bes etmek</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Programma Aňladýjysy RPC-i başlandy</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Mediýa RPC</string>
     <string name="media_rpc_details">Discord üçin häzirki mediýa birleşigini Mediýa RPC bilen ulanýar.</string>
     <string name="enable_media_rpc">Mediýa RPC-i ýhala</string>
     <string name="start_media_rpc">Mediýa RPC-i Başlat</string>
     <string name="start_media_rpc_toast">Mediýa RPC-i başlandy</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Öz RPC</string>
     <string name="custom_rpc_details">Şahsy Rich Presence ýasamaga Öz RPC bilen ýer berýär.</string>
     <string name="enable_custom_rpc">Şahsy RPC-i ýhala</string>
     <string name="start_custom_rpc_toast">Öz RPC Başlatma Habary</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Konsol RPC Başlatma Habary</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Eldeki RPC</string>
     <string name="manual_rpc_details">Programma Aňladýjysy RPC we Mediýa RPC arasynda geziň.</string>
     <string name="enable_manual_rpc">Eldeki RPC-i ýhala</string>
     <string name="start_manual_rpc">Eldeki RPC-i Başlat</string>
@@ -341,20 +345,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord arkaly girmek</string>
+    <string name="paste_account_token">Hesap belgisini el bilen goýuň</string>
     <string name="logged_in">Içeri girdi</string>
     <string name="logout">Hasapdan çykmak</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Programma ID</string>
     <string name="custom_application_id">Şahsy Faýlyýat Programma ID</string>
     <string name="custom_application_id_desc">Adaty Discord Programma ID-ni ýaýýar</string>
+    <string name="application_id_invalid">Gecerli Program ID giriziň</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Birikdirme usuly</string>
     <string name="rpc_connection_method_desc">Kizzy-niň Discord-y nähili birikdirýändigi saýlaň</string>
+    <string name="currently_using">Häzir ulanylyar: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (siziň Discord hasabyňyz)</string>
     <string name="discord_oauth2_authorize">Discord-a birik</string>
     <string name="discord_oauth2_authorize_desc">Kizzy-niň siziň hereketiňizi Discord profiliňizde görkezmegine rugsat beriň</string>
     <string name="discord_oauth2_client_id">Discord OAuth Mijiz ID</string>
+    <string name="discord_oauth2_client_id_desc">İtirili Discord Application ID (Client ID) https://discord.com/developers/applications. Gateway birikmesini ulanmak üçin boş goý.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC Programy %1$s</string>
+    <string name="tap_to_authorize_app">Programma %1$s üçin razylyk bermek üçin basyň</string>
+    <string name="authorized_app">Razylyk berildi • programma %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC Programy %1$s üçin razylyk berildi</string>
+    <string name="authorization_failed">Razylyk bermedi</string>
+    <string name="unexpected_error">Garaşylmadyk ýalňyşlyk: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Uljanyjy Profili</string>
@@ -446,6 +461,11 @@
     <string name="pause_logs">Loglary Durat</string>
     <string name="resume_logs">Loglary Dowam Et</string>
     <string name="filter_logs">Loglary Süz</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Başynga Git</string>
     <string name="jump_to_bottom">Aşakyna Git</string>
     <string name="save_logs_to_file">Loglary faýda ýazyň</string>
@@ -467,6 +487,40 @@
     <string name="update_no_updates_available">Täzelik ýok</string>
     <string name="update_installing">Ornatylýar…</string>
     <string name="update_download_error">Üçýükleme düşmedi. Täzeden synanyşyň.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta ýüklänilýär</string>
+    <string name="ota_stage_applying_delta">Delta ýerine ýetirilýär</string>
+    <string name="ota_stage_downloading_entry_bundle">Giriş paketi ýüklänilýär</string>
+    <string name="ota_stage_applying_entry_delta">Giriş deltasy ýerine ýetirilýär</string>
+    <string name="ota_stage_rebuilding_apk">APK täzeden ýasalýar</string>
+    <string name="ota_stage_downloading_update">Täzelik ýüklänilýär</string>
+    <string name="ota_stage_verifying_checksum">Checksum barlanýar</string>
+    <string name="ota_update_ready">Täzelik taýýar</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ornatmak üçin taýýar.</string>
+    <string name="ota_reconstructed_delta">ABI delta paýty bilen täzeden göçürildi &amp; barlandy.</string>
+    <string name="ota_full_apk_verified">Tołyk APK ýüklendi &amp; barlandy.</string>
+    <string name="ota_install">Ornat</string>
+    <string name="ota_update_error">Täzelik ýalňyşlygy</string>
+    <string name="update_status_ready">Taýýar</string>
+    <string name="update_status_preparing_delta">Delta paýty taýýarlanýar...</string>
+    <string name="update_status_downloading_full">Çygaryşyň tolyk APK-sy ýüklänilýär...</string>
+    <string name="update_status_patched_ready">Paýlanan APK ornatmak üçin taýýar</string>
+    <string name="update_status_full_ready">Tołyk APK ornatmak üçin taýýar</string>
+    <string name="update_status_update_ready">Täzelik ornatmak üçin taýýar</string>
+    <string name="update_status_installing">Paket gurucusy açylýar...</string>
+    <string name="update_status_failed">Täzelik düşmedi</string>
+    <string name="update_install_delta">Delta ornat</string>
+    <string name="update_install_apk">APK ornat</string>
+    <string name="update_unable_launch_installer">Gurucy işe garyp bolmady</string>
+    <string name="update_prepare_failed">Täzelik taýýarlanmady</string>
+    <string name="update_enable_unknown_apps">Kizzy üçin \'Näbelli programlary ornatmak\' bölegini ýhala soň täzeden synanyşyň.</string>
+    <string name="update_entry_delta_fallback">Giriş deltasy ornatygy tamamlanmady; tolyk APK ýüklänilýär.</string>
+    <string name="apk_missing_or_unreadable">APK faýly ýok ýa-da okalmaýar: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider ýoly ýalňyşlygy: %1$s</string>
+    <string name="apk_no_installer">Bu cihazda Android paket gurucysy ýok</string>
+    <string name="apk_permission_denied">APK gurucusy işe garýan wagtta razylyk reddedildi</string>
+    <string name="apk_installer_launch_failed">APK gurucusy işe garyp bolmady</string>
+    <string name="apk_unknown_sources_error">Näbelli çeşmeler sozlamalaryny açmak hiç tutmady</string>
     <string name="auto_check_update">Täzelik üçin awtomatik barla</string>
     <string name="auto_check_update_desc">Programmanyň başlangyçda täze wersiyalaryny awtomatik barla.</string>
 
@@ -475,6 +529,8 @@
     <string name="github_readme_desc">GitHub depoýyny barla</string>
     <string name="github_latest_release">&quot;Iň soňky nesşir&quot;</string>
     <string name="github_latest_release_desc">Täze wersiýa we äňes üçin goýuw barla</string>
+    <string name="github_discussions">GitHub Sühbetleri</string>
+    <string name="github_discussions_desc">Sorag ber, bugan habar ber ýa-da fikir paýlaş</string>
     <string name="github_issue">GitHub meselesi</string>
     <string name="github_issue_desc">Bugan habar ýa-da mümkinçilik sovrany üçin mesele ber</string>
     <string name="privacy_policy">Gizlinlik syýasaty</string>
@@ -504,6 +560,14 @@
     <string name="lastfm_not_authenticated">Tassyklanmadyk</string>
     <string name="lastfm_show_password">Gizlinlik sözi gör</string>
     <string name="lastfm_hide_password">Gizlinlik sözi gizle</string>
+    <string name="login_with_username_password">Ulanyjy ady/parol bilen içeri gir</string>
+    <string name="lastfm_authorize_toast">Brauzerde razylyk ber, soň \'Oturuş al\' düwmesine bas</string>
+    <string name="lastfm_enter_credentials">Öňen ulanyjy ady we parol giriziň</string>
+    <string name="lastfm_get_session_failed">Last.fm oturuş almak düşmedi: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm içeri girmek düşmedi</string>
+    <string name="lastfm_login_failed_detail">Last.fm içeri girmek düşmedi: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm içeri girdi</string>
+    <string name="lastfm_logged_in_as">%1$s hökmünde Last.fm içeri girdi</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm-i ýhala</string>
@@ -515,6 +579,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz-i ýhala</string>
     <string name="listenbrainz_user_token">Ulanyjy Belgisi</string>
+    <string name="listenbrainz_user_token_desc">Belgini bu salgadan al: https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz Ulanyjy Belgisi</string>
+    <string name="listenbrainz_setup_desc">ListenBrainz sahypaňy AuthTabIntent arkaly aç, Ulanyjy Belgisini göçür, soň aşakda goý.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz Sahypaýy Aç</string>
+    <string name="connected_as">%1$s hökmünde baglandy</string>
+    <string name="verify_and_save">Barla &amp; Sakla</string>
+    <string name="listenbrainz_enter_token_first">Öňen ListenBrainz ulanyjy belgisini giriziň</string>
+    <string name="listenbrainz_token_saved">ListenBrainz belgisi ýatda saklandy</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Şu wagtatyň gürpüň ululygyny gör</string>

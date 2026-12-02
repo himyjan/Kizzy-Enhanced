@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Golește toate câmpurile</string>
     <string name="copy">Copiază</string>
     <string name="copied_to_clipboard">Copiat în clipboard</string>
+    <string name="paste">Lipește</string>
     <string name="update">Actualizează</string>
     <string name="restart">Repornește</string>
     <string name="stop">Oprește</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Detectarea aplicațiilor RPC a început</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC media</string>
     <string name="media_rpc_details">Folosește combinația ta media curentă pentru Discord cu Media RPC.</string>
     <string name="enable_media_rpc">Activează Media RPC</string>
     <string name="start_media_rpc">Pornește Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC a început</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC personalizat</string>
     <string name="custom_rpc_details">Permite crearea unei prezențe extinse personalizate cu Custom RPC.</string>
     <string name="enable_custom_rpc">Activează Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC a început</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC a început</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC manual</string>
     <string name="manual_rpc_details">Comută între Detectarea Aplicațiilor RPC și Media RPC.</string>
     <string name="enable_manual_rpc">Activează Manual RPC</string>
     <string name="start_manual_rpc">Pornește Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Autentifică-te cu Discord</string>
+    <string name="paste_account_token">Lipește manual jetonul contului</string>
     <string name="logged_in">Conectat</string>
     <string name="logout">Deconectare</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID aplicație</string>
     <string name="custom_application_id">ID aplicație Discord personalizat</string>
     <string name="custom_application_id_desc">Suprascrie ID-ul implicit al aplicației Discord</string>
+    <string name="application_id_invalid">Vă rugăm să introduceți un ID de aplicație valid</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Metodă de conectare</string>
     <string name="rpc_connection_method_desc">Alegeți cum se conectează Kizzy la Discord</string>
+    <string name="currently_using">Se utilizează în prezent: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (contul dumneavoastră Discord)</string>
     <string name="discord_oauth2_authorize">Conectați-vă la Discord</string>
     <string name="discord_oauth2_authorize_desc">Permiteți lui Kizzy să afișeze activitatea dumneavoastră pe profilul Discord</string>
     <string name="discord_oauth2_client_id">ID client Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">ID de aplicație Discord opțional (Client ID) de pe https://discord.com/developers/applications. Lăsați gol pentru a folosi conexiunea Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Aplicația RPC %1$s</string>
+    <string name="tap_to_authorize_app">Atingeți pentru a autoriza aplicația %1$s</string>
+    <string name="authorized_app">Autorizat • aplicația %1$s</string>
+    <string name="rpc_app_authorized_toast">Aplicația RPC %1$s a fost autorizată</string>
+    <string name="authorization_failed">Autorizarea a eșuat</string>
+    <string name="unexpected_error">Eroare neașteptată: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profil utilizator</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">Pauzează jurnalele</string>
     <string name="resume_logs">Relua jurnalele</string>
     <string name="filter_logs">Filtrează jurnalele</string>
+    <string name="log_level_verbose">Detaliat</string>
+    <string name="log_level_debug">Depanare</string>
+    <string name="log_level_info">Informație</string>
+    <string name="log_level_warn">Avertisment</string>
+    <string name="log_level_error">Eroare</string>
     <string name="jump_to_top">Sari sus</string>
     <string name="jump_to_bottom">Sari jos</string>
     <string name="save_logs_to_file">Salvează jurnalele în fișier</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">Nu există actualizări</string>
     <string name="update_installing">Se instalează…</string>
     <string name="update_download_error">Descărcarea a eșuat. Încercați din nou.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Se descarcă delta</string>
+    <string name="ota_stage_applying_delta">Se aplică delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Se descarcă pachetul inițial</string>
+    <string name="ota_stage_applying_entry_delta">Se aplică delta pachetului inițial</string>
+    <string name="ota_stage_rebuilding_apk">Se reconstruiește APK</string>
+    <string name="ota_stage_downloading_update">Se descarcă actualizarea</string>
+    <string name="ota_stage_verifying_checksum">Se verifică suma de control</string>
+    <string name="ota_update_ready">Actualizare gata</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) este gata de instalat.</string>
+    <string name="ota_reconstructed_delta">Reconstruit prin patch delta ABI &amp; verificat.</string>
+    <string name="ota_full_apk_verified">APK complet descărcat &amp; verificat.</string>
+    <string name="ota_install">Instalează</string>
+    <string name="ota_update_error">Eroare de actualizare</string>
+    <string name="update_status_ready">Gata</string>
+    <string name="update_status_preparing_delta">Se pregătește patch-ul delta...</string>
+    <string name="update_status_downloading_full">Se descarcă APK-ul complet al versiunii...</string>
+    <string name="update_status_patched_ready">APK modificat pregătit pentru instalare</string>
+    <string name="update_status_full_ready">APK complet pregătit pentru instalare</string>
+    <string name="update_status_update_ready">Actualizare pregătită pentru instalare</string>
+    <string name="update_status_installing">Se deschide programul de instalare...</string>
+    <string name="update_status_failed">Actualizarea a eșuat</string>
+    <string name="update_install_delta">Instalează delta</string>
+    <string name="update_install_apk">Instalează APK</string>
+    <string name="update_unable_launch_installer">Nu se poate lansa programul de instalare</string>
+    <string name="update_prepare_failed">Nu s-a putut pregăti actualizarea</string>
+    <string name="update_enable_unknown_apps">Vă rugăm să activați \'Instalarea aplicațiilor necunoscute\' pentru Kizzy, apoi încercați din nou.</string>
+    <string name="update_entry_delta_fallback">Instalarea delta nu s-a finalizat; se descarcă APK-ul complet.</string>
+    <string name="apk_missing_or_unreadable">Fișierul APK lipsește sau nu poate fi citit: %1$s</string>
+    <string name="apk_fileprovider_error">Eroare de cale FileProvider: %1$s</string>
+    <string name="apk_no_installer">Nu există un program de instalare a pachetelor Android pe acest dispozitiv</string>
+    <string name="apk_permission_denied">Permisiunea a fost refuzată la lansarea programului de instalare APK</string>
+    <string name="apk_installer_launch_failed">Nu s-a putut lansa programul de instalare APK</string>
+    <string name="apk_unknown_sources_error">Nu se pot deschide setările pentru surse de aplicații necunoscute</string>
     <string name="auto_check_update">Verifică automat actualizările</string>
     <string name="auto_check_update_desc">Verifică automat noi versiuni ale aplicației la pornire.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">Verificați repository-ul GitHub</string>
     <string name="github_latest_release">&quot;Ultima versiune &quot;</string>
     <string name="github_latest_release_desc">Căutați versiuni noi și jurnalul de modificări</string>
+    <string name="github_discussions">Discuții GitHub</string>
+    <string name="github_discussions_desc">Puneți întrebări, raportați erori sau oferiți feedback</string>
     <string name="github_issue">Problema GitHub</string>
     <string name="github_issue_desc">Trimiteți o problemă pentru raport de eroare sau cerere de funcționalitate</string>
     <string name="privacy_policy">Politica de confidențialitate</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">Neautentificat</string>
     <string name="lastfm_show_password">Afișează parola</string>
     <string name="lastfm_hide_password">Ascunde parola</string>
+    <string name="login_with_username_password">Autentificare cu nume de utilizator/parolă</string>
+    <string name="lastfm_authorize_toast">Autorizați în browser, apoi faceți clic pe Obține sesiunea</string>
+    <string name="lastfm_enter_credentials">Introduceți mai întâi numele de utilizator și parola</string>
+    <string name="lastfm_get_session_failed">Obținerea sesiunii Last.fm a eșuat: %1$s</string>
+    <string name="lastfm_login_failed">Conectarea la Last.fm a eșuat</string>
+    <string name="lastfm_login_failed_detail">Conectarea la Last.fm a eșuat: %1$s</string>
+    <string name="lastfm_logged_in">Conectat la Last.fm</string>
+    <string name="lastfm_logged_in_as">Conectat la Last.fm ca %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Activează Libre.fm</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Activează ListenBrainz</string>
     <string name="listenbrainz_user_token">Jetonul utilizatorului</string>
+    <string name="listenbrainz_user_token_desc">Obțineți jetonul de pe https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Jetonul utilizatorului ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Deschideți-vă profilul ListenBrainz prin AuthTabIntent, copiați jetonul utilizatorului, apoi lipiți-l mai jos.</string>
+    <string name="open_listenbrainz_profile">Deschideți profilul ListenBrainz</string>
+    <string name="connected_as">Conectat ca %1$s</string>
+    <string name="verify_and_save">Verifică &amp; Salvează</string>
+    <string name="listenbrainz_enter_token_first">Introduceți mai întâi jetonul de utilizator ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Jetonul ListenBrainz a fost salvat</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Afișează dimensiunea curentă a grupului</string>

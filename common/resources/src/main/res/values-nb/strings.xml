@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Tøm alle felter</string>
     <string name="copy">Kopier</string>
     <string name="copied_to_clipboard">Kopiert til utklippstavlen</string>
+    <string name="paste">Lim inn</string>
     <string name="update">Oppdater</string>
     <string name="restart">Start på nytt</string>
     <string name="stop">Stopp</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Appgjenkjenning RPC startet</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medie-RPC</string>
     <string name="media_rpc_details">Bruker dine nåværende medier for Discord med Media RPC.</string>
     <string name="enable_media_rpc">Aktiver Media RPC</string>
     <string name="start_media_rpc">Start Medie-RPC</string>
     <string name="start_media_rpc_toast">Media RPC startet</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Egendefinert RPC</string>
     <string name="custom_rpc_details">Gjør det mulig å opprette egendefinert Rich Presence med Custom RPC.</string>
     <string name="enable_custom_rpc">Aktiver Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC startet</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC startet</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuell RPC</string>
     <string name="manual_rpc_details">Bytt mellom appgjenkjenning RPC og Media RPC.</string>
     <string name="enable_manual_rpc">Aktiver Manual RPC</string>
     <string name="start_manual_rpc">Start Eksperimentell RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Logg inn med Discord</string>
+    <string name="paste_account_token">Lim inn kontotoken manuelt</string>
     <string name="logged_in">Innlogget</string>
     <string name="logout">Logg ut</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Applikasjons-ID</string>
     <string name="custom_application_id">Tilpasset aktivitetsapplikasjons-ID</string>
     <string name="custom_application_id_desc">Overskriver standard Discord-applikasjons-ID</string>
+    <string name="application_id_invalid">Skriv inn en gyldig applikasjons-ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Tilkoblingsmetode</string>
     <string name="rpc_connection_method_desc">Velg hvordan Kizzy kobler til Discord</string>
+    <string name="currently_using">Bruker for tiden: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord-kontoen din)</string>
     <string name="discord_oauth2_authorize">Koble til Discord</string>
     <string name="discord_oauth2_authorize_desc">La Kizzy vise aktiviteten din på profilen din på Discord</string>
     <string name="discord_oauth2_client_id">Discord OAuth-klient-ID</string>
+    <string name="discord_oauth2_client_id_desc">Valgfri Discord-applikasjons-ID (Client ID) fra https://discord.com/developers/applications. La stå tomt for å bruke Gateway-tilkoblingen.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-app %1$s</string>
+    <string name="tap_to_authorize_app">Trykk for å godkjenne appen %1$s</string>
+    <string name="authorized_app">Godkjent • app %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-app %1$s er godkjent</string>
+    <string name="authorization_failed">Godkjenning mislyktes</string>
+    <string name="unexpected_error">Uventet feil: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Brukerprofil</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Pause loggene</string>
     <string name="resume_logs">Fortsett loggene</string>
     <string name="filter_logs">Filtrer loggene</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Hopp til toppen</string>
     <string name="jump_to_bottom">Hopp til bunnen</string>
     <string name="save_logs_to_file">Lagre loggene i en fil</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Ingen oppdateringer tilgjengelig</string>
     <string name="update_installing">Installerer…</string>
     <string name="update_download_error">Nedlasting mislyktes. Prøv igjen.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Laster ned delta</string>
+    <string name="ota_stage_applying_delta">Bruker delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Laster ned entry-bunt</string>
+    <string name="ota_stage_applying_entry_delta">Bruker entry-delta</string>
+    <string name="ota_stage_rebuilding_apk">Bygger APK på nytt</string>
+    <string name="ota_stage_downloading_update">Laster ned oppdatering</string>
+    <string name="ota_stage_verifying_checksum">Verifiserer sjekksum</string>
+    <string name="ota_update_ready">Oppdatering klar</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) er klar til å installeres.</string>
+    <string name="ota_reconstructed_delta">Rekonstruert via ABI-delta-patch og verifisert.</string>
+    <string name="ota_full_apk_verified">Full APK lastet ned og verifisert.</string>
+    <string name="ota_install">Installer</string>
+    <string name="ota_update_error">Oppdateringsfeil</string>
+    <string name="update_status_ready">Klar</string>
+    <string name="update_status_preparing_delta">Forbereder entry-delta-patch...</string>
+    <string name="update_status_downloading_full">Laster ned fullstendig release-APK...</string>
+    <string name="update_status_patched_ready">Patchet APK klar til å installeres</string>
+    <string name="update_status_full_ready">Full APK klar til å installeres</string>
+    <string name="update_status_update_ready">Oppdatering klar til å installeres</string>
+    <string name="update_status_installing">Åpner pakkeinstaller...</string>
+    <string name="update_status_failed">Oppdatering mislyktes</string>
+    <string name="update_install_delta">Installer delta</string>
+    <string name="update_install_apk">Installer APK</string>
+    <string name="update_unable_launch_installer">Kunne ikke starte installasjonsprogrammet</string>
+    <string name="update_prepare_failed">Kunne ikke forberede oppdateringen</string>
+    <string name="update_enable_unknown_apps">Aktiver «Installer ukjente apper» for Kizzy, og prøv igjen.</string>
+    <string name="update_entry_delta_fallback">Installasjon av entry-delta ble ikke fullført; laster ned full APK.</string>
+    <string name="apk_missing_or_unreadable">APK-filen mangler eller kan ikke leses: %1$s</string>
+    <string name="apk_fileprovider_error">Feil i FileProvider-sti: %1$s</string>
+    <string name="apk_no_installer">Ingen Android-pakkeinstaller tilgjengelig på denne enheten</string>
+    <string name="apk_permission_denied">Tillatelse nektet ved oppstart av APK-installer</string>
+    <string name="apk_installer_launch_failed">Kunne ikke starte APK-installeren</string>
+    <string name="apk_unknown_sources_error">Kunne ikke åpne innstillingene for ukjente appkilder</string>
     <string name="auto_check_update">Sjekk automatisk etter oppdateringer</string>
     <string name="auto_check_update_desc">Sjekk automatisk etter nye appversjoner ved oppstart.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Vis GitHub-lageret</string>
     <string name="github_latest_release">&amp;quot;Nyeste versjon &amp;quot;</string>
     <string name="github_latest_release_desc">Finn ny versjon og endringslogg</string>
+    <string name="github_discussions">GitHub-diskusjoner</string>
+    <string name="github_discussions_desc">Still spørsmål, rapporter feil eller del tilbakemeldinger</string>
     <string name="github_issue">GitHub-problem</string>
     <string name="github_issue_desc">Send inn en sak for feilrapportering eller funksjonsforespørsler</string>
     <string name="privacy_policy">Personvernpolicy</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Ikke autentisert</string>
     <string name="lastfm_show_password">Vis passord</string>
     <string name="lastfm_hide_password">Skjul passord</string>
+    <string name="login_with_username_password">Logg inn med brukernavn/passord</string>
+    <string name="lastfm_authorize_toast">Godkjenn i nettleseren, og klikk deretter på Hent økt</string>
+    <string name="lastfm_enter_credentials">Skriv inn brukernavn og passord først</string>
+    <string name="lastfm_get_session_failed">Last.fm klarte ikke å hente økt: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-innlogging mislyktes</string>
+    <string name="lastfm_login_failed_detail">Last.fm-innlogging mislyktes: %1$s</string>
+    <string name="lastfm_logged_in">Logget inn på Last.fm</string>
+    <string name="lastfm_logged_in_as">Logget inn på Last.fm som %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Aktiver Libre.fm</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Aktiver ListenBrainz</string>
     <string name="listenbrainz_user_token">Bruker-token</string>
+    <string name="listenbrainz_user_token_desc">Hent tokenet ditt fra https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz-brukertoken</string>
+    <string name="listenbrainz_setup_desc">Åpne ListenBrainz-profilen din via AuthTabIntent, kopier brukertokenet, og lim det inn nedenfor.</string>
+    <string name="open_listenbrainz_profile">Åpne ListenBrainz-profil</string>
+    <string name="connected_as">Tilkoblet som %1$s</string>
+    <string name="verify_and_save">Verifiser &amp; lagre</string>
+    <string name="listenbrainz_enter_token_first">Skriv inn ListenBrainz-brukertokenet først</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-token lagret</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Vis nåværende gruppestørrelse</string>

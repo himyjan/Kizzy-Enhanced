@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Barcha maydonlarni tozalash</string>
     <string name="copy">Nusxalash</string>
     <string name="copied_to_clipboard">Buferga nusxalandi</string>
+    <string name="paste">Qo\'yish</string>
     <string name="update">Yangilash</string>
     <string name="restart">Qayta ishga tushirish</string>
     <string name="stop">To\'xtatish</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Ilova aniqlash RPC boshlanish xabarnomasi</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Mediya RPC</string>
     <string name="media_rpc_details">Discord uchun joriy media kombinatsiyangizdan Media RPC yordamida foydalanadi.</string>
     <string name="enable_media_rpc">Media RPC yoqish</string>
     <string name="start_media_rpc">Media RPC boshlash</string>
     <string name="start_media_rpc_toast">Media RPC boshlandi</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Maxsus RPC</string>
     <string name="custom_rpc_details">Maxsus Rich Presence yaratishga Custom RPC yordamida imkon beradi.</string>
     <string name="enable_custom_rpc">Custom RPC yoqish</string>
     <string name="start_custom_rpc_toast">Custom RPC boshlandi</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC boshlandi</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Qo\'lda RPC</string>
     <string name="manual_rpc_details">Ilova aniqlash RPC va Media RPC orasida o\'ting.</string>
     <string name="enable_manual_rpc">Manual RPC yoqish</string>
     <string name="start_manual_rpc">Manual RPC boshlash</string>
@@ -336,20 +340,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord orqali kirish</string>
+    <string name="paste_account_token">Hisob tokeningizni qo\'lda kiriting</string>
     <string name="logged_in">Kirildi</string>
     <string name="logout">Chiqish</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Ilova ID</string>
     <string name="custom_application_id">Maxsus Discord ilova ID</string>
     <string name="custom_application_id_desc">Standart Discord ilova ID\'sini almashtiradi</string>
+    <string name="application_id_invalid">Iltimos, yaroqli Ilova ID kiriting</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Ulanish usuli</string>
     <string name="rpc_connection_method_desc">Kizzy Discord\'ga qanday ulanishini tanlang</string>
+    <string name="currently_using">Hozir ishlatilmoqda: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (sizning Discord hisobingiz)</string>
     <string name="discord_oauth2_authorize">Discord\'ga ulanish</string>
     <string name="discord_oauth2_authorize_desc">Kizzy\'ga Discord profilingizda faolligingizni ko\'rsatishga ruxsat bering</string>
     <string name="discord_oauth2_client_id">Discord OAuth Mijoz ID</string>
+    <string name="discord_oauth2_client_id_desc">https://discord.com/developers/applications manzilidan ixtiyoriy Discord Ilova ID (Client ID). Gateway ulanishidan foydalanish uchun bo\'sh qoldiring.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC ilovasi %1$s</string>
+    <string name="tap_to_authorize_app">%1$s ilovasiga ruxsat berish uchun bosing</string>
+    <string name="authorized_app">Ruxsat berildi • ilova %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC ilovasi %1$s ga ruxsat berildi</string>
+    <string name="authorization_failed">Avtorizatsiya amalga oshmadi</string>
+    <string name="unexpected_error">Kutilmagan xato: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Foydalanuvchi profili</string>
@@ -442,6 +457,11 @@
     <string name="pause_logs">Loglarni pauza qilish</string>
     <string name="resume_logs">Loglarni davom ettirish</string>
     <string name="filter_logs">Loglarni filtrlash</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Boshiga o\'tish</string>
     <string name="jump_to_bottom">Oxiriga o\'tish</string>
     <string name="save_logs_to_file">Loglarni faylga saqlash</string>
@@ -462,6 +482,40 @@
     <string name="update_no_updates_available">Yangilanishlar mavjud emas</string>
     <string name="update_installing">O\'rnatilmoqda…</string>
     <string name="update_download_error">Yuklab olish amalga oshmadi. Qayta urinib ko\'ring.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta yuklanmoqda</string>
+    <string name="ota_stage_applying_delta">Delta qo\'llanmoqda</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle yuklanmoqda</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta qo\'llanmoqda</string>
+    <string name="ota_stage_rebuilding_apk">APK qayta qurilmoqda</string>
+    <string name="ota_stage_downloading_update">Yangilanish yuklanmoqda</string>
+    <string name="ota_stage_verifying_checksum">Cheksum tekshirilmoqda</string>
+    <string name="ota_update_ready">Yangilanish tayyor</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) o\'rnatishga tayyor.</string>
+    <string name="ota_reconstructed_delta">ABI delta patch orqali qayta tiklandi &amp; tekshirildi.</string>
+    <string name="ota_full_apk_verified">To\'liq APK yuklab olindi &amp; tekshirildi.</string>
+    <string name="ota_install">O\'rnatish</string>
+    <string name="ota_update_error">Yangilanish xatosi</string>
+    <string name="update_status_ready">Tayyor</string>
+    <string name="update_status_preparing_delta">Entry-delta patch tayyorlanmoqda...</string>
+    <string name="update_status_downloading_full">To\'liq chiqarish APK yuklanmoqda...</string>
+    <string name="update_status_patched_ready">Patchlangan APK o\'rnatishga tayyor</string>
+    <string name="update_status_full_ready">To\'liq APK o\'rnatishga tayyor</string>
+    <string name="update_status_update_ready">Yangilanish o\'rnatishga tayyor</string>
+    <string name="update_status_installing">O\'rnatish dasturi ochilmoqda...</string>
+    <string name="update_status_failed">Yangilanish amalga oshmadi</string>
+    <string name="update_install_delta">Delta o\'rnatish</string>
+    <string name="update_install_apk">APK o\'rnatish</string>
+    <string name="update_unable_launch_installer">O\'rnatish dasturini ishga tushirib bo\'lmadi</string>
+    <string name="update_prepare_failed">Yangilanishni tayyorlab bo\'lmadi</string>
+    <string name="update_enable_unknown_apps">Kizzy uchun \'Install unknown apps\' sozlamasini yoqing, so\'ng qayta urinib ko\'ring.</string>
+    <string name="update_entry_delta_fallback">Entry-delta o\'rnatuvi yakunlanmadi; to\'liq APK yuklanmoqda.</string>
+    <string name="apk_missing_or_unreadable">APK fayli topilmadi yoki o\'qib bo\'lmadi: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider yo\'li xatosi: %1$s</string>
+    <string name="apk_no_installer">Bu qurilmada Android paket o\'rnatuvchi mavjud emas</string>
+    <string name="apk_permission_denied">APK o\'rnatuvchisini ishga tushirishda ruxsat berilmadi</string>
+    <string name="apk_installer_launch_failed">APK o\'rnatuvchisini ishga tushirib bo\'lmadi</string>
+    <string name="apk_unknown_sources_error">Noma\'lum ilovalar sozlamalarini ochib bo\'lmadi</string>
     <string name="auto_check_update">Avtomatik yangilanishni tekshirish</string>
     <string name="auto_check_update_desc">Ilova ishga tushganda yangi ilova versiyalarini avtomatik tekshirish.</string>
 
@@ -470,6 +524,8 @@
     <string name="github_readme_desc">GitHub repositoriyasini ko\'ring</string>
     <string name="github_latest_release">&quot;Oxirgi chiqarish &quot;</string>
     <string name="github_latest_release_desc">Yangi versiya va o\'zgarishlar tarixini qidiring</string>
+    <string name="github_discussions">GitHub muhokamalari</string>
+    <string name="github_discussions_desc">Savollar bering, xatolar haqida xabar bering yoki fikr ulashing</string>
     <string name="github_issue">GitHub masalasi</string>
     <string name="github_issue_desc">Xato hisoboti yoki yangi imkoniyat so\'rovi uchun masala yuboring</string>
     <string name="privacy_policy">Maxfiylik siyosati</string>
@@ -499,6 +555,14 @@
     <string name="lastfm_not_authenticated">Autentifikatsiya qilmagan</string>
     <string name="lastfm_show_password">"Parolni ko'rsatish"</string>
     <string name="lastfm_hide_password">Parolni yashirish</string>
+    <string name="login_with_username_password">Foydalanuvchi nomi/parol bilan kirish</string>
+    <string name="lastfm_authorize_toast">Brauzerda ruxsat bering, so\'ng «Sessiya olish» tugmasini bosing</string>
+    <string name="lastfm_enter_credentials">Avval foydalanuvchi nomi va parolni kiriting</string>
+    <string name="lastfm_get_session_failed">Last.fm sessiyasini olish amalga oshmadi: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm ga kirish amalga oshmadi</string>
+    <string name="lastfm_login_failed_detail">Last.fm ga kirish amalga oshmadi: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm ga kirdingiz</string>
+    <string name="lastfm_logged_in_as">Last.fm ga %1$s sifatida kirdingiz</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">"Libre.fm'ni yoqish"</string>
@@ -510,6 +574,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">"ListenBrainz'ni yoqish"</string>
     <string name="listenbrainz_user_token">Foydalanuvchi tokeni</string>
+    <string name="listenbrainz_user_token_desc">Tokeningizni https://listenbrainz.org/profile/ dan oling.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz foydalanuvchi tokeni</string>
+    <string name="listenbrainz_setup_desc">ListenBrainz profilingizni AuthTabIntent orqali oching, Foydalanuvchi tokenini nusxalang, so\'ng uni quyiga qo\'ying.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz profilini ochish</string>
+    <string name="connected_as">%1$s sifatida ulandi</string>
+    <string name="verify_and_save">Tekshirish &amp; Saqlash</string>
+    <string name="listenbrainz_enter_token_first">Avval ListenBrainz foydalanuvchi tokenini kiriting</string>
+    <string name="listenbrainz_token_saved">ListenBrainz tokeni saqlandi</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">"Joriy guruh hajmini ko'rsatish"</string>

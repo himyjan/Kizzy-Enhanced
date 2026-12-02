@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Մաքրել բոլոր դաշտերը</string>
     <string name="copy">Պատճենել</string>
     <string name="copied_to_clipboard">Պատճենված է սեփնաթերթին</string>
+    <string name="paste">Տեղադրել</string>
     <string name="update">Թարմացնել</string>
     <string name="restart">Վերագիտել</string>
     <string name="stop">Կանգնեցնել</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Հավելերի հայտնաբերում RPC-ն սկսվել է</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Մեդիա RPC</string>
     <string name="media_rpc_details">Օգտագործում է ձեր ընթացիկ մեդիա համադրությունը Discord-ի համար Media RPC-ի միջոցով.</string>
     <string name="enable_media_rpc">Միացնել Media RPC</string>
     <string name="start_media_rpc">Սկսել Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC-ն սկսվել է</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Հատուկ RPC</string>
     <string name="custom_rpc_details">Թույլ է տալիս ստեղծել հատուկ Rich Presence Custom RPC-ի միջոցով.</string>
     <string name="enable_custom_rpc">Միացնել Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC-ն սկսվել է</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC-ն սկսվել է</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Ձեռքով RPC</string>
     <string name="manual_rpc_details">Փոխվում է Հավելերի հայտնաբերում RPC-ի և Media RPC-ի միջև:</string>
     <string name="enable_manual_rpc">Միացնել Manual RPC</string>
     <string name="start_manual_rpc">Սկսել Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Մտնել Discord-ով</string>
+    <string name="paste_account_token">Տեղադրեք ձեր հաշվի տոկենը ձեռքով</string>
     <string name="logged_in">Մուտք գործված է</string>
     <string name="logout">Ելք</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Հավելի ID</string>
     <string name="custom_application_id">Անձնական Discord հավելի ID</string>
     <string name="custom_application_id_desc">Չափոփում է լռելյայն Discord հավելի ID-ն</string>
+    <string name="application_id_invalid">Մուտքագրեք վավեր Հավելի ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Միացման ձև</string>
     <string name="rpc_connection_method_desc">Ընտրեք, թե ինչպես է Kizzy-ն միանում Discord-ին</string>
+    <string name="currently_using">Ընթացիկում օգտագործվում է՝ %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ձեր Discord հաշվին)</string>
     <string name="discord_oauth2_authorize">Միանալ Discord-ին</string>
     <string name="discord_oauth2_authorize_desc">Թույլ տվեք Kizzy-ին ցույց տալ ձեր ակտիվությունը ձեր Discord պրոֆիլում</string>
     <string name="discord_oauth2_client_id">Discord OAuth հաճախորդի ID</string>
+    <string name="discord_oauth2_client_id_desc">Ընտրովի Discord Հավելի ID (Client ID) https://discord.com/developers/applications-ից։ Կապը Gateway-ի միջոցով օգտագործելու համար թողեք դատարկ։</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC հավել %1$s</string>
+    <string name="tap_to_authorize_app">Սեղմեք՝ %1$s հավելը թույլատրելու համար</string>
+    <string name="authorized_app">Թույլատրված • հավել %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC հավել %1$s-ը թույլատրվել է</string>
+    <string name="authorization_failed">Թույլատրությունը ձախողվեց</string>
+    <string name="unexpected_error">Անսպասելի սխալ՝ %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Օգտագործողի հաշիվը</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">Դադարեցնել մատյանները</string>
     <string name="resume_logs">Շարունակել մատյանները</string>
     <string name="filter_logs">Զտել մատյանները</string>
+    <string name="log_level_verbose">ՄԱՆՐԱՄԱՍՆ</string>
+    <string name="log_level_debug">ՎՐԻՊԱԶԵՐԾՈՒՄ</string>
+    <string name="log_level_info">ՏԵՂԵԿՈՒԹՅՈՒՆ</string>
+    <string name="log_level_warn">ԶԳՈՒՇԱՑՈՒՄ</string>
+    <string name="log_level_error">ՍԽԱԼ</string>
     <string name="jump_to_top">Անցնել վերև</string>
     <string name="jump_to_bottom">Անցնել ներև</string>
     <string name="save_logs_to_file">Պահել մատյանները ֆայլում</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">Թարմացումներ չկան</string>
     <string name="update_installing">Տեղադրվում է…</string>
     <string name="update_download_error">Ներբեռնելը ձախողվեց։ Փորձեք կրկին։</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta-ի ներբեռնում</string>
+    <string name="ota_stage_applying_delta">Delta-ի կիրառում</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle-ի ներբեռնում</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta-ի կիրառում</string>
+    <string name="ota_stage_rebuilding_apk">APK-ի վերակառուցում</string>
+    <string name="ota_stage_downloading_update">Թարմացման ներբեռնում</string>
+    <string name="ota_stage_verifying_checksum">Checksum-ի ստուգում</string>
+    <string name="ota_update_ready">Թարմացումը պատրաստ է</string>
+    <string name="ota_ready_to_install">%1$s (%2$d)-ը պատրաստ է տեղադրման.</string>
+    <string name="ota_reconstructed_delta">Վերակառուցվել է ABI delta ուղղմամբ &amp; ստուգվել.</string>
+    <string name="ota_full_apk_verified">Ամբողջ APK-ն ներբեռնվել է &amp; ստուգվել.</string>
+    <string name="ota_install">Տեղադրել</string>
+    <string name="ota_update_error">Թարմացման սխալ</string>
+    <string name="update_status_ready">Պատրաստ է</string>
+    <string name="update_status_preparing_delta">Entry Delta ուղղման պատրաստում...</string>
+    <string name="update_status_downloading_full">Ամբողջ թողարկման APK-ի ներբեռնում...</string>
+    <string name="update_status_patched_ready">Ուղղված APK-ն պատրաստ է տեղադրման</string>
+    <string name="update_status_full_ready">Ամբողջ APK-ն պատրաստ է տեղադրման</string>
+    <string name="update_status_update_ready">Թարմացումը պատրաստ է տեղադրման</string>
+    <string name="update_status_installing">Փաթեթի տեղադրիչը բացվում է...</string>
+    <string name="update_status_failed">Թարմացումը ձախողվեց</string>
+    <string name="update_install_delta">Տեղադրել Delta</string>
+    <string name="update_install_apk">Տեղադրել APK</string>
+    <string name="update_unable_launch_installer">Չհաջողվեց գործարկել տեղադրիչը</string>
+    <string name="update_prepare_failed">Չհաջողվեց պատրաստել թարմացումը</string>
+    <string name="update_enable_unknown_apps">Խնդրում ենք Kizzy-ի համար միացնել «Install unknown apps», ապա փորձել կրկին.</string>
+    <string name="update_entry_delta_fallback">Entry Delta-ի տեղադրումը չավարտվեց; ներբեռնվում է ամբողջ APK.</string>
+    <string name="apk_missing_or_unreadable">APK ֆայլը չկա կամ այն կարդալ չի հաջողվում: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider ուղու սխալ: %1$s</string>
+    <string name="apk_no_installer">Այս սարքում չկա Android փաթեթի տեղադրիչ</string>
+    <string name="apk_permission_denied">Թույլտվությունը մերժվել է APK տեղադրիչը գործարկելիս</string>
+    <string name="apk_installer_launch_failed">Չհաջողվեց գործարկել APK տեղադրիչը</string>
+    <string name="apk_unknown_sources_error">Չհաջողվեց բացել անհայտ աղբյուրների կարգավորումները</string>
     <string name="auto_check_update">Ավտոմատ թարմացումների ստուգում</string>
     <string name="auto_check_update_desc">Մեկնարկի ժամանակ ավտոմատ ստուգում է հավելվածի նոր տարբերակները։</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">Նյուդեք GitHub-ի պահոց</string>
     <string name="github_latest_release">&quot;Վերջին թողարկում &quot;</string>
     <string name="github_latest_release_desc">Փնտրեք նոր տարբերակ և փոփոխությունների մատյան</string>
+    <string name="github_discussions">GitHub քննարկումներ</string>
+    <string name="github_discussions_desc">Հարցեր տվեք, սխալներ հաղորդեք կամ կիսվեք կարծիքներով</string>
     <string name="github_issue">GitHub հարց</string>
     <string name="github_issue_desc">Ուղարկեք հարց բուգի հաղորդման կամ նոր հնարավորության համար</string>
     <string name="privacy_policy">Մասնավորության քաղաքականություն</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">Չի նույնականացվել</string>
     <string name="lastfm_show_password">Ցուցադրել գաղտնաբառը</string>
     <string name="lastfm_hide_password">Թաքցնել գաղտնաբառը</string>
+    <string name="login_with_username_password">Մուտք գործել օգտանունով և գաղտնաբառով</string>
+    <string name="lastfm_authorize_toast">Թույլատրեք դիտարկիչում, ապա սեղմեք Ստանալ նստաշրջանը</string>
+    <string name="lastfm_enter_credentials">Նախ մուտքագրեք օգտանունը և գաղտնաբառը</string>
+    <string name="lastfm_get_session_failed">Last.fm նստաշրջանը ստանալը ձախողվեց՝ %1$s</string>
+    <string name="lastfm_login_failed">Last.fm մուտքը ձախողվեց</string>
+    <string name="lastfm_login_failed_detail">Last.fm մուտքը ձախողվեց՝ %1$s</string>
+    <string name="lastfm_logged_in">Մուտք գործված է Last.fm-ում</string>
+    <string name="lastfm_logged_in_as">Մուտք գործված է Last.fm-ում՝ %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Միացնել Libre.fm-ը</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Միացնել ListenBrainz-ը</string>
     <string name="listenbrainz_user_token">Օգտատիրոջ տոկեն</string>
+    <string name="listenbrainz_user_token_desc">Ստացեք ձեր տոկենը https://listenbrainz.org/profile/-ից։</string>
+    <string name="listenbrainz_setup_title">ListenBrainz օգտատիրոջ տոկեն</string>
+    <string name="listenbrainz_setup_desc">Բացեք ձեր ListenBrainz պրոֆիլը AuthTabIntent-ի միջոցով, պատճենեք Օգտատիրոջ տոկենը, ապա այն տեղադրեք ստորև.</string>
+    <string name="open_listenbrainz_profile">Բացել ListenBrainz պրոֆիլը</string>
+    <string name="connected_as">Կապված է՝ %1$s</string>
+    <string name="verify_and_save">Ստուգել &amp; Պահել</string>
+    <string name="listenbrainz_enter_token_first">Նախ մուտքագրեք ձեր ListenBrainz օգտատիրոջ տոկենը</string>
+    <string name="listenbrainz_token_saved">ListenBrainz տոկենը պահվեց</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Ցուցադրել ընթացիկ թիմի չափը</string>

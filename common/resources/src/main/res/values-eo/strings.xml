@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Vakigi ĉiujn kampojn</string>
     <string name="copy">Kopii</string>
     <string name="copied_to_clipboard">Kopiita al tondejo</string>
+    <string name="paste">Alglui</string>
     <string name="update">Ĝisdatigo</string>
     <string name="restart">Rekomenci</string>
     <string name="stop">Halti</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Detekto de aplikaĵoj RPC komenciĝis</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Amaskomunikila RPC</string>
     <string name="media_rpc_details">Uzas vian nunan kombinaĵon de amaskomunikiloj por Discord per Media RPC.</string>
     <string name="enable_media_rpc">Ebligi Media RPC</string>
     <string name="start_media_rpc">Starti Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC komenciĝis</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Propra RPC</string>
     <string name="custom_rpc_details">Permesas krei propran riĉan ĉeeston per Custom RPC.</string>
     <string name="enable_custom_rpc">Ebligi propran RPC</string>
     <string name="start_custom_rpc_toast">Propra RPC startita</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Konzola RPC startita</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Mana RPC</string>
     <string name="manual_rpc_details">Rotacias inter detekto de aplikaĵoj RPC kaj Media RPC.</string>
     <string name="enable_manual_rpc">Ebligi manan RPC</string>
     <string name="start_manual_rpc">Starti manan RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Ensaluti per Discord</string>
+    <string name="paste_account_token">Algluu manue vian kontan ĵetonon</string>
     <string name="logged_in">Ensalutinta</string>
     <string name="logout">Elsaluti</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Aplikaĵa ID</string>
     <string name="custom_application_id">Aplikaĵa ID de propra agado</string>
     <string name="custom_application_id_desc">Anstataŭas la defaŭltan Discord Application ID</string>
+    <string name="application_id_invalid">Bonvolu enigi validan Aplikaĵan ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Metodo de konekto</string>
     <string name="rpc_connection_method_desc">Elektu kiel Kizzy konektas al Discord</string>
+    <string name="currently_using">Nune uzata: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (via Discord-konto)</string>
     <string name="discord_oauth2_authorize">Konekti al Discord</string>
     <string name="discord_oauth2_authorize_desc">Permesu al Kizzy montri vian aktivecon en via Discord-profilo</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>
+    <string name="discord_oauth2_client_id_desc">Laŭvola Discord Application ID (Client ID) el https://discord.com/developers/applications. Lasu malplena por uzi la Gateway-konekton.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-aplikaĵo %1$s</string>
+    <string name="tap_to_authorize_app">Tuŝetu por aŭtorizi la aplikaĵon %1$s</string>
+    <string name="authorized_app">Aŭtorizita • aplikaĵo %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-aplikaĵo %1$s aŭtorizita</string>
+    <string name="authorization_failed">Aŭtorizado malsukcesis</string>
+    <string name="unexpected_error">Neatendita eraro: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Uzantprofilo</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Pausigi protokolojn</string>
     <string name="resume_logs">Daŭrigi protokolojn</string>
     <string name="filter_logs">Filttri protokolojn</string>
+    <string name="log_level_verbose">VORTEMA</string>
+    <string name="log_level_debug">SENCIMIGA</string>
+    <string name="log_level_info">INFORMO</string>
+    <string name="log_level_warn">AVERTO</string>
+    <string name="log_level_error">ERARO</string>
     <string name="jump_to_top">Salti supren</string>
     <string name="jump_to_bottom">Salti malsupren</string>
     <string name="save_logs_to_file">Konservi registrojn en dosiero</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Neniuj ĝisdatigoj disponeblas</string>
     <string name="update_installing">Instalado…</string>
     <string name="update_download_error">Elŝuto malsukcesis. Provu denove.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Elŝutas deltaon</string>
+    <string name="ota_stage_applying_delta">Aplikas deltaon</string>
+    <string name="ota_stage_downloading_entry_bundle">Elŝutas la eniran pakon</string>
+    <string name="ota_stage_applying_entry_delta">Aplikas la eniran deltaon</string>
+    <string name="ota_stage_rebuilding_apk">Rekonstruas la APK</string>
+    <string name="ota_stage_downloading_update">Elŝutas ĝisdatigon</string>
+    <string name="ota_stage_verifying_checksum">Kontrolas la kontrolsumon</string>
+    <string name="ota_update_ready">Ĝisdatigo pretas</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) pretas por instali.</string>
+    <string name="ota_reconstructed_delta">Rekonstruita per ABI-delta-paĉo &amp; kontrolita.</string>
+    <string name="ota_full_apk_verified">Plena APK elŝutita &amp; kontrolita.</string>
+    <string name="ota_install">Instali</string>
+    <string name="ota_update_error">Eraro de ĝisdatigo</string>
+    <string name="update_status_ready">Preta</string>
+    <string name="update_status_preparing_delta">Preparas la eniran delta-paĉon...</string>
+    <string name="update_status_downloading_full">Elŝutas la plenan eldonan APK...</string>
+    <string name="update_status_patched_ready">Flikita APK pretas por instali</string>
+    <string name="update_status_full_ready">Plena APK pretas por instali</string>
+    <string name="update_status_update_ready">Ĝisdatigo pretas por instali</string>
+    <string name="update_status_installing">Malfermas la pak-instalilon...</string>
+    <string name="update_status_failed">Ĝisdatigo malsukcesis</string>
+    <string name="update_install_delta">Instali deltaon</string>
+    <string name="update_install_apk">Instali APK</string>
+    <string name="update_unable_launch_installer">Ne eblas lanĉi la instalilon</string>
+    <string name="update_prepare_failed">Malsukcesis prepari la ĝisdatigon</string>
+    <string name="update_enable_unknown_apps">Bonvolu ebligi \'Instali nekonatajn aplikaĵojn\' por Kizzy, poste reprovu.</string>
+    <string name="update_entry_delta_fallback">La enira delta-instalo ne finiĝis; elŝutas la plenan APK.</string>
+    <string name="apk_missing_or_unreadable">APK-dosiero mankas aŭ ne legeblas: %1$s</string>
+    <string name="apk_fileprovider_error">Eraro de la vojo de FileProvider: %1$s</string>
+    <string name="apk_no_installer">Neniu Android-paka instalilo haveblas sur ĉi tiu aparato</string>
+    <string name="apk_permission_denied">Permeso ne donita dum lanĉo de la APK-instalilo</string>
+    <string name="apk_installer_launch_failed">Malsukcesis lanĉi la APK-instalilon</string>
+    <string name="apk_unknown_sources_error">Ne eblas malfermi la agordojn de Nekonataj aplikaĵoj</string>
     <string name="auto_check_update">Aŭtomate kontroli ĝisdatigon</string>
     <string name="auto_check_update_desc">Aŭtomate kontroli novajn versiojn de la aplikaĵo dum lanĉo.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Kontroli la GitHub-deponejon</string>
     <string name="github_latest_release">&quot;Plej nova eldono &quot;</string>
     <string name="github_latest_release_desc">Serĉi novan version kaj ŝanĝprotokolon</string>
+    <string name="github_discussions">GitHub-discutoj</string>
+    <string name="github_discussions_desc">Petu demandojn, raportu erarojn aŭ kunhavigu rimarkojn</string>
     <string name="github_issue">GitHub-problemo</string>
     <string name="github_issue_desc">Sendi problemon por raporto pri eraro aŭ peto pri funkcio</string>
     <string name="privacy_policy">Privateca politiko</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Ne aŭtentikigita</string>
     <string name="lastfm_show_password">Montri pasvorton</string>
     <string name="lastfm_hide_password">Kaŝi pasvorton</string>
+    <string name="login_with_username_password">Ensaluti per Uzantnomo/Pasvorto</string>
+    <string name="lastfm_authorize_toast">Aŭtorizu en la retumilo, poste alklaku Akiri sesion</string>
+    <string name="lastfm_enter_credentials">Unue enigu uzantnomon kaj pasvorton</string>
+    <string name="lastfm_get_session_failed">Akiro de sesio de Last.fm malsukcesis: %1$s</string>
+    <string name="lastfm_login_failed">Ensaluto ĉe Last.fm malsukcesis</string>
+    <string name="lastfm_login_failed_detail">Ensaluto ĉe Last.fm malsukcesis: %1$s</string>
+    <string name="lastfm_logged_in">Ensalutinta ĉe Last.fm</string>
+    <string name="lastfm_logged_in_as">Ensalutinta ĉe Last.fm kiel %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Ebligi Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Ebligi ListenBrainz</string>
     <string name="listenbrainz_user_token">Uzanta ĵetono</string>
+    <string name="listenbrainz_user_token_desc">Ricevu vian ĵetonon el https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Uzanta ĵetono de ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Malfermu vian ListenBrainz-profilon per AuthTabIntent, kopiu vian Uzan ĵetonon, poste alglu ĝin malsupre.</string>
+    <string name="open_listenbrainz_profile">Malfermi ListenBrainz-profilon</string>
+    <string name="connected_as">Konektita kiel %1$s</string>
+    <string name="verify_and_save">Kontroli &amp; Konservi</string>
+    <string name="listenbrainz_enter_token_first">Unue enigu vian uzantan ĵetonon de ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Ĵetono de ListenBrainz konservita</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Montri nunan grandecon de grupo</string>

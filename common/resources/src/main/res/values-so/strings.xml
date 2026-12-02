@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Nadiifi dhammaan goobaha</string>
     <string name="copy">Koobiyeey</string>
     <string name="copied_to_clipboard">Lagu guulaystay in la koobiyo</string>
+    <string name="paste">Ku dhaji</string>
     <string name="update">Cusboonaysiin</string>
     <string name="restart">Dib u bilow</string>
     <string name="stop">Jooji</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Ogaanshaha barnaamijka RPC wuu bilaabay</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC maadad</string>
     <string name="media_rpc_details">Waxay isticmaashaa isku-darkaaga maadada hadda ee Discord-ka adoo isticmaalaya RPC maadad.</string>
     <string name="enable_media_rpc">Daawo RPC maadad</string>
     <string name="start_media_rpc">Bilow RPC maadad</string>
     <string name="start_media_rpc_toast">RPC maadad wuu bilaabay</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC gaar ah</string>
     <string name="custom_rpc_details">Waxay u ogolaaneysaa abuurista Rich Presence gaar ah adoo isticmaalaya Custom RPC.</string>
     <string name="enable_custom_rpc">Daawo RPC gaar ah</string>
     <string name="start_custom_rpc_toast">Bilow ogeysiiska Custom RPC</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Bilow ogeysiiska Console RPC</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC gacmeed</string>
     <string name="manual_rpc_details">U beddel inta u dhaxaysa Ogaanshaha barnaamijka RPC iyo RPC maadad.</string>
     <string name="enable_manual_rpc">Daawo RPC gacmeed</string>
     <string name="start_manual_rpc">Bilow RPC gacmeed</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Kaga gal Discord</string>
+    <string name="paste_account_token">Ku dheji akoon tokenkaaga si gacmeed</string>
     <string name="logged_in">Galay</string>
     <string name="logout">Ka bax</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Lambarka codsiga</string>
     <string name="custom_application_id">Lambarka codsiga firfircoonida gaar ah</string>
     <string name="custom_application_id_desc">Wuxuu ka sarreeyaa Lambarka codsiga Discord caadiga ah</string>
+    <string name="application_id_invalid">Fadlan gal Lambarka Codsiga ee sax ah</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Habraac ku xiriirka</string>
     <string name="rpc_connection_method_desc">Dooro sida Kizzy ugu xiriiro Discord</string>
+    <string name="currently_using">Waxa hadda la isticmaalayo: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (miisaankaada Discord)</string>
     <string name="discord_oauth2_authorize">Ku xiriir Discord</string>
     <string name="discord_oauth2_authorize_desc">U oggolow in Kizzy uu muujinayo dhaqdhaqaaqiiintaada profilkaaga Discord</string>
     <string name="discord_oauth2_client_id">Lambarka Macmiilka Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Lambarka Codsiga Discord ee ikhtiyaari ah (Client ID) laga bilaabo https://discord.com/developers/applications. Ka tag madhan si aad u isticmaasho xiriirka Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Barnaamijka RPC %1$s</string>
+    <string name="tap_to_authorize_app">Taabaci si aad u ogolaato barnaamijka %1$s</string>
+    <string name="authorized_app">La oggolaaday • barnaamij %1$s</string>
+    <string name="rpc_app_authorized_toast">Barnaamijka RPC %1$s waa la oggolaaday</string>
+    <string name="authorization_failed">Ogolaanshuhu wuu fashilmay</string>
+    <string name="unexpected_error">Cillad aan la filayn: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profile isticmaalaha</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">Jooji diiwaannada</string>
     <string name="resume_logs">Sii wad diiwaannada</string>
     <string name="filter_logs">Kala saar diiwaannada</string>
+    <string name="log_level_verbose">FAAHFAAHAN</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">MACLUUMAAD</string>
+    <string name="log_level_warn">DIGNIIN</string>
+    <string name="log_level_error">KHALAD</string>
     <string name="jump_to_top">U bood sare</string>
     <string name="jump_to_bottom">U bood hoos</string>
     <string name="save_logs_to_file">Kaydi di qoraal</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">Cusboonaysiin ma jiro</string>
     <string name="update_installing">Ku rakibaya…</string>
     <string name="update_download_error">Soo dejintu way fashilantay. Isku day mar dambe.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Soo dejinta Delta</string>
+    <string name="ota_stage_applying_delta">Ku dhajinta Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Soo dejinta Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Ku dhajinta Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Dib u dhiseynta APK</string>
+    <string name="ota_stage_downloading_update">Soo dejinta cusboonaysiinta</string>
+    <string name="ota_stage_verifying_checksum">Xaqiijinta checksum</string>
+    <string name="ota_update_ready">Cusboonaysiin diyaar ah</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) waa diyaar u rakibidda.</string>
+    <string name="ota_reconstructed_delta">Dib u dhiseynta delta ABI &amp; waa la xaqiijiyay.</string>
+    <string name="ota_full_apk_verified">APK buuxa waa la soo dejiyay &amp; waa la xaqiijiyay.</string>
+    <string name="ota_install">Ku rakib</string>
+    <string name="ota_update_error">Khaladka cusboonaysiinta</string>
+    <string name="update_status_ready">Diyaar</string>
+    <string name="update_status_preparing_delta">Wuxuu diyaarinayaa entry-delta patch...</string>
+    <string name="update_status_downloading_full">Wuxuu soo dejinayaa APK buuxa ee soo dejinta...</string>
+    <string name="update_status_patched_ready">APK la habeeyay waa diyaar u rakibidda</string>
+    <string name="update_status_full_ready">APK buuxa waa diyaar u rakibidda</string>
+    <string name="update_status_update_ready">Cusboonaysiin diyaar u rakibidda</string>
+    <string name="update_status_installing">Wuxuu furayaa qalabka rakibidda...</string>
+    <string name="update_status_failed">Cusboonaysiintu way fashilantay</string>
+    <string name="update_install_delta">Ku rakib Delta</string>
+    <string name="update_install_apk">Ku rakib APK</string>
+    <string name="update_unable_launch_installer">Lama furin karo rakiiyaha</string>
+    <string name="update_prepare_failed">Diyaarinta cusboonaysiinta way fashilantay</string>
+    <string name="update_enable_unknown_apps">Fadlan u oggolow \'Install unknown apps\' ee Kizzy, kadibna isku day mar kale.</string>
+    <string name="update_entry_delta_fallback">Rakibidda entry-delta ma dhammaan; soo dejinta APK buuxa.</string>
+    <string name="apk_missing_or_unreadable">Faylka APK ma jiro ama lama akhriyi karo: %1$s</string>
+    <string name="apk_fileprovider_error">Khaladka waddada FileProvider: %1$s</string>
+    <string name="apk_no_installer">Ma jiro rakiiye pakej Android oo qalabkan ku jira</string>
+    <string name="apk_permission_denied">Ogolaansho waa la diiday marka la furayo rakiiyaha APK</string>
+    <string name="apk_installer_launch_failed">Lama furin karo rakiiyaha APK</string>
+    <string name="apk_unknown_sources_error">Awood uma laha in la furo dejinta Unknown App Sources</string>
     <string name="auto_check_update">Si toos ah u hubi cusboonaysiinta</string>
     <string name="auto_check_update_desc">Si toos ah u hubi noocyada cusub ee barnaamijka marka barnaamijku bilaabmo.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">Fiiri Kaydka GitHub</string>
     <string name="github_latest_release">&amp;quot;Sii daynta ugu dambeysa &amp;quot;</string>
     <string name="github_latest_release_desc">Raadi nooc cusub iyo log isbeddelada</string>
+    <string name="github_discussions">Doodaha GitHub</string>
+    <string name="github_discussions_desc">Weydii su\'aalo, u dir khalad, ama wadaag jawaab-celin</string>
     <string name="github_issue">Dhibaoto GitHub</string>
     <string name="github_issue_desc">U dir dhibaato warbixin khalad ama codsasho hawl</string>
     <string name="privacy_policy">Siyaasadda Gaarka ah</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">Lama xaqiijin</string>
     <string name="lastfm_show_password">Muuji furaha</string>
     <string name="lastfm_hide_password">Qari furaha</string>
+    <string name="login_with_username_password">Gal adoo isticmaalaya Magaca Isticmaalaha/Furaha</string>
+    <string name="lastfm_authorize_toast">U oggolow biraawsarka, kadibna riix Hel falanqayn</string>
+    <string name="lastfm_enter_credentials">Gal markhore magaca isticmaalaha iyo furaha</string>
+    <string name="lastfm_get_session_failed">Last.fm hel falanqayn way fashilantay: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm galita way fashilantay</string>
+    <string name="lastfm_login_failed_detail">Last.fm galita way fashilantay: %1$s</string>
+    <string name="lastfm_logged_in">La galay Last.fm</string>
+    <string name="lastfm_logged_in_as">La galay Last.fm adoo isticmaalaya %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Daawo Libre.fm</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Daawo ListenBrainz</string>
     <string name="listenbrainz_user_token">Token isticmaalaha</string>
+    <string name="listenbrainz_user_token_desc">Hel token-kaaga ka https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Token Isticmaalaha ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Fur profile-kaaga ListenBrainz adoo isticmaalaya AuthTabIntent, koobiyeey Token Isticmaalahaaga, kadibna halkan ku dhaji.</string>
+    <string name="open_listenbrainz_profile">Fur Profile-ka ListenBrainz</string>
+    <string name="connected_as">La xiriiray %1$s</string>
+    <string name="verify_and_save">Xaqiiji oo Keydi</string>
+    <string name="listenbrainz_enter_token_first">Gal markhore token-ka isticmaalaha ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Token-ka ListenBrainz waa la keydiyay</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Muuji cabbirka kooxda hadda</string>

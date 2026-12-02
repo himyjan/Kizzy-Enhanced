@@ -35,6 +35,7 @@
     <string name="clear_all_fields">सबै क्षेत्र खाली गर्नुहोस्</string>
     <string name="copy">प्रतिलिपि गर्नुहोस्</string>
     <string name="copied_to_clipboard">क्लिपबोर्डमा प्रतिलिपि गरियो</string>
+    <string name="paste">पेस्ट गर्नुहोस्</string>
     <string name="update">अपडेट गर्नुहोस्</string>
     <string name="restart">रीस्टार्ट गर्नुहोस्</string>
     <string name="stop">रोक्नुहोस्</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">एप पहिचान RPC सुरु भयो भन्ने सूचना</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">मीडिया RPC</string>
     <string name="media_rpc_details">Discord का लागि हालको मिडिया संयोजन Media RPC प्रयोग गर्छ.</string>
     <string name="enable_media_rpc">मीडिया RPC सक्षम गर्नुहोस्</string>
     <string name="start_media_rpc">मीडिया RPC सुरु गर्नुहोस्</string>
     <string name="start_media_rpc_toast">मीडिया RPC सुरु गरियो</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">कस्टम RPC</string>
     <string name="custom_rpc_details">आफ्नै अनुकूलन योग्य उपस्थिति Custom RPC प्रयोग गरी सिर्जना गर्न अनुमति दिन्छ.</string>
     <string name="enable_custom_rpc">कस्टम RPC सक्षम गर्नुहोस्</string>
     <string name="start_custom_rpc_toast">कस्टम RPC सुरु गरियो</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">कन्सोल RPC सुरु गरियो</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">म्यानुअल RPC</string>
     <string name="manual_rpc_details">ऍप डिटेक्शन RPC र मीडिया RPC बीच स्विच गर्नुहोस्।</string>
     <string name="enable_manual_rpc">एक्सपेरिमेंटल RPC सक्षम गर्नुहोस्</string>
     <string name="start_manual_rpc">एक्सपेरिमेंटल RPC सुरु गर्नुहोस्</string>
@@ -339,20 +343,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord सँग लग इन गर्नुहोस्</string>
+    <string name="paste_account_token">खाताको टोकन म्यानुअली पेस्ट गर्नुहोस्</string>
     <string name="logged_in">प्रवेश गरिएको</string>
     <string name="logout">लग आउट गर्नुहोस्</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ऍप्लिकेशन आयडी</string>
     <string name="custom_application_id">कस्टम क्रियाकलाप ऍप्लिकेशन आयडी</string>
     <string name="custom_application_id_desc">पूर्वनिर्धारित Discord अनुप्रयोग ID को ठाउँमा प्रयोग गर्छ</string>
+    <string name="application_id_invalid">कृपया मान्य ऍप्लिकेशन आयडी प्रविष्ट गर्नुहोस्</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">जडान विधि</string>
     <string name="rpc_connection_method_desc">Kizzy ले Discord मा कसरी जोडिन्छ भन्ने छान्नुहोस्</string>
+    <string name="currently_using">हाल प्रयोगमा: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (तपाईंको Discord खाता)</string>
     <string name="discord_oauth2_authorize">Discord मा जोड्नुहोस्</string>
     <string name="discord_oauth2_authorize_desc">तपाईंको Discord प्रोफाइलमा तपाईंको गतिविधि देखाउन Kizzy लाई अनुमति दिनुहोस्</string>
     <string name="discord_oauth2_client_id">Discord OAuth क्लाइन्ट ID</string>
+    <string name="discord_oauth2_client_id_desc">वैकल्पिक Discord ऍप्लिकेशन ID (Client ID) https://discord.com/developers/applications बाट लिनुहोस्। Gateway जडान प्रयोग गर्न खाली छोड्नुहोस्।</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC ऍप %1$s</string>
+    <string name="tap_to_authorize_app">ऍप %1$sलाई प्रमाणित गर्न ट्याप गर्नुहोस्</string>
+    <string name="authorized_app">प्रमाणित • ऍप %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC ऍप %1$s प्रमाणित भयो</string>
+    <string name="authorization_failed">प्रमाणीकरण असफल भयो</string>
+    <string name="unexpected_error">अप्रत्याशित त्रुटि: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">यूजर प्रोफाइल</string>
@@ -445,6 +460,11 @@
     <string name="pause_logs">ल्यागहरू रोक्नुहोस्</string>
     <string name="resume_logs">ल्यागहरू फेरि सुरु गर्नुहोस्</string>
     <string name="filter_logs">ल्यागहरू फिल्टर गर्नुहोस्</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">माथि जानुहोस्</string>
     <string name="jump_to_bottom">तल जानुहोस्</string>
     <string name="save_logs_to_file">लगहरू फाइलमा सुरक्षित गर्नुहोस्</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">कुनै अद्यावधिक उपलब्ध छैन</string>
     <string name="update_installing">इन्स्टल गरिरहेको छ…</string>
     <string name="update_download_error">डाउनलोड असफल भयो। फेरि प्रयास गर्नुहोस्.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">डेल्टा डाउनलोड गर्दै</string>
+    <string name="ota_stage_applying_delta">डेल्टा लागू गर्दै</string>
+    <string name="ota_stage_downloading_entry_bundle">एन्ट्री बन्डल डाउनलोड गर्दै</string>
+    <string name="ota_stage_applying_entry_delta">एन्ट्री डेल्टा लागू गर्दै</string>
+    <string name="ota_stage_rebuilding_apk">APK पुनर्निर्माण गर्दै</string>
+    <string name="ota_stage_downloading_update">अपडेट डाउनलोड गर्दै</string>
+    <string name="ota_stage_verifying_checksum">चेकसम जाँच गर्दै</string>
+    <string name="ota_update_ready">अपडेट तयार</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) इन्स्टल गर्न तयार छ।</string>
+    <string name="ota_reconstructed_delta">ABI डेल्टा प्याचमार्फत पुनर्निर्माण &amp; प्रमाणित भयो।</string>
+    <string name="ota_full_apk_verified">पूरा APK डाउनलोड &amp; प्रमाणित भयो।</string>
+    <string name="ota_install">इन्स्टल गर्नुहोस्</string>
+    <string name="ota_update_error">अपडेट त्रुटि</string>
+    <string name="update_status_ready">तयार</string>
+    <string name="update_status_preparing_delta">एन्ट्री डेल्टा प्याच तयार गर्दै...</string>
+    <string name="update_status_downloading_full">पूरा रिलिज APK डाउनलोड गर्दै...</string>
+    <string name="update_status_patched_ready">प्याच गरिएको APK इन्स्टल गर्न तयार</string>
+    <string name="update_status_full_ready">पूरा APK इन्स्टल गर्न तयार</string>
+    <string name="update_status_update_ready">अपडेट इन्स्टल गर्न तयार</string>
+    <string name="update_status_installing">प्याकेज इन्स्टलर खोल्दै...</string>
+    <string name="update_status_failed">अपडेट असफल भयो</string>
+    <string name="update_install_delta">डेल्टा इन्स्टल गर्नुहोस्</string>
+    <string name="update_install_apk">APK इन्स्टल गर्नुहोस्</string>
+    <string name="update_unable_launch_installer">इन्स्टलर सुरु गर्न असमर्थ</string>
+    <string name="update_prepare_failed">अपडेट तयार गर्न असफल भयो</string>
+    <string name="update_enable_unknown_apps">कृपया Kizzy का लागि \'Install unknown apps\' सक्षम गर्नुहोस्, त्यसपछि फेरि प्रयास गर्नुहोस्।</string>
+    <string name="update_entry_delta_fallback">एन्ट्री डेल्टा इन्स्टल पूरा भएन; पूरा APK डाउनलोड गर्दै।</string>
+    <string name="apk_missing_or_unreadable">APK फाइल भेटिएन वा पढ्न असमर्थ: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider मार्ग त्रुटि: %1$s</string>
+    <string name="apk_no_installer">यस यन्त्रमा Android प्याकेज इन्स्टलर उपलब्ध छैन</string>
+    <string name="apk_permission_denied">APK इन्स्टलर सुरु गर्दा अनुमति अस्वीकार भयो</string>
+    <string name="apk_installer_launch_failed">APK इन्स्टलर सुरु गर्न असफल भयो</string>
+    <string name="apk_unknown_sources_error">अज्ञात एप स्रोतको सेटिङ खोल्न असमर्थ</string>
     <string name="auto_check_update">स्वतः अद्यावधिक जाँच गर्नुहोस्</string>
     <string name="auto_check_update_desc">सुरु हुँदा ऍपका नयाँ आवृत्तिहरू स्वतः जाँच गर्छ।</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">GitHub रिपोजिटरी हेरौं</string>
     <string name="github_latest_release">&amp;quot;नयाँ आवृत्ति &amp;quot;</string>
     <string name="github_latest_release_desc">नयाँ आवृत्ति र परिवर्तन विवरण खोज्नुहोस्</string>
+    <string name="github_discussions">GitHub छलफल</string>
+    <string name="github_discussions_desc">प्रश्न सोध्नुहोस्, बग रिपोर्ट गर्नुहोस् वा फिडब्याक साझा गर्नुहोस्</string>
     <string name="github_issue">GitHub समस्या</string>
     <string name="github_issue_desc">बग रिपोर्ट वा सुविधा अनुरोध पेश गर्नुहोस्</string>
     <string name="privacy_policy">प्राइभेसी पोलिसी</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">प्रमाणित छैन</string>
     <string name="lastfm_show_password">पासवर्ड देखाउनुहोस्</string>
     <string name="lastfm_hide_password">पासवर्ड लुकाउनुहोस्</string>
+    <string name="login_with_username_password">प्रयोगकर्ता नाम र पासवर्डबाट लगइन गर्नुहोस्</string>
+    <string name="lastfm_authorize_toast">ब्राउजरमा प्रमाणित गर्नुहोस्, त्यसपछि सत्र प्राप्त गर्नुहोस् क्लिक गर्नुहोस्</string>
+    <string name="lastfm_enter_credentials">पहिले प्रयोगकर्ता नाम र पासवर्ड प्रविष्ट गर्नुहोस्</string>
+    <string name="lastfm_get_session_failed">Last.fm सत्र प्राप्त गर्न असफल भयो: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm लगइन असफल भयो</string>
+    <string name="lastfm_login_failed_detail">Last.fm लगइन असफल भयो: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm मा प्रवेश गरियो</string>
+    <string name="lastfm_logged_in_as">Last.fm मा %1$s को रूपमा प्रवेश गरियो</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm सक्रिय गर्नुहोस्</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz सक्रिय गर्नुहोस्</string>
     <string name="listenbrainz_user_token">प्रयोगकर्ता टोकन</string>
+    <string name="listenbrainz_user_token_desc">https://listenbrainz.org/profile/ बाट आफ्नो टोकन प्राप्त गर्नुहोस्।</string>
+    <string name="listenbrainz_setup_title">ListenBrainz प्रयोगकर्ता टोकन</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent मार्फत आफ्नो ListenBrainz प्रोफाइल खोल्नुहोस्, प्रयोगकर्ता टोकन प्रतिलिपि गर्नुहोस्, त्यसपछि तल पेस्ट गर्नुहोस्।</string>
+    <string name="open_listenbrainz_profile">ListenBrainz प्रोफाइल खोल्नुहोस्</string>
+    <string name="connected_as">%1$s को रूपमा जडान भयो</string>
+    <string name="verify_and_save">प्रमाणित &amp; सेभ गर्नुहोस्</string>
+    <string name="listenbrainz_enter_token_first">पहिले आफ्नो ListenBrainz प्रयोगकर्ता टोकन प्रविष्ट गर्नुहोस्</string>
+    <string name="listenbrainz_token_saved">ListenBrainz टोकन सेभ गरियो</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">हालको समूह आकार देखाउनुहोस्</string>

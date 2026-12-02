@@ -35,6 +35,7 @@
     <string name="clear_all_fields">എല്ലാ ഫീൽഡുകളും ക്ലിയർ ചെയ്യുക</string>
     <string name="copy">പകർത്തുക</string>
     <string name="copied_to_clipboard">ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി</string>
+    <string name="paste">ഒട്ടിക്കുക</string>
     <string name="update">അപ്ഡേറ്റ് ചെയ്യുക</string>
     <string name="restart">റീസ്റ്റാർട്ട് ചെയ്യുക</string>
     <string name="stop">നിർത്തുക</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">ആപ്പ് കണ്ടെത്തൽ RPC ആരംഭിക്കുന്നതിന്റെ അറിയിപ്പ്</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">മീഡിയ RPC</string>
     <string name="media_rpc_details">Discord-നായി നിങ്ങളുടെ ഇപ്പോഴത്തെ മീഡിയ സംയോജനം മീഡിയ RPC ഉപയോഗിച്ച് ഉപയോഗിക്കുന്നു.</string>
     <string name="enable_media_rpc">മീഡിയ RPC സജീവമാക്കുക</string>
     <string name="start_media_rpc">മീഡിയ RPC തുടങ്ങുക</string>
     <string name="start_media_rpc_toast">മീഡിയ RPC തുടങ്ങി</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">കസ്റ്റം RPC</string>
     <string name="custom_rpc_details">ഇഷ്ടാനുസൃത സമ്പന്ന സാന്നിധ്യം കസ്റ്റം RPC ഉപയോഗിച്ച് സൃഷ്ടിക്കാൻ അനുവദിക്കുന്നു.</string>
     <string name="enable_custom_rpc">കസ്റ്റം RPC സജീവമാക്കുക</string>
     <string name="start_custom_rpc_toast">കസ്റ്റം RPC തുടങ്ങി</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">കോൺസോൾ RPC തുടങ്ങി</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">മാനുവൽ RPC</string>
     <string name="manual_rpc_details">ആപ്പ് ഡിറ്റക്ഷൻ RPC-യും മീഡിയ RPC-യും തമ്മിൽ മാറിമാറി ഉപയോഗിക്കുക.</string>
     <string name="enable_manual_rpc">ആക്സ്പിരിമെന്റൽ RPC സജീവമാക്കുക</string>
     <string name="start_manual_rpc">ആക്സ്പിരിമെന്റൽ RPC തുടങ്ങുക</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord വഴി ലോഗ് ഇൻ ചെയ്യുക</string>
+    <string name="paste_account_token">നിങ്ങളുടെ അക്കൗണ്ട് ടോക്കണ്‍ കൈകൊണ്ട് പേസ്റ്റ് ചെയ്യുക</string>
     <string name="logged_in">പ്രവേശിച്ചു</string>
     <string name="logout">ലോഗ് ഔട്ട് ചെയ്യുക</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ആപ്പ് ഐഡി</string>
     <string name="custom_application_id">കസ്റ്റം പ്രവർത്തന ആപ്പ് ഐഡി</string>
     <string name="custom_application_id_desc">ഡിഫോൾട്ട് ഡിസ്കോഡ് ആപ്പ് ഐഡി ഓവർട്ടൈഡ് ചെയ്യും</string>
+    <string name="application_id_invalid">സാധുവായ ആപ്ലിക്കേഷൻ ID നൽകുക</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">ബന്ധപ്പെടുത്തുപരിചയം</string>
     <string name="rpc_connection_method_desc">Kizzy Discord-ലേക്ക് എങ്ങനെ ബന്ധപ്പെടുന്നു എന്ന് തിരഞ്ഞെടുക്കുക</string>
+    <string name="currently_using">ഇപ്പോൾ ഉപയോഗിക്കുന്നത്: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (നിങ്ങളുടെ Discord അക്കൗണ്ട്)</string>
     <string name="discord_oauth2_authorize">Discord-ലേക്ക് ബന്ധപ്പെടുക്കുക</string>
     <string name="discord_oauth2_authorize_desc">നിങ്ങളുടെ Discord പ്രൊഫൈലിൽ നിങ്ങളുടെ പ്രവൃത്തി കാണിക്കാൻ Kizzy-യ്ക്ക് അനുമതി നൽകുക</string>
     <string name="discord_oauth2_client_id">Discord OAuth ക്ലയന്റ് ID</string>
+    <string name="discord_oauth2_client_id_desc">ഓപ്ഷണൽ ആയ Discord ആപ്ലിക്കേഷൻ ID (Client ID) https://discord.com/developers/applications എന്നിൽ നിന്ന്. Gateway കണക്ഷൻ ഉപയോഗിക്കാൻ കാലിയായി വിടുക.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC ആപ്പ് %1$s</string>
+    <string name="tap_to_authorize_app">ആപ്പ് %1$s അനുമതിക്കായി അമർത്തുക</string>
+    <string name="authorized_app">അനുമതി നൽകിയത് • ആപ്പ് %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC ആപ്പ് %1$s അനുമതി നൽകി</string>
+    <string name="authorization_failed">അനുമതി നൽകാൻ പരാജയപ്പെട്ടു</string>
+    <string name="unexpected_error">പ്രതീക്ഷിക്കാത്ത പിശക്: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">യൂസേഴ്സ് പ്രൊഫൈൽ</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">ലോഗുകൾ താൽക്കാലികമായി നിർത്തുക</string>
     <string name="resume_logs">ലോഗുകൾ വീണ്ടും ആരംഭിക്കുക</string>
     <string name="filter_logs">ലോഗുകൾ ഫിൽട്ടർ ചെയ്യുക</string>
+    <string name="log_level_verbose">വെർബോസ്</string>
+    <string name="log_level_debug">ഡീബഗ്</string>
+    <string name="log_level_info">ഇൻഫോ</string>
+    <string name="log_level_warn">മുന്നറിയിപ്പ്</string>
+    <string name="log_level_error">പിശക്</string>
     <string name="jump_to_top">മുകളിലേക്ക് പോകുക</string>
     <string name="jump_to_bottom">താഴേക്ക് പോകുക</string>
     <string name="save_logs_to_file">ലോഗുകൾ ഫയൽസിലേക്ക് സംരക്ഷിക്കുക</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">അപ്ഡേറ്റ് ഇല്ല</string>
     <string name="update_installing">ഇൻസ്റ്റാൾ ചെയ്യുന്നു…</string>
     <string name="update_download_error">അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യാനില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">ഡെൽറ്റ ഡൗൺലോഡ് ചെയ്യുന്നു</string>
+    <string name="ota_stage_applying_delta">ഡെൽറ്റ പ്രയോഗിക്കുന്നു</string>
+    <string name="ota_stage_downloading_entry_bundle">എൻട്രി ബണ്ടിൾ ഡൗൺലോഡ് ചെയ്യുന്നു</string>
+    <string name="ota_stage_applying_entry_delta">എൻട്രി ഡെൽറ്റ പ്രയോഗിക്കുന്നു</string>
+    <string name="ota_stage_rebuilding_apk">APK പുനർനിർമ്മിക്കുന്നു</string>
+    <string name="ota_stage_downloading_update">അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുന്നു</string>
+    <string name="ota_stage_verifying_checksum">ചെക്ക്സം പരിശോധിക്കുന്നു</string>
+    <string name="ota_update_ready">അപ്‌ഡേറ്റ് തയ്യാർ</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാറാണ്.</string>
+    <string name="ota_reconstructed_delta">ABI ഡെൽറ്റ പാച്ച് ഉപയോഗിച്ച് പുനർനിർമ്മിച്ചു &amp; പരിശോധിച്ചു.</string>
+    <string name="ota_full_apk_verified">പൂർണ്ണ APK ഡൗൺലോഡ് ചെയ്തു &amp; പരിശോധിച്ചു.</string>
+    <string name="ota_install">ഇൻസ്റ്റാൾ ചെയ്യുക</string>
+    <string name="ota_update_error">അപ്‌ഡേറ്റ് പിശക്</string>
+    <string name="update_status_ready">തയ്യാർ</string>
+    <string name="update_status_preparing_delta">എൻട്രി-ഡെൽറ്റ പാച്ച് തയ്യാറാക്കുന്നു...</string>
+    <string name="update_status_downloading_full">പൂർണ്ണ റിലീസ് APK ഡൗൺലോഡ് ചെയ്യുന്നു...</string>
+    <string name="update_status_patched_ready">പാച്ച് ചെയ്ത APK ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാർ</string>
+    <string name="update_status_full_ready">പൂർണ്ണ APK ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാർ</string>
+    <string name="update_status_update_ready">അപ്‌ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാർ</string>
+    <string name="update_status_installing">പാക്കേജ് ഇൻസ്റ്റാളർ തുറക്കുന്നു...</string>
+    <string name="update_status_failed">അപ്‌ഡേറ്റ് പരാജയപ്പെട്ടു</string>
+    <string name="update_install_delta">ഡെൽറ്റ ഇൻസ്റ്റാൾ ചെയ്യുക</string>
+    <string name="update_install_apk">APK ഇൻസ്റ്റാൾ ചെയ്യുക</string>
+    <string name="update_unable_launch_installer">ഇൻസ്റ്റാളർ ആരംഭിക്കാൻ കഴിയുന്നില്ല</string>
+    <string name="update_prepare_failed">അപ്‌ഡേറ്റ് തയ്യാറാക്കാൻ പരാജയപ്പെട്ടു</string>
+    <string name="update_enable_unknown_apps">ദയവായി Kizzy-യ്ക്കായി «അജ്ഞാത ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യുക» സജീവമാക്കി, പിന്നീട് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="update_entry_delta_fallback">എൻട്രി-ഡെൽറ്റ ഇൻസ്റ്റാൾ പൂർത്തിയായില്ല; പൂർണ്ണ APK ഡൗൺലോഡ് ചെയ്യുന്നു.</string>
+    <string name="apk_missing_or_unreadable">APK ഫയൽ നിലവിലില്ല അല്ലെങ്കിൽ വായിക്കാൻ കഴിയുന്നില്ല: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider പാത പിശക്: %1$s</string>
+    <string name="apk_no_installer">ഈ ഉപകരണത്തിൽ Android പാക്കേജ് ഇൻസ്റ്റാളർ ഇല്ല</string>
+    <string name="apk_permission_denied">APK ഇൻസ്റ്റാളർ ആരംഭിക്കുമ്പോൾ അനുമതി നിഷേധിച്ചു</string>
+    <string name="apk_installer_launch_failed">APK ഇൻസ്റ്റാൾ ആരംഭിക്കാൻ പരാജയപ്പെട്ടു</string>
+    <string name="apk_unknown_sources_error">അജ്ഞാത ഉറവിട ക്രമീകരണങ്ങൾ തുറക്കാൻ കഴിയുന്നില്ല</string>
     <string name="auto_check_update">അപ്ഡേറ്റുകൾ സ്വയം പരിശോധിക്കുക</string>
     <string name="auto_check_update_desc">ആപ്പ് തുറക്കുമ്പോൾ പുതിയ ആപ്പ് പതിപ്പുകൾ സ്വയം പരിശോധിക്കും.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">GitHub റെപ്പോസിറ്ററി നോക്കുക</string>
     <string name="github_latest_release">&quot;പുതിയ പതിപ്പ് &quot;</string>
     <string name="github_latest_release_desc">പുതിയ പതിപ്പ് ഒരു മാറ്റ ചാർട്ട് അന്വേഷിക്കുക</string>
+    <string name="github_discussions">GitHub ചർച്ചകൾ</string>
+    <string name="github_discussions_desc">ചോദ്യങ്ങൾ ചോദിക്കുക, ബഗ് റിപ്പോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ അഭിപ്രായം പങ്കിടുക</string>
     <string name="github_issue">GitHub പ്രശ്നം</string>
     <string name="github_issue_desc">ബഗ് റിപ്പോർട്ടോ ഫീച്ചർ അഭ്യർത്ഥന അയക്കുക</string>
     <string name="privacy_policy">പ്രൈവസി പോളിസി</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">അംഗീകരിക്കപ്പെട്ടിട്ടില്ല</string>
     <string name="lastfm_show_password">പാസ്‍വേഡ് കാണിക്കുക</string>
     <string name="lastfm_hide_password">പാസ്‍വേഡ് മറയ്ക്കുക</string>
+    <string name="login_with_username_password">ഉപയോക്തൃനാമം/പാസ്‍വേഡ് ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക</string>
+    <string name="lastfm_authorize_toast">ബ്രൗസറിൽ അനുമതി നൽകുക, തുടർന്ന് സെഷൻ നേടുക ക്ലിക്ക് ചെയ്യുക</string>
+    <string name="lastfm_enter_credentials">ആദ്യം ഉപയോക്തൃനാമവും പാസ്‍വേഡും നൽകുക</string>
+    <string name="lastfm_get_session_failed">Last.fm സെഷൻ നേടൽ പരാജയപ്പെട്ടു: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm ലോഗിൻ പരാജയപ്പെട്ടു</string>
+    <string name="lastfm_login_failed_detail">Last.fm ലോഗിൻ പരാജയപ്പെട്ടു: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm-ൽ ലോഗിൻ ചെയ്തു</string>
+    <string name="lastfm_logged_in_as">%1$s എന്ന നിലയിൽ Last.fm-ൽ ലോഗിൻ ചെയ്തു</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm സജീവമാക്കുക</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz സജീവമാക്കുക</string>
     <string name="listenbrainz_user_token">ഉപയോക്തൃ ടോക്കൺ</string>
+    <string name="listenbrainz_user_token_desc">ടോക്കൺ https://listenbrainz.org/profile/ എന്നിൽ നിന്ന് നേടുക.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz ഉപയോക്തൃ ടോക്കൺ</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent വഴി നിങ്ങളുടെ ListenBrainz പ്രൊഫൈൽ തുറക്കുക, ഉപയോക്തൃ ടോക്കൺ പകർത്തി, പിന്നീട് താഴെ ഒട്ടിക്കുക.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz പ്രൊഫൈൽ തുറക്കുക</string>
+    <string name="connected_as">%1$s ആയി ബന്ധിപ്പിച്ചു</string>
+    <string name="verify_and_save">പരിശോധിച്ച് &amp; സേവ് ചെയ്യുക</string>
+    <string name="listenbrainz_enter_token_first">ആദ്യം നിങ്ങളുടെ ListenBrainz ഉപയോക്തൃ ടോക്കൺ നൽകുക</string>
+    <string name="listenbrainz_token_saved">ListenBrainz ടോക്കൺ സേവ് ചെയ്തു</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">ഗ്രൂപ്പിന്റെ ഇപ്പോഴത്തെ വലുപ്പം കാണിക്കുക</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Alle Felder löschen</string>
     <string name="copy">Kopieren</string>
     <string name="copied_to_clipboard">In die Zwischenablage kopiert</string>
+    <string name="paste">Einfügen</string>
     <string name="update">Aktualisieren</string>
     <string name="restart">Neustart</string>
     <string name="stop">Stoppen</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">App-Erkennung RPC gestartet</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medien-RPC</string>
     <string name="media_rpc_details">Verwendet deine aktuelle Medienkombination für Discord mit Media RPC.</string>
     <string name="enable_media_rpc">Media RPC aktivieren</string>
     <string name="start_media_rpc">Media RPC starten</string>
     <string name="start_media_rpc_toast">Media RPC gestartet</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Benutzerdefinierte RPC</string>
     <string name="custom_rpc_details">Ermöglicht das Erstellen benutzerdefinierter Rich Presence mit Custom RPC.</string>
     <string name="enable_custom_rpc">Custom RPC aktivieren</string>
     <string name="start_custom_rpc_toast">Custom RPC gestartet</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC gestartet</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuelle RPC</string>
     <string name="manual_rpc_details">Zwischen App-Erkennung RPC und Media RPC wechseln.</string>
     <string name="enable_manual_rpc">Manual RPC aktivieren</string>
     <string name="start_manual_rpc">Manual RPC starten</string>
@@ -337,20 +341,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Mit Discord anmelden</string>
+    <string name="paste_account_token">Füge deinen Account-Token manuell ein</string>
     <string name="logged_in">Angemeldet</string>
     <string name="logout">Abmelden</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Anwendungs-ID</string>
     <string name="custom_application_id">Benutzerdefinierte Aktivitätsanwendungs-ID</string>
     <string name="custom_application_id_desc">Überschreibt die Standard-Discord-Anwendungs-ID</string>
+    <string name="application_id_invalid">Bitte eine gültige Anwendungs-ID eingeben</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Verbindungsmethode</string>
     <string name="rpc_connection_method_desc">Wähle, wie sich Kizzy mit Discord verbindet</string>
+    <string name="currently_using">Aktuell verwendet: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (dein Discord-Konto)</string>
     <string name="discord_oauth2_authorize">Mit Discord verbinden</string>
     <string name="discord_oauth2_authorize_desc">Erlaube Kizzy, deine Aktivität in deinem Discord-Profil anzuzeigen</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>
+    <string name="discord_oauth2_client_id_desc">Optionale Discord Anwendungs-ID (Client ID) von https://discord.com/developers/applications. Leer lassen, um die Gateway-Verbindung zu verwenden.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-App %1$s</string>
+    <string name="tap_to_authorize_app">Tippen, um App %1$s zu autorisieren</string>
+    <string name="authorized_app">Autorisiert • App %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-App %1$s autorisiert</string>
+    <string name="authorization_failed">Autorisierung fehlgeschlagen</string>
+    <string name="unexpected_error">Unerwarteter Fehler: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Benutzerprofil</string>
@@ -443,6 +458,11 @@
     <string name="pause_logs">Protokolle pausieren</string>
     <string name="resume_logs">Protokolle fortsetzen</string>
     <string name="filter_logs">Protokolle filtern</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Nach oben springen</string>
     <string name="jump_to_bottom">Nach unten springen</string>
     <string name="save_logs_to_file">Protokolle in Datei speichern</string>
@@ -464,6 +484,40 @@
     <string name="update_no_updates_available">Keine Updates verfügbar</string>
     <string name="update_installing">Installiere…</string>
     <string name="update_download_error">Download fehlgeschlagen. Bitte erneut versuchen.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta wird heruntergeladen</string>
+    <string name="ota_stage_applying_delta">Delta wird angewendet</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry-Bundle wird heruntergeladen</string>
+    <string name="ota_stage_applying_entry_delta">Entry-Delta wird angewendet</string>
+    <string name="ota_stage_rebuilding_apk">APK wird neu erstellt</string>
+    <string name="ota_stage_downloading_update">Update wird heruntergeladen</string>
+    <string name="ota_stage_verifying_checksum">Prüfsumme wird überprüft</string>
+    <string name="ota_update_ready">Update bereit</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ist bereit zur Installation.</string>
+    <string name="ota_reconstructed_delta">Über ABI-Delta-Patch rekonstruiert &amp; geprüft.</string>
+    <string name="ota_full_apk_verified">Vollständige APK heruntergeladen &amp; geprüft.</string>
+    <string name="ota_install">Installieren</string>
+    <string name="ota_update_error">Update-Fehler</string>
+    <string name="update_status_ready">Bereit</string>
+    <string name="update_status_preparing_delta">Entry-Delta-Patch wird vorbereitet...</string>
+    <string name="update_status_downloading_full">Vollständige Release-APK wird heruntergeladen...</string>
+    <string name="update_status_patched_ready">Gepatchte APK bereit zur Installation</string>
+    <string name="update_status_full_ready">Vollständige APK bereit zur Installation</string>
+    <string name="update_status_update_ready">Update bereit zur Installation</string>
+    <string name="update_status_installing">Paket-Installer wird geöffnet...</string>
+    <string name="update_status_failed">Update fehlgeschlagen</string>
+    <string name="update_install_delta">Delta installieren</string>
+    <string name="update_install_apk">APK installieren</string>
+    <string name="update_unable_launch_installer">Installer konnte nicht gestartet werden</string>
+    <string name="update_prepare_failed">Update konnte nicht vorbereitet werden</string>
+    <string name="update_enable_unknown_apps">Bitte aktiviere „Unbekannte Apps installieren“ für Kizzy und versuche es dann erneut.</string>
+    <string name="update_entry_delta_fallback">Entry-Delta-Installation nicht abgeschlossen; vollständige APK wird heruntergeladen.</string>
+    <string name="apk_missing_or_unreadable">APK-Datei fehlt oder ist nicht lesbar: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-Pfadfehler: %1$s</string>
+    <string name="apk_no_installer">Kein Android-Paketinstaller auf diesem Gerät verfügbar</string>
+    <string name="apk_permission_denied">Berechtigung beim Starten des APK-Installers verweigert</string>
+    <string name="apk_installer_launch_failed">APK-Installer konnte nicht gestartet werden</string>
+    <string name="apk_unknown_sources_error">Einstellungen für unbekannte App-Quellen konnten nicht geöffnet werden</string>
     <string name="auto_check_update">Automatisch nach Updates suchen</string>
     <string name="auto_check_update_desc">Beim Start automatisch auf neue App-Versionen prüfen.</string>
 
@@ -472,6 +526,8 @@
     <string name="github_readme_desc">GitHub-Repository einsehen</string>
     <string name="github_latest_release">&amp;quot;Neueste Version &amp;quot;</string>
     <string name="github_latest_release_desc">Nach neuer Version und Changelog suchen</string>
+    <string name="github_discussions">GitHub Diskussionen</string>
+    <string name="github_discussions_desc">Fragen stellen, Fehler melden oder Feedback geben</string>
     <string name="github_issue">GitHub-Problem</string>
     <string name="github_issue_desc">Issue für Fehlerbericht oder Funktionsanfrage einreichen</string>
     <string name="privacy_policy">Datenschutzrichtlinie</string>
@@ -501,6 +557,14 @@
     <string name="lastfm_not_authenticated">Nicht authentifiziert</string>
     <string name="lastfm_show_password">Passwort anzeigen</string>
     <string name="lastfm_hide_password">Passwort verbergen</string>
+    <string name="login_with_username_password">Mit Benutzername/Passwort anmelden</string>
+    <string name="lastfm_authorize_toast">Im Browser autorisieren, dann auf Sitzung abrufen klicken</string>
+    <string name="lastfm_enter_credentials">Zuerst Benutzername und Passwort eingeben</string>
+    <string name="lastfm_get_session_failed">Last.fm Sitzung abrufen fehlgeschlagen: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm Anmeldung fehlgeschlagen</string>
+    <string name="lastfm_login_failed_detail">Last.fm Anmeldung fehlgeschlagen: %1$s</string>
+    <string name="lastfm_logged_in">Bei Last.fm angemeldet</string>
+    <string name="lastfm_logged_in_as">Bei Last.fm angemeldet als %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm aktivieren</string>
@@ -512,6 +576,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz aktivieren</string>
     <string name="listenbrainz_user_token">Benutzer-Token</string>
+    <string name="listenbrainz_user_token_desc">Hole deinen Token von https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz Benutzer-Token</string>
+    <string name="listenbrainz_setup_desc">Öffne dein ListenBrainz-Profil über AuthTabIntent, kopiere deinen Benutzer-Token und füge ihn unten ein.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz-Profil öffnen</string>
+    <string name="connected_as">Verbunden als %1$s</string>
+    <string name="verify_and_save">Prüfen &amp; Speichern</string>
+    <string name="listenbrainz_enter_token_first">Zuerst deinen ListenBrainz-Benutzer-Token eingeben</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-Token gespeichert</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Aktuelle Gruppengröße anzeigen</string>

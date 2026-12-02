@@ -35,6 +35,7 @@
     <string name="clear_all_fields">ลบข้อความที่กรอกไปทั้งหมด</string>
     <string name="copy">คัดลอก</string>
     <string name="copied_to_clipboard">ก็อปไปยังคลิปบอร์ดแล้ว</string>
+    <string name="paste">วาง</string>
     <string name="update">อัปเดต</string>
     <string name="restart">รีสตาร์ทใหม่</string>
     <string name="stop">หยุด</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">ข้อความเริ่มตรวจจับแอป RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC สื่อ</string>
     <string name="media_rpc_details">ใช้การรวมสื่อปัจจุบันของคุณสำหรับ Discord ด้วย Media RPC.</string>
     <string name="enable_media_rpc">เปิดใช้งาน Media Rpc</string>
     <string name="start_media_rpc">เริ่มการใช้ Media RPC แล้ว</string>
     <string name="start_media_rpc_toast">Media RPC เริ่มใช้งานไปแล้ว</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC แบบกำหนดเอง</string>
     <string name="custom_rpc_details">อนุญาตให้สร้าง Rich Presence แบบกำหนดเองด้วย Custom RPC.</string>
     <string name="enable_custom_rpc">เปิดใช้งาน Custom Rpc</string>
     <string name="start_custom_rpc_toast">Custom RPC เริ่มใช้งานไปแล้ว</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC เริ่มใช้งานไปแล้ว</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC แมนนวล</string>
     <string name="manual_rpc_details">สลับไปมาระหว่างการตรวจจับแอป RPC และ Media RPC</string>
     <string name="enable_manual_rpc">เปิดใช้งาน Manual RPC</string>
     <string name="start_manual_rpc">เริ่มการใช้ Manual RPC แล้ว</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">เข้าสู่ระบบด้วย Discord</string>
+    <string name="paste_account_token">วางโทเค็นบัญชีของคุณด้วยตนเอง</string>
     <string name="logged_in">เข้าสู่ระบบแล้ว</string>
     <string name="logout">ออกจากระบบ</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ไอดีแอปพลิเคชั่น</string>
     <string name="custom_application_id">กำหนดสถานะกิจกรรมไอดีแอปพลิเคชั่น</string>
     <string name="custom_application_id_desc">เขียนทับไอดีแอปพลิเคชั่นดั้งเดิมของ Discord</string>
+    <string name="application_id_invalid">โปรดป้อน ID แอปพลิเคชันที่ถูกต้อง</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">วิธีการเชื่อมต่อ</string>
     <string name="rpc_connection_method_desc">เลือกว่า Kizzy จะเชื่อมต่อกับ Discord อย่างไร</string>
+    <string name="currently_using">กำลังใช้งาน: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (บัญชี Discord ของคุณ)</string>
     <string name="discord_oauth2_authorize">เชื่อมต่อกับ Discord</string>
     <string name="discord_oauth2_authorize_desc">อนุญาตให้ Kizzy แสดงกิจกรรมของคุณบนโปรไฟล์ Discord</string>
     <string name="discord_oauth2_client_id">ไคลเอนต์ ID OAuth Discord</string>
+    <string name="discord_oauth2_client_id_desc">ID แอปพลิเคชัน Discord (ID ไคลเอนต์) ไม่บังคับจาก https://discord.com/developers/applications เว้นว่างไว้เพื่อใช้การเชื่อมต่อ Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">แอป RPC %1$s</string>
+    <string name="tap_to_authorize_app">แตะเพื่ออนุญาตแอป %1$s</string>
+    <string name="authorized_app">อนุญาตแล้ว • แอป %1$s</string>
+    <string name="rpc_app_authorized_toast">อนุญาตแอป RPC %1$s แล้ว</string>
+    <string name="authorization_failed">การอนุญาตล้มเหลว</string>
+    <string name="unexpected_error">ข้อผิดพลาดที่ไม่คาดคิด: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ปรับแต่งโปรไฟล์ผู้ใช้อยู่จ้า</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">หยุดบันทึกการทำงานชั่วคราว</string>
     <string name="resume_logs">ทำบันทึกการทำงานต่อ</string>
     <string name="filter_logs">กรองบันทึกการทำงาน</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">ไปที่ด้านบนสุด</string>
     <string name="jump_to_bottom">ไปที่ด้านล่างสุด</string>
     <string name="save_logs_to_file">บันทึกล็อกลงไฟล์</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">ไม่มีอัปเดต นี้คือเวอร์ชั่นปัจจุบันแล้ว</string>
     <string name="update_installing">กำลังติดตั้ง…</string>
     <string name="update_download_error">ดาวน์โหลดไม่สำเร็จ ลองใหม่</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">กำลังดาวน์โหลด Delta</string>
+    <string name="ota_stage_applying_delta">กำลังนำ Delta ไปใช้</string>
+    <string name="ota_stage_downloading_entry_bundle">กำลังดาวน์โหลด Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">กำลังนำ Entry Delta ไปใช้</string>
+    <string name="ota_stage_rebuilding_apk">กำลังสร้าง APK ใหม่</string>
+    <string name="ota_stage_downloading_update">กำลังดาวน์โหลดการอัปเดต</string>
+    <string name="ota_stage_verifying_checksum">กำลังตรวจสอบ checksum</string>
+    <string name="ota_update_ready">พร้อมอัปเดต</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) พร้อมติดตั้งแล้ว.</string>
+    <string name="ota_reconstructed_delta">สร้างใหม่ผ่านแพตช์ delta ABI &amp; ตรวจสอบแล้ว.</string>
+    <string name="ota_full_apk_verified">ดาวน์โหลด APK เต็มแล้ว &amp; ตรวจสอบแล้ว.</string>
+    <string name="ota_install">ติดตั้ง</string>
+    <string name="ota_update_error">ข้อผิดพลาดในการอัปเดต</string>
+    <string name="update_status_ready">พร้อม</string>
+    <string name="update_status_preparing_delta">กำลังเตรียมแพตช์ entry-delta...</string>
+    <string name="update_status_downloading_full">กำลังดาวน์โหลด APK เวอร์ชันเต็ม...</string>
+    <string name="update_status_patched_ready">APK ที่แพตช์แล้วพร้อมติดตั้ง</string>
+    <string name="update_status_full_ready">APK เต็มพร้อมติดตั้ง</string>
+    <string name="update_status_update_ready">การอัปเดตพร้อมติดตั้ง</string>
+    <string name="update_status_installing">กำลังเปิดตัวติดตั้งแพ็กเกจ...</string>
+    <string name="update_status_failed">การอัปเดตล้มเหลว</string>
+    <string name="update_install_delta">ติดตั้ง Delta</string>
+    <string name="update_install_apk">ติดตั้ง APK</string>
+    <string name="update_unable_launch_installer">ไม่สามารถเปิดตัวติดตั้งได้</string>
+    <string name="update_prepare_failed">เตรียมการอัปเดตไม่สำเร็จ</string>
+    <string name="update_enable_unknown_apps">โปรดเปิดใช้งาน \'ติดตั้งแอปที่ไม่รู้จัก\' สำหรับ Kizzy แล้วลองใหม่อีกครั้ง.</string>
+    <string name="update_entry_delta_fallback">การติดตั้ง entry-delta ไม่เสร็จสมบูรณ์; กำลังดาวน์โหลด APK เต็ม.</string>
+    <string name="apk_missing_or_unreadable">ไม่พบไฟล์ APK หรือไม่สามารถอ่านได้: %1$s</string>
+    <string name="apk_fileprovider_error">ข้อผิดพลาดเส้นทาง FileProvider: %1$s</string>
+    <string name="apk_no_installer">ไม่มีตัวติดตั้งแพ็กเกจ Android บนอุปกรณ์นี้</string>
+    <string name="apk_permission_denied">ไม่ได้รับสิทธิ์ขณะเปิดตัวติดตั้ง APK</string>
+    <string name="apk_installer_launch_failed">เปิดตัวติดตั้ง APK ไม่สำเร็จ</string>
+    <string name="apk_unknown_sources_error">ไม่สามารถเปิดการตั้งค่าแหล่งที่ไม่รู้จักได้</string>
     <string name="auto_check_update">ตรวจสอบอัปเดตอัตโนมัติ</string>
     <string name="auto_check_update_desc">ตรวจสอบเวอร์ชันใหม่ของแอปโดยอัตโนมัติเมื่อเริ่มต้น</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">กดตรงนี้เพื่อเข้าดู GitHub repository ของเรา!</string>
     <string name="github_latest_release">ดูเวอร์ชั่นล่าสุดที่ออกมาใหม่</string>
     <string name="github_latest_release_desc">บางทีแอปนี้อาจจะอัปเดตอะไรใหม่ ลองกดไปดูที่ changelog ได้นะ</string>
+    <string name="github_discussions">การสนทนา GitHub</string>
+    <string name="github_discussions_desc">ถามคำถาม รายงานข้อบกพร่อง หรือแชร์ความคิดเห็น</string>
     <string name="github_issue">รายงานพบปัญหาการใช้งาน</string>
     <string name="github_issue_desc">รายงานปัญหาในการใช้งานเพื่อให้เราช่วยแก้ บัค ให้ท่าน หรือมีไอเดียฟีเจอร์สุดเจ๋งแจ๋วก็สามารถส่งคำขอให้พวกเราได้!</string>
     <string name="privacy_policy">นโยบายความเป็นส่วนตัวของเรา</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">ไม่ได้ยืนยันตัวตน</string>
     <string name="lastfm_show_password">แสดงรหัสผ่าน</string>
     <string name="lastfm_hide_password">ซ่อนรหัสผ่าน</string>
+    <string name="login_with_username_password">เข้าสู่ระบบด้วยชื่อผู้ใช้/รหัสผ่าน</string>
+    <string name="lastfm_authorize_toast">อนุญาตในเบราว์เซอร์ แล้วคลิก รับเซสชัน</string>
+    <string name="lastfm_enter_credentials">ป้อนชื่อผู้ใช้และรหัสผ่านก่อน</string>
+    <string name="lastfm_get_session_failed">รับเซสชัน Last.fm ไม่สำเร็จ: %1$s</string>
+    <string name="lastfm_login_failed">เข้าสู่ระบบ Last.fm ไม่สำเร็จ</string>
+    <string name="lastfm_login_failed_detail">เข้าสู่ระบบ Last.fm ไม่สำเร็จ: %1$s</string>
+    <string name="lastfm_logged_in">เข้าสู่ระบบ Last.fm แล้ว</string>
+    <string name="lastfm_logged_in_as">เข้าสู่ระบบ Last.fm ในชื่อ %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">เปิดใช้งาน Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">เปิดใช้งาน ListenBrainz</string>
     <string name="listenbrainz_user_token">โทเค็นผู้ใช้</string>
+    <string name="listenbrainz_user_token_desc">รับโทเค็นของคุณจาก https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">โทเค็นผู้ใช้ ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">เปิดโปรไฟล์ ListenBrainz ของคุณผ่าน AuthTabIntent คัดลอกโทเค็นผู้ใช้ของคุณ แล้ววางไว้ด้านล่างนี้.</string>
+    <string name="open_listenbrainz_profile">เปิดโปรไฟล์ ListenBrainz</string>
+    <string name="connected_as">เชื่อมต่อในชื่อ %1$s</string>
+    <string name="verify_and_save">ตรวจสอบ &amp; บันทึก</string>
+    <string name="listenbrainz_enter_token_first">ป้อนโทเค็นผู้ใช้ ListenBrainz ของคุณก่อน</string>
+    <string name="listenbrainz_token_saved">บันทึกโทเค็น ListenBrainz แล้ว</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">แสดงขนาดปาร์ตี้ปัจจุบัน</string>

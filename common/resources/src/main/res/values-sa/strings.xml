@@ -35,6 +35,7 @@
     <string name="clear_all_fields">सबै फाँट खाली गर्नुहोस्</string>
     <string name="copy">प्रतिलिपिं कुरु</string>
     <string name="copied_to_clipboard">क्लिपबोर्डमा प्रतिलिपि गरियो</string>
+    <string name="paste">टिप्पयतु</string>
     <string name="update">अद्यावधिक</string>
     <string name="restart">पुनः सुरु</string>
     <string name="stop">रोक्नुहोस्</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">अनुप्रयोग-अभिज्ञान- RPC-आरम्भ-सूचना</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">माध्यम RPC</string>
     <string name="media_rpc_details">Discord-ार्थं भवतः वर्तमान-माध्यम-संयोजनं Media RPC द्वारा विनियुञ्जीत।</string>
     <string name="enable_media_rpc">Media RPC सक्रिय गर्नुहोस्</string>
     <string name="start_media_rpc">Media RPC सुरु गर्नुहोस्</string>
     <string name="start_media_rpc_toast">Media RPC सुरु भयो</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">अनुकूलित RPC</string>
     <string name="custom_rpc_details">अनुकूलित-विस्तृत-उपस्थितिं Custom RPC द्वारा निर्मातुम् अनुमन्यति।</string>
     <string name="enable_custom_rpc">Custom RPC सक्रिय गर्नुहोस्</string>
     <string name="start_custom_rpc_toast">Custom RPC सुरु भयो</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC सुरु भयो</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">हस्त-चालित RPC</string>
     <string name="manual_rpc_details">एप पहिचान RPC तथा Media RPC योःअन्तरे परिवर्तनम्।</string>
     <string name="enable_manual_rpc">Manual RPC सक्रिय गर्नुहोस्</string>
     <string name="start_manual_rpc">Manual RPC सुरु गर्नुहोस्</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord मार्गत लगइन</string>
+    <string name="paste_account_token">खाताको टोकन म्यानुअली पेस्ट गर्नुहोस्</string>
     <string name="logged_in">प्रविष्टः</string>
     <string name="logout">लगआउट</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">एप ID</string>
     <string name="custom_application_id">मान्य संरचित Discord एप ID</string>
     <string name="custom_application_id_desc">पहिलेकैको Discord एप IDलाई प्रतिस्थापन गर्छ</string>
+    <string name="application_id_invalid">वैधं Application ID प्रवेशयतु</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">संपर्क पद्धति</string>
     <string name="rpc_connection_method_desc">चिनो Kizzy Discord सङ्गः कथं सम्बद्धवति</string>
+    <string name="currently_using">वर्तमान-प्रयोगः: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (भवतः Discord खाता)</string>
     <string name="discord_oauth2_authorize">Discord सङ्गः सम्बद्धवतु</string>
     <string name="discord_oauth2_authorize_desc">Kizzy एतत् भवतः Discord प्रोफैले आपदाम् दर्शयितुम् अनुमन्यताम्</string>
     <string name="discord_oauth2_client_id">Discord OAuth-क्लाएण्ट्-ID</string>
+    <string name="discord_oauth2_client_id_desc">वैकल्पिकं Discord Application ID (Client ID) https://discord.com/developers/applications इत्यतः। Gateway-संयोजनस्य प्रयोगाय रिक्तं त्यजतु.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-अनुप्रयोगः %1$s</string>
+    <string name="tap_to_authorize_app">अनुप्रयोगं %1$s अनुमन्दितुं ट्यापं कुरु</string>
+    <string name="authorized_app">अनुमतम् • अनुप्रयोगः %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-अनुप्रयोगः %1$s अनुमतः</string>
+    <string name="authorization_failed">अनुमति-प्रदानं असफलम्</string>
+    <string name="unexpected_error">अप्रत्याशित-त्रुटिः: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">प्रयोगकर्ता प्रोफाइल</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">लगानि विरामं कुरु</string>
     <string name="resume_logs">लगानि पुनरारम्भं कुरु</string>
     <string name="filter_logs">लगानि फिल्टरं कुरु</string>
+    <string name="log_level_verbose">विस्तरः</string>
+    <string name="log_level_debug">डिबग्</string>
+    <string name="log_level_info">सूचना</string>
+    <string name="log_level_warn">चेतावनी</string>
+    <string name="log_level_error">त्रुटिः</string>
     <string name="jump_to_top">ऊर्ध्वं गच्छ</string>
     <string name="jump_to_bottom">अधो गच्छ</string>
     <string name="save_logs_to_file">लगहरू फाइलमा सुरक्षित गर्नुहोस्</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">कुनै अद्यावधिक उपलब्ध छैन</string>
     <string name="update_installing">स्थापना हुँदै…</string>
     <string name="update_download_error">डाउनलोड असफल भयो। फेरि प्रयास गर्नुहोस्।</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">डेल्टा आदीयते</string>
+    <string name="ota_stage_applying_delta">डेल्टा प्रयुज्यते</string>
+    <string name="ota_stage_downloading_entry_bundle">प्रवेश-समूहम् आदीयते</string>
+    <string name="ota_stage_applying_entry_delta">प्रवेश-डेल्टा प्रयुज्यते</string>
+    <string name="ota_stage_rebuilding_apk">APK पुनर्निर्मीयते</string>
+    <string name="ota_stage_downloading_update">अद्यावधिकं आदीयते</string>
+    <string name="ota_stage_verifying_checksum">चेकसम् परीक्ष्यते</string>
+    <string name="ota_update_ready">अद्यावधिकः सज्जः</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) स्थापनायाः कृते सज्जम्.</string>
+    <string name="ota_reconstructed_delta">ABI-डेल्टा-पट्ट्या पुनर्निर्मितं &amp; परीक्षितम्.</string>
+    <string name="ota_full_apk_verified">पूर्ण APK आदायि &amp; परीक्षितम्.</string>
+    <string name="ota_install">स्थापयतु</string>
+    <string name="ota_update_error">अद्यावधिक-त्रुटिः</string>
+    <string name="update_status_ready">सज्जम्</string>
+    <string name="update_status_preparing_delta">प्रवेश-डेल्टा-पट्चं सज्जीकरोति...</string>
+    <string name="update_status_downloading_full">पूर्ण रिलीज् APK आदाययति...</string>
+    <string name="update_status_patched_ready">पट्टितं APK स्थापनायाः सज्जम्</string>
+    <string name="update_status_full_ready">पूर्णं APK स्थापनायाः सज्जम्</string>
+    <string name="update_status_update_ready">अद्यावधिकः स्थापनायाः सज्जः</string>
+    <string name="update_status_installing">पॅकेज-स्थापकं उद्घाटयति...</string>
+    <string name="update_status_failed">अद्यावधिकः असफलः</string>
+    <string name="update_install_delta">डेल्टा स्थापयतु</string>
+    <string name="update_install_apk">APK स्थापयतु</string>
+    <string name="update_unable_launch_installer">स्थापकं आरभ्टुं असमर्थः</string>
+    <string name="update_prepare_failed">अद्यावधिकं सज्जीकर्तुं असफलम्</string>
+    <string name="update_enable_unknown_apps">कृपया Kizzy इत्यस्य कृते “अज्ञात-अनुप्रयोग-स्थापना” सक्रियं कुरु, ततः पुनः प्रयतस्व.</string>
+    <string name="update_entry_delta_fallback">प्रवेश-डेल्टा-स्थापना न सम्पन्ना; पूर्ण APK आदाययति.</string>
+    <string name="apk_missing_or_unreadable">APK-फाइल् अनुपलब्धा वा अपठनीया: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-मार्ग-त्रुटिः: %1$s</string>
+    <string name="apk_no_installer">अस्मिन् उपकरणे Android-पॅकेज-स्थापकः नास्ति</string>
+    <string name="apk_permission_denied">APK-स्थापकं आरभमाणं अनुमतिः निराकृता</string>
+    <string name="apk_installer_launch_failed">APK-स्थापकं आरभ्टुं असफलम्</string>
+    <string name="apk_unknown_sources_error">अज्ञात-स्रोत-विन्यासं उद्घाटयितुं असमर्थः</string>
     <string name="auto_check_update">स्वतः अद्यावधिकं परीक्षतु</string>
     <string name="auto_check_update_desc">प्रारम्भे ऍपस्य नूतनानि संस्करणानि स्वयमेव परीक्षतु।</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">GitHub रिपोजिटरी हेर्नुहोस्</string>
     <string name="github_latest_release">&quot;नवीनतमं विमोचनम् &quot;</string>
     <string name="github_latest_release_desc">नयाँ संस्करण र परिवर्तन इतिहास खोज्नुहोस्</string>
+    <string name="github_discussions">GitHub चर्चाः</string>
+    <string name="github_discussions_desc">प्रश्नान् पृच्छतु, दोषान् प्रतिवेदयतु वा प्रतिक्रियां साझां कुरु</string>
     <string name="github_issue">GitHub समस्या</string>
     <string name="github_issue_desc">बग रिपोर्ट वा सुविधा अनुरोधका लागि समस्या पेश गर्नुहोस्</string>
     <string name="privacy_policy">गोपनीयता नीति</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">अप्रमाणीकृतम्</string>
     <string name="lastfm_show_password">सङ्केतशब्दं प्रदर्शय</string>
     <string name="lastfm_hide_password">सङ्केतशब्दं गोपय</string>
+    <string name="login_with_username_password">उपयोक्तृनाम-सङ्केतशब्देन प्रवेशः</string>
+    <string name="lastfm_authorize_toast">ब्राउजर् मध्ये अनुमोदयतु, ततः “सत्रं प्राप्नोतु” क्लिकं कुरु</string>
+    <string name="lastfm_enter_credentials">प्रथमं उपयोक्तृनामं सङ्केतशब्दं च प्रवेशयतु</string>
+    <string name="lastfm_get_session_failed">Last.fm-सत्र-प्राप्तिः असफला: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-प्रवेशः असफलः</string>
+    <string name="lastfm_login_failed_detail">Last.fm-प्रवेशः असफलः: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm मध्ये प्रविष्टम्</string>
+    <string name="lastfm_logged_in_as">%1$s रूपेण Last.fm मध्ये प्रविष्टम्</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm सक्रिय कुरु</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz सक्रिय कुरु</string>
     <string name="listenbrainz_user_token">उपयोक्तृ-चिह्नम्</string>
+    <string name="listenbrainz_user_token_desc">स्वीयं चिह्नं https://listenbrainz.org/profile/ इत्यतः प्राप्नोतु.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz-उपयोक्तृ-चिह्नम्</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent-द्वारा स्वीयं ListenBrainz-प्रोफैलं उद्घाटयतु, उपयोक्तृ-चिह्नं प्रतिलिख्य, ततः अधः टिप्पयतु.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz-प्रोफैलं उद्घाटयतु</string>
+    <string name="connected_as">%1$s रूपेण संयुक्तम्</string>
+    <string name="verify_and_save">परीक्ष्य &amp; सुरक्षयतु</string>
+    <string name="listenbrainz_enter_token_first">प्रथमं स्वीयं ListenBrainz-उपयोक्तृ-चिह्नं प्रवेशयतु</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-चिह्नं सुरक्षितम्</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">समूहस्य वर्तमान-संख्या प्रदर्शय</string>

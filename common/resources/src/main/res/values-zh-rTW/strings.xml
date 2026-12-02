@@ -35,6 +35,7 @@
     <string name="clear_all_fields">清除所有欄位</string>
     <string name="copy">複製</string>
     <string name="copied_to_clipboard">已複製到剪貼簿</string>
+    <string name="paste">貼上</string>
     <string name="update">更新</string>
     <string name="restart">重啟</string>
     <string name="stop">停止</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">開始應用程式偵測 RPC 提示</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">媒體 RPC</string>
     <string name="media_rpc_details">為 Discord 使用您目前的媒體組合，並搭配 Media RPC.</string>
     <string name="enable_media_rpc">啟用 Media RPC</string>
     <string name="start_media_rpc">啟動 Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC 已啟動</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">自訂 RPC</string>
     <string name="custom_rpc_details">允許建立自訂豐富狀態，並搭配 Custom RPC.</string>
     <string name="enable_custom_rpc">啟用 Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC 已啟動</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC 已啟動</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">手動 RPC</string>
     <string name="manual_rpc_details">在應用程式檢測 RPC 和 Media RPC 之間切換。</string>
     <string name="enable_manual_rpc">啟用 Manual RPC</string>
     <string name="start_manual_rpc">啟動 Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">使用 Discord 登入</string>
+    <string name="paste_account_token">手動貼上您的帳戶權杖</string>
     <string name="logged_in">已登入</string>
     <string name="logout">登出</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">應用程式 ID</string>
     <string name="custom_application_id">自定義活動應用程式 ID</string>
     <string name="custom_application_id_desc">覆蓋預設的 Discord 應用程式 ID</string>
+    <string name="application_id_invalid">請輸入有效的應用程式 ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">連線方式</string>
     <string name="rpc_connection_method_desc">選擇 Kizzy 如何連線到 Discord</string>
+    <string name="currently_using">目前使用中：%1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth（你的 Discord 帳號）</string>
     <string name="discord_oauth2_authorize">連線到 Discord</string>
     <string name="discord_oauth2_authorize_desc">允許 Kizzy 在你的 Discord 個人檔案上顯示你的活動狀態</string>
     <string name="discord_oauth2_client_id">Discord OAuth 用戶端 ID</string>
+    <string name="discord_oauth2_client_id_desc">選填的 Discord 應用程式 ID（Client ID），來自 https://discord.com/developers/applications。留空以使用 Gateway 連線。</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC 應用程式 %1$s</string>
+    <string name="tap_to_authorize_app">點按以授權應用程式 %1$s</string>
+    <string name="authorized_app">已授權 • 應用程式 %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC 應用程式 %1$s 已授權</string>
+    <string name="authorization_failed">授權失敗</string>
+    <string name="unexpected_error">未預期的錯誤：%1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">使用者資料</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">暫停日誌</string>
     <string name="resume_logs">繼續日誌</string>
     <string name="filter_logs">篩選日誌</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">跳至頂部</string>
     <string name="jump_to_bottom">跳至底部</string>
     <string name="save_logs_to_file">將日誌儲存至檔案</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">暫無可用更新</string>
     <string name="update_installing">正在安裝…</string>
     <string name="update_download_error">下載失敗。請重試。</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">正在下載差分</string>
+    <string name="ota_stage_applying_delta">正在套用差分</string>
+    <string name="ota_stage_downloading_entry_bundle">正在下載項目套件</string>
+    <string name="ota_stage_applying_entry_delta">正在套用項目差分</string>
+    <string name="ota_stage_rebuilding_apk">正在重建 APK</string>
+    <string name="ota_stage_downloading_update">正在下載更新</string>
+    <string name="ota_stage_verifying_checksum">正在驗證校驗碼</string>
+    <string name="ota_update_ready">更新已就緒</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) 已準備好安裝。</string>
+    <string name="ota_reconstructed_delta">已透過 ABI 差分修補檔重建 &amp; 已驗證。</string>
+    <string name="ota_full_apk_verified">完整 APK 已下載 &amp; 已驗證。</string>
+    <string name="ota_install">安裝</string>
+    <string name="ota_update_error">更新錯誤</string>
+    <string name="update_status_ready">已就緒</string>
+    <string name="update_status_preparing_delta">正在準備項目差分修補檔...</string>
+    <string name="update_status_downloading_full">正在下載完整版本 APK...</string>
+    <string name="update_status_patched_ready">已修補的 APK 可安裝</string>
+    <string name="update_status_full_ready">完整 APK 可安裝</string>
+    <string name="update_status_update_ready">更新可安裝</string>
+    <string name="update_status_installing">正在開啟封包安裝程式...</string>
+    <string name="update_status_failed">更新失敗</string>
+    <string name="update_install_delta">安裝差分</string>
+    <string name="update_install_apk">安裝 APK</string>
+    <string name="update_unable_launch_installer">無法啟動安裝程式</string>
+    <string name="update_prepare_failed">準備更新失敗</string>
+    <string name="update_enable_unknown_apps">請為 Kizzy 啟用「安裝未知的應用程式」，然後重試。</string>
+    <string name="update_entry_delta_fallback">項目差分安裝未完成；正在下載完整 APK。</string>
+    <string name="apk_missing_or_unreadable">APK 檔案遺失或無法讀取：%1$s</string>
+    <string name="apk_fileprovider_error">FileProvider 路徑錯誤：%1$s</string>
+    <string name="apk_no_installer">此裝置上沒有可用的 Android 封包安裝程式</string>
+    <string name="apk_permission_denied">啟動 APK 安裝程式時權限被拒絕</string>
+    <string name="apk_installer_launch_failed">無法啟動 APK 安裝程式</string>
+    <string name="apk_unknown_sources_error">無法開啟未知的應用程式來源設定</string>
     <string name="auto_check_update">自動檢查更新</string>
     <string name="auto_check_update_desc">啟動時自動檢查應用程式新版本。</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">查看 GitHub 儲存庫</string>
     <string name="github_latest_release">&quot;最新版本 &quot;</string>
     <string name="github_latest_release_desc">查找新版本和變更記錄</string>
+    <string name="github_discussions">GitHub 討論</string>
+    <string name="github_discussions_desc">提出問題、回報錯誤或分享意見回饋</string>
     <string name="github_issue">GitHub 問題</string>
     <string name="github_issue_desc">提交錯誤報告或功能請求</string>
     <string name="privacy_policy">隱私權政策</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">未驗證</string>
     <string name="lastfm_show_password">顯示密碼</string>
     <string name="lastfm_hide_password">隱藏密碼</string>
+    <string name="login_with_username_password">使用使用者名稱/密碼登入</string>
+    <string name="lastfm_authorize_toast">在瀏覽器中授權，然後按一下取得工作階段</string>
+    <string name="lastfm_enter_credentials">請先輸入使用者名稱和密碼</string>
+    <string name="lastfm_get_session_failed">Last.fm 取得工作階段失敗：%1$s</string>
+    <string name="lastfm_login_failed">Last.fm 登入失敗</string>
+    <string name="lastfm_login_failed_detail">Last.fm 登入失敗：%1$s</string>
+    <string name="lastfm_logged_in">已登入 Last.fm</string>
+    <string name="lastfm_logged_in_as">已以 %1$s 身分登入 Last.fm</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">啟用 Libre.fm</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">啟用 ListenBrainz</string>
     <string name="listenbrainz_user_token">使用者權杖</string>
+    <string name="listenbrainz_user_token_desc">從 https://listenbrainz.org/profile/ 取得您的權杖。</string>
+    <string name="listenbrainz_setup_title">ListenBrainz 使用者權杖</string>
+    <string name="listenbrainz_setup_desc">透過 AuthTabIntent 開啟您的 ListenBrainz 個人檔案，複製您的使用者權杖，然後貼到下方。</string>
+    <string name="open_listenbrainz_profile">開啟 ListenBrainz 個人檔案</string>
+    <string name="connected_as">已連線為 %1$s</string>
+    <string name="verify_and_save">驗證 &amp; 儲存</string>
+    <string name="listenbrainz_enter_token_first">請先輸入您的 ListenBrainz 使用者權杖</string>
+    <string name="listenbrainz_token_saved">ListenBrainz 權杖已儲存</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">顯示目前隊伍人數</string>

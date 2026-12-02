@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Ачысціць усе поля</string>
     <string name="copy">Капіяваць</string>
     <string name="copied_to_clipboard">Скапіравана ў буфер абмену</string>
+    <string name="paste">Уставіць</string>
     <string name="update">Абнавіць</string>
     <string name="restart">Перазапусціць</string>
     <string name="stop">Спыніць</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Апавяшчэнне аб запуску выяўлення праграм RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медыя RPC</string>
     <string name="media_rpc_details">Выкарыстоўвае вашу бягучую медыйную камбінацыю для Discord з дапамогай Media RPC.</string>
     <string name="enable_media_rpc">Уключыць Media RPC</string>
     <string name="start_media_rpc">Запусціць Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC запушчана</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Уласны RPC</string>
     <string name="custom_rpc_details">Дазваляе ствараць уласны Rich Presence з дапамогай Custom RPC.</string>
     <string name="enable_custom_rpc">Уключыць Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC запушчана</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC запушчана</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Ручны RPC</string>
     <string name="manual_rpc_details">Пераключайцеся паміж выяўленнем праграм RPC і Media RPC.</string>
     <string name="enable_manual_rpc">Уключыць Manual RPC</string>
     <string name="start_manual_rpc">Запусціць Manual RPC</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Увайсці праз Discord</string>
+    <string name="paste_account_token">Увесці токен аккаунта ўручную</string>
     <string name="logged_in">Увайшоў</string>
     <string name="logout">Выйсці</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID праграмы</string>
     <string name="custom_application_id">Уласны ID Discord-праграмы</string>
     <string name="custom_application_id_desc">Перапрызначае стандартны ID Discord-праграмы</string>
+    <string name="application_id_invalid">Увядзіце дапушчальны ID праграмы</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Спосаб падключэння</string>
     <string name="rpc_connection_method_desc">Выберыце, як Kizzy падключаецца да Discord</string>
+    <string name="currently_using">Зараз выкарыстоўваецца: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ваш улікнага Discord)</string>
     <string name="discord_oauth2_authorize">Падключыцца да Discord</string>
     <string name="discord_oauth2_authorize_desc">Дазвольце Kizzy паказваць вашу актыўнасць у профілі Discord</string>
     <string name="discord_oauth2_client_id">ID кліента Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Неабавязковы ID праграмы Discord (Client ID) з https://discord.com/developers/applications. Пакіньце пустым, каб выкарыстоўваць падключэнне Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Праграма RPC %1$s</string>
+    <string name="tap_to_authorize_app">Націсніце, каб дазволіць праграму %1$s</string>
+    <string name="authorized_app">Дазволена • праграма %1$s</string>
+    <string name="rpc_app_authorized_toast">Праграма RPC %1$s дазволена</string>
+    <string name="authorization_failed">Не атрымалася аўтарызавацца</string>
+    <string name="unexpected_error">Нечаканая памылка: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Профіль карыстальніка</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">Прыпыніць журналы</string>
     <string name="resume_logs">Працягнуць журналы</string>
     <string name="filter_logs">Фільтраваць журналы</string>
+    <string name="log_level_verbose">ПАДРАБЯЗНА</string>
+    <string name="log_level_debug">АДЛАДКА</string>
+    <string name="log_level_info">ІНФАРМАЦЫЯ</string>
+    <string name="log_level_warn">ПАПЯРЭДЖАННЕ</string>
+    <string name="log_level_error">ПАМЫЛКА</string>
     <string name="jump_to_top">Перайсці наверх</string>
     <string name="jump_to_bottom">Перайсці ўніз</string>
     <string name="save_logs_to_file">Захаваць журналы ў файл</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">Абнаўленняў няма</string>
     <string name="update_installing">Устаноўка…</string>
     <string name="update_download_error">Спампоўванне не ўдалося. Паспрабуйце зноў.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Спампоўванне дэльты</string>
+    <string name="ota_stage_applying_delta">Ужыванне дэльты</string>
+    <string name="ota_stage_downloading_entry_bundle">Спампоўванне пакета запісаў</string>
+    <string name="ota_stage_applying_entry_delta">Ужыванне дэльты запісаў</string>
+    <string name="ota_stage_rebuilding_apk">Перабудова APK</string>
+    <string name="ota_stage_downloading_update">Спампоўванне абнаўлення</string>
+    <string name="ota_stage_verifying_checksum">Праверка кантрольнай сумы</string>
+    <string name="ota_update_ready">Абнаўленне гатова</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) гатова да ўстаноўкі.</string>
+    <string name="ota_reconstructed_delta">Адноўлена з дапамогай дэльта-патча ABI &amp; праверана.</string>
+    <string name="ota_full_apk_verified">Поўны APK спампоўваны &amp; правераны.</string>
+    <string name="ota_install">Усталяваць</string>
+    <string name="ota_update_error">Памылка абнаўлення</string>
+    <string name="update_status_ready">Гатова</string>
+    <string name="update_status_preparing_delta">Падрыхтоўка дэльта-патча запісу...</string>
+    <string name="update_status_downloading_full">Спампоўванне поўнага рэлізу APK...</string>
+    <string name="update_status_patched_ready">Апрацаваны APK гатовы да ўстаноўкі</string>
+    <string name="update_status_full_ready">Поўны APK гатовы да ўстаноўкі</string>
+    <string name="update_status_update_ready">Абнаўленне гатова да ўстаноўкі</string>
+    <string name="update_status_installing">Адкрыццё ўстаноўшчыка пакетаў...</string>
+    <string name="update_status_failed">Абнаўленне не атрымалася</string>
+    <string name="update_install_delta">Усталяваць дэльту</string>
+    <string name="update_install_apk">Усталяваць APK</string>
+    <string name="update_unable_launch_installer">Не атрымалася запусціць устаноўшчык</string>
+    <string name="update_prepare_failed">Не атрымалася падрыхтаваць абнаўленне</string>
+    <string name="update_enable_unknown_apps">Калі ласка, уключыце «Устаноўка невядомых праграм» для Kizzy, затым паспрабуйце зноў.</string>
+    <string name="update_entry_delta_fallback">Устаноўка дэльта-патча запісу не скончылася; спампоўванне поўнага APK.</string>
+    <string name="apk_missing_or_unreadable">Файл APK адсутнічае або не чытаецца: %1$s</string>
+    <string name="apk_fileprovider_error">Памылка шляху FileProvider: %1$s</string>
+    <string name="apk_no_installer">На гэтай прыладзе няма ўстаноўшчыка пакетаў Android</string>
+    <string name="apk_permission_denied">Дазвол адмоўлены пры запуску ўстаноўшчыка APK</string>
+    <string name="apk_installer_launch_failed">Не атрымалася запусціць устаноўшчык APK</string>
+    <string name="apk_unknown_sources_error">Не атрымалася адкрыць налады «Невядомыя крыніцы»</string>
     <string name="auto_check_update">Аўтаматычная праверка абнаўленняў</string>
     <string name="auto_check_update_desc">Аўтаматычна правяраць новыя версіі праграмы пры запуску.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">Праверце рэпазіторый на GitHub</string>
     <string name="github_latest_release">Апошняя версія </string>
     <string name="github_latest_release_desc">Шукайце новую версію і гісторыю змен</string>
+    <string name="github_discussions">Дыскусіі GitHub</string>
+    <string name="github_discussions_desc">Задавайце пытанні, паведамляйце пра памылкі або дзяліцеся водгукамі</string>
     <string name="github_issue">Пытанне на GitHub</string>
     <string name="github_issue_desc">Адпраўцеце запыт для паведамлення пра памылку або запыт функцыяналнасці</string>
     <string name="privacy_policy">Палітыка прыватнасці</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">Не аўтэнтыфікавана</string>
     <string name="lastfm_show_password">Паказваць пароль</string>
     <string name="lastfm_hide_password">Схаваць пароль</string>
+    <string name="login_with_username_password">Увайсці з імём карыстальніка і паролем</string>
+    <string name="lastfm_authorize_toast">Аўтарызуйцеся ў браўзеры, затым націсніце «Атрымаць сеанс»</string>
+    <string name="lastfm_enter_credentials">Спачатку ўвядзіце імя карыстальніка і пароль</string>
+    <string name="lastfm_get_session_failed">Не атрымалася атрымаць сеанс Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Не атрымалася ўвайсці ў Last.fm</string>
+    <string name="lastfm_login_failed_detail">Не атрымалася ўвайсці ў Last.fm: %1$s</string>
+    <string name="lastfm_logged_in">Вы ўвайшлі ў Last.fm</string>
+    <string name="lastfm_logged_in_as">Вы ўвайшлі ў Last.fm як %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Уключыць Libre.fm</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Уключыць ListenBrainz</string>
     <string name="listenbrainz_user_token">Токен карыстальніка</string>
+    <string name="listenbrainz_user_token_desc">Атрымайце свой токен на https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Токен карыстальніка ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Адкрыйце свой профіль ListenBrainz праз AuthTabIntent, скапіруйце токен карыстальніка, затым устаўце яго ніжэй.</string>
+    <string name="open_listenbrainz_profile">Адкрыць профіль ListenBrainz</string>
+    <string name="connected_as">Падключана як %1$s</string>
+    <string name="verify_and_save">Праверыць &amp; захаваць</string>
+    <string name="listenbrainz_enter_token_first">Спачатку ўвядзіце токен карыстальніка ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Токен ListenBrainz захаваны</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Паказваць бягучы памер групы</string>

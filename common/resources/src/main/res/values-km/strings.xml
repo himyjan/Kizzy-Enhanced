@@ -35,6 +35,7 @@
     <string name="clear_all_fields">សម្អាតវាងផ្លែកទាំងអស់</string>
     <string name="copy">ចម្លង</string>
     <string name="copied_to_clipboard">បានចម្លងទៅកន្លោមស្មែន</string>
+    <string name="paste">បិទភ្ជាប់</string>
     <string name="update">ធ្វើបុត្រសាកល្បង</string>
     <string name="restart">ចាប់ផ្ដើមវិញ</string>
     <string name="stop">ឈប់</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">ការរកឃើញកម្មវិធី RPC បានចាប់ផ្ដើម</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC មីឌីយ៉ា</string>
     <string name="media_rpc_details">ប្រើការរួមបញ្ចូលមីឌីយ៉ាបច្ចុប្បន្នរបស់អ្នកសម្រាប់ Discord ជាមួយ Media RPC។</string>
     <string name="enable_media_rpc">បើក Media RPC</string>
     <string name="start_media_rpc">ចាប់ផ្ដើម Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC បានចាប់ផ្ដើម</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC ផ្ទាល់ខ្លួន</string>
     <string name="custom_rpc_details">អនុញ្ញាតឱ្យបង្កើតវត្តមានដ៏សម្បូរបែបផ្ទាល់ខ្លួនជាមួយ Custom RPC។</string>
     <string name="enable_custom_rpc">បើក Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC បានចាប់ផ្ដើម</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC បានចាប់ផ្ដើម</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC ដោយដៃ</string>
     <string name="manual_rpc_details">ប្តូររវាងការរកឃើញកម្មវិធី RPC និង Media RPC។</string>
     <string name="enable_manual_rpc">បើក Manual RPC</string>
     <string name="start_manual_rpc">ចាប់ផ្ដើម Manual RPC</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">ចូលដោយ Discord</string>
+    <string name="paste_account_token">បិទភ្ជាប់និមិត្តសញ្ញាគណនីរបស់អ្នកដោយដៃ</string>
     <string name="logged_in">បានចូល</string>
     <string name="logout">ចាកចេញ</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID កម្មវិធី</string>
     <string name="custom_application_id">ID កម្មវិធី Discord តាមតម្រូវ</string>
     <string name="custom_application_id_desc">បិទក្រួង ID កម្មវិធី Discord លំនាំដើម</string>
+    <string name="application_id_invalid">សូមបញ្ចូល ID កម្មវិធីដែលត្រឹមត្រូវ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">វិធីតាស់ភ្ជាប់</string>
     <string name="rpc_connection_method_desc">ជ្រើសរើសថា Kizzy តាស់ភ្ជាប់ទៅ Discord យ៉ាងណា</string>
+    <string name="currently_using">កំពុងប្រើបច្ចុប្បន្ន៖ %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (គណនី Discord របស់អ្នក)</string>
     <string name="discord_oauth2_authorize">តាស់ភ្ជាប់ទៅ Discord</string>
     <string name="discord_oauth2_authorize_desc">អនុញ្ញាតឱ្យ Kizzy បង្ហាញសកម្មភាពរបស់អ្នកនៅលើប្រូបហ្វីល Discord របស់អ្នក</string>
     <string name="discord_oauth2_client_id">លេខសម្គាល់អតិថិជន Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">ID កម្មវិធី Discord (Client ID) ស្រេចចិត្តពី https://discord.com/developers/applications។ ទុកឱ្យទទេដើម្បីប្រើការតភ្ជាប់ Gateway។</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">កម្មវិធី RPC %1$s</string>
+    <string name="tap_to_authorize_app">ចុចដើម្បីអនុញ្ញាតកម្មវិធី %1$s</string>
+    <string name="authorized_app">បានអនុញ្ញាត • កម្មវិធី %1$s</string>
+    <string name="rpc_app_authorized_toast">កម្មវិធី RPC %1$s បានអនុញ្ញាត</string>
+    <string name="authorization_failed">ការអនុញ្ញាតបានបរាជ័យ</string>
+    <string name="unexpected_error">កំហុសដែលមិននឹកស្មាន៖ %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ប្រទេសរបស់អ្នកប្រើប្រាស់</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">ផ្អាកកំណត់ត្រា</string>
     <string name="resume_logs">បន្តកំណត់ត្រា</string>
     <string name="filter_logs">តម្រង់កំណត់ត្រា</string>
+    <string name="log_level_verbose">លម្អិត</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">ព័ត៌មាន</string>
+    <string name="log_level_warn">ការព្រមាន</string>
+    <string name="log_level_error">កំហុស</string>
     <string name="jump_to_top">ទៅកំពូល</string>
     <string name="jump_to_bottom">ទៅបាត</string>
     <string name="save_logs_to_file">រក្សាទុកកំណត់ត្រាទៅឯកសារ</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">មិនមានការធ្វើបុត្រសាកល្បង</string>
     <string name="update_installing">កំពុងដំឡើង…</string>
     <string name="update_download_error">ការទាញយកម្មវិធីបរាងរបស់មិនបានសម្រេី។ ព្យាយាមទៀត។</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">កំពុងទាញយក Delta</string>
+    <string name="ota_stage_applying_delta">កំពុងអនុវត្ត Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">កំពុងទាញយក Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">កំពុងអនុវត្ត Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">កំពុងសាងសង់ APK ឡើងវិញ</string>
+    <string name="ota_stage_downloading_update">កំពុងទាញយកការធ្វើបច្ចុប្បន្នភាព</string>
+    <string name="ota_stage_verifying_checksum">កំពុងផ្ទៀងផ្ទាត់ checksum</string>
+    <string name="ota_update_ready">ការធ្វើបច្ចុប្បន្នភាពរួចរាល់</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) រួចរាល់ដើម្បីដំឡើង។</string>
+    <string name="ota_reconstructed_delta">បានសាងសង់ឡើងវិញតាមរយៈប៉ាប់ delta ABI &amp; បានផ្ទៀងផ្ទាត់។</string>
+    <string name="ota_full_apk_verified">បានទាញយក APK ពេញលេញ &amp; បានផ្ទៀងផ្ទាត់។</string>
+    <string name="ota_install">ដំឡើង</string>
+    <string name="ota_update_error">កំហុសនៃការធ្វើបច្ចុប្បន្នភាព</string>
+    <string name="update_status_ready">រួចរាល់</string>
+    <string name="update_status_preparing_delta">កំពុងរៀបចំប៉ាប់ entry-delta...</string>
+    <string name="update_status_downloading_full">កំពុងទាញយក APK ចេញផ្សាយពេញលេញ...</string>
+    <string name="update_status_patched_ready">APK ដែលបានប៉ាប់រួចរាល់ដើម្បីដំឡើង</string>
+    <string name="update_status_full_ready">APK ពេញលេញរួចរាល់ដើម្បីដំឡើង</string>
+    <string name="update_status_update_ready">ការធ្វើបច្ចុប្បន្នភាពរួចរាល់ដើម្បីដំឡើង</string>
+    <string name="update_status_installing">កំពុងបើកកម្មវិធីដំឡើងកញ្ចប់...</string>
+    <string name="update_status_failed">ការធ្វើបច្ចុប្បន្នភាពបានបរាជ័យ</string>
+    <string name="update_install_delta">ដំឡើង Delta</string>
+    <string name="update_install_apk">ដំឡើង APK</string>
+    <string name="update_unable_launch_installer">មិនអាចបើកកម្មវិធីដំឡើងបានទេ</string>
+    <string name="update_prepare_failed">បានបរាជ័យក្នុងការរៀបចំការធ្វើបច្ចុប្បន្នភាព</string>
+    <string name="update_enable_unknown_apps">សូមបើក \'Install unknown apps\' សម្រាប់ Kizzy រួចព្យាយាមទៀត។</string>
+    <string name="update_entry_delta_fallback">ការដំឡើង entry-delta មិនបានបញ្ចប់។ កំពុងទាញយក APK ពេញលេញ។</string>
+    <string name="apk_missing_or_unreadable">ឯកសារ APK បាត់បង់ ឬមិនអាចអានបាន៖ %1$s</string>
+    <string name="apk_fileprovider_error">កំហុសផ្លូវ FileProvider៖ %1$s</string>
+    <string name="apk_no_installer">គ្មានកម្មវិធីដំឡើងកញ្ចប់ Android នៅលើឧបករណ៍នេះទេ</string>
+    <string name="apk_permission_denied">សិទ្ធិត្រូវបានបដិសេធពេលបើកកម្មវិធីដំឡើង APK</string>
+    <string name="apk_installer_launch_failed">បានបរាជ័យក្នុងការបើកកម្មវិធីដំឡើង APK</string>
+    <string name="apk_unknown_sources_error">មិនអាចបើកការកំណត់ដំឡើងកម្មវិធីដែលមិនស្គាល់បានទេ</string>
     <string name="auto_check_update">ស្វែងរកការធ្វើបច្ចុប្បន្នភាពស្វ័យប្រវត្តិ</string>
     <string name="auto_check_update_desc">ស្វែងរកកំណែថ្មីៗរបស់កម្មវិធីដោយស្វ័យប្រវត្តិនៅពេលចាប់ផ្តើម។</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">ពិនិត្យមើគ្របសារី GitHub</string>
     <string name="github_latest_release">&quot;ការចេញផ្សាយចុងក្រោយ &quot;</string>
     <string name="github_latest_release_desc">ស្វែងរកកំណែថ្មី និងប្រវត្តិការផ្លាំង់</string>
+    <string name="github_discussions">ការពិភាក្សា GitHub</string>
+    <string name="github_discussions_desc">សួរសំណួរ រាយការណ៍កំហុស ឬចែករំលែកមតិយោបល់</string>
     <string name="github_issue">បញ្ហា GitHub</string>
     <string name="github_issue_desc">ដាក់ស្នើសម្រាប់ការរាយការកំណគ្រោះ ឬស្នើសម្រាប់មុខវិស្ស</string>
     <string name="privacy_policy">គោលការឯកជនភាព</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">មិនទាន់ផ្ទៀងផ្ទាត់</string>
     <string name="lastfm_show_password">បង្ហាញពាក្យសម្ងាត់</string>
     <string name="lastfm_hide_password">លាក់ពាក្យសម្ងាត់</string>
+    <string name="login_with_username_password">ចូលដោយប្រើឈ្មោះអ្នកប្រើ/ពាក្យសម្ងាត់</string>
+    <string name="lastfm_authorize_toast">អនុញ្ញាតក្នុងកម្មវិធីរុករក រួចចុចយកសម័យ</string>
+    <string name="lastfm_enter_credentials">សូមបញ្ចូលឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់ជាមុនសិន</string>
+    <string name="lastfm_get_session_failed">ការយកសម័យពី Last.fm បានបរាជ័យ៖ %1$s</string>
+    <string name="lastfm_login_failed">ការចូល Last.fm បានបរាជ័យ</string>
+    <string name="lastfm_login_failed_detail">ការចូល Last.fm បានបរាជ័យ៖ %1$s</string>
+    <string name="lastfm_logged_in">បានចូលទៅកាន់ Last.fm</string>
+    <string name="lastfm_logged_in_as">បានចូលទៅកាន់ Last.fm ក្នុងនាម %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">បើក Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">បើក ListenBrainz</string>
     <string name="listenbrainz_user_token">និមិត្តសញ្ញាអ្នកប្រើ</string>
+    <string name="listenbrainz_user_token_desc">ទទួលយកនិមិត្តសញ្ញារបស់អ្នកពី https://listenbrainz.org/profile/។</string>
+    <string name="listenbrainz_setup_title">និមិត្តសញ្ញាអ្នកប្រើ ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">បើកប្រវត្តិរូប ListenBrainz របស់អ្នកតាមរយៈ AuthTabIntent ចម្លងនិមិត្តសញ្ញាអ្នកប្រើរបស់អ្នក រួចបិទភ្ជាប់នៅខាងក្រោម។</string>
+    <string name="open_listenbrainz_profile">បើកប្រវត្តិរូប ListenBrainz</string>
+    <string name="connected_as">បានតភ្ជាប់ជាមួយ %1$s</string>
+    <string name="verify_and_save">ផ្ទៀងផ្ទាត់ &amp; រក្សាទុក</string>
+    <string name="listenbrainz_enter_token_first">សូមបញ្ចូលនិមិត្តសញ្ញាអ្នកប្រើ ListenBrainz ជាមុនសិន</string>
+    <string name="listenbrainz_token_saved">បានរក្សាទុកនិមិត្តសញ្ញា ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">បង្ហាញចំនួនសមាជិកបច្ចុប្បន្ន</string>

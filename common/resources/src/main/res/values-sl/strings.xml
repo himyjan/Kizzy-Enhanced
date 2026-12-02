@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Počisti vsa polja</string>
     <string name="copy">Kopiraj</string>
     <string name="copied_to_clipboard">Kopirano v odložišče</string>
+    <string name="paste">Prilepi</string>
     <string name="update">Posodobi</string>
     <string name="restart">Ponovni zagon</string>
     <string name="stop">Prekini</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Obvestilo o začetku zaznavanja aplikacij RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medijski RPC</string>
     <string name="media_rpc_details">Uporablja vašo trenutno medijsko kombinacijo za Discord z Media RPC.</string>
     <string name="enable_media_rpc">Omogoči Media RPC</string>
     <string name="start_media_rpc">Zaženi Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC je začet</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC po meri</string>
     <string name="custom_rpc_details">Omogoča ustvarjanje Rich Presence po meri z Custom RPC.</string>
     <string name="enable_custom_rpc">Omogoči Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC je začet</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC je začet</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Ročni RPC</string>
     <string name="manual_rpc_details">Preklopi med Detekcija aplikacij RPC in Media RPC.</string>
     <string name="enable_manual_rpc">Omogoči Manual RPC</string>
     <string name="start_manual_rpc">Zaženi Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Prijavi se preko Discorda</string>
+    <string name="paste_account_token">Lepi žeton računa ročno</string>
     <string name="logged_in">Prijavljen</string>
     <string name="logout">Odjava</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID aplikacije</string>
     <string name="custom_application_id">Lastni ID aplikacije aktivnosti</string>
     <string name="custom_application_id_desc">Prepiše standardni Discord ID aplikacije</string>
+    <string name="application_id_invalid">Vnesite veljaven ID aplikacije</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Način povezovanja</string>
     <string name="rpc_connection_method_desc">Izberite, kako se Kizzy povezuje s Discordom</string>
+    <string name="currently_using">Trenutno uporabljeno: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (vaš Discord račun)</string>
     <string name="discord_oauth2_authorize">Poveži se z Discordom</string>
     <string name="discord_oauth2_authorize_desc">Dovolite Kizzy, da prikaže vašo aktivnost na vašem Discord profilu</string>
     <string name="discord_oauth2_client_id">Discord OAuth ID odjemalca</string>
+    <string name="discord_oauth2_client_id_desc">Neobvezni ID aplikacije Discord (Client ID) s https://discord.com/developers/applications. Pustite prazno za uporabo povezave Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC aplikacija %1$s</string>
+    <string name="tap_to_authorize_app">Tapnite, da odobrite aplikacijo %1$s</string>
+    <string name="authorized_app">Odobreno • aplikacija %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC aplikacija %1$s je odobrena</string>
+    <string name="authorization_failed">Odobritev ni uspela</string>
+    <string name="unexpected_error">Nepričakovana napaka: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profil uporabnika</string>
@@ -439,6 +454,11 @@
     <string name="pause_logs">Pavziraj dnevnike</string>
     <string name="resume_logs">Nadaljuj z dnevniki</string>
     <string name="filter_logs">Filtriraj dnevnike</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Skoči na vrh</string>
     <string name="jump_to_bottom">Skoči na dno</string>
     <string name="save_logs_to_file">Shrani dnevnike v datoteko</string>
@@ -459,6 +479,40 @@
     <string name="update_no_updates_available">Ni na voljo posodobitev</string>
     <string name="update_installing">Namestitev…</string>
     <string name="update_download_error">Prenos ni uspešno zaključen. Poskusite znova.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Prenos Delta</string>
+    <string name="ota_stage_applying_delta">Nanašanje Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Prenos Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Nanašanje Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Ponovno sestavljanje APK</string>
+    <string name="ota_stage_downloading_update">Prenos posodobitve</string>
+    <string name="ota_stage_verifying_checksum">Preverjanje kontrolne vsote</string>
+    <string name="ota_update_ready">Posodobitev je pripravljena</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) je pripravljen za namestitev.</string>
+    <string name="ota_reconstructed_delta">Ponovno zgrajeno prek ABI delta popravka &amp; preverjeno.</string>
+    <string name="ota_full_apk_verified">Celoten APK prenesen &amp; preverjen.</string>
+    <string name="ota_install">Namesti</string>
+    <string name="ota_update_error">Napaka posodobitve</string>
+    <string name="update_status_ready">Pripravljeno</string>
+    <string name="update_status_preparing_delta">Pripravljanje popravka entry-delta...</string>
+    <string name="update_status_downloading_full">Prenos celotne različice APK...</string>
+    <string name="update_status_patched_ready">Popravljen APK pripravljen za namestitev</string>
+    <string name="update_status_full_ready">Celoten APK pripravljen za namestitev</string>
+    <string name="update_status_update_ready">Posodobitev pripravljena za namestitev</string>
+    <string name="update_status_installing">Odpiranje namestitvenega programa...</string>
+    <string name="update_status_failed">Posodobitev ni uspela</string>
+    <string name="update_install_delta">Namesti Delta</string>
+    <string name="update_install_apk">Namesti APK</string>
+    <string name="update_unable_launch_installer">Namestitvenega programa ni bilo mogoče zagnati</string>
+    <string name="update_prepare_failed">Priprava posodobitve ni uspela</string>
+    <string name="update_enable_unknown_apps">Omogočite »Namesti neznane aplikacije« za Kizzy, nato poskusite znova.</string>
+    <string name="update_entry_delta_fallback">Namestitev entry-delta ni bila dokončana; prenos celotnega APK.</string>
+    <string name="apk_missing_or_unreadable">Datoteka APK manjka ali je ni mogoče prebrati: %1$s</string>
+    <string name="apk_fileprovider_error">Napaka poti FileProvider: %1$s</string>
+    <string name="apk_no_installer">Na tej napravi ni namestitvenega programa Android</string>
+    <string name="apk_permission_denied">Dovoljenje zavrnjeno pri zaganjanju namestitvenega programa APK</string>
+    <string name="apk_installer_launch_failed">Namestitvenega programa APK ni bilo mogoče zagnati</string>
+    <string name="apk_unknown_sources_error">Ni bilo mogoče odpreti nastavitev neznanih aplikacij</string>
     <string name="auto_check_update">Samodejno preverjanje posodobitve</string>
     <string name="auto_check_update_desc">Samodejno preveri nove različice aplikacije ob zagonu.</string>
 
@@ -467,6 +521,8 @@
     <string name="github_readme_desc">Ogled repositorija GitHub</string>
     <string name="github_latest_release">&amp;quot;Nedajša izdaja &amp;quot;</string>
     <string name="github_latest_release_desc">Iskanje nove različice in dnevnika sprememb</string>
+    <string name="github_discussions">Razprave GitHub</string>
+    <string name="github_discussions_desc">Postavite vprašanja, prijavite hrošče ali delite povratne informacije</string>
     <string name="github_issue">Težava GitHuba</string>
     <string name="github_issue_desc">Pošljite težavo za poročilo o napaki ali zahtevek za funkcijo</string>
     <string name="privacy_policy">Politika zasebnosti</string>
@@ -496,6 +552,14 @@
     <string name="lastfm_not_authenticated">Ni preverjeno</string>
     <string name="lastfm_show_password">Prikaži geslo</string>
     <string name="lastfm_hide_password">Skrij geslo</string>
+    <string name="login_with_username_password">Prijava z uporabniškim imenom/geslom</string>
+    <string name="lastfm_authorize_toast">Odobrite v brskalniku in kliknite Pridobi sejo</string>
+    <string name="lastfm_enter_credentials">Najprej vnesite uporabniško ime in geslo</string>
+    <string name="lastfm_get_session_failed">Pridobivanje seje Last.fm ni uspelo: %1$s</string>
+    <string name="lastfm_login_failed">Prijava v Last.fm ni uspela</string>
+    <string name="lastfm_login_failed_detail">Prijava v Last.fm ni uspela: %1$s</string>
+    <string name="lastfm_logged_in">Prijavljeni v Last.fm</string>
+    <string name="lastfm_logged_in_as">Prijavljeni v Last.fm kot %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Vklopi Libre.fm</string>
@@ -507,6 +571,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Vklopi ListenBrainz</string>
     <string name="listenbrainz_user_token">Uporabniški žeton</string>
+    <string name="listenbrainz_user_token_desc">Pridobite žeton na https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Uporabniški žeton ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Odprite svoj profil ListenBrainz prek AuthTabIntent, kopirajte uporabniški žeton in ga nato prilepite spodaj.</string>
+    <string name="open_listenbrainz_profile">Odpri profil ListenBrainz</string>
+    <string name="connected_as">Povezano kot %1$s</string>
+    <string name="verify_and_save">Preveri &amp; Shrani</string>
+    <string name="listenbrainz_enter_token_first">Najprej vnesite uporabniški žeton ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Žeton ListenBrainz je shranjen</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Prikaži trenutno velikost skupine</string>

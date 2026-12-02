@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Tüm Alanları Temizle</string>
     <string name="copy">Kopyala</string>
     <string name="copied_to_clipboard">Panoya kopyalandı</string>
+    <string name="paste">Yapıştır</string>
     <string name="update">Güncelle</string>
     <string name="restart">Yeniden Başlat</string>
     <string name="stop">Durdur</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Uygulama Algılama RPC başlatıldı</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Medya RPC</string>
     <string name="media_rpc_details">Discord için mevcut medya kombinasyonunuzu Medya RPC ile kullanır.</string>
     <string name="enable_media_rpc">Medya RPC\'sini Etkinleştir</string>
     <string name="start_media_rpc">Medya RPC\'sini başlat</string>
     <string name="start_media_rpc_toast">Medya RPC başlatıldı</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Özel RPC</string>
     <string name="custom_rpc_details">Custom RPC ile Özel Rich Presence oluşturmanıza olanak tanır.</string>
     <string name="enable_custom_rpc">Özel RPC\'yi Etkinleştir</string>
     <string name="start_custom_rpc_toast">Custom RPC başlatıldı</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC başlatıldı</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">El ile RPC</string>
     <string name="manual_rpc_details">Uygulama Algılama RPC ile Medya RPC arasında geçiş yapın.</string>
     <string name="enable_manual_rpc">Deneysel RPC\'yi Etkinleştir</string>
     <string name="start_manual_rpc">Deneysel RPC\'yi başlat</string>
@@ -336,20 +340,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord ile Giriş Yap</string>
+    <string name="paste_account_token">Hesap jetonunu elle yapıştırın</string>
     <string name="logged_in">Oturum açıldı</string>
     <string name="logout">Çıkış yap</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Uygulama ID\'si</string>
     <string name="custom_application_id">Özel Uygulama ID\'si</string>
     <string name="custom_application_id_desc">Varsayılan Discord Uygulama ID\'sini geçersiz kılar</string>
+    <string name="application_id_invalid">Lütfen geçerli bir Uygulama Kimliği girin</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Bağlantı yöntemi</string>
     <string name="rpc_connection_method_desc">Kizzy\'nin Discord\'a nasıl bağlandığını seçin</string>
+    <string name="currently_using">Şu anda kullanılan: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord hesabınız)</string>
     <string name="discord_oauth2_authorize">Discord\'a bağlan</string>
     <string name="discord_oauth2_authorize_desc">Kizzy\'nin etkinliğinizi Discord profilinizde göstermesine izin verin</string>
     <string name="discord_oauth2_client_id">Discord OAuth İstemci Kimliği</string>
+    <string name="discord_oauth2_client_id_desc">İsteğe bağlı Discord Uygulama Kimliği (Client ID): https://discord.com/developers/applications. Gateway bağlantısını kullanmak için boş bırakın.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC Uygulaması %1$s</string>
+    <string name="tap_to_authorize_app">%1$s uygulamasına izin vermek için dokunun</string>
+    <string name="authorized_app">İzin verildi • uygulama %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC Uygulaması %1$s için izin verildi</string>
+    <string name="authorization_failed">Yetkilendirme başarısız oldu</string>
+    <string name="unexpected_error">Beklenmeyen hata: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Kullanıcı Profili</string>
@@ -441,6 +456,11 @@
     <string name="pause_logs">Günlükleri Duraklat</string>
     <string name="resume_logs">Günlükleri Devam Ettir</string>
     <string name="filter_logs">Günlükleri Filtrele</string>
+    <string name="log_level_verbose">AYRINTILI</string>
+    <string name="log_level_debug">HATA AYIKLAMA</string>
+    <string name="log_level_info">BİLGİ</string>
+    <string name="log_level_warn">UYARI</string>
+    <string name="log_level_error">HATA</string>
     <string name="jump_to_top">Başa Git</string>
     <string name="jump_to_bottom">Sona Git</string>
     <string name="save_logs_to_file">Günlükleri dosyaya kaydet</string>
@@ -461,6 +481,40 @@
     <string name="update_no_updates_available">Güncelleme bulunamadı</string>
     <string name="update_installing">Kuruluyor…</string>
     <string name="update_download_error">İndirme başarısız. Tekrar dene.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta indiriliyor</string>
+    <string name="ota_stage_applying_delta">Delta uygulanıyor</string>
+    <string name="ota_stage_downloading_entry_bundle">Giriş paketi indiriliyor</string>
+    <string name="ota_stage_applying_entry_delta">Giriş deltası uygulanıyor</string>
+    <string name="ota_stage_rebuilding_apk">APK yeniden oluşturuluyor</string>
+    <string name="ota_stage_downloading_update">Güncelleme indiriliyor</string>
+    <string name="ota_stage_verifying_checksum">Sağlama toplamı doğrulanıyor</string>
+    <string name="ota_update_ready">Güncelleme hazır</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) kurulmaya hazır.</string>
+    <string name="ota_reconstructed_delta">ABI delta yamasıyla yeniden oluşturuldu &amp; doğrulandı.</string>
+    <string name="ota_full_apk_verified">Tam APK indirildi &amp; doğrulandı.</string>
+    <string name="ota_install">Yükle</string>
+    <string name="ota_update_error">Güncelleme Hatası</string>
+    <string name="update_status_ready">Hazır</string>
+    <string name="update_status_preparing_delta">Giriş delta yaması hazırlanıyor...</string>
+    <string name="update_status_downloading_full">Tam sürüm APK indiriliyor...</string>
+    <string name="update_status_patched_ready">Yamalı APK kurulmaya hazır</string>
+    <string name="update_status_full_ready">Tam APK kurulmaya hazır</string>
+    <string name="update_status_update_ready">Güncelleme kurulmaya hazır</string>
+    <string name="update_status_installing">Paket yükleyicisi açılıyor...</string>
+    <string name="update_status_failed">Güncelleme başarısız oldu</string>
+    <string name="update_install_delta">Delta\'yı Yükle</string>
+    <string name="update_install_apk">APK\'yı Yükle</string>
+    <string name="update_unable_launch_installer">Yükleyici başlatılamıyor</string>
+    <string name="update_prepare_failed">Güncelleme hazırlanamadı</string>
+    <string name="update_enable_unknown_apps">Kizzy için \'Bilinmeyen uygulamaları yükle\' seçeneğini etkinleştirin, ardından tekrar deneyin.</string>
+    <string name="update_entry_delta_fallback">Giriş delta kurulumu tamamlanmadı; tam APK indiriliyor.</string>
+    <string name="apk_missing_or_unreadable">APK dosyası eksik veya okunamıyor: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider yolu hatası: %1$s</string>
+    <string name="apk_no_installer">Bu cihazda Android paket yükleyicisi yok</string>
+    <string name="apk_permission_denied">APK yükleyicisi başlatılırken izin reddedildi</string>
+    <string name="apk_installer_launch_failed">APK yükleyicisi başlatılamadı</string>
+    <string name="apk_unknown_sources_error">Bilinmeyen uygulamaları yükleme ayarları açılamıyor</string>
     <string name="auto_check_update">Otomatik Güncelleme Kontrolü</string>
     <string name="auto_check_update_desc">Açılışta yeni uygulama sürümlerini otomatik olarak kontrol et.</string>
 
@@ -469,6 +523,8 @@
     <string name="github_readme_desc">GitHub reposunu kontrol et</string>
     <string name="github_latest_release">En son sürüm</string>
     <string name="github_latest_release_desc">Yeni sürüme ve değişiklik günlüğüne bak</string>
+    <string name="github_discussions">GitHub Tartışmaları</string>
+    <string name="github_discussions_desc">Soru sorun, hata bildirin veya geri bildirim paylaşın</string>
     <string name="github_issue">Hata bildirimi</string>
     <string name="github_issue_desc">Hata raporu veya özellik önerisi için bir GitHub konusu aç</string>
     <string name="privacy_policy">Gizlilik Politikası</string>
@@ -498,6 +554,14 @@
     <string name="lastfm_not_authenticated">Kimlik doğrulanmadı</string>
     <string name="lastfm_show_password">Parolayı göster</string>
     <string name="lastfm_hide_password">Parolayı gizle</string>
+    <string name="login_with_username_password">Kullanıcı adı/Parola ile Giriş Yap</string>
+    <string name="lastfm_authorize_toast">Tarayıcıda izin verin, ardından Oturum Al\'a tıklayın</string>
+    <string name="lastfm_enter_credentials">Önce kullanıcı adı ve parola girin</string>
+    <string name="lastfm_get_session_failed">Last.fm oturum alma başarısız: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm girişi başarısız oldu</string>
+    <string name="lastfm_login_failed_detail">Last.fm girişi başarısız oldu: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm\'e giriş yapıldı</string>
+    <string name="lastfm_logged_in_as">Last.fm\'e %1$s olarak giriş yapıldı</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">"Libre.fm'i Etkinleştir"</string>
@@ -509,6 +573,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">"ListenBrainz'i Etkinleştir"</string>
     <string name="listenbrainz_user_token">Kullanıcı Jetonu</string>
+    <string name="listenbrainz_user_token_desc">Jetonunuzu https://listenbrainz.org/profile/ adresinden alın.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz Kullanıcı Jetonu</string>
+    <string name="listenbrainz_setup_desc">ListenBrainz profilinizi AuthTabIntent ile açın, Kullanıcı Jetonunuzu kopyalayın, ardından aşağıya yapıştırın.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz Profilini Aç</string>
+    <string name="connected_as">%1$s olarak bağlandı</string>
+    <string name="verify_and_save">Doğrula &amp; Kaydet</string>
+    <string name="listenbrainz_enter_token_first">Önce ListenBrainz kullanıcı jetonunuzu girin</string>
+    <string name="listenbrainz_token_saved">ListenBrainz jetonu kaydedildi</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Mevcut Grup Boyutunu Göster</string>

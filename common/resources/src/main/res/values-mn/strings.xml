@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Бүх талбарыг цэвэрлэх</string>
     <string name="copy">Хуулах</string>
     <string name="copied_to_clipboard">Хуваалц руу хувилагдсан</string>
+    <string name="paste">Буулгах</string>
     <string name="update">Шинэчлэх</string>
     <string name="restart">Дахин эхлүүлэх</string>
     <string name="stop">Зогсоох</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Апп илрүүлэлт RPC эхэлсэн</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медиа RPC</string>
     <string name="media_rpc_details">Одоогийн медиа хослолоо Discord-д Media RPC-ээр ашиглана.</string>
     <string name="enable_media_rpc">Media RPC-г нээх</string>
     <string name="start_media_rpc">Media RPC эхлүүлэх</string>
     <string name="start_media_rpc_toast">Media RPC эхэлсэн</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Захиалгат RPC</string>
     <string name="custom_rpc_details">Захиалгат баялаг байдал үүсгэх боломжийг Custom RPC-г ашиглан олгоно.</string>
     <string name="enable_custom_rpc">Custom RPC-г нээх</string>
     <string name="start_custom_rpc_toast">Захиалгат RPC эхэлсэн</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Консол RPC эхэлсэн</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Гарын RPC</string>
     <string name="manual_rpc_details">Апп илрүүлэлт RPC болон Media RPC хооронд эргэлддэг.</string>
     <string name="enable_manual_rpc">Manual RPC-г нээх</string>
     <string name="start_manual_rpc">Manual RPC эхлүүлэх</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord-аар нэвтэрэх</string>
+    <string name="paste_account_token">Дансны токеныг гараар буулгана уу</string>
     <string name="logged_in">Нэвтэрсэн</string>
     <string name="logout">Гарах</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Апп-ын ID</string>
     <string name="custom_application_id">Өөрийн Discord аппын ID</string>
     <string name="custom_application_id_desc">Үндсэн Discord аппын ID-г хориглоно</string>
+    <string name="application_id_invalid">Зөв Application ID-г оруулна уу</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Холбох арга</string>
     <string name="rpc_connection_method_desc">Kizzy Discord-тай хэрхэн холбогдохыг сонгоно уу</string>
+    <string name="currently_using">Одоогоор ашиглаж байна: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (таны Discord аккаунт)</string>
     <string name="discord_oauth2_authorize">Discord-тай холбох</string>
     <string name="discord_oauth2_authorize_desc">Discord профилдээ хөдөлмөрийг харуулахыг Kizzy-д зөвшөөрнө үү</string>
     <string name="discord_oauth2_client_id">Discord OAuth Клиент ID</string>
+    <string name="discord_oauth2_client_id_desc">Сонголтоор Discord Application ID (Client ID) https://discord.com/developers/applications хаягаас авна. Gateway холболт ашиглахын тулд хоосон үлдээнэ үү.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC апп %1$s</string>
+    <string name="tap_to_authorize_app">Апп %1$s-г зөвшөөрөхөд дарна уу</string>
+    <string name="authorized_app">Зөвшөөрөгдсөн • апп %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC апп %1$s зөвшөөрөгдлөө</string>
+    <string name="authorization_failed">Зөвшөөрөл амжилтгүй боллоо</string>
+    <string name="unexpected_error">Гэнэтийн алдаа: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Хэрэглэгчийн профайл</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">Түүхүүдийг түр зогсоох</string>
     <string name="resume_logs">Түүхүүдийг үргэлжлүүлэх</string>
     <string name="filter_logs">Түүхүүдийг шүүх</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Дээд хэсэг рүү шилжих</string>
     <string name="jump_to_bottom">Доод хэсэг рүү шилжих</string>
     <string name="save_logs_to_file">Түүхүүдийг файлд хадгалах</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">Шинэчлэл байхгүй</string>
     <string name="update_installing">Суулгаж байна…</string>
     <string name="update_download_error">Татах амжилтгүй боллоо. Дахин оролдоно.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Дельта татаж байна</string>
+    <string name="ota_stage_applying_delta">Дельта хэрэглэж байна</string>
+    <string name="ota_stage_downloading_entry_bundle">Эхлэл багцыг татаж байна</string>
+    <string name="ota_stage_applying_entry_delta">Эхлэл дельтаг хэрэглэж байна</string>
+    <string name="ota_stage_rebuilding_apk">APK-г дахин бүтээж байна</string>
+    <string name="ota_stage_downloading_update">Шинэчлэл татаж байна</string>
+    <string name="ota_stage_verifying_checksum">Контроль нүүрийг шалгаж байна</string>
+    <string name="ota_update_ready">Шинэчлэл бэлэн</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) суулгахад бэлэн байна.</string>
+    <string name="ota_reconstructed_delta">ABI дельта нэмэлтээр сэргээсэн &amp; шалгагдсан.</string>
+    <string name="ota_full_apk_verified">Бүтэн APK татагдсан &amp; шалгагдсан.</string>
+    <string name="ota_install">Суулгах</string>
+    <string name="ota_update_error">Шинэчлэлийн алдаа</string>
+    <string name="update_status_ready">Бэлэн</string>
+    <string name="update_status_preparing_delta">Эхлэл дельта нэмэлтийг бэлтгэж байна...</string>
+    <string name="update_status_downloading_full">Бүтэн хувилбарын APK-г татаж байна...</string>
+    <string name="update_status_patched_ready">Нэмэлттэй APK суулгахад бэлэн</string>
+    <string name="update_status_full_ready">Бүтэн APK суулгахад бэлэн</string>
+    <string name="update_status_update_ready">Шинэчлэл суулгахад бэлэн</string>
+    <string name="update_status_installing">Пакет суулгагчийг нээж байна...</string>
+    <string name="update_status_failed">Шинэчлэл амжилтгүй боллоо</string>
+    <string name="update_install_delta">Дельта суулгах</string>
+    <string name="update_install_apk">APK суулгах</string>
+    <string name="update_unable_launch_installer">Суулгагчийг эхлүүлэх боломжгүй</string>
+    <string name="update_prepare_failed">Шинэчлэлийг бэлтгэхэд алдаа гарлаа</string>
+    <string name="update_enable_unknown_apps">Kizzy-н хувьд \'Танигдаагүй програмуудыг суулгах\' тохиргоог идэвхжүүлээд, дараа нь дахин оролдоно уу.</string>
+    <string name="update_entry_delta_fallback">Эхлэл дельта суулгалт дууссангүй; бүтэн APK татаж байна.</string>
+    <string name="apk_missing_or_unreadable">APK файл олдсонгүй эсвэл унших боломжгүй: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider замын алдаа: %1$s</string>
+    <string name="apk_no_installer">Энэ төхөөрөмж дээр Android пакет суулгагч байхгүй</string>
+    <string name="apk_permission_denied">APK суулгагчийг эхлүүлэхэд зөвшөөрөл татгалзсан</string>
+    <string name="apk_installer_launch_failed">APK суулгагчийг эхлүүлэхэд алдаа гарлаа</string>
+    <string name="apk_unknown_sources_error">Танигдаагүй эх сурвалжийн тохиргоог нээх боломжгүй</string>
     <string name="auto_check_update">Шинэчлэлийг автоматаар шалгах</string>
     <string name="auto_check_update_desc">Аппыг нээх үед шинэ хувилбаруудыг автоматаар шалгана.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">GitHub репозиторийг үзэх</string>
     <string name="github_latest_release">&quot;Сүүлийн хувилбар &quot;</string>
     <string name="github_latest_release_desc">Шинэ хувилбар болон өөрчлөлтийн түүхийг хайх</string>
+    <string name="github_discussions">GitHub хэлэлцүүлэг</string>
+    <string name="github_discussions_desc">Асуулт асуу, алдаагаа мэдэгдээрэй, эсвэл санал хуваалцах</string>
     <string name="github_issue">GitHub-ын асуулт</string>
     <string name="github_issue_desc">Алдааны тайлан эсвэл шинэ функц хүсэлтэд асуулт илгээнэ</string>
     <string name="privacy_policy">Нууц тулдгийн бодлого</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">Баталгаажаагүй</string>
     <string name="lastfm_show_password">Нууц үгийг харуулах</string>
     <string name="lastfm_hide_password">Нууц үгийг нуух</string>
+    <string name="login_with_username_password">Хэрэглэгчийн нэр/нууц үгээр нэвтрэх</string>
+    <string name="lastfm_authorize_toast">Хөтөч дээр зөвшөөрөл авч, дараа нь Сесс авах дээр дарна уу</string>
+    <string name="lastfm_enter_credentials">Эхлээд хэрэглэгчийн нэр болон нууц үгээ оруулна уу</string>
+    <string name="lastfm_get_session_failed">Last.fm сессийг авахад алдаа гарлаа: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-д нэвтрэхэд алдаа гарлаа</string>
+    <string name="lastfm_login_failed_detail">Last.fm-д нэвтрэхэд алдаа гарлаа: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm-д нэвтэрсэн</string>
+    <string name="lastfm_logged_in_as">%1$s нэрээр Last.fm-д нэвтэрсэн</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm идэвхжүүлэх</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz идэвхжүүлэх</string>
     <string name="listenbrainz_user_token">Хэрэглэгчийн токен</string>
+    <string name="listenbrainz_user_token_desc">Токеноо https://listenbrainz.org/profile/ хаягаас авна уу.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz хэрэглэгчийн токен</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent ашиглан өөрийн ListenBrainz профайлыг нээж, хэрэглэгчийн токеноо хуулаад доор буулгана уу.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz профайлыг нээх</string>
+    <string name="connected_as">%1$s байдлаар холбогдсон</string>
+    <string name="verify_and_save">Шалгах &amp; Хадгалах</string>
+    <string name="listenbrainz_enter_token_first">Эхлээд өөрийн ListenBrainz хэрэглэгчийн токен оруулна уу</string>
+    <string name="listenbrainz_token_saved">ListenBrainz токен хадгалагдлаа</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Одоогийн бүлгийн тоог харуулах</string>

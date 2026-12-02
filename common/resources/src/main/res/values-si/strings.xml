@@ -35,6 +35,7 @@
     <string name="clear_all_fields">සියලුම ක්ෂේත්‍ර හිස් කරන්න</string>
     <string name="copy">පිටපත් කරන්න</string>
     <string name="copied_to_clipboard">පසුරුහි පිටපත් කරන ලදී</string>
+    <string name="paste">අලවන්න</string>
     <string name="update">යාවත්කාලීන කිරීම</string>
     <string name="restart">නැවත ආරමතු</string>
     <string name="stop">නවත්වන්න</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">යෙදු අනන්තරය RPC ආරමතු විය</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">මාධ්‍ය RPC</string>
     <string name="media_rpc_details">ඔබේ වර්තමාන මාධ්‍ය සංකලනය Discord සඳහා Media RPC භාවිත කරයි.</string>
     <string name="enable_media_rpc">Media RPC සක්‍රිය කරන්න</string>
     <string name="start_media_rpc">Media RPC ආරමතු කිරීම</string>
     <string name="start_media_rpc_toast">Media RPC ආරමතු විය</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">අභිරුචි RPC</string>
     <string name="custom_rpc_details">අභිරුචි විස්තීර්ණ පැවැත්මක් Custom RPC භාවිත කර නිර්මාණය කිරීමට ඉඩ දෙයි.</string>
     <string name="enable_custom_rpc">Custom RPC සක්‍රිය කරන්න</string>
     <string name="start_custom_rpc_toast">Custom RPC ආරමතු විය</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC ආරමතු විය</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">අතින් RPC</string>
     <string name="manual_rpc_details">යෙදු අනන්තරය RPC සහ Media RPC අතර මාරු වන්න.</string>
     <string name="enable_manual_rpc">Manual RPC සක්‍රිය කරන්න</string>
     <string name="start_manual_rpc">Manual RPC ආරමතු කිරීම</string>
@@ -344,20 +348,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord මගින් පිවිසින් වීම</string>
+    <string name="paste_account_token">ඔබගේ ගිණුම් ටෝකනය අතින් අලවන්න</string>
     <string name="logged_in">පුරනය වී ඇත</string>
     <string name="logout">ඉවත් වීම</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">යෙදු ID</string>
     <string name="custom_application_id">අභිරුචි Discord යෙදු ID</string>
     <string name="custom_application_id_desc">පෙරනිම් Discord යෙදු ID ට ප්‍රමුඛි කරයි</string>
+    <string name="application_id_invalid">වලංගු Application ID එකක් ඇතුළත් කරන්න</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">සම්බන්ධන ක්‍රමය</string>
     <string name="rpc_connection_method_desc">Kizzy Discord සමඟ කොහොමද සම්බන්ධ වන්නා යන්න තෝරන්න</string>
+    <string name="currently_using">දැන් භාවිත වන්නේ: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ඔබගේ Discord ගිණුම)</string>
     <string name="discord_oauth2_authorize">Discord සමඟ සම්බන්ධ වන්න</string>
     <string name="discord_oauth2_authorize_desc">ඔබගේ Discord ප්‍රොෆයිල තුළ ඔබගේ ක්‍රියාවලිය පෙන්වීමට Kizzy ට ඉඩ දෙන්න</string>
     <string name="discord_oauth2_client_id">Discord OAuth සේවාදායක හැඳුනුම්කරු</string>
+    <string name="discord_oauth2_client_id_desc">https://discord.com/developers/applications වෙතින් ලබාගත හැකි විකල්ප Discord Application ID (Client ID) එකකි. Gateway සම්බන්ධතාවය භාවිත කිරීමට හිස්ව තබන්න.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC යෙදුම %1$s</string>
+    <string name="tap_to_authorize_app">යෙදුම %1$s සත්‍යාපනය සඳහා තට්ටු කරන්න</string>
+    <string name="authorized_app">සත්‍යාපිතයි • යෙදුම %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC යෙදුම %1$s සත්‍යාපිතයි</string>
+    <string name="authorization_failed">සත්‍යාපනය අසාර්ථකයි</string>
+    <string name="unexpected_error">අපේක්ෂිත නොවන දෝෂයක්: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">පරිශීලක ප්‍රෝෆයිලය</string>
@@ -453,6 +468,11 @@
     <string name="pause_logs">ලොග විරාමය දෙන්න</string>
     <string name="resume_logs">ලොග නැවත අරඹන්න</string>
     <string name="filter_logs">ලොග පෙරහන් කරන්න</string>
+    <string name="log_level_verbose">විස්තරාත්මක</string>
+    <string name="log_level_debug">දෝෂ නිරාකරණය</string>
+    <string name="log_level_info">තොරතුරු</string>
+    <string name="log_level_warn">අනතුරු ඇඟවීම</string>
+    <string name="log_level_error">දෝෂය</string>
     <string name="jump_to_top">ඉහළට යන්න</string>
     <string name="jump_to_bottom">පහළට යන්න</string>
     <string name="save_logs_to_file">ලොග ගොනු ගොනු වෙත සුරකින්න</string>
@@ -474,6 +494,40 @@
     <string name="update_no_updates_available">යාවත්කාලීන කිරීම් නොමැත</string>
     <string name="update_installing">ස්ථාපනය වෙමින්…</string>
     <string name="update_download_error">බාසය බැසීම අසාර්ථත්ව ගියේ. නැවත උත්සාහ කරන්න.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta බාගනෙමින්</string>
+    <string name="ota_stage_applying_delta">Delta යොදනෙමින්</string>
+    <string name="ota_stage_downloading_entry_bundle">ප්‍රවේශ බණ්ඩලය බාගනෙමින්</string>
+    <string name="ota_stage_applying_entry_delta">ප්‍රවේශ Delta යොදනෙමින්</string>
+    <string name="ota_stage_rebuilding_apk">APK නැවත ගොඩනැගෙමින්</string>
+    <string name="ota_stage_downloading_update">යාවත්කාලීනය බාගනෙමින්</string>
+    <string name="ota_stage_verifying_checksum">Checksum පරීක්ෂා කරමින්</string>
+    <string name="ota_update_ready">යාවත්කාලීනය සූදානම්</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ස්ථාපනය කිරීමට සූදානම්.</string>
+    <string name="ota_reconstructed_delta">ABI delta patch මගින් නැවත ගොඩනැගී &amp; පරීක්ෂා කරන ලදී.</string>
+    <string name="ota_full_apk_verified">සම්පූර්ණ APK බාගතා &amp; පරීක්ෂා කරන ලදී.</string>
+    <string name="ota_install">ස්ථාපනය</string>
+    <string name="ota_update_error">යාවත්කාලීන දෝෂය</string>
+    <string name="update_status_ready">සූදානම්</string>
+    <string name="update_status_preparing_delta">ප්‍රවේශ delta patch සූදානම් කරමින්...</string>
+    <string name="update_status_downloading_full">සම්පූර්ණ නිකුතුවේ APK බාගනෙමින්...</string>
+    <string name="update_status_patched_ready">patch කළ APK ස්ථාපනයට සූදානම්</string>
+    <string name="update_status_full_ready">සම්පූර්ණ APK ස්ථාපනයට සූදානම්</string>
+    <string name="update_status_update_ready">යාවත්කාලීනය ස්ථාපනයට සූදානම්</string>
+    <string name="update_status_installing">පැකේජ ස්ථාපකය විවෘත කරමින්...</string>
+    <string name="update_status_failed">යාවත්කාලීනය අසාර්ථකයි</string>
+    <string name="update_install_delta">Delta ස්ථාපනය</string>
+    <string name="update_install_apk">APK ස්ථාපනය</string>
+    <string name="update_unable_launch_installer">ස්ථාපකය ආරම්භ කළ නොහැක</string>
+    <string name="update_prepare_failed">යාවත්කාලීනය සූදානම් කිරීම අසාර්ථකයි</string>
+    <string name="update_enable_unknown_apps">Kizzy සඳහා “නොදන්නා යෙදුම් ස්ථාපනය” සක්‍රිය කර, නැවත උත්සාහ කරන්න.</string>
+    <string name="update_entry_delta_fallback">ප්‍රවේශ delta ස්ථාපනය නිම නොවීය; සම්පූර්ණ APK බාගනෙමින්.</string>
+    <string name="apk_missing_or_unreadable">APK ගොනුව නොමැත හෝ කියවිය නොහැක: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider මාර්ග දෝෂය: %1$s</string>
+    <string name="apk_no_installer">මෙම උපාංගයේ Android පැකේජ ස්ථාපකයක් නොමැත</string>
+    <string name="apk_permission_denied">APK ස්ථාපකය ආරම්භ කිරීමේදී අවසරය ප්‍රතික්ෂේප විය</string>
+    <string name="apk_installer_launch_failed">APK ස්ථාපකය ආරම්භ කිරීම අසාර්ථකයි</string>
+    <string name="apk_unknown_sources_error">නොදන්නා යෙදුම් මූලාශ්‍ර සැකසුම් විවෘත කළ නොහැක</string>
     <string name="auto_check_update">ස්වයංක්‍රීයව යාවත්කාලීන පරීක්ෂා කරන්න</string>
     <string name="auto_check_update_desc">ආරම්භයේදී යෙදුමේ නව සංස්කරණ ස්වයංක්‍රීයව පරීක්ෂා කරන්න.</string>
 
@@ -482,6 +536,8 @@
     <string name="github_readme_desc">GitHub ගබඩාව බලන්න</string>
     <string name="github_latest_release">&quot;නවතම නිකුතුව &quot;</string>
     <string name="github_latest_release_desc">නව අනුවාදය සහ වෙනස් ලෝඛය සොයන්න</string>
+    <string name="github_discussions">GitHub සාකච්ඡා</string>
+    <string name="github_discussions_desc">ප්‍රශ්න අසන්න, දෝෂ වාර්තා කරන්න හෝ ප්‍රතිපෝෂණ බෙදාගන්න</string>
     <string name="github_issue">GitHub ගැට්ටලුව</string>
     <string name="github_issue_desc">දෝෂ වාර්තා හෝ නව විශේෂතාවක් සඳහා ගැට්ටලුවක් ඉදිරි කරන්න</string>
     <string name="privacy_policy">රහස්‍යභාවය ප්‍රතිපතිතිය</string>
@@ -511,6 +567,14 @@
     <string name="lastfm_not_authenticated">සත්‍යාපිත නැත</string>
     <string name="lastfm_show_password">මුරපදය පෙන්වන්න</string>
     <string name="lastfm_hide_password">මුරපදය සඟවන්න</string>
+    <string name="login_with_username_password">පරිශීලක නාමය/මුරපදයෙන් පිවිසෙන්න</string>
+    <string name="lastfm_authorize_toast">බ්‍රව්සරයේදී සත්‍යාපනය කර, පසුව සැසිය ලබාගන්න මත ක්ලික් කරන්න</string>
+    <string name="lastfm_enter_credentials">පළමුව පරිශීලක නාමය සහ මුරපදය ඇතුළත් කරන්න</string>
+    <string name="lastfm_get_session_failed">Last.fm සැසිය ලබාගැනීම අසාර්ථකයි: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm පිවිසුම අසාර්ථකයි</string>
+    <string name="lastfm_login_failed_detail">Last.fm පිවිසුම අසාර්ථකයි: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm වෙත පිවිසිය</string>
+    <string name="lastfm_logged_in_as">Last.fm වෙත %1$s ලෙස පිවිසිය</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm සක්‍රීය කරන්න</string>
@@ -522,6 +586,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz සක්‍රීය කරන්න</string>
     <string name="listenbrainz_user_token">පරිශීලක ටෝකනය</string>
+    <string name="listenbrainz_user_token_desc">https://listenbrainz.org/profile/ වෙතින් ඔබගේ ටෝකනය ලබාගන්න.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz පරිශීලක ටෝකනය</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent හරහා ඔබගේ ListenBrainz ප්‍රොෆයිලය විවෘත කර, ඔබගේ පරිශීලක ටෝකනය පිටපත් කර, පසුව එය පහත අලවන්න.</string>
+    <string name="open_listenbrainz_profile">ListenBrainz ප්‍රොෆයිලය විවෘත කරන්න</string>
+    <string name="connected_as">%1$s ලෙස සම්බන්ධයි</string>
+    <string name="verify_and_save">පරීක්ෂා &amp; සුරකින්න</string>
+    <string name="listenbrainz_enter_token_first">පළමුව ඔබගේ ListenBrainz පරිශීලක ටෝකනය ඇතුළත් කරන්න</string>
+    <string name="listenbrainz_token_saved">ListenBrainz ටෝකනය සුරකින ලදී</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">වර්තමාන කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">נקה את כל השדות</string>
     <string name="copy">העתק</string>
     <string name="copied_to_clipboard">הועתק ללוח</string>
+    <string name="paste">הדבק</string>
     <string name="update">לְעַדְכֵּן</string>
     <string name="restart">הפעלה מחדש</string>
     <string name="stop">לְהַפְסִיק</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">הודעה על התחלת זיהוי אפליקציות RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">מדיה RPC</string>
     <string name="media_rpc_details">משתמש בשילוב המדיה הנוכחי שלך עבור Discord באמצעות Media RPC.</string>
     <string name="enable_media_rpc">הפעלת RPC של מדיה</string>
     <string name="start_media_rpc">התחל מדיה RPC</string>
     <string name="start_media_rpc_toast">RPC של המדיה הופעל</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC מותאם אישית</string>
     <string name="custom_rpc_details">מאפשר יצירת נוכחות עשירה מותאמת אישית באמצעות Custom RPC.</string>
     <string name="enable_custom_rpc">הפעל RPC מותאם אישית</string>
     <string name="start_custom_rpc_toast">Custom RPC הופעל</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC הופעל</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC ידני</string>
     <string name="manual_rpc_details">החלף בין RPC של זיהוי אפליקציות לבין RPC של מדיה.</string>
     <string name="enable_manual_rpc">הפעל RPC ניסיוני</string>
     <string name="start_manual_rpc">הפעל RPC ניסיוני</string>
@@ -337,20 +341,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">התחבר עם Discord</string>
+    <string name="paste_account_token">הדבק את אסימון החשבון שלך באופן ידני</string>
     <string name="logged_in">מחובר</string>
     <string name="logout">התנתק</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">מזהה יישום</string>
     <string name="custom_application_id">מזהה יישום פעילות מותאמת אישית</string>
     <string name="custom_application_id_desc">עוקף את מזהה יישום ברירת המחדל של דיסקורד</string>
+    <string name="application_id_invalid">יש להזין מזהה יישום תקין</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">שיטת חיבור</string>
     <string name="rpc_connection_method_desc">בחר כיצד Kizzy מתחבר ל-Discord</string>
+    <string name="currently_using">משתמש כעת ב-%1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (החשבון שלך ב-Discord)</string>
     <string name="discord_oauth2_authorize">התחבר ל-Discord</string>
     <string name="discord_oauth2_authorize_desc">אפשר ל-Kizzy להציג את הפעילות שלך בפרופיל ה-Discord שלך</string>
     <string name="discord_oauth2_client_id">מזהה לקוח של Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">מזהה יישום אופציונלי של Discord (Client ID) מ-https://discord.com/developers/applications. השאר ריק כדי להשתמש בחיבור Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">אפליקציית RPC %1$s</string>
+    <string name="tap_to_authorize_app">הקש כדי לאשר את האפליקציה %1$s</string>
+    <string name="authorized_app">מאושר • אפליקציה %1$s</string>
+    <string name="rpc_app_authorized_toast">אפליקציית RPC %1$s אושרה</string>
+    <string name="authorization_failed">האישור נכשל</string>
+    <string name="unexpected_error">שגיאה בלתי צפויה: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">פרופיל משתמש</string>
@@ -442,6 +457,11 @@
     <string name="pause_logs">השהיית יומני רישום</string>
     <string name="resume_logs">חידוש יומני רישום</string>
     <string name="filter_logs">סינון יומני רישום</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">דילוג לראש</string>
     <string name="jump_to_bottom">דילוג לתחתית</string>
     <string name="save_logs_to_file">שמור יומנים לקובץ</string>
@@ -462,6 +482,40 @@
     <string name="update_no_updates_available">אין עדכונים זמינים</string>
     <string name="update_installing">מתקין…</string>
     <string name="update_download_error">ההורדה נכשלה. נסה שוב.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">מוריד delta</string>
+    <string name="ota_stage_applying_delta">מחיל delta</string>
+    <string name="ota_stage_downloading_entry_bundle">מוריד חבילת כניסה</string>
+    <string name="ota_stage_applying_entry_delta">מחיל delta כניסה</string>
+    <string name="ota_stage_rebuilding_apk">בונה מחדש APK</string>
+    <string name="ota_stage_downloading_update">מוריד עדכון</string>
+    <string name="ota_stage_verifying_checksum">מאמת checksum</string>
+    <string name="ota_update_ready">העדכון מוכן</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) מוכן להתקנה.</string>
+    <string name="ota_reconstructed_delta">שוחזר באמצעות ABI delta patch &amp; אומת.</string>
+    <string name="ota_full_apk_verified">APK מלא הורד &amp; אומת.</string>
+    <string name="ota_install">התקן</string>
+    <string name="ota_update_error">שגיאת עדכון</string>
+    <string name="update_status_ready">מוכן</string>
+    <string name="update_status_preparing_delta">מכין טלאי delta לכניסה...</string>
+    <string name="update_status_downloading_full">מוריד APK מלא...</string>
+    <string name="update_status_patched_ready">APK מטולא מוכן להתקנה</string>
+    <string name="update_status_full_ready">APK מלא מוכן להתקנה</string>
+    <string name="update_status_update_ready">העדכון מוכן להתקנה</string>
+    <string name="update_status_installing">פותח את מתקין החבילות...</string>
+    <string name="update_status_failed">העדכון נכשל</string>
+    <string name="update_install_delta">התקן delta</string>
+    <string name="update_install_apk">התקן APK</string>
+    <string name="update_unable_launch_installer">לא ניתן להפעיל את המתקין</string>
+    <string name="update_prepare_failed">הכנת העדכון נכשלה</string>
+    <string name="update_enable_unknown_apps">נא לאפשר ל-Kizzy \'התקנת אפליקציות לא ידועות\', ולאחר מכן לנסות שוב.</string>
+    <string name="update_entry_delta_fallback">התקנת delta כניסה לא הושלמה; מוריד APK מלא.</string>
+    <string name="apk_missing_or_unreadable">קובץ APK חסר או לא ניתן לקריאה: %1$s</string>
+    <string name="apk_fileprovider_error">שגיאת נתיב FileProvider: %1$s</string>
+    <string name="apk_no_installer">אין מתקין חבילות Android זמין במכשיר הזה</string>
+    <string name="apk_permission_denied">ההרשאה נדחתה בעת הפעלת מתקין ה-APK</string>
+    <string name="apk_installer_launch_failed">הפעלת מתקין ה-APK נכשלה</string>
+    <string name="apk_unknown_sources_error">לא ניתן לפתוח את הגדרות התקנת אפליקציות לא ידועות</string>
     <string name="auto_check_update">בדיקת עדכונים אוטומטית</string>
     <string name="auto_check_update_desc">בודק אוטומטית גרסאות חדשות של האפליקציה בעת ההפעלה.</string>
 
@@ -470,6 +524,8 @@
     <string name="github_readme_desc">בדוק את מאגר GitHub</string>
     <string name="github_latest_release">"הגרסה האחרונה "</string>
     <string name="github_latest_release_desc">חפש גרסה חדשה ויומן שינויים</string>
+    <string name="github_discussions">דיונים ב-GitHub</string>
+    <string name="github_discussions_desc">שאלו שאלות, דווחו על באגים או שתפו משוב</string>
     <string name="github_issue">בעיה ב-GitHub</string>
     <string name="github_issue_desc">שלח בעיה עבור דוח באגים או בקשת תכונה</string>
     <string name="privacy_policy">מדיניות פרטיות</string>
@@ -499,6 +555,14 @@
     <string name="lastfm_not_authenticated">לא מאומת</string>
     <string name="lastfm_show_password">הצג סיסמה</string>
     <string name="lastfm_hide_password">הסתר סיסמה</string>
+    <string name="login_with_username_password">התחבר עם שם משתמש וסיסמה</string>
+    <string name="lastfm_authorize_toast">אשר בדפדפן ולאחר מכן לחץ על קבל סשן</string>
+    <string name="lastfm_enter_credentials">הזן תחילה שם משתמש וסיסמה</string>
+    <string name="lastfm_get_session_failed">קבלת הסשן מ-Last.fm נכשלה: %1$s</string>
+    <string name="lastfm_login_failed">ההתחברות ל-Last.fm נכשלה</string>
+    <string name="lastfm_login_failed_detail">ההתחברות ל-Last.fm נכשלה: %1$s</string>
+    <string name="lastfm_logged_in">מחובר ל-Last.fm</string>
+    <string name="lastfm_logged_in_as">מחובר ל-Last.fm כ-%1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">הפעל Libre.fm</string>
@@ -510,6 +574,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">הפעל ListenBrainz</string>
     <string name="listenbrainz_user_token">טוקן משתמש</string>
+    <string name="listenbrainz_user_token_desc">קבל את הטוקן שלך מ-https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">טוקן משתמש של ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">פתח את פרופיל ה-ListenBrainz שלך דרך AuthTabIntent, העתק את טוקן המשתמש, ולאחר מכן הדבק אותו למטה.</string>
+    <string name="open_listenbrainz_profile">פתח פרופיל ListenBrainz</string>
+    <string name="connected_as">מחובר כ-%1$s</string>
+    <string name="verify_and_save">אימות &amp; שמירה</string>
+    <string name="listenbrainz_enter_token_first">הזן תחילה את טוקן המשתמש של ListenBrainz</string>
+    <string name="listenbrainz_token_saved">טוקן ListenBrainz נשמר</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">הצג גודל קבוצה נוכחי</string>

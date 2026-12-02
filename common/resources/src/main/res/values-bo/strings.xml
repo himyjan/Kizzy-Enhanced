@@ -35,6 +35,7 @@
     <string name="clear_all_fields">ཁྱད་ཐོན་ཚང་སྒྲ་སྐྱེད།</string>
     <string name="copy">བཤུས།</string>
     <string name="copied_to_clipboard">ཀེར་བཤུག་ལས་བུད་ཡོད།</string>
+    <string name="paste">སྦྱར</string>
     <string name="update">གསར་བྱོད།</string>
     <string name="restart">གསར་བྱོད།</string>
     <string name="stop">བཀག</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">རྒྱུགས་མེད་མཐོང་རྟགས་ RPCའགོ་འཛུགས་ཀྱི་བརྡ་ཐོར།</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">མེ་ཌི་ཡའི་ RPC</string>
     <string name="media_rpc_details">ཁྱེད་ཀྱི་ད་ལྟའི་མེ་ཌི་ཡ་ཟུང་འབྲེལ་དེ་Media RPC་གིས་Discord་ཡི་ཆེད་དུ་བཀོལ་གྱི་ཡོད།</string>
     <string name="enable_media_rpc">Media RPC འཇུག</string>
     <string name="start_media_rpc">Media RPC འགོ་བྱེད།</string>
     <string name="start_media_rpc_toast">Media RPC འགོ་བྱུང་བཞུགས།</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">རང་བཟོའི་ RPC</string>
     <string name="custom_rpc_details">རང་བཟོའི་ Rich Presence་དེ་Custom RPC་གིས་བཟོ་བར་ཆོག་པ་བྱེད་ཀྱི་ཡོད།</string>
     <string name="enable_custom_rpc">Custom RPC འཇུག</string>
     <string name="start_custom_rpc_toast">Custom RPC འགོ་བྱུང་བཞུགས།</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC འགོ་བྱུང་བཞུགས།</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">ལག་བཟོའི་ RPC</string>
     <string name="manual_rpc_details">ཡིགེ་ངོས་འཛིན་ RPCདང་མེ་ཌི་ཡ་ RPCབར་བསྒྱུར་བ།</string>
     <string name="enable_manual_rpc">Manual RPC འཇུག</string>
     <string name="start_manual_rpc">Manual RPC འགོ་བྱེད།</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord དང་ལྟོས་འཛུལ།</string>
+    <string name="paste_account_token">ཁྱེད་ཀྱི་ཐགས་ལས་བསྐོར་པ་རང་བྱེད།</string>
     <string name="logged_in">དབང་འཛུལ་ཟིན།</string>
     <string name="logout">ལས་འཕྲེང་།</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ཡིགེའི་ངོ་མཚོང་།</string>
     <string name="custom_application_id">Discord ཡིགེའི་ངོ་མཚོང་བཟོད་པ།</string>
     <string name="custom_application_id_desc">སྒྲ་སྒྲིལ་གྱི་ Discord ཡིགེའི་ངོ་མཚོང་གཙོར།</string>
+    <string name="application_id_invalid">ཚད་ལྡན་པའི་ཡིགེའི་ངོ་མཚོང་ཞིག་འཇུག་རོགས</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">སྒྲ་བཅོས་ཐབས།</string>
     <string name="rpc_connection_method_desc">Kizzy ཀ Discord ལ་ཇི་ལྟར་སྒྲ་བཅོས་པ་མོས་རེད་གདམ།</string>
+    <string name="currently_using">ད་ལྟ་བཀོལ་སྤྱོད་བྱེད་བཞུགས: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ཁྱོད་ཀྱི་Discord བོད།)</string>
     <string name="discord_oauth2_authorize">Discord ལ་སྒྲ་བཅོས་བྱེད།</string>
     <string name="discord_oauth2_authorize_desc">Kizzy ལ་ཁྱོད་ཀྱི་ལས་རིགས་དེ་ Discord བརྡའི་པོ་སྟེར་འཚོགས་པའི་ཁི་བཅོས་སྟོན།</string>
     <string name="discord_oauth2_client_id">Discord OAuth་ཁ་དེབ་ཨང་རྟགས།</string>
+    <string name="discord_oauth2_client_id_desc">ཐོག་མའི་ Discord ཡིགེའི་ངོ་མཚོང (Client ID) https://discord.com/developers/applications་ནས། Gateway འབྲེལ་ཡོད་བེད་སྤྱོད་དོན་དུ་སྟོང་བར་འཇོག།</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC ཡིགེ %1$s</string>
+    <string name="tap_to_authorize_app">ཡིགེ %1$sལ་དབང་འཛུལ་བྱེད་པར་ཐེབས་གནོན།</string>
+    <string name="authorized_app">དབང་འཛུལ་ཟིན • ཡིགེ %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC ཡིགེ %1$sདབང་འཛུལ་ཟིན</string>
+    <string name="authorization_failed">དབང་འཛུལ་མ་གྲུབ</string>
+    <string name="unexpected_error">མིན་འབྱུང་བའི་འཁྲུ་བྱུང: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">ཡིགེ་སྤྱོད་མཚོན།</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">ཐོན་ཐང་བཀག།</string>
     <string name="resume_logs">ཐོན་ཐང་སླར་གསོ།</string>
     <string name="filter_logs">ཐོན་ཐང་འཚགས།</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">རྩེ་མོར་མཆོང།</string>
     <string name="jump_to_bottom">འོག་ཏུ་མཆོང།</string>
     <string name="save_logs_to_file">ཐོན་ཐང་ཡིག་ཆའི་ནང་ཞུགས</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">གསར་བྱོད་མེད།</string>
     <string name="update_installing">བཅོས་འཇུག་བྱུང་བཞུགས།</string>
     <string name="update_download_error">བེད་ཐོང་མ་གསོང་བཞུགས། ཡང་བསྐྱོང་།</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta ཕབ་ལེན་བྱེད་བཞུགས</string>
+    <string name="ota_stage_applying_delta">Delta བཀོལ་སྤྱོད་བྱེད་བཞུགས</string>
+    <string name="ota_stage_downloading_entry_bundle">Entry Bundle ཕབ་ལེན་བྱེད་བཞུགས</string>
+    <string name="ota_stage_applying_entry_delta">Entry Delta བཀོལ་སྤྱོད་བྱེད་བཞུགས</string>
+    <string name="ota_stage_rebuilding_apk">APK བསྐྱར་བཟོ་བྱེད་བཞུགས</string>
+    <string name="ota_stage_downloading_update">གསར་བྱོད་ཕབ་ལེན་བྱེད་བཞུགས</string>
+    <string name="ota_stage_verifying_checksum">Checksum ཞིབ་བཤེར་བྱེད་བཞུགས</string>
+    <string name="ota_update_ready">གསར་བྱོད་གྲ་སྒྲིག་ཟིན</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) བཅོས་འཇུག་བྱེད་པར་གྲ་སྒྲིག་ཟིན།</string>
+    <string name="ota_reconstructed_delta">ABI delta patch བརྒྱུད་ནས་བསྐྱར་བཟོ་བྱས་ &amp; ཞིབ་བཤེར་བྱས།</string>
+    <string name="ota_full_apk_verified">APK ཆ་ཚང་ཕབ་ལེན་བྱས་ &amp; ཞིབ་བཤེར་བྱས།</string>
+    <string name="ota_install">བཅོས་འཇུག་བྱེད</string>
+    <string name="ota_update_error">གསར་བྱོད་ནོར་འཁྱུར</string>
+    <string name="update_status_ready">གྲ་སྒྲིག་ཟིན</string>
+    <string name="update_status_preparing_delta">Entry-delta patch གྲ་སྒྲིག་བྱེད་བཞུགས...</string>
+    <string name="update_status_downloading_full">ཐོན་སྤེལ་ APK ཆ་ཚང་ཕབ་ལེན་བྱེད་བཞུགས...</string>
+    <string name="update_status_patched_ready">Patchབྱས་པའི་ APK བཅོས་འཇུག་བྱེད་པར་གྲ་སྒྲིག་ཟིན</string>
+    <string name="update_status_full_ready">APK ཆ་ཚང་བཅོས་འཇུག་བྱེད་པར་གྲ་སྒྲིག་ཟིན</string>
+    <string name="update_status_update_ready">གསར་བྱོད་བཅོས་འཇུག་བྱེད་པར་གྲ་སྒྲིག་ཟིན</string>
+    <string name="update_status_installing">བཅོས་འཇུག་བེད་སྤྱོད་པ་ཁ་ཕྱེ་བཞུགས...</string>
+    <string name="update_status_failed">གསར་བྱོད་མ་གྲུབ</string>
+    <string name="update_install_delta">Delta བཅོས་འཇུག་བྱེད</string>
+    <string name="update_install_apk">APK བཅོས་འཇུག་བྱེད</string>
+    <string name="update_unable_launch_installer">བཅོས་འཇུག་བེད་སྤྱོད་པ་འགོ་མི་ཐུབ</string>
+    <string name="update_prepare_failed">གསར་བྱོད་གྲ་སྒྲིག་བྱེད་མ་ཐུབ</string>
+    <string name="update_enable_unknown_apps">Kizzy-ཡི་ཆེད་དུ་ \'Install unknown apps\' བཀོལ་སྤྱོད་བྱེད་རོགས། དེ་ནས་ཡང་བསྐྱོང་།</string>
+    <string name="update_entry_delta_fallback">Entry-delta བཅོས་འཇུག་མ་ཚང་བྱུང་། APK ཆ་ཚང་ཕབ་ལེན་བྱེད་བཞུགས།</string>
+    <string name="apk_missing_or_unreadable">APK ཡིག་ཆ་མེད་པའམ་མི་འབྲིན་པ: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider ལམ་གྱི་ནོར་འཁྱུར: %1$s</string>
+    <string name="apk_no_installer">འཕྲུལ་འདིར་ Android གཞུང་གི་བཅོས་འཇུག་པ་མེད</string>
+    <string name="apk_permission_denied">APK བཅོས་འཇུག་པ་འགོ་འཛུགས་སྐབས་དབང་ཚད་མ་བཏང</string>
+    <string name="apk_installer_launch_failed">APK བཅོས་འཇུག་པ་འགོ་མི་ཐུབ</string>
+    <string name="apk_unknown_sources_error">མི་ཤེས་པའི་ཡིགེའི་ཁུངས་ཀྱི་སྒྲིག་སྟངས་ཁ་ཕྱེ་མི་ཐུབ</string>
     <string name="auto_check_update">རང་འགུལ་གསར་བྱོད་བསྟོན།</string>
     <string name="auto_check_update_desc">མཉེན་ཆས་འགོ་འཛུགས་སྐབས་སུ་པོད་གསར་པ་རང་འགུལ་གྱིས་བསྟོན།</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">GitHub ཀླུང་གཞིའི་ཉིན་ཁང་ལྟ་བ།</string>
     <string name="github_latest_release">ཐོན་མའི་ཐོན་སྤེལ </string>
     <string name="github_latest_release_desc">གསར་བཟོའི་དངུལ་དང་དེ་སྟངས་ཀྱི་ཐོན་ཐང་ལྟ་བ།</string>
+    <string name="github_discussions">GitHub གྲོས་མོལ</string>
+    <string name="github_discussions_desc">དྲི་བ་འདྲི། ནོར་འཁྱུར་ཞུས་པ། ཡང་ན་བསམ་འཆར་མཉམ་སྤྱོད་བྱེད།</string>
     <string name="github_issue">GitHub་ནོར་འཁྲུལ་མཆན།</string>
     <string name="github_issue_desc">ནོར་འཁྱུར་སྒྲོལ་བསྒྲུབ་ཆེན་པོ་ཡོད་ཅིག</string>
     <string name="privacy_policy">ཉིད་ཀྱི་བསྡུས་བཅོས།</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">ཡིད་ཆེས་མ་བླངས།</string>
     <string name="lastfm_show_password">གསང་ཚིག་མཐོང་དུ་འཇུག་པ།</string>
     <string name="lastfm_hide_password">གསང་ཚིག་སྦེད་པ།</string>
+    <string name="login_with_username_password">མིང་འཛིན་དང་གསང་ཚིག་གིས་དབང་འཛུལ</string>
+    <string name="lastfm_authorize_toast">ལག་རྩལ་ཁང་དུ་དབང་འཛུལ་བྱས་ནས་ཚོགས་འདུ་ལེན་པ་ལ་རྗེས་ཐེབས་གནོན</string>
+    <string name="lastfm_enter_credentials">ཐོག་མར་མིང་འཛིན་དང་གསང་ཚིག་འཇུག་རོགས</string>
+    <string name="lastfm_get_session_failed">Last.fm ཚོགས་འདུ་ལེན་མ་གྲུབ: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm དབང་འཛུལ་མ་གྲུབ</string>
+    <string name="lastfm_login_failed_detail">Last.fm དབང་འཛུལ་མ་གྲུབ: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm་ལ་དབང་འཛུལ་ཟིན</string>
+    <string name="lastfm_logged_in_as">Last.fm་ལ་%1$s་ཡིན་པར་དབང་འཛུལ་ཟིན</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm་འཕར་སྤེལ་བྱེད་པ།</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz་འཕར་སྤེལ་བྱེད་པ།</string>
     <string name="listenbrainz_user_token">བཀོལ་མཁན་གྱི་མཆན་རྟགས།</string>
+    <string name="listenbrainz_user_token_desc">ཁྱེད་ཀྱི་མཆན་རྟགས་ https://listenbrainz.org/profile/་ནས་ལེན།</string>
+    <string name="listenbrainz_setup_title">ListenBrainz བཀོལ་མཁན་གྱི་མཆན་རྟགས</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent་བར་ནས་ཁྱེད་ཀྱི་ ListenBrainz ཡིག་སྟོན་ཁ་ཕྱེ། བཀོལ་མཁན་གྱི་མཆན་རྟགས་བཤུས། དེ་ནས་འོག་ཏུ་སྦྱར།</string>
+    <string name="open_listenbrainz_profile">ListenBrainz ཡིག་སྟོན་ཁ་ཕྱེ</string>
+    <string name="connected_as">%1$s་ཡིན་པར་འབྲེལ་ཟིན</string>
+    <string name="verify_and_save">ཞིབ་བཤེར་ &amp; ཉེན།</string>
+    <string name="listenbrainz_enter_token_first">ཐོག་མར་ཁྱེད་ཀྱི་ ListenBrainz བཀོལ་མཁན་གྱི་མཆན་རྟགས་འཇུག་རོགས</string>
+    <string name="listenbrainz_token_saved">ListenBrainz མཆན་རྟགས་ཉེན་ཟིན</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">ཚོགས་པའི་ད་ལྟའི་ཚད་མཐོང་དུ་འཇུག་པ།</string>

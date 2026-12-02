@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Cisha konke imiziba</string>
     <string name="copy">Kopisha</string>
     <string name="copied_to_clipboard">Ikopishelwe ku-clipboard</string>
+    <string name="paste">Namathisela</string>
     <string name="update">Lungisa</string>
     <string name="restart">Qala kabusha</string>
     <string name="stop">Yima</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Ukuthola izinhelo RPC kuqale</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">i-Media RPC</string>
     <string name="media_rpc_details">Isebenzisa inhlanganisela yakho yamanje yezokudlala ye-Discord nge-Media RPC.</string>
     <string name="enable_media_rpc">Vumela i-Media RPC</string>
     <string name="start_media_rpc">Qala i-Media RPC</string>
     <string name="start_media_rpc_toast">I-Media RPC iqale</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">i-Custom RPC</string>
     <string name="custom_rpc_details">Ikuvumela ukwakha i-Rich Presence ekhethekile nge-Custom RPC.</string>
     <string name="enable_custom_rpc">Vumela i-Custom RPC</string>
     <string name="start_custom_rpc_toast">I-Custom RPC iqale</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">I-Console RPC iqale</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">i-Manual RPC</string>
     <string name="manual_rpc_details">Shintsha phakathi kwe-Ukuthola izinhelo RPC ne-Media RPC.</string>
     <string name="enable_manual_rpc">Vumela i-Manual RPC</string>
     <string name="start_manual_rpc">Qala i-Manual RPC</string>
@@ -360,20 +364,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Ngena ng Discord</string>
+    <string name="paste_account_token">Namathisela ithokhini ye-akhawunti yakho ngokwesandla</string>
     <string name="logged_in">Ungenile</string>
     <string name="logout">Phuma</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">I-ID yohlelo</string>
     <string name="custom_application_id">I-ID yesihlo Discord esilungisiwe</string>
     <string name="custom_application_id_desc">Ushintshela i-ID yesihlo Discord esizenzile</string>
+    <string name="application_id_invalid">Sicela ungenise i-ID yohlelo elilungile</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Indlela yokuxhumana</string>
     <string name="rpc_connection_method_desc">Khetha ukuthi Kizzy luxhumana ne-Discord</string>
+    <string name="currently_using">Okusetshenziswa manje: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (i-akhawni lakho le-Discord)</string>
     <string name="discord_oauth2_authorize">Xhumana ne-Discord</string>
     <string name="discord_oauth2_authorize_desc">Vumela i-Kizzy ukubonisa umsebenzi wakho ku-profaili yakho ye-Discord</string>
     <string name="discord_oauth2_client_id">I-Discord OAuth Client ID</string>
+    <string name="discord_oauth2_client_id_desc">I-ID yohlelo le-Discord (Client ID) engakhethiwe esuka ku-https://discord.com/developers/applications. Shiya okungenalutho ukusebenzisa ukuhlanganiswa kwe-Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">I-App ye-RPC %1$s</string>
+    <string name="tap_to_authorize_app">Cindezela ukuvumela i-app %1$s</string>
+    <string name="authorized_app">Kugunyaziwe • i-app %1$s</string>
+    <string name="rpc_app_authorized_toast">I-app ye-RPC %1$s igunyaziwe</string>
+    <string name="authorization_failed">Ukugunyaza kuhlulekile</string>
+    <string name="unexpected_error">Iphutha elingalindileke: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">I-prophile yomsebenzisi</string>
@@ -474,6 +489,11 @@
     <string name="pause_logs">Misa amarekhodi</string>
     <string name="resume_logs">Qhubeka namarekhodi</string>
     <string name="filter_logs">Hluza amarekhodi</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Yiya phezulu</string>
     <string name="jump_to_bottom">Yiya phansi</string>
     <string name="save_logs_to_file">Songa amarekhodi kwifayela</string>
@@ -495,6 +515,40 @@
     <string name="update_no_updates_available">Akukho okubuyekeziwe</string>
     <string name="update_installing">Iyafakwa…</string>
     <string name="update_download_error">Ukulanda akuphumele. Zamezela futhi.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">I-Delta iyalandwa</string>
+    <string name="ota_stage_applying_delta">I-Delta iyafakwa</string>
+    <string name="ota_stage_downloading_entry_bundle">I-Entry Bundle iyalandwa</string>
+    <string name="ota_stage_applying_entry_delta">I-Entry Delta iyafakwa</string>
+    <string name="ota_stage_rebuilding_apk">I-APK iyakhiwa kabusha</string>
+    <string name="ota_stage_downloading_update">Isibuyekezo siyalandwa</string>
+    <string name="ota_stage_verifying_checksum">I-checksum iyahlolwa</string>
+    <string name="ota_update_ready">Isibuyekezo sikulungele</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) kulungele ukufakwa.</string>
+    <string name="ota_reconstructed_delta">Yakhiwe kabusha ngophathi lwe-ABI delta &amp; yahlolwa.</string>
+    <string name="ota_full_apk_verified">I-APK ephelele ilandwe &amp; yahlolwa.</string>
+    <string name="ota_install">Faka</string>
+    <string name="ota_update_error">Iphutha Lesibuyekezo</string>
+    <string name="update_status_ready">Kulungele</string>
+    <string name="update_status_preparing_delta">Kulungiswa uphathi lwe-entry-delta...</string>
+    <string name="update_status_downloading_full">Kulandwa i-APK ephelele yenguqulo...</string>
+    <string name="update_status_patched_ready">I-APK elungisiwe kulungele ukufakwa</string>
+    <string name="update_status_full_ready">I-APK ephelele kulungele ukufakwa</string>
+    <string name="update_status_update_ready">Isibuyekezo kulungele ukufakwa</string>
+    <string name="update_status_installing">Kuvulwa umfaki wephakethe...</string>
+    <string name="update_status_failed">Isibuyekezo asiphumelelanga</string>
+    <string name="update_install_delta">Faka i-Delta</string>
+    <string name="update_install_apk">Faka i-APK</string>
+    <string name="update_unable_launch_installer">Ayikwazi ukuvula umfaki</string>
+    <string name="update_prepare_failed">Ayiphumelelanga ukulungisa isibuyekezo</string>
+    <string name="update_enable_unknown_apps">Sicela uvumele \'Faka ama-app angaziwayo\' ku-Kizzy, bese uzamezela futhi.</string>
+    <string name="update_entry_delta_fallback">Ukufakwa kwe-entry-delta akuqediwe; i-APK ephelele iyalandwa.</string>
+    <string name="apk_missing_or_unreadable">Ifayela le-APK alitholakali noma alikufundwa: %1$s</string>
+    <string name="apk_fileprovider_error">Iphutha le-path ye-FileProvider: %1$s</string>
+    <string name="apk_no_installer">Akukho mfaki wephakethe le-Android otholakalayo kule divayisi</string>
+    <string name="apk_permission_denied">Imvume eyenqatshelwe uma kuvulwa umfaki we-APK</string>
+    <string name="apk_installer_launch_failed">Ayikwazanga ukuvula umfaki we-APK</string>
+    <string name="apk_unknown_sources_error">Ayikwazi ukuvula izilungiselelo zama-app angaziwayo</string>
     <string name="auto_check_update">Hlola isibuyekezo ngokuzenzakalelayo</string>
     <string name="auto_check_update_desc">Hlola izinguqulo ezintsha ze-app ngokuzenzakalelayo uma iqala.</string>
 
@@ -503,6 +557,8 @@
     <string name="github_readme_desc">Buka indawo ye-GitHub</string>
     <string name="github_latest_release">&quot;Ukukhululwa okusezingeni eliphezulu &quot;</string>
     <string name="github_latest_release_desc">Bheka inguqulo emva kushintshwa</string>
+    <string name="github_discussions">Ingxoxo ze-GitHub</string>
+    <string name="github_discussions_desc">Buza imibuzo, bika amaphutha noma yabelana ngempendulo</string>
     <string name="github_issue">Isinkinga se-GitHub</string>
     <string name="github_issue_desc">Thumela isinkinga sokubika iphutha noma ucelo lomsebenzi</string>
     <string name="privacy_policy">Umgqatelo wemvuso</string>
@@ -532,6 +588,14 @@
     <string name="lastfm_not_authenticated">Ayiqinisekisiwe</string>
     <string name="lastfm_show_password">Bonisa iphasiwedi</string>
     <string name="lastfm_hide_password">Fihla iphasiwedi</string>
+    <string name="login_with_username_password">Ngena ngegama lomsebenzisi nephasiwedi</string>
+    <string name="lastfm_authorize_toast">Gunyaza esikwebini, bese uchofoza Thola i-Session</string>
+    <string name="lastfm_enter_credentials">Faka igama lomsebenzisi nephasiwedi kuqala</string>
+    <string name="lastfm_get_session_failed">Ukuthola i-session ye-Last.fm kuhlulekile: %1$s</string>
+    <string name="lastfm_login_failed">Ukungena kwe-Last.fm kuhlulekile</string>
+    <string name="lastfm_login_failed_detail">Ukungena kwe-Last.fm kuhlulekile: %1$s</string>
+    <string name="lastfm_logged_in">Ungenile ku-Last.fm</string>
+    <string name="lastfm_logged_in_as">Ungenile ku-Last.fm njengo-%1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Vula I-Libre.fm</string>
@@ -543,6 +607,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Vula I-ListenBrainz</string>
     <string name="listenbrainz_user_token">Ithokhini Yomsebenzisi</string>
+    <string name="listenbrainz_user_token_desc">Thola ithokhini yakho ku-https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Ithokhini Yomsebenzisi Ye-ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Vula iprofaili yakho ye-ListenBrainz nge-AuthTabIntent, kopisha Ithokhini Yomsebenzisi yakho, bese unamathisela ngaphansi.</string>
+    <string name="open_listenbrainz_profile">Vula Iprofaili Ye-ListenBrainz</string>
+    <string name="connected_as">Ixhunyiwe njengo-%1$s</string>
+    <string name="verify_and_save">Hlola &amp; Gcina</string>
+    <string name="listenbrainz_enter_token_first">Faka ithokhini yakho yomsebenzisi ye-ListenBrainz kuqala</string>
+    <string name="listenbrainz_token_saved">Ithokhini ye-ListenBrainz igciniwe</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Bonisa Usayizi Olusebenzayo Lweqembu</string>

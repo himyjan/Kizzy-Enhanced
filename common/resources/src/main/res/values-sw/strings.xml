@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Futa sehemu zote</string>
     <string name="copy">Nakili</string>
     <string name="copied_to_clipboard">Imekopishwa kwenye ubao klipu</string>
+    <string name="paste">Bandika</string>
     <string name="update">Sasisha</string>
     <string name="restart">Anzisha upya</string>
     <string name="stop">Simamisha</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Utambuzi wa Programu RPC umeanza</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC ya Media</string>
     <string name="media_rpc_details">Inatumia mchanganyiko wako wa media wa sasa kwa Discord pamoja na Media RPC.</string>
     <string name="enable_media_rpc">Washa Media RPC</string>
     <string name="start_media_rpc">Anza Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC imeanza</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC Maalum</string>
     <string name="custom_rpc_details">Kuruhusu kuunda Rich Presence Maalum pamoja na Custom RPC.</string>
     <string name="enable_custom_rpc">Washa Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC imeanza</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC imeanza</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC ya Mikono</string>
     <string name="manual_rpc_details">Badilisha kati ya Utambuzi wa Programu RPC na Media RPC.</string>
     <string name="enable_manual_rpc">Washa Manual RPC</string>
     <string name="start_manual_rpc">Anza Manual RPC</string>
@@ -343,20 +347,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Ingia kwa Discord</string>
+    <string name="paste_account_token">Bandika kwa mikono tokeni ya akaunti yako</string>
     <string name="logged_in">Imeingia</string>
     <string name="logout">Ondoka</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID ya programu</string>
     <string name="custom_application_id">ID maalum ya programu ya Discord</string>
     <string name="custom_application_id_desc">Inaondoa ID chaguo-msingi ya programu ya Discord</string>
+    <string name="application_id_invalid">Tafadhali ingiza ID halali ya programu</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Njia ya kuunganisha</string>
     <string name="rpc_connection_method_desc">Chagua jinsi Kizzy inavyounganisha na Discord</string>
+    <string name="currently_using">Inatumika sasa: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (akaunti yako ya Discord)</string>
     <string name="discord_oauth2_authorize">Unganisha na Discord</string>
     <string name="discord_oauth2_authorize_desc">Ruhusu Kizzy kuonyesha shughuli zako kwenye wasifu wako wa Discord</string>
     <string name="discord_oauth2_client_id">ID ya Mteja wa Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Discord Application ID (Client ID) hiari kutoka https://discord.com/developers/applications. Acha wazi ili kutumia muunganisho wa Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Programu ya RPC %1$s</string>
+    <string name="tap_to_authorize_app">Gusa ili kuidhinisha programu %1$s</string>
+    <string name="authorized_app">Imeidhinishwa • programu %1$s</string>
+    <string name="rpc_app_authorized_toast">Programu ya RPC %1$s imeidhinishwa</string>
+    <string name="authorization_failed">Uidhinishaji umeshindwa</string>
+    <string name="unexpected_error">Hitilafu isiyotarajiwa: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Wasifu wa mtumiaji</string>
@@ -452,6 +467,11 @@
     <string name="pause_logs">Simamisha kumbukumbu</string>
     <string name="resume_logs">Endeleza kumbukumbu</string>
     <string name="filter_logs">Chuja kumbukumbu</string>
+    <string name="log_level_verbose">VERBOSE</string>
+    <string name="log_level_debug">DEBUG</string>
+    <string name="log_level_info">INFO</string>
+    <string name="log_level_warn">WARN</string>
+    <string name="log_level_error">ERROR</string>
     <string name="jump_to_top">Ruka juu</string>
     <string name="jump_to_bottom">Ruka chini</string>
     <string name="save_logs_to_file">Hifadhi kumbukumbu kwenye faili</string>
@@ -473,6 +493,40 @@
     <string name="update_no_updates_available">Hakuna updates zinazopatikana</string>
     <string name="update_installing">Inasakinisha…</string>
     <string name="update_download_error">Upakuaji umeshindwa. Jaribu tena.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Inapakua Delta</string>
+    <string name="ota_stage_applying_delta">Inatekeleza Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Inapakua Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Inatekeleza Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Inajenga APK upya</string>
+    <string name="ota_stage_downloading_update">Inapakua sasisho</string>
+    <string name="ota_stage_verifying_checksum">Inathibitisha checksum</string>
+    <string name="ota_update_ready">Sasisho tayari</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) iko tayari kusakinishwa.</string>
+    <string name="ota_reconstructed_delta">Imejengwa upya kupitia patchi ya ABI delta &amp; imehakikiwa.</string>
+    <string name="ota_full_apk_verified">APK kamili imepakuliwa &amp; imehakikiwa.</string>
+    <string name="ota_install">Sakinisha</string>
+    <string name="ota_update_error">Hitilafu ya sasisho</string>
+    <string name="update_status_ready">Tayari</string>
+    <string name="update_status_preparing_delta">Inaandaa patchi ya Entry Delta...</string>
+    <string name="update_status_downloading_full">Inapakua APK kamili ya toleo...</string>
+    <string name="update_status_patched_ready">APK iliyopachwa iko tayari kusakinishwa</string>
+    <string name="update_status_full_ready">APK kamili iko tayari kusakinishwa</string>
+    <string name="update_status_update_ready">Sasisho tayari kusakinishwa</string>
+    <string name="update_status_installing">Inafungua kisakinishaji cha kifurushi...</string>
+    <string name="update_status_failed">Sasisho halikufanikiwa</string>
+    <string name="update_install_delta">Sakinisha Delta</string>
+    <string name="update_install_apk">Sakinisha APK</string>
+    <string name="update_unable_launch_installer">Haiwezi kuanzisha kisakinishaji</string>
+    <string name="update_prepare_failed">Imeshindwa kuandaa sasisho</string>
+    <string name="update_enable_unknown_apps">Tafadhali washia \'Kusakinisha programu zisizojulikana\' kwa Kizzy, kisha jaribu tena.</string>
+    <string name="update_entry_delta_fallback">Usakinishaji wa Entry Delta haujakamilika; inapakua APK kamili.</string>
+    <string name="apk_missing_or_unreadable">Faili la APK halipo au halitasomeka: %1$s</string>
+    <string name="apk_fileprovider_error">Hitilafu ya njia ya FileProvider: %1$s</string>
+    <string name="apk_no_installer">Hakuna kisakinishaji cha kifurushi cha Android kwenye kifaa hiki</string>
+    <string name="apk_permission_denied">Ruhusa imekataliwa wakati wa kuanzisha kisakinishaji cha APK</string>
+    <string name="apk_installer_launch_failed">Imeshindwa kuanzisha kisakinishaji cha APK</string>
+    <string name="apk_unknown_sources_error">Haiwezi kufungua mipangilio ya vyanzo visivyojulikana vya programu</string>
     <string name="auto_check_update">Kagua sasisho kiotomatiki</string>
     <string name="auto_check_update_desc">Kagua toleo jipya la programu kiotomatiki wakati wa kuanza.</string>
 
@@ -481,6 +535,8 @@
     <string name="github_readme_desc">Angalia hifadhi ya GitHub</string>
     <string name="github_latest_release">&quot;Toleo jipya &quot;</string>
     <string name="github_latest_release_desc">Tafuta toleo jipya na kumbukumbu ya mabadiliko</string>
+    <string name="github_discussions">Majadiliano ya GitHub</string>
+    <string name="github_discussions_desc">Uliza maswali, ripoti hitilafu, au shiriki maoni</string>
     <string name="github_issue">Swali la GitHub</string>
     <string name="github_issue_desc">Wasilisha swali kwa ripoti ya hitilafu au ombi la Kipengele</string>
     <string name="privacy_policy">Sera ya Faragha</string>
@@ -510,6 +566,14 @@
     <string name="lastfm_not_authenticated">Haijathibitishwa</string>
     <string name="lastfm_show_password">Onyesha nenosiri</string>
     <string name="lastfm_hide_password">Ficha nenosiri</string>
+    <string name="login_with_username_password">Ingia kwa Jina la Mtumiaji/Nenosiri</string>
+    <string name="lastfm_authorize_toast">Idhinisha kwenye kivinjari, kisha bonyeza Pata Kipindi</string>
+    <string name="lastfm_enter_credentials">Ingiza jina la mtumiaji na nenosiri kwanza</string>
+    <string name="lastfm_get_session_failed">Kupata kipindi cha Last.fm kumeshindwa: %1$s</string>
+    <string name="lastfm_login_failed">Kuingia kwa Last.fm kumeshindwa</string>
+    <string name="lastfm_login_failed_detail">Kuingia kwa Last.fm kumeshindwa: %1$s</string>
+    <string name="lastfm_logged_in">Umeingia kwenye Last.fm</string>
+    <string name="lastfm_logged_in_as">Umeingia kwenye Last.fm kama %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Washa Libre.fm</string>
@@ -521,6 +585,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Washa ListenBrainz</string>
     <string name="listenbrainz_user_token">Tokeni ya Mtumiaji</string>
+    <string name="listenbrainz_user_token_desc">Pata tokeni yako kutoka https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Tokeni ya Mtumiaji ya ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Fungua wasifu wako wa ListenBrainz kupitia AuthTabIntent, nakili Tokeni yako ya Mtumiaji, kisha ibandike hapa chini.</string>
+    <string name="open_listenbrainz_profile">Fungua Wasifu wa ListenBrainz</string>
+    <string name="connected_as">Imeunganishwa kama %1$s</string>
+    <string name="verify_and_save">Thibitisha &amp; Hifadhi</string>
+    <string name="listenbrainz_enter_token_first">Ingiza Tokeni yako ya mtumiaji ya ListenBrainz kwanza</string>
+    <string name="listenbrainz_token_saved">Tokeni ya ListenBrainz imehifadhiwa</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Onyesha Ukubwa wa Sasa wa Kikundi</string>

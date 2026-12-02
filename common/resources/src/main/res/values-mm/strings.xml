@@ -35,6 +35,7 @@
     <string name="clear_all_fields">အားလုံးကို ရှင်းလင်းပါ</string>
     <string name="copy">ကူးယူရန်</string>
     <string name="copied_to_clipboard">ကလုံးသို့ ကူးယူပြီးပါပြီ</string>
+    <string name="paste">ကူးထည့်ပါ</string>
     <string name="update">အဆင့်မြှင့်တင်ပါ</string>
     <string name="restart">ပြန်လည်စတင်ပါ</string>
     <string name="stop">ရပ်ပါ</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">အက်ပ်ရှာဖွေ့ခြင်း RPC စတင်ပြီးပါပြီ</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">မီဒီယာ RPC</string>
     <string name="media_rpc_details">သင့်ရဲ့ လက်ရှိ မီဒီယာပေါင်းစပ်မှုကို Discord အတွက် Media RPC နဲ့ သုံးပါတယ်။</string>
     <string name="enable_media_rpc">Media Rpc ကိုသုံးပါ</string>
     <string name="start_media_rpc">Media RPC စတင်ပါ</string>
     <string name="start_media_rpc_toast">Media RPC စတင်ပြီးပါပြီ</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">စိတ်ကြိုက် RPC</string>
     <string name="custom_rpc_details">စိတ်ကြိုက် ကြွယ်ဝသော ရှိနေမှုအခြေအနေကို Custom RPC နဲ့ ဖန်တီးခွင့်ပေးပါတယ်။</string>
     <string name="enable_custom_rpc">Custom Rpc ကိုသုံးပါ</string>
     <string name="start_custom_rpc_toast">Custom RPC စတင်ပြီးပါပြီ</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC စတင်ပြီးပါပြီ</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">ကိုယ်တိုင် RPC</string>
     <string name="manual_rpc_details">အက်ပ်ရှာဖွေ့ခြင်း RPC နဲ့ Media RPC ကြားလည်ပတ်ပါ။</string>
     <string name="enable_manual_rpc">Manual RPC ဖွင့်ပါ</string>
     <string name="start_manual_rpc">Manual RPC စတင်ပါ</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Discord နှင့် လော့ဂ်အင် ဝင်ရန်</string>
+    <string name="paste_account_token">သင့်အကောင့်တိုကင်ကို ကိုယ်တိုင် ကူးထည့်ပါ</string>
     <string name="logged_in">လော့ဂ်အင်ဝင်ထားပြီး</string>
     <string name="logout">ထွက်ပါ</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">အပလီကေးရှင်း ID</string>
     <string name="custom_application_id">သီးသန့်ပြင်ဆင်သော Discord Application ID</string>
     <string name="custom_application_id_desc">ပုံမှန် Discord Application ID ကို အစားထိုးပါသည်</string>
+    <string name="application_id_invalid">မှန်ကန်သော အပလီကေးရှင်း ID ထည့်ပါ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">ချိတ်ဆက်နည်းလမ်း</string>
     <string name="rpc_connection_method_desc">Kizzy သည် Discord ကို မည်လိုချိတ်မည်ကို ရွေးပါ</string>
+    <string name="currently_using">လက်ရှိ အသုံးပြုနေသည်: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (သင့် Discord အကောင့်)</string>
     <string name="discord_oauth2_authorize">Discord နှင့် ချိတ်ပါ</string>
     <string name="discord_oauth2_authorize_desc">သင့် Discord အမှာတစ်ခုတွင် လှုပ်ရှားမှုကို ပြသို့ Kizzy ကို ခွင့်ပြုပါ</string>
     <string name="discord_oauth2_client_id">Discord OAuth ကလိုင့် ID</string>
+    <string name="discord_oauth2_client_id_desc">ရွေးချယ်နိုင်သော Discord Application ID (Client ID) ကို https://discord.com/developers/applications မှ ရယူပါ။ Gateway ချိတ်ဆက်မှု သုံးရန် ကွက်လပ်ထားပါ။</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC အက်ပ် %1$s</string>
+    <string name="tap_to_authorize_app">အက်ပ် %1$s ကို ခွင့်ပြုရန် နှိပ်ပါ</string>
+    <string name="authorized_app">ခွင့်ပြုပြီး • အက်ပ် %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC အက်ပ် %1$s ခွင့်ပြုပြီး</string>
+    <string name="authorization_failed">ခွင့်ပြုချက် ရယူမှု မအောင်မြင်ပါ</string>
+    <string name="unexpected_error">မမျှောင်သော အမှား: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">အသုံးပြုသူ ပရိုဖိုင်</string>
@@ -446,6 +461,11 @@
     <string name="pause_logs">မှတ်တမ်းများ ရပ်ထားရန်</string>
     <string name="resume_logs">မှတ်တမ်းများ ပြန်လည်စတင်ရန်</string>
     <string name="filter_logs">မှတ်တမ်းများ စစ်ထုတ်ရန်</string>
+    <string name="log_level_verbose">အသေးစိတ်</string>
+    <string name="log_level_debug">အမှားရှာခြင်း</string>
+    <string name="log_level_info">အချက်အလက်</string>
+    <string name="log_level_warn">သတိပေးချက်</string>
+    <string name="log_level_error">အမှား</string>
     <string name="jump_to_top">အပေါ်ဆုံးသို့ သွားရန်</string>
     <string name="jump_to_bottom">အောက်ဆုံးသို့ သွားရန်</string>
     <string name="save_logs_to_file">မှတ်တမ်းများကိုဖိုင်သိုးရန်</string>
@@ -466,6 +486,40 @@
     <string name="update_no_updates_available">အဆင့်မြှင့်များ မရှိပါ</string>
     <string name="update_installing">ထည့်အတွင်းနေသည်…</string>
     <string name="update_download_error">ဒေါင်းလုဒ်မှု မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Delta ကို ဒေါင်းလုဒ်ဆွဲနေသည်</string>
+    <string name="ota_stage_applying_delta">Delta ကို သုံးနေသည်</string>
+    <string name="ota_stage_downloading_entry_bundle">အဝင် အထုပ်ကို ဒေါင်းလုဒ်ဆွဲနေသည်</string>
+    <string name="ota_stage_applying_entry_delta">အဝင် Delta ကို သုံးနေသည်</string>
+    <string name="ota_stage_rebuilding_apk">APK ကို ပြန်လည်တည်ဆောက်နေသည်</string>
+    <string name="ota_stage_downloading_update">အပ်ဒိတ် ဒေါင်းလုဒ်ဆွဲနေသည်</string>
+    <string name="ota_stage_verifying_checksum">Checksum ကို စစ်ဆေးနေသည်</string>
+    <string name="ota_update_ready">အပ်ဒိတ် အဆင်သင့်ပါပြီ</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) ထည့်သွင်းရန် အဆင်သင့် ဖြစ်ပါပြီ။</string>
+    <string name="ota_reconstructed_delta">ABI delta patch ဖြင့် ပြန်လည်တည်ဆောက် &amp; စစ်ဆေးပြီးပါပြီ။</string>
+    <string name="ota_full_apk_verified">APK အပြည့်အစုံ ဒေါင်းလုဒ် &amp; စစ်ဆေးပြီးပါပြီ။</string>
+    <string name="ota_install">ထည့်သွင်းရန်</string>
+    <string name="ota_update_error">အပ်ဒိတ် အမှား</string>
+    <string name="update_status_ready">အဆင်သင့်</string>
+    <string name="update_status_preparing_delta">အဝင် delta patch ပြင်ဆင်နေသည်...</string>
+    <string name="update_status_downloading_full">အပြည့်အစုံ release APK ဒေါင်းလုဒ်ဆွဲနေသည်...</string>
+    <string name="update_status_patched_ready">Patch ထားသော APK ထည့်သွင်းရန် အဆင်သင့်</string>
+    <string name="update_status_full_ready">အပြည့်အစုံ APK ထည့်သွင်းရန် အဆင်သင့်</string>
+    <string name="update_status_update_ready">အပ်ဒိတ် ထည့်သွင်းရန် အဆင်သင့်</string>
+    <string name="update_status_installing">ပက်ကေ့ဂျာ ထည့်သွင်းမှုကို ဖွင့်နေသည်...</string>
+    <string name="update_status_failed">အပ်ဒိတ် မအောင်မြင်ပါ</string>
+    <string name="update_install_delta">Delta ထည့်သွင်းရန်</string>
+    <string name="update_install_apk">APK ထည့်သွင်းရန်</string>
+    <string name="update_unable_launch_installer">ထည့်သွင်းမှုကို မစတင်နိုင်ပါ</string>
+    <string name="update_prepare_failed">အပ်ဒိတ် ပြင်ဆင်ရန် မအောင်မြင်ပါ</string>
+    <string name="update_enable_unknown_apps">Kizzy အတွက် \'အသိမမှတ်သော အက်ပ်များ ထည့်သွင်းရန်\' ကို ဖွင့်ပြီးမှ ထပ်ကြိုးစားပါ။</string>
+    <string name="update_entry_delta_fallback">အဝင် delta ထည့်သွင်းမှု မပြီးသေးပါ၊ အပြည့်အစုံ APK ကို ဒေါင်းလုဒ်ဆွဲနေသည်။</string>
+    <string name="apk_missing_or_unreadable">APK ဖိုင် မရှိပါ သို့မဟုတ် ဖတ်၍မရပါ: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider လမ်းကြောင်း အမှား: %1$s</string>
+    <string name="apk_no_installer">ဤစက်တွင် Android ပက်ကေ့ဂျာ ထည့်သွင်းမှု မရှိပါ</string>
+    <string name="apk_permission_denied">APK ထည့်သွင်းမှု ဖွင့်ရာတွင် ခွင့်ပြုချက် ငြင်းပယ်ခံရသည်</string>
+    <string name="apk_installer_launch_failed">APK ထည့်သွင်းမှု မစတင်နိုင်ပါ</string>
+    <string name="apk_unknown_sources_error">အသိမမှတ်သော အက်ပ် အရင်းအမစ် ဆက်တင်များ မဖွင့်နိုင်ပါ</string>
     <string name="auto_check_update">အဆင့်မြှင့်တင်မှုများ အလိုအလျောက် စစ်ဆေးရန်</string>
     <string name="auto_check_update_desc">အက်ပ် စတင်ဖွင့်သောအခါ အက်ပ်ဗားရှင်းအသစ်များကို အလိုအလျောက် စစ်ဆေးပေးပါမည်။</string>
 
@@ -474,6 +528,8 @@
     <string name="github_readme_desc">GitHub repository အားကြည့်ရှုပါ</string>
     <string name="github_latest_release">"နောက်ဆုံးပေါ် release "</string>
     <string name="github_latest_release_desc">နောက်ဆုံးပေါ် version နှင့် changelog အားကြည့်ရှုပါ</string>
+    <string name="github_discussions">GitHub ဆွေးနွေးမှုများ</string>
+    <string name="github_discussions_desc">မေးခွန်းများ မေးပါ၊ bug များ တင်ပြပါ သို့မဟုတ် အကြံပြုချက် မျှဝေပါ</string>
     <string name="github_issue">GitHub ပြဿနာ</string>
     <string name="github_issue_desc">Bug report (သို့) feature request အတွက် issue တင်ပါ</string>
     <string name="privacy_policy">ကိုယ်ရေးအချက်အလက်မူဝါဒ</string>
@@ -503,6 +559,14 @@
     <string name="lastfm_not_authenticated">စစ်မှန်ကြောင်း မပြီးဆုံးသေးပါ</string>
     <string name="lastfm_show_password">စကားဝှက်ကို ပြသရန်</string>
     <string name="lastfm_hide_password">စကားဝှက်ကို ဝှက်ရန်</string>
+    <string name="login_with_username_password">အသုံးပြုသူအမည်/စကားဝှက်ဖြင့် လော့ဂ်အင် ဝင်ရန်</string>
+    <string name="lastfm_authorize_toast">ဘရောက်ဇာတွင် ခွင့်ပြုပြီး ထို့နောက် ဆက်ရှင် ရယူရန် ကို နှိပ်ပါ</string>
+    <string name="lastfm_enter_credentials">အသုံးပြုသူအမည်နှင့် စကားဝှက် အရင်ထည့်ပါ</string>
+    <string name="lastfm_get_session_failed">Last.fm ဆက်ရှင် ရယူမှု မအောင်မြင်ပါ: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm လော့ဂ်အင် ဝင်၍ မရပါ</string>
+    <string name="lastfm_login_failed_detail">Last.fm လော့ဂ်အင် ဝင်၍ မရပါ: %1$s</string>
+    <string name="lastfm_logged_in">Last.fm သို့ လော့ဂ်အင်ဝင်ပြီး</string>
+    <string name="lastfm_logged_in_as">Last.fm သို့ %1$s အဖြစ် လော့ဂ်အင်ဝင်ပြီး</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm ကို ဖွင့်ရန်</string>
@@ -514,6 +578,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz ကို ဖွင့်ရန်</string>
     <string name="listenbrainz_user_token">အသုံးပြုသူ တိုကင်</string>
+    <string name="listenbrainz_user_token_desc">https://listenbrainz.org/profile/ မှ သင့်တိုကင်ကို ရယူပါ။</string>
+    <string name="listenbrainz_setup_title">ListenBrainz အသုံးပြုသူ တိုကင်</string>
+    <string name="listenbrainz_setup_desc">AuthTabIntent မှတဆင့် သင့် ListenBrainz ပရိုဖိုင်ကို ဖွင့်ပြီး သင့်အသုံးပြုသူ တိုကင်ကို ကူးယူကာ အောက်တွင် ကူးထည့်ပါ။</string>
+    <string name="open_listenbrainz_profile">ListenBrainz ပရိုဖိုင် ဖွင့်ရန်</string>
+    <string name="connected_as">%1$s အဖြစ် ချိတ်ဆက်ထားသည်</string>
+    <string name="verify_and_save">စစ်ဆေး &amp; သိမ်းပါ</string>
+    <string name="listenbrainz_enter_token_first">သင့် ListenBrainz အသုံးပြုသူ တိုကင်ကို အရင်ထည့်ပါ</string>
+    <string name="listenbrainz_token_saved">ListenBrainz တိုကင် သိမ်းဆည်းပြီး</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">လက်ရှိ အုပ်စုအရွယ်အစား ပြသရန်</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Tyhjennä kaikki kentät</string>
     <string name="copy">Kopioi</string>
     <string name="copied_to_clipboard">Kopioitu leikepöydälle</string>
+    <string name="paste">Liitä</string>
     <string name="update">Päivitä</string>
     <string name="restart">Käynnistä uudelleen</string>
     <string name="stop">Pysäytä</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Sovelluksen tunnistus RPC käynnistetty</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Media-RPC</string>
     <string name="media_rpc_details">Käyttää nykyistä mediaasi Discordissa Media RPC:llä.</string>
     <string name="enable_media_rpc">Ota Media RPC käyttöön</string>
     <string name="start_media_rpc">Käynnistä Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC käynnistetty</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Mukautettu RPC</string>
     <string name="custom_rpc_details">Mahdollistaa mukautetun Rich Presencen luonnin Custom RPC:llä.</string>
     <string name="enable_custom_rpc">Ota Custom RPC käyttöön</string>
     <string name="start_custom_rpc_toast">Custom RPC käynnistetty</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC käynnistetty</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuaali-RPC</string>
     <string name="manual_rpc_details">Vaihda sovelluksen tunnistus RPC:n ja Media RPC:n välillä.</string>
     <string name="enable_manual_rpc">Ota kokeellinen RPC käyttöön</string>
     <string name="start_manual_rpc">Käynnistä Manual RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Kirjaudu sisään Discordilla</string>
+    <string name="paste_account_token">Liitä tilisi tunniste manuaalisesti</string>
     <string name="logged_in">Kirjautunut sisään</string>
     <string name="logout">Kirjaudu ulos</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Sovelluksen tunnus</string>
     <string name="custom_application_id">Mukautetun aktiviteetin sovelluksen tunnus</string>
     <string name="custom_application_id_desc">Ohittaa oletus-Discordin sovelluksen tunnuksen</string>
+    <string name="application_id_invalid">Syötä kelvollinen sovelluksen tunnus</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Yhdistämistapa</string>
     <string name="rpc_connection_method_desc">Valitse, miten Kizzy yhdistää Discordiin</string>
+    <string name="currently_using">Käytetään parhaillaan: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord-tilisi)</string>
     <string name="discord_oauth2_authorize">Yhdistä Discordiin</string>
     <string name="discord_oauth2_authorize_desc">Salli Kizzy:n näyttää aktiivisuutesi Discord-profiilissasi</string>
     <string name="discord_oauth2_client_id">Discord OAuth -asiakkaan ID</string>
+    <string name="discord_oauth2_client_id_desc">Valinnainen Discord-sovelluksen tunnus (asiakastunnus) osoitteesta https://discord.com/developers/applications. Jätä tyhjäksi käyttääksesi Gateway-yhteyttä.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC-sovellus %1$s</string>
+    <string name="tap_to_authorize_app">Napauta valtuuttaaksesi sovellusta %1$s</string>
+    <string name="authorized_app">Valtuutettu • sovellus %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC-sovellus %1$s valtuutettu</string>
+    <string name="authorization_failed">Valtuutus epäonnistui</string>
+    <string name="unexpected_error">Odottamaton virhe: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Käyttäjäprofiili</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Keskeytä lokit</string>
     <string name="resume_logs">Jatka lokeja</string>
     <string name="filter_logs">Suodata lokeja</string>
+    <string name="log_level_verbose">Yksityiskohtainen</string>
+    <string name="log_level_debug">Vianjäljitys</string>
+    <string name="log_level_info">Tieto</string>
+    <string name="log_level_warn">Varoitus</string>
+    <string name="log_level_error">Virhe</string>
     <string name="jump_to_top">Siirry alkuun</string>
     <string name="jump_to_bottom">Siirry loppuun</string>
     <string name="save_logs_to_file">Tallenna lokit tiedostoon</string>
@@ -465,6 +485,40 @@
     <string name="update_no_updates_available">Ei päivityksiä saatavilla</string>
     <string name="update_installing">Asennetaan…</string>
     <string name="update_download_error">Lataus epäonnistui. Yritä uudelleen.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Ladataan deltaa</string>
+    <string name="ota_stage_applying_delta">Sovelletaan deltaa</string>
+    <string name="ota_stage_downloading_entry_bundle">Ladataan entry-pakettia</string>
+    <string name="ota_stage_applying_entry_delta">Sovelletaan entry-deltaa</string>
+    <string name="ota_stage_rebuilding_apk">Rakennetaan APK uudelleen</string>
+    <string name="ota_stage_downloading_update">Ladataan päivitystä</string>
+    <string name="ota_stage_verifying_checksum">Tarkistetaan tarkistussummaa</string>
+    <string name="ota_update_ready">Päivitys valmis</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) on valmis asennettavaksi.</string>
+    <string name="ota_reconstructed_delta">Rakennettu uudelleen ABI-delta-patkilla &amp; tarkistettu.</string>
+    <string name="ota_full_apk_verified">Koko APK ladattu &amp; tarkistettu.</string>
+    <string name="ota_install">Asenna</string>
+    <string name="ota_update_error">Päivitysvirhe</string>
+    <string name="update_status_ready">Valmis</string>
+    <string name="update_status_preparing_delta">Valmistellaan entry-delta-patkia...</string>
+    <string name="update_status_downloading_full">Ladataan kokonaista julkaisu-APK:ta...</string>
+    <string name="update_status_patched_ready">Paikattu APK on valmis asennettavaksi</string>
+    <string name="update_status_full_ready">Koko APK on valmis asennettavaksi</string>
+    <string name="update_status_update_ready">Päivitys on valmis asennettavaksi</string>
+    <string name="update_status_installing">Avataan pakettiasenninta...</string>
+    <string name="update_status_failed">Päivitys epäonnistui</string>
+    <string name="update_install_delta">Asenna delta</string>
+    <string name="update_install_apk">Asenna APK</string>
+    <string name="update_unable_launch_installer">Asennusohjelmaa ei voi käynnistää</string>
+    <string name="update_prepare_failed">Päivityksen valmistelu epäonnistui</string>
+    <string name="update_enable_unknown_apps">Ota Kizzylle käyttöön ”Asenna tuntemattomia sovelluksia” ja yritä uudelleen.</string>
+    <string name="update_entry_delta_fallback">Entry-delta-asennus ei valmistunut; ladataan koko APK.</string>
+    <string name="apk_missing_or_unreadable">APK-tiedosto puuttuu tai sitä ei voi lukea: %1$s</string>
+    <string name="apk_fileprovider_error">FileProvider-polkuvirhe: %1$s</string>
+    <string name="apk_no_installer">Tällä laitteella ei ole Android-pakettiasenninta</string>
+    <string name="apk_permission_denied">Lupa evätty APK-asennusohjelmaa käynnistettäessä</string>
+    <string name="apk_installer_launch_failed">APK-asennusohjelmaa ei voitu käynnistää</string>
+    <string name="apk_unknown_sources_error">Tuntemattomien sovellusten asetuksia ei voi avata</string>
     <string name="auto_check_update">Tarkista päivitykset automaattisesti</string>
     <string name="auto_check_update_desc">Tarkista sovelluksen uudet versiot automaattisesti käynnistyksessä.</string>
 
@@ -473,6 +527,8 @@
     <string name="github_readme_desc">Katso GitHub-varasto</string>
     <string name="github_latest_release">&amp;quot;Uusin versio &amp;quot;</string>
     <string name="github_latest_release_desc">Etsi uusin versio ja muutoksien loki</string>
+    <string name="github_discussions">GitHub-keskustelut</string>
+    <string name="github_discussions_desc">Esitä kysymyksiä, ilmoita virheistä tai jaa palautetta</string>
     <string name="github_issue">GitHub-ongelma</string>
     <string name="github_issue_desc">Lähetä ongelma virheilmoitusta tai ominaisuuspyyntöä varten</string>
     <string name="privacy_policy">Tietosuoja</string>
@@ -502,6 +558,14 @@
     <string name="lastfm_not_authenticated">Ei tunnistautunut</string>
     <string name="lastfm_show_password">Näytä salasana</string>
     <string name="lastfm_hide_password">Piilota salasana</string>
+    <string name="login_with_username_password">Kirjaudu käyttäjätunnuksella ja salasanalla</string>
+    <string name="lastfm_authorize_toast">Valtuuta selaimessa ja napauta sitten Hanki istunto</string>
+    <string name="lastfm_enter_credentials">Syötä ensin käyttäjätunnus ja salasana</string>
+    <string name="lastfm_get_session_failed">Last.fm:n istunnon hankinta epäonnistui: %1$s</string>
+    <string name="lastfm_login_failed">Last.fm-kirjautuminen epäonnistui</string>
+    <string name="lastfm_login_failed_detail">Last.fm-kirjautuminen epäonnistui: %1$s</string>
+    <string name="lastfm_logged_in">Kirjauduttu sisään Last.fm:ään</string>
+    <string name="lastfm_logged_in_as">Kirjauduttu sisään Last.fm:ään käyttäjänä %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Ota Libre.fm käyttöön</string>
@@ -513,6 +577,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Ota ListenBrainz käyttöön</string>
     <string name="listenbrainz_user_token">Käyttäjätunniste</string>
+    <string name="listenbrainz_user_token_desc">Hanki tunnuksesi osoitteesta https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">ListenBrainz-käyttäjätunniste</string>
+    <string name="listenbrainz_setup_desc">Avaa ListenBrainz-profiilisi AuthTabIntentin kautta, kopioi käyttäjätunnisteesi ja liitä se sitten tähän.</string>
+    <string name="open_listenbrainz_profile">Avaa ListenBrainz-profiili</string>
+    <string name="connected_as">Yhdistetty käyttäjänä %1$s</string>
+    <string name="verify_and_save">Tarkista &amp; tallenna</string>
+    <string name="listenbrainz_enter_token_first">Syötä ensin ListenBrainz-käyttäjätunnisteesi</string>
+    <string name="listenbrainz_token_saved">ListenBrainz-tunniste tallennettu</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Näytä ryhmän nykyinen koko</string>

@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Исчисти сите полиња</string>
     <string name="copy">Копирај</string>
     <string name="copied_to_clipboard">Копирано во привремена меморија</string>
+    <string name="paste">Залепи</string>
     <string name="update">Ажурирај</string>
     <string name="restart">Рестартуј</string>
     <string name="stop">Стоп</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Откривање на апликации RPC започна</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">Медиумски RPC</string>
     <string name="media_rpc_details">Користи ја вашата тековна медиумска комбинација за Discord со Media RPC.</string>
     <string name="enable_media_rpc">Уклучи Media RPC</string>
     <string name="start_media_rpc">Почни Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC покренут</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Прилагоден RPC</string>
     <string name="custom_rpc_details">Овозможува создавање прилагодена богата присутност со Custom RPC.</string>
     <string name="enable_custom_rpc">Включи Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC покренут</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC покренут</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Рачен RPC</string>
     <string name="manual_rpc_details">Сменувајте се помеѓу откривање на апликации RPC и Media RPC.</string>
     <string name="enable_manual_rpc">Оствари Manual RPC</string>
     <string name="start_manual_rpc">Покрени Manual RPC</string>
@@ -337,20 +341,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Логин со Discord</string>
+    <string name="paste_account_token">Рачно залепете го маркерот на сметката</string>
     <string name="logged_in">Најавен</string>
     <string name="logout">Логаут</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Код апликације</string>
     <string name="custom_application_id">Прилагоден ID на апликацијата</string>
     <string name="custom_application_id_desc">Преопределите код DFT Киззи апликације</string>
+    <string name="application_id_invalid">Внесете валиден ID на апликацијата</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Начин на поврзување</string>
     <string name="rpc_connection_method_desc">Изберете како Kizzy се поврзува со Discord</string>
+    <string name="currently_using">Моментално се користи: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (вашата Discord сметка)</string>
     <string name="discord_oauth2_authorize">Поврзи се со Discord</string>
     <string name="discord_oauth2_authorize_desc">Дозволете на Kizzy да ја прикажува вашата активност на вашиот Discord профил</string>
     <string name="discord_oauth2_client_id">Discord OAuth клиентски ID</string>
+    <string name="discord_oauth2_client_id_desc">Изборен ID на Discord апликацијата (Client ID) од https://discord.com/developers/applications. Оставете празно за да се користи Gateway поврзувањето.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC апликација %1$s</string>
+    <string name="tap_to_authorize_app">Допрете за да ја авторизирате апликацијата %1$s</string>
+    <string name="authorized_app">Авторизирано • апликација %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC апликацијата %1$s е авторизирана</string>
+    <string name="authorization_failed">Авторизацијата не успеа</string>
+    <string name="unexpected_error">Неочекувана грешка: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Профил корисника</string>
@@ -443,6 +458,11 @@
     <string name="pause_logs">Паузирај дневници</string>
     <string name="resume_logs">Продолжи дневници</string>
     <string name="filter_logs">Филтрирај дневници</string>
+    <string name="log_level_verbose">ПОДРОБНО</string>
+    <string name="log_level_debug">ДЕБАГ</string>
+    <string name="log_level_info">ИНФО</string>
+    <string name="log_level_warn">ПРЕДУПРЕДУВАЊЕ</string>
+    <string name="log_level_error">ГРЕШКА</string>
     <string name="jump_to_top">Оди на врвот</string>
     <string name="jump_to_bottom">Оди на дното</string>
     <string name="save_logs_to_file">Запиши дневници во датотека</string>
@@ -464,6 +484,40 @@
     <string name="update_no_updates_available">Нема достапни ажурирања</string>
     <string name="update_installing">Инсталирај</string>
     <string name="update_download_error">Преузми</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Преузимање на делта пакетот</string>
+    <string name="ota_stage_applying_delta">Применување на делта пакетот</string>
+    <string name="ota_stage_downloading_entry_bundle">Преузимање на пакетот на влезови</string>
+    <string name="ota_stage_applying_entry_delta">Применување на влезниот делта</string>
+    <string name="ota_stage_rebuilding_apk">Реконструирање на APK</string>
+    <string name="ota_stage_downloading_update">Преузимање на ажурирањето</string>
+    <string name="ota_stage_verifying_checksum">Проверување на контролна сума</string>
+    <string name="ota_update_ready">Ажурирањето е подготвено</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) е подготвено за инсталирање.</string>
+    <string name="ota_reconstructed_delta">Реконструирано преку ABI делта закрпата &amp; проверено.</string>
+    <string name="ota_full_apk_verified">Целиот APK е преземен &amp; проверен.</string>
+    <string name="ota_install">Инсталирај</string>
+    <string name="ota_update_error">Грешка при ажурирање</string>
+    <string name="update_status_ready">Подготвено</string>
+    <string name="update_status_preparing_delta">Подготовување на влезната делта закрпа...</string>
+    <string name="update_status_downloading_full">Преузимање на целосниот APK од објавата...</string>
+    <string name="update_status_patched_ready">APK-от со закрпа е подготвен за инсталирање</string>
+    <string name="update_status_full_ready">Целиот APK е подготвен за инсталирање</string>
+    <string name="update_status_update_ready">Ажурирањето е подготвено за инсталирање</string>
+    <string name="update_status_installing">Отворање на инсталерот на пакети...</string>
+    <string name="update_status_failed">Ажурирањето не успеа</string>
+    <string name="update_install_delta">Инсталирај делта</string>
+    <string name="update_install_apk">Инсталирај APK</string>
+    <string name="update_unable_launch_installer">Не може да се стартува инсталерот</string>
+    <string name="update_prepare_failed">Не успеа подготвувањето на ажурирањето</string>
+    <string name="update_enable_unknown_apps">Овозможете \'Инсталирање непознати апликации\' за Kizzy, потоа обидете се повторно.</string>
+    <string name="update_entry_delta_fallback">Инсталирањето на влезната делта не заврши; се презема целиот APK.</string>
+    <string name="apk_missing_or_unreadable">APK датотеката недостига или не може да се прочита: %1$s</string>
+    <string name="apk_fileprovider_error">Грешка во патот на FileProvider: %1$s</string>
+    <string name="apk_no_installer">На овој уред нема инсталатор на Android пакети</string>
+    <string name="apk_permission_denied">Дозволата е одбиена при стартување на APK инсталерот</string>
+    <string name="apk_installer_launch_failed">Не успеа стартувањето на APK инсталерот</string>
+    <string name="apk_unknown_sources_error">Не може да се отворат поставките за непознати извори</string>
     <string name="auto_check_update">Автоматски проверувај ажурирања</string>
     <string name="auto_check_update_desc">Автоматски проверувај дали има нови верзии на апликацијата при стартување.</string>
 
@@ -472,6 +526,8 @@
     <string name="github_readme_desc">Видете репозиторија на GitHub</string>
     <string name="github_latest_release">&amp;amp;quot;Најнова верзија &amp;amp;quot;</string>
     <string name="github_latest_release_desc">Најдете нова верзија и променински дневник</string>
+    <string name="github_discussions">Разговори на GitHub</string>
+    <string name="github_discussions_desc">Поставувајте прашања, пријавувајте грешки или споделете повратни информации</string>
     <string name="github_issue">GitHub проблем</string>
     <string name="github_issue_desc">Поднеси пријава за грешка или барање за функција</string>
     <string name="privacy_policy">Политика приватност</string>
@@ -501,6 +557,14 @@
     <string name="lastfm_not_authenticated">Не е автентициран</string>
     <string name="lastfm_show_password">Прикажи лозинка</string>
     <string name="lastfm_hide_password">Скриј лозинка</string>
+    <string name="login_with_username_password">Најава со корисничко име и лозинка</string>
+    <string name="lastfm_authorize_toast">Авторизирајте се во прелистувачот, потоа кликнете на Добиј сесија</string>
+    <string name="lastfm_enter_credentials">Прво внесете корисничко име и лозинка</string>
+    <string name="lastfm_get_session_failed">Не успеа добивањето сесија на Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Најавата на Last.fm не успеа</string>
+    <string name="lastfm_login_failed_detail">Најавата на Last.fm не успеа: %1$s</string>
+    <string name="lastfm_logged_in">Најавени сте на Last.fm</string>
+    <string name="lastfm_logged_in_as">Најавени сте на Last.fm како %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Вклучи Libre.fm</string>
@@ -512,6 +576,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Вклучи ListenBrainz</string>
     <string name="listenbrainz_user_token">Кориснички маркер</string>
+    <string name="listenbrainz_user_token_desc">Добијте го вашиот маркер од https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Кориснички маркер на ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Отворете го вашиот ListenBrainz профил преку AuthTabIntent, копирајте го корисничкиот маркер, потоа залепете го подолу.</string>
+    <string name="open_listenbrainz_profile">Отвори ListenBrainz профил</string>
+    <string name="connected_as">Поврзано како %1$s</string>
+    <string name="verify_and_save">Провери &amp; Зачувај</string>
+    <string name="listenbrainz_enter_token_first">Прво внесете го вашиот кориснички маркер на ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Маркерот на ListenBrainz е зачуван</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Прикажи тековна големина на групата</string>

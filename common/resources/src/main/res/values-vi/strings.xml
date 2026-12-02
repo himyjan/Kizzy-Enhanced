@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Xóa tất cả trường</string>
     <string name="copy">Sao chép</string>
     <string name="copied_to_clipboard">Đã sao chép vào bộ nhớ tạm</string>
+    <string name="paste">Dán</string>
     <string name="update">Cập nhật</string>
     <string name="restart">Khởi động lại</string>
     <string name="stop">Dừng</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Đã bắt đầu nhận diện ứng dụng RPC</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC đa phương tiện</string>
     <string name="media_rpc_details">Dùng tổ hợp phương tiện hiện tại của bạn cho Discord với Media RPC.</string>
     <string name="enable_media_rpc">Kích hoạt Media RPC</string>
     <string name="start_media_rpc">Khởi động Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC đã khởi động</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">RPC tùy chỉnh</string>
     <string name="custom_rpc_details">Cho phép tạo Rich Presence tùy chỉnh với Custom RPC.</string>
     <string name="enable_custom_rpc">Kích hoạt Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC đã khởi động</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC đã khởi động</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">RPC thủ công</string>
     <string name="manual_rpc_details">Chuyển đổi giữa Phát hiện ứng dụng RPC và Media RPC.</string>
     <string name="enable_manual_rpc">Kích hoạt Manual RPC</string>
     <string name="start_manual_rpc">Khởi động Manual RPC</string>
@@ -338,20 +342,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Đăng nhập bằng Discord</string>
+    <string name="paste_account_token">Dán mã thông báo tài khoản của bạn thủ công</string>
     <string name="logged_in">Đã đăng nhập</string>
     <string name="logout">Đăng xuất</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">Mã ứng dụng</string>
     <string name="custom_application_id">Mã ứng dụng hoạt động tùy chỉnh</string>
     <string name="custom_application_id_desc">Ghi đè mã ứng dụng Discord mặc định</string>
+    <string name="application_id_invalid">Vui lòng nhập Mã ứng dụng hợp lệ</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Phương thức kết nối</string>
     <string name="rpc_connection_method_desc">Chọn cách Kizzy kết nối với Discord</string>
+    <string name="currently_using">Đang sử dụng: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (tài khoản Discord của bạn)</string>
     <string name="discord_oauth2_authorize">Kết nối với Discord</string>
     <string name="discord_oauth2_authorize_desc">Cho phép Kizzy hiển thị hoạt động của bạn trên hồ sơ Discord</string>
     <string name="discord_oauth2_client_id">ID khách hàng Discord OAuth</string>
+    <string name="discord_oauth2_client_id_desc">Mã ứng dụng Discord tùy chọn (Client ID) từ https://discord.com/developers/applications. Để trống để dùng kết nối Gateway.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">Ứng dụng RPC %1$s</string>
+    <string name="tap_to_authorize_app">Nhấn để cấp quyền cho ứng dụng %1$s</string>
+    <string name="authorized_app">Đã cấp quyền • ứng dụng %1$s</string>
+    <string name="rpc_app_authorized_toast">Ứng dụng RPC %1$s đã được cấp quyền</string>
+    <string name="authorization_failed">Cấp quyền thất bại</string>
+    <string name="unexpected_error">Lỗi không mong muốn: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Hồ sơ người dùng</string>
@@ -444,6 +459,11 @@
     <string name="pause_logs">Tạm dừng nhật ký</string>
     <string name="resume_logs">Tiếp tục nhật ký</string>
     <string name="filter_logs">Lọc nhật ký</string>
+    <string name="log_level_verbose">CHI TIẾT</string>
+    <string name="log_level_debug">GỠ LỖI</string>
+    <string name="log_level_info">THÔNG TIN</string>
+    <string name="log_level_warn">CẢNH BÁO</string>
+    <string name="log_level_error">LỖI</string>
     <string name="jump_to_top">Nhảy đến đầu</string>
     <string name="jump_to_bottom">Nhảy đến cuối</string>
     <string name="save_logs_to_file">Lưu nhật ký vào tệp</string>
@@ -464,6 +484,40 @@
     <string name="update_no_updates_available">Không có bản cập nhật</string>
     <string name="update_installing">Đang cài đặt…</string>
     <string name="update_download_error">Tải xuống thất bại. Vui lòng thử lại.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Đang tải xuống Delta</string>
+    <string name="ota_stage_applying_delta">Đang áp dụng Delta</string>
+    <string name="ota_stage_downloading_entry_bundle">Đang tải xuống Entry Bundle</string>
+    <string name="ota_stage_applying_entry_delta">Đang áp dụng Entry Delta</string>
+    <string name="ota_stage_rebuilding_apk">Đang xây dựng lại APK</string>
+    <string name="ota_stage_downloading_update">Đang tải xuống bản cập nhật</string>
+    <string name="ota_stage_verifying_checksum">Đang xác minh checksum</string>
+    <string name="ota_update_ready">Bản cập nhật đã sẵn sàng</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) đã sẵn sàng để cài đặt.</string>
+    <string name="ota_reconstructed_delta">Đã xây dựng lại qua bản vá delta ABI &amp; đã xác minh.</string>
+    <string name="ota_full_apk_verified">Đã tải xuống APK đầy đủ &amp; xác minh.</string>
+    <string name="ota_install">Cài đặt</string>
+    <string name="ota_update_error">Lỗi cập nhật</string>
+    <string name="update_status_ready">Sẵn sàng</string>
+    <string name="update_status_preparing_delta">Đang chuẩn bị bản vá entry-delta...</string>
+    <string name="update_status_downloading_full">Đang tải xuống APK bản phát hành đầy đủ...</string>
+    <string name="update_status_patched_ready">APK đã vá sẵn sàng để cài đặt</string>
+    <string name="update_status_full_ready">APK đầy đủ sẵn sàng để cài đặt</string>
+    <string name="update_status_update_ready">Bản cập nhật sẵn sàng để cài đặt</string>
+    <string name="update_status_installing">Đang mở trình cài đặt gói...</string>
+    <string name="update_status_failed">Cập nhật thất bại</string>
+    <string name="update_install_delta">Cài đặt Delta</string>
+    <string name="update_install_apk">Cài đặt APK</string>
+    <string name="update_unable_launch_installer">Không thể khởi chạy trình cài đặt</string>
+    <string name="update_prepare_failed">Không thể chuẩn bị bản cập nhật</string>
+    <string name="update_enable_unknown_apps">Vui lòng bật \'Cài đặt ứng dụng không rõ nguồn gốc\' cho Kizzy, rồi thử lại.</string>
+    <string name="update_entry_delta_fallback">Cài đặt entry-delta chưa hoàn tất; đang tải xuống APK đầy đủ.</string>
+    <string name="apk_missing_or_unreadable">Tệp APK bị thiếu hoặc không đọc được: %1$s</string>
+    <string name="apk_fileprovider_error">Lỗi đường dẫn FileProvider: %1$s</string>
+    <string name="apk_no_installer">Không có trình cài đặt gói Android trên thiết bị này</string>
+    <string name="apk_permission_denied">Bị từ chối quyền khi khởi chạy trình cài đặt APK</string>
+    <string name="apk_installer_launch_failed">Không thể khởi chạy trình cài đặt APK</string>
+    <string name="apk_unknown_sources_error">Không thể mở cài đặt ứng dụng không rõ nguồn gốc</string>
     <string name="auto_check_update">Tự động kiểm tra cập nhật</string>
     <string name="auto_check_update_desc">Tự động kiểm tra phiên bản ứng dụng mới khi khởi động.</string>
 
@@ -472,6 +526,8 @@
     <string name="github_readme_desc">Xem kho lưu trữ GitHub</string>
     <string name="github_latest_release">&amp;quot;Phiên bản mới nhất &amp;quot;</string>
     <string name="github_latest_release_desc">Tìm phiên bản mới nhất và nhật ký thay đổi</string>
+    <string name="github_discussions">Thảo luận GitHub</string>
+    <string name="github_discussions_desc">Đặt câu hỏi, báo lỗi hoặc chia sẻ phản hồi</string>
     <string name="github_issue">Vấn đề GitHub</string>
     <string name="github_issue_desc">Gửi báo cáo lỗi hoặc yêu cầu tính năng</string>
     <string name="privacy_policy">Chính sách bảo mật</string>
@@ -501,6 +557,14 @@
     <string name="lastfm_not_authenticated">Chưa xác thực</string>
     <string name="lastfm_show_password">Hiện mật khẩu</string>
     <string name="lastfm_hide_password">Ẩn mật khẩu</string>
+    <string name="login_with_username_password">Đăng nhập bằng Tên người dùng/Mật khẩu</string>
+    <string name="lastfm_authorize_toast">Cấp quyền trong trình duyệt, rồi bấm Lấy phiên</string>
+    <string name="lastfm_enter_credentials">Hãy nhập tên người dùng và mật khẩu trước</string>
+    <string name="lastfm_get_session_failed">Lấy phiên Last.fm thất bại: %1$s</string>
+    <string name="lastfm_login_failed">Đăng nhập Last.fm thất bại</string>
+    <string name="lastfm_login_failed_detail">Đăng nhập Last.fm thất bại: %1$s</string>
+    <string name="lastfm_logged_in">Đã đăng nhập Last.fm</string>
+    <string name="lastfm_logged_in_as">Đã đăng nhập Last.fm với tư cách %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Bật Libre.fm</string>
@@ -512,6 +576,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Bật ListenBrainz</string>
     <string name="listenbrainz_user_token">Mã thông báo người dùng</string>
+    <string name="listenbrainz_user_token_desc">Lấy mã thông báo của bạn từ https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Mã thông báo người dùng ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Mở hồ sơ ListenBrainz của bạn qua AuthTabIntent, sao chép Mã thông báo người dùng, rồi dán vào bên dưới.</string>
+    <string name="open_listenbrainz_profile">Mở hồ sơ ListenBrainz</string>
+    <string name="connected_as">Đã kết nối với tư cách %1$s</string>
+    <string name="verify_and_save">Xác minh &amp; Lưu</string>
+    <string name="listenbrainz_enter_token_first">Hãy nhập mã thông báo người dùng ListenBrainz trước</string>
+    <string name="listenbrainz_token_saved">Đã lưu mã thông báo ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Hiện quy mô đội hiện tại</string>

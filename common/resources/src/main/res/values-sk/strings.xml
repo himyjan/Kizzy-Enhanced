@@ -35,6 +35,7 @@
     <string name="clear_all_fields">Vymazať všetky políčka</string>
     <string name="copy">Kopírovať</string>
     <string name="copied_to_clipboard">Skopírované do schránky</string>
+    <string name="paste">Vložiť</string>
     <string name="update">Aktualizovať</string>
     <string name="restart">Restartovať</string>
     <string name="stop">Zastaviť</string>
@@ -78,12 +79,14 @@
     <string name="start_app_detection_rpc_toast">Zisťovanie aplikácií RPC sa spustilo</string>
 
     <!-- Media RPC -->
+    <string name="media_rpc">RPC médií</string>
     <string name="media_rpc_details">Používa vašu aktuálnu mediálnu kombináciu pre Discord pomocou Media RPC.</string>
     <string name="enable_media_rpc">Povoliť Media RPC</string>
     <string name="start_media_rpc">Spustiť Media RPC</string>
     <string name="start_media_rpc_toast">Media RPC sa spustil</string>
 
     <!-- Custom RPC -->
+    <string name="custom_rpc">Vlastné RPC</string>
     <string name="custom_rpc_details">Umožňuje vytvoriť vlastnú Rich Presence pomocou Custom RPC.</string>
     <string name="enable_custom_rpc">Povoliť Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC sa spustil</string>
@@ -95,6 +98,7 @@
     <string name="start_console_rpc_toast">Console RPC sa spustil</string>
 
     <!-- Manual RPC -->
+    <string name="manual_rpc">Manuálne RPC</string>
     <string name="manual_rpc_details">Striedajte medzi detekciou aplikácií RPC a Media RPC.</string>
     <string name="enable_manual_rpc">Povoliť Manual RPC</string>
     <string name="start_manual_rpc">Spustiť Manual RPC</string>
@@ -335,20 +339,31 @@
 
     <!-- Auth, logout, and Discord application IDs -->
     <string name="login_with_discord">Prihlásiť cez Discord</string>
+    <string name="paste_account_token">Ručne prilepte token účtu</string>
     <string name="logged_in">Prihlásený</string>
     <string name="logout">Odhlásiť</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
     <string name="application_id">ID aplikácie</string>
     <string name="custom_application_id">Vlastné ID aplikácie Discord</string>
     <string name="custom_application_id_desc">Prepíše predvolené ID aplikácie Discord</string>
+    <string name="application_id_invalid">Zadajte platné Application ID</string>
 
     <!-- Connection method and OAuth2 -->
     <string name="rpc_connection_method">Spôsob pripojenia</string>
     <string name="rpc_connection_method_desc">Vyberte, ako sa Kizzy pripája k Discordu</string>
+    <string name="currently_using">Momentálne sa používa: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (váš Discord účet)</string>
     <string name="discord_oauth2_authorize">Pripojiť sa k Discordu</string>
     <string name="discord_oauth2_authorize_desc">Umožnite Kizzy zobrazovať vašu aktivitu na vašom Discord profile</string>
     <string name="discord_oauth2_client_id">Discord OAuth ID klienta</string>
+    <string name="discord_oauth2_client_id_desc">Voliteľné Application ID aplikácie Discord (Client ID) z https://discord.com/developers/applications. Ak chcete použiť pripojenie Gateway, nechajte ho prázdne.</string>
+    <!-- Multi-slot OAuth2 application authorization -->
+    <string name="rpc_app_title">RPC aplikácia %1$s</string>
+    <string name="tap_to_authorize_app">Ťuknutím povolíte aplikáciu %1$s</string>
+    <string name="authorized_app">Povolené • aplikácia %1$s</string>
+    <string name="rpc_app_authorized_toast">RPC aplikácia %1$s bola povolená</string>
+    <string name="authorization_failed">Autorizácia zlyhala</string>
+    <string name="unexpected_error">Neočakávaná chyba: %1$s</string>
 
     <!-- Profile view, bio, RPC preview, and status strings -->
     <string name="user_profile">Profil používateľa</string>
@@ -440,6 +455,11 @@
     <string name="pause_logs">Pozastaviť logy</string>
     <string name="resume_logs">Obnoviť logy</string>
     <string name="filter_logs">Filtrovať logy</string>
+    <string name="log_level_verbose">PODROBNÉ</string>
+    <string name="log_level_debug">LADIACE</string>
+    <string name="log_level_info">INFORMÁCIA</string>
+    <string name="log_level_warn">UPOZORNENIE</string>
+    <string name="log_level_error">CHYBA</string>
     <string name="jump_to_top">Prejsť na začiatok</string>
     <string name="jump_to_bottom">Prejsť na koniec</string>
     <string name="save_logs_to_file">Uložiť logy do súboru</string>
@@ -460,6 +480,40 @@
     <string name="update_no_updates_available">Nie sú dostupné žiadne aktualizácie</string>
     <string name="update_installing">Inštaluje sa…</string>
     <string name="update_download_error">Sťahovanie zlyhalo. Skúste to znova.</string>
+    <!-- OTA preparation stages, dialogs, status card, and failure reasons -->
+    <string name="ota_stage_downloading_delta">Sťahovanie delty</string>
+    <string name="ota_stage_applying_delta">Použitie delty</string>
+    <string name="ota_stage_downloading_entry_bundle">Sťahovanie vstupného balíka</string>
+    <string name="ota_stage_applying_entry_delta">Použitie vstupnej delty</string>
+    <string name="ota_stage_rebuilding_apk">Opätovné zostavenie APK</string>
+    <string name="ota_stage_downloading_update">Sťahovanie aktualizácie</string>
+    <string name="ota_stage_verifying_checksum">Overovanie kontrolného súčtu</string>
+    <string name="ota_update_ready">Aktualizácia je pripravená</string>
+    <string name="ota_ready_to_install">%1$s (%2$d) je pripravená na inštaláciu.</string>
+    <string name="ota_reconstructed_delta">Rekonštruované pomocou ABI delta patchu &amp; overené.</string>
+    <string name="ota_full_apk_verified">Kompletné APK stiahnuté &amp; overené.</string>
+    <string name="ota_install">Inštalovať</string>
+    <string name="ota_update_error">Chyba aktualizácie</string>
+    <string name="update_status_ready">Pripravené</string>
+    <string name="update_status_preparing_delta">Pripravuje sa patch vstupnej delty...</string>
+    <string name="update_status_downloading_full">Sťahuje sa kompletné APK vydania...</string>
+    <string name="update_status_patched_ready">Patchované APK je pripravené na inštaláciu</string>
+    <string name="update_status_full_ready">Kompletné APK je pripravené na inštaláciu</string>
+    <string name="update_status_update_ready">Aktualizácia je pripravená na inštaláciu</string>
+    <string name="update_status_installing">Otvára sa inštalačný program...</string>
+    <string name="update_status_failed">Aktualizácia zlyhala</string>
+    <string name="update_install_delta">Inštalovať deltu</string>
+    <string name="update_install_apk">Inštalovať APK</string>
+    <string name="update_unable_launch_installer">Nie je možné spustiť inštalačný program</string>
+    <string name="update_prepare_failed">Nepodarilo sa pripraviť aktualizáciu</string>
+    <string name="update_enable_unknown_apps">Prosím, povoľte pre Kizzy \'Inštalovať neznáme aplikácie\' a skúste to znova.</string>
+    <string name="update_entry_delta_fallback">Inštalácia vstupnej delty sa nedokončila; sťahuje sa kompletné APK.</string>
+    <string name="apk_missing_or_unreadable">Súbor APK chýba alebo sa nedá prečítať: %1$s</string>
+    <string name="apk_fileprovider_error">Chyba cesty FileProvider: %1$s</string>
+    <string name="apk_no_installer">Na tomto zariadení nie je k dispozícii žiadny inštalačný program balíkov Android</string>
+    <string name="apk_permission_denied">Pri spúšťaní inštalačného programu APK bolo odmietnuté povolenie</string>
+    <string name="apk_installer_launch_failed">Nepodarilo sa spustiť inštalačný program APK</string>
+    <string name="apk_unknown_sources_error">Nie je možné otvoriť nastavenia Neznámych aplikácií</string>
     <string name="auto_check_update">Automatická kontrola aktualizácií</string>
     <string name="auto_check_update_desc">Automaticky kontrolovať nové verzie aplikácie pri spustení.</string>
 
@@ -468,6 +522,8 @@
     <string name="github_readme_desc">Pozrite si repozitár GitHub</string>
     <string name="github_latest_release">&quot;Najnovšie vydanie &quot;</string>
     <string name="github_latest_release_desc">Hľadajte novú verziu a históriu zmien</string>
+    <string name="github_discussions">Diskusie na GitHube</string>
+    <string name="github_discussions_desc">Položte otázky, nahláste chyby alebo zdieľajte spätnú väzbu</string>
     <string name="github_issue">Problém na GitHube</string>
     <string name="github_issue_desc">Odošlite problém pre hlásenie chyby alebo požiadavku na funkciu</string>
     <string name="privacy_policy">Zásady ochrany súkromia</string>
@@ -497,6 +553,14 @@
     <string name="lastfm_not_authenticated">Neoverené</string>
     <string name="lastfm_show_password">Zobraziť heslo</string>
     <string name="lastfm_hide_password">Skryť heslo</string>
+    <string name="login_with_username_password">Prihlásiť sa používateľským menom/heslom</string>
+    <string name="lastfm_authorize_toast">Autorizujte sa v prehliadači a potom kliknite na Získať reláciu</string>
+    <string name="lastfm_enter_credentials">Najprv zadajte používateľské meno a heslo</string>
+    <string name="lastfm_get_session_failed">Nepodarilo sa získať reláciu na Last.fm: %1$s</string>
+    <string name="lastfm_login_failed">Prihlásenie na Last.fm zlyhalo</string>
+    <string name="lastfm_login_failed_detail">Prihlásenie na Last.fm zlyhalo: %1$s</string>
+    <string name="lastfm_logged_in">Prihlásený na Last.fm</string>
+    <string name="lastfm_logged_in_as">Prihlásený na Last.fm ako %1$s</string>
 
     <!-- Libre.fm integration -->
     <string name="librefm_enabled">Povoliť Libre.fm</string>
@@ -508,6 +572,14 @@
     <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">Povoliť ListenBrainz</string>
     <string name="listenbrainz_user_token">Token používateľa</string>
+    <string name="listenbrainz_user_token_desc">Získajte svoj token na https://listenbrainz.org/profile/.</string>
+    <string name="listenbrainz_setup_title">Token používateľa ListenBrainz</string>
+    <string name="listenbrainz_setup_desc">Otvorte svoj profil ListenBrainz prostredníctvom AuthTabIntent, skopírujte svoj token používateľa a potom ho vložte nižšie.</string>
+    <string name="open_listenbrainz_profile">Otvoriť profil ListenBrainz</string>
+    <string name="connected_as">Pripojené ako %1$s</string>
+    <string name="verify_and_save">Overiť &amp; Uložiť</string>
+    <string name="listenbrainz_enter_token_first">Najprv zadajte svoj token používateľa ListenBrainz</string>
+    <string name="listenbrainz_token_saved">Token ListenBrainz bol uložený</string>
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Zobraziť aktuálnu veľkosť skupiny</string>
