@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Súťaží sa %1$s</string>
     <string name="activity_competitive">Súťažné</string>
     <string name="activity_streaming_title">Vysiela na %1$s</string>
+    <string name="activity_type_playing">Hra</string>
+    <string name="activity_type_streaming">Streamovanie</string>
+    <string name="activity_type_listening">Počúva</string>
+    <string name="activity_type_watching">Sleduje</string>
+    <string name="activity_type_custom_status">Vlastný stav</string>
+    <string name="activity_type_competing">Súťaž</string>
+    <string name="activity_type_hang_status">Hang stav</string>
+    <string name="activity_type_auto">Automaticky</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automaticky · %1$s</string>

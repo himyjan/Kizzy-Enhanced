@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Đang thi đấu %1$s</string>
     <string name="activity_competitive">Thi đấu</string>
     <string name="activity_streaming_title">Đang phát trực tiếp %1$s</string>
+    <string name="activity_type_playing">Đang chơi</string>
+    <string name="activity_type_streaming">Phát trực tiếp</string>
+    <string name="activity_type_listening">Đang nghe</string>
+    <string name="activity_type_watching">Đang xem</string>
+    <string name="activity_type_custom_status">Trạng thái tùy chỉnh</string>
+    <string name="activity_type_competing">Thi đấu</string>
+    <string name="activity_type_hang_status">Trạng thái Hang</string>
+    <string name="activity_type_auto">Tự động</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Tự động · %1$s</string>

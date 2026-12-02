@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Nimmt an %1$s teil</string>
     <string name="activity_competitive">Wettbewerb</string>
     <string name="activity_streaming_title">Streame auf %1$s</string>
+    <string name="activity_type_playing">Spielen</string>
+    <string name="activity_type_streaming">Streamen</string>
+    <string name="activity_type_listening">Hören</string>
+    <string name="activity_type_watching">Ansehen</string>
+    <string name="activity_type_custom_status">Benutzerdefinierter Status</string>
+    <string name="activity_type_competing">Wettbewerb</string>
+    <string name="activity_type_hang_status">Hang-Status</string>
+    <string name="activity_type_auto">Automatisch</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatisch · %1$s</string>

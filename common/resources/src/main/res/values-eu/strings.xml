@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s-rekin lehian</string>
     <string name="activity_competitive">Lehiakorra</string>
     <string name="activity_streaming_title">%1$s-n transmititzen</string>
+    <string name="activity_type_playing">Jolasten</string>
+    <string name="activity_type_streaming">Transmititzen</string>
+    <string name="activity_type_listening">Entzuten</string>
+    <string name="activity_type_watching">Ikusten</string>
+    <string name="activity_type_custom_status">Egoera pertsonalizatua</string>
+    <string name="activity_type_competing">Lehiatzen</string>
+    <string name="activity_type_hang_status">Hang egoera</string>
+    <string name="activity_type_auto">Automatikoa</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatikoa · %1$s</string>

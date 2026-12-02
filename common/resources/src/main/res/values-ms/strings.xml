@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Bersaing dengan %1$s</string>
     <string name="activity_competitive">Kompetitif</string>
     <string name="activity_streaming_title">Menstrream di %1$s</string>
+    <string name="activity_type_playing">Bermain</string>
+    <string name="activity_type_streaming">Siaran langsung</string>
+    <string name="activity_type_listening">Mendengar</string>
+    <string name="activity_type_watching">Menonton</string>
+    <string name="activity_type_custom_status">Status tersuai</string>
+    <string name="activity_type_competing">Bersaing</string>
+    <string name="activity_type_hang_status">Status gantung</string>
+    <string name="activity_type_auto">Automatik</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatis · %1$s</string>

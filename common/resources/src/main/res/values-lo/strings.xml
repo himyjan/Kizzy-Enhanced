@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">ກຳລັງແຂ່ງຂັນກັບ %1$s</string>
     <string name="activity_competitive">ແຂ່ງຂັນ</string>
     <string name="activity_streaming_title">ກຳລັງຖ່າຢ %1$s</string>
+    <string name="activity_type_playing">ກຳລັງຫຼິ້ນ</string>
+    <string name="activity_type_streaming">ຖ່າຍທອດສົດ</string>
+    <string name="activity_type_listening">ກຳລັງຟັງ</string>
+    <string name="activity_type_watching">ກຳລັງເບິ່ງ</string>
+    <string name="activity_type_custom_status">ສະຖານະກຳນົດເອງ</string>
+    <string name="activity_type_competing">ການແຂ່ງຂັນ</string>
+    <string name="activity_type_hang_status">ສະຖານະ Hang</string>
+    <string name="activity_type_auto">ອັດຕະໂນມັດ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ອັດຕະໂນມັດ · %1$s</string>

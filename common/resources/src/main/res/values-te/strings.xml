@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$sలో పోటీ పడుతోంది</string>
     <string name="activity_competitive">పోటీ</string>
     <string name="activity_streaming_title">%1$s స్ట్రీమింగ్</string>
+    <string name="activity_type_playing">ఆట</string>
+    <string name="activity_type_streaming">స్ట్రీమింగ్</string>
+    <string name="activity_type_listening">వినడం</string>
+    <string name="activity_type_watching">చూడటం</string>
+    <string name="activity_type_custom_status">అనుకూల స్థితి</string>
+    <string name="activity_type_competing">పోటీ</string>
+    <string name="activity_type_hang_status">హాంగ్ స్థితి</string>
+    <string name="activity_type_auto">స్వయంచాలకంగా</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">స్వయంచాలక · %1$s</string>

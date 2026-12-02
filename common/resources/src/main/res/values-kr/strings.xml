@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s에서 경쟁 중</string>
     <string name="activity_competitive">ಸ್ಪರ್ಧಾತ್ಮಕ</string>
     <string name="activity_streaming_title">%1$s에서 스트리밍 중</string>
+    <string name="activity_type_playing">ಆಡುತ್ತಿದೆ</string>
+    <string name="activity_type_streaming">ಸ್ಟ್ರೀಮಿಂಗ್</string>
+    <string name="activity_type_listening">ಕೇಳುತ್ತಿದೆ</string>
+    <string name="activity_type_watching">ನೋಡುತ್ತಿದೆ</string>
+    <string name="activity_type_custom_status">ಕಸ್ಟಮ್ ಸ್ಥಿತಿ</string>
+    <string name="activity_type_competing">ಸ್ಪರ್ಧಾತ್ಮಕ</string>
+    <string name="activity_type_hang_status">ಹ್ಯಾಂಗ್ ಸ್ಥಿತಿ</string>
+    <string name="activity_type_auto">ಸ್ವಯಂಚಾಲಿತ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">자동 · %1$s</string>

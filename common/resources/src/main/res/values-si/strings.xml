@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s සමඟ තරයුත් වේ</string>
     <string name="activity_competitive">තරගකාරී</string>
     <string name="activity_streaming_title">%1$s හි ප්‍රචලනය කරනවා</string>
+    <string name="activity_type_playing">ක්‍රීඩා කරනවා</string>
+    <string name="activity_type_streaming">ප්‍රචාරණය</string>
+    <string name="activity_type_listening">අහනවා</string>
+    <string name="activity_type_watching">බලනවා</string>
+    <string name="activity_type_custom_status">අභිරුචි තත්ත්වය</string>
+    <string name="activity_type_competing">තරගය</string>
+    <string name="activity_type_hang_status">හැන්ග් තත්ත්වය</string>
+    <string name="activity_type_auto">ස්වයංක්‍රීය</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ස්වයංක්‍රිය · %1$s</string>

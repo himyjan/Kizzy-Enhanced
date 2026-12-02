@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Konkuras en %1$s</string>
     <string name="activity_competitive">Konkurenciva</string>
     <string name="activity_streaming_title">Fluigas ĉe %1$s</string>
+    <string name="activity_type_playing">Ludas</string>
+    <string name="activity_type_streaming">Fluigado</string>
+    <string name="activity_type_listening">Aŭskultas</string>
+    <string name="activity_type_watching">Spektas</string>
+    <string name="activity_type_custom_status">Propra stato</string>
+    <string name="activity_type_competing">Konkuras</string>
+    <string name="activity_type_hang_status">Hang-stato</string>
+    <string name="activity_type_auto">Aŭtomate</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Aŭtomata · %1$s</string>

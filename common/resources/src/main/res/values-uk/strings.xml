@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Змагається в %1$s</string>
     <string name="activity_competitive">Змагальна</string>
     <string name="activity_streaming_title">Транслює %1$s</string>
+    <string name="activity_type_playing">Гра</string>
+    <string name="activity_type_streaming">Трансляція</string>
+    <string name="activity_type_listening">Слухає</string>
+    <string name="activity_type_watching">Дивиться</string>
+    <string name="activity_type_custom_status">Власний статус</string>
+    <string name="activity_type_competing">Змагання</string>
+    <string name="activity_type_hang_status">Hang статус</string>
+    <string name="activity_type_auto">Автоматично</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Автоматично · %1$s</string>

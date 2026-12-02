@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$s နှင့် ပြိုင်နေသည်</string>
     <string name="activity_competitive">ပြိုင်ဆိုင်မှုရှိသော</string>
     <string name="activity_streaming_title">%1$s တွင် ထုတ်လ့ဉနေယင်</string>
+    <string name="activity_type_playing">ကစားနေသည်</string>
+    <string name="activity_type_streaming">တိုက်ရိုက်ထုတ်လွှင့်သည်</string>
+    <string name="activity_type_listening">နားထောင်နေသည်</string>
+    <string name="activity_type_watching">ကြည့်နေသည်</string>
+    <string name="activity_type_custom_status">စိတ်ကြိုက် အခြေအနေ</string>
+    <string name="activity_type_competing">ပြိုင်ဆိုင်မှု</string>
+    <string name="activity_type_hang_status">ဆွဲထားသည့် အခြေအနေ</string>
+    <string name="activity_type_auto">အလိုအလျောက်</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">အလိုအလျောက် · %1$s</string>

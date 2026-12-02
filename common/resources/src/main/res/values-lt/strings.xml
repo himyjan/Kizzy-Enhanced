@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Varžosi %1$s</string>
     <string name="activity_competitive">Varžytinės</string>
     <string name="activity_streaming_title">Transliuoja %1$s</string>
+    <string name="activity_type_playing">Žaidžia</string>
+    <string name="activity_type_streaming">Transliuoja</string>
+    <string name="activity_type_listening">Klauso</string>
+    <string name="activity_type_watching">Žiūri</string>
+    <string name="activity_type_custom_status">Tinkinta būsena</string>
+    <string name="activity_type_competing">Varžybos</string>
+    <string name="activity_type_hang_status">Hang būsena</string>
+    <string name="activity_type_auto">Automatiškai</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatiškai · %1$s</string>

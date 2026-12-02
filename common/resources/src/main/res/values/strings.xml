@@ -135,6 +135,16 @@
     <string name="activity_competitive">Competitive</string>
     <string name="activity_streaming_title">Streaming at %1$s</string>
 
+    <!-- Activity type short labels (shown in the activity-type picker chip) -->
+    <string name="activity_type_playing">Playing</string>
+    <string name="activity_type_streaming">Streaming</string>
+    <string name="activity_type_listening">Listening</string>
+    <string name="activity_type_watching">Watching</string>
+    <string name="activity_type_custom_status">Custom Status</string>
+    <string name="activity_type_competing">Competing</string>
+    <string name="activity_type_hang_status">Hang Status</string>
+    <string name="activity_type_auto">Auto</string>
+
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Auto · %1$s</string>
     <string name="auto_detect_activity_type">Auto-detect activity type</string>

@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s ସହ ପର୍ଯ୍ୟାଧ କରୁଛନ୍ତି</string>
     <string name="activity_competitive">ପ୍ରତିଯୋଗିତାମୂଳକ</string>
     <string name="activity_streaming_title">%1$s ରେ ଷ୍ଟ୍ରିମିଂ କରୁଛନ୍ତି</string>
+    <string name="activity_type_playing">ଖେଲୁଛନ୍ତି</string>
+    <string name="activity_type_streaming">ଷ୍ଟ୍ରିମିଂ</string>
+    <string name="activity_type_listening">ଶୁଣୁଛନ୍ତି</string>
+    <string name="activity_type_watching">ଦେଖୁଛନ୍ତି</string>
+    <string name="activity_type_custom_status">କଷ୍ଟମ୍ ସ୍ଥିତି</string>
+    <string name="activity_type_competing">ପ୍ରତିଯୋଗିତା</string>
+    <string name="activity_type_hang_status">Hang ସ୍ଥିତି</string>
+    <string name="activity_type_auto">ସ୍ୱୟଂଚାଳିତ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ସ୍ୱତନ୍ତ · %1$s</string>

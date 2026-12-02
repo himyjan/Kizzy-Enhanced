@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Tävlar i %1$s</string>
     <string name="activity_competitive">Tävling</string>
     <string name="activity_streaming_title">Strömmar på %1$s</string>
+    <string name="activity_type_playing">Spel</string>
+    <string name="activity_type_streaming">Strömning</string>
+    <string name="activity_type_listening">Lyssna</string>
+    <string name="activity_type_watching">Titta</string>
+    <string name="activity_type_custom_status">Anpassad status</string>
+    <string name="activity_type_competing">Tävling</string>
+    <string name="activity_type_hang_status">Hang-status</string>
+    <string name="activity_type_auto">Automatisk</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatisk · %1$s</string>

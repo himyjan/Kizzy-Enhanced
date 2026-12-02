@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Nakikipag compete sa %1$s</string>
     <string name="activity_competitive">Mapagkompetensya</string>
     <string name="activity_streaming_title">Nag-i-stream sa %1$s</string>
+    <string name="activity_type_playing">Naglalaro</string>
+    <string name="activity_type_streaming">Nag-i-stream</string>
+    <string name="activity_type_listening">Nakikinig</string>
+    <string name="activity_type_watching">Nanonood</string>
+    <string name="activity_type_custom_status">Pasadyang status</string>
+    <string name="activity_type_competing">Nakikipagkompetensya</string>
+    <string name="activity_type_hang_status">Kalagayang Hang</string>
+    <string name="activity_type_auto">Awtomatiko</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Awtomatiko · %1$s</string>

@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">正在競技 %1$s</string>
     <string name="activity_competitive">競爭中</string>
     <string name="activity_streaming_title">正在直播 %1$s</string>
+    <string name="activity_type_playing">遊玩中</string>
+    <string name="activity_type_streaming">直播中</string>
+    <string name="activity_type_listening">收聽中</string>
+    <string name="activity_type_watching">觀看中</string>
+    <string name="activity_type_custom_status">自訂狀態</string>
+    <string name="activity_type_competing">競賽中</string>
+    <string name="activity_type_hang_status">Hang 狀態</string>
+    <string name="activity_type_auto">自動</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">自動 · %1$s</string>

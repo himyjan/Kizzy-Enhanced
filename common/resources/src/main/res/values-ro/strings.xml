@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Competi cu %1$s</string>
     <string name="activity_competitive">Competitiv</string>
     <string name="activity_streaming_title">Transmite la %1$s</string>
+    <string name="activity_type_playing">Joc</string>
+    <string name="activity_type_streaming">Transmisiune</string>
+    <string name="activity_type_listening">Ascult</string>
+    <string name="activity_type_watching">Vizionez</string>
+    <string name="activity_type_custom_status">Stare personalizată</string>
+    <string name="activity_type_competing">Competiție</string>
+    <string name="activity_type_hang_status">Starea de întâlnire</string>
+    <string name="activity_type_auto">Automat</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automat · %1$s</string>

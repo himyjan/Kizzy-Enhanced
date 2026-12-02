@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Ér í samkeppni við %1$s</string>
     <string name="activity_competitive">Keppni</string>
     <string name="activity_streaming_title">Streymir á %1$s</string>
+    <string name="activity_type_playing">Spilar</string>
+    <string name="activity_type_streaming">Útsending</string>
+    <string name="activity_type_listening">Hlýðir</string>
+    <string name="activity_type_watching">Horfir</string>
+    <string name="activity_type_custom_status">Sérsniðin staða</string>
+    <string name="activity_type_competing">Keppir</string>
+    <string name="activity_type_hang_status">Hang-staða</string>
+    <string name="activity_type_auto">Sjálfkrafa</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Sjálfkrafa · %1$s</string>

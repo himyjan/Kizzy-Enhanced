@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$s bilan musobaqa olib boradi</string>
     <string name="activity_competitive">Raqsarhona</string>
     <string name="activity_streaming_title">%1$s da strim qilmoqda</string>
+    <string name="activity_type_playing">O\'ynayapti</string>
+    <string name="activity_type_streaming">Strim</string>
+    <string name="activity_type_listening">Tinglayapti</string>
+    <string name="activity_type_watching">Ko\'rib turibdi</string>
+    <string name="activity_type_custom_status">Maxsus holat</string>
+    <string name="activity_type_competing">Raqobat</string>
+    <string name="activity_type_hang_status">Hang holati</string>
+    <string name="activity_type_auto">Avtomatik</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Avtomatik · %1$s</string>

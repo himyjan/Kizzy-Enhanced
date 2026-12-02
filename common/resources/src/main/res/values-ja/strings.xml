@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$sで対戦中</string>
     <string name="activity_competitive">競技</string>
     <string name="activity_streaming_title">%1$sで配信中</string>
+    <string name="activity_type_playing">プレイ中</string>
+    <string name="activity_type_streaming">配信中</string>
+    <string name="activity_type_listening">リスニング中</string>
+    <string name="activity_type_watching">視聴中</string>
+    <string name="activity_type_custom_status">カスタムステータス</string>
+    <string name="activity_type_competing">競技中</string>
+    <string name="activity_type_hang_status">ハングステータス</string>
+    <string name="activity_type_auto">自動</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">自動 · %1$s</string>

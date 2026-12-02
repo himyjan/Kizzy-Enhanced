@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">ប្រកប្រតិនឹង %1$s</string>
     <string name="activity_competitive">ការប្រកួត</string>
     <string name="activity_streaming_title">ផ្សាញ់នៅ %1$s</string>
+    <string name="activity_type_playing">កំពុងលេង</string>
+    <string name="activity_type_streaming">ផ្សាយផ្ទាល់</string>
+    <string name="activity_type_listening">កំពុងស្តាប់</string>
+    <string name="activity_type_watching">កំពុងមើល</string>
+    <string name="activity_type_custom_status">ស្ថានភាពផ្ទាល់ខ្លួន</string>
+    <string name="activity_type_competing">ការប្រកួត</string>
+    <string name="activity_type_hang_status">ស្ថានភាពព្យួរ</string>
+    <string name="activity_type_auto">ស្វ័យប្រវត្តិ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ស្វត្រការ · %1$s</string>

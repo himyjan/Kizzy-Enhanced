@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">מתחרה ב-%1$s</string>
     <string name="activity_competitive">תחרותי</string>
     <string name="activity_streaming_title">סטרימינג ב-%1$s</string>
+    <string name="activity_type_playing">משחק</string>
+    <string name="activity_type_streaming">שידור חי</string>
+    <string name="activity_type_listening">מקשיב</string>
+    <string name="activity_type_watching">צופה</string>
+    <string name="activity_type_custom_status">סטטוס מותאם אישית</string>
+    <string name="activity_type_competing">מתחרה</string>
+    <string name="activity_type_hang_status">סטטוס האנג</string>
+    <string name="activity_type_auto">אוטומטי</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">אוטומטי · %1$s</string>

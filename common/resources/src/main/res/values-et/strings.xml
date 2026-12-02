@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Võistlemine: %1$s</string>
     <string name="activity_competitive">Võistluslik</string>
     <string name="activity_streaming_title">Voogedastus: %1$s</string>
+    <string name="activity_type_playing">Mängib</string>
+    <string name="activity_type_streaming">Voogedastus</string>
+    <string name="activity_type_listening">Kuulab</string>
+    <string name="activity_type_watching">Vaatab</string>
+    <string name="activity_type_custom_status">Kohandatud olek</string>
+    <string name="activity_type_competing">Võistleb</string>
+    <string name="activity_type_hang_status">Hang-olek</string>
+    <string name="activity_type_auto">Automaatne</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automaatne · %1$s</string>

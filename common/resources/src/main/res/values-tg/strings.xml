@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Дар %1$s рақобат кардан</string>
     <string name="activity_competitive">Рақобатӣ</string>
     <string name="activity_streaming_title">Дар %1$s пахши бевосита</string>
+    <string name="activity_type_playing">Бозӣ</string>
+    <string name="activity_type_streaming">Пахши бевосита</string>
+    <string name="activity_type_listening">Гӯш додан</string>
+    <string name="activity_type_watching">Тамошо</string>
+    <string name="activity_type_custom_status">Ҳолати шахсӣ</string>
+    <string name="activity_type_competing">Рақобат</string>
+    <string name="activity_type_hang_status">Ҳолати Hang</string>
+    <string name="activity_type_auto">Худкор</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Худкор · %1$s</string>

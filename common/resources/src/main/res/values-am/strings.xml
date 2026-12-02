@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">በ %1$s ላይ በመወዳደር ላይ</string>
     <string name="activity_competitive">ተወዳዳሪ</string>
     <string name="activity_streaming_title">በ %1$s ላይ በመልቀቅ ላይ</string>
+    <string name="activity_type_playing">መጫወት</string>
+    <string name="activity_type_streaming">መልቀቅ</string>
+    <string name="activity_type_listening">ማዳመጥ</string>
+    <string name="activity_type_watching">መመልከት</string>
+    <string name="activity_type_custom_status">ብጁ ሁኔታ</string>
+    <string name="activity_type_competing">መወዳደር</string>
+    <string name="activity_type_hang_status">የሃንግ ሁኔታ</string>
+    <string name="activity_type_auto">ራስ-ሰር</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ራስ-አርተ · %1$s</string>

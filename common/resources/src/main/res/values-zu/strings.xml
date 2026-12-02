@@ -132,6 +132,14 @@
     <string name="activity_competiting_title">Uphini na-%1$s</string>
     <string name="activity_competitive">Okuncintisanayo</string>
     <string name="activity_streaming_title">U-streama ku-%1$s</string>
+    <string name="activity_type_playing">Udlala</string>
+    <string name="activity_type_streaming">Ukusakaza</string>
+    <string name="activity_type_listening">Uyamzelela</string>
+    <string name="activity_type_watching">Uyabheka</string>
+    <string name="activity_type_custom_status">Isimo Esihlelwe Ngezifiso</string>
+    <string name="activity_type_competing">Okuncintisanayo</string>
+    <string name="activity_type_hang_status">Isimo se-Hang</string>
+    <string name="activity_type_auto">Ngokuzenzakalelayo</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Okuzenzakalayo · %1$s</string>

@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Inashindana na %1$s</string>
     <string name="activity_competitive">Ushindani</string>
     <string name="activity_streaming_title">Inatirisha kwenye %1$s</string>
+    <string name="activity_type_playing">Kucheza</string>
+    <string name="activity_type_streaming">Matangazo</string>
+    <string name="activity_type_listening">Kusikiliza</string>
+    <string name="activity_type_watching">Kutazama</string>
+    <string name="activity_type_custom_status">Hali Maalum</string>
+    <string name="activity_type_competing">Ushindani</string>
+    <string name="activity_type_hang_status">Hali ya Hang</string>
+    <string name="activity_type_auto">Kiotomatiki</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Kiotomatiki · %1$s</string>
