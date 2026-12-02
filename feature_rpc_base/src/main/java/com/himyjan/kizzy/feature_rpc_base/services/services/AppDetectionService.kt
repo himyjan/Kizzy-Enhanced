@@ -436,7 +436,7 @@ class AppDetectionService : Service() {
     }
 
     private fun isAppDetectionEnabled(): Boolean {
-        return Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, true]
+        return Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]
     }
 
     private fun loadEnabledApps(): List<String> {

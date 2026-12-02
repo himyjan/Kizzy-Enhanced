@@ -148,7 +148,7 @@ fun MediaRPC(
         mutableStateOf(readBool(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, false))
     }
     var useAppsRpc by remember(targetInstanceId) {
-        mutableStateOf(readBool(MEDIA_RPC_USE_APPS_RPC, true))
+        mutableStateOf(readBool(MEDIA_RPC_USE_APPS_RPC, false))
     }
     var isTimestampsEnabled by remember(targetInstanceId) {
         mutableStateOf(readBool(MEDIA_RPC_ENABLE_TIMESTAMPS, true))

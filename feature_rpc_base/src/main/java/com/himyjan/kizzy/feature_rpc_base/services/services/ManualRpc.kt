@@ -141,7 +141,7 @@ class ManualRpc : Service(), RpcTargetHost {
     private var appDetectionJob: Job? = null
     private var presenceUpdateJob: Job? = null
 
-    private var useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
+    private var useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
     private var useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
     private var usageAccessWarned = false
@@ -179,7 +179,7 @@ class ManualRpc : Service(), RpcTargetHost {
 
     private suspend fun refreshCachedPrefs() {
         val apps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
-        useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
+        useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
         useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
         enabledExperimentalApps = apps
     }
@@ -495,7 +495,7 @@ class ManualRpc : Service(), RpcTargetHost {
             while (isActive) {
                 var presenceChanged = false
                 try {
-                    useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
+                    useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
                     useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
                     // Skip disk/UsageStats queries when app RPC is disabled or usage stats access is missing.
@@ -592,7 +592,7 @@ class ManualRpc : Service(), RpcTargetHost {
         val currentTemplateName = Prefs[Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME]
         val currentTemplateDetails = Prefs[Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE]
         val currentTemplateState = Prefs[Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST]
-        val currentUseAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, true]
+        val currentUseAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
         val currentUseMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
         if (richMediaInfo != null &&

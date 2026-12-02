@@ -15,6 +15,7 @@ package com.himyjan.kizzy.data.rpc
 import android.content.Context
 import android.graphics.Bitmap
 import com.himyjan.kizzy.data.utils.getAppInfo
+import com.himyjan.kizzy.data.utils.normalizeExternalAsset
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
 import com.himyjan.kizzy.data.utils.toBitmap
 import com.himyjan.kizzy.data.utils.toFile
@@ -47,7 +48,7 @@ sealed class RpcImage {
 
     /**
      * Resolves a package's installed application icon by scaling, writing to a temporary file,
-     * and uploading via [kizzyRepository].
+     * and uploading via [kizzyRepository]. All disk I/O runs on [Dispatchers.IO].
      */
     @Serializable
     data class ApplicationIcon(
@@ -62,9 +63,10 @@ sealed class RpcImage {
         ): String? {
             if (packageName.isBlank()) return null
             val targetContext = this.context ?: context ?: return null
+            val useLowResIcon = Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]
 
-            val bitmap = withContext(Dispatchers.IO) {
-                try {
+            return withContext(Dispatchers.IO) {
+                val bitmap = try {
                     targetContext.getAppInfo(packageName)
                         .toBitmap(targetContext)
                         ?.scaleToMaxDimension(MAX_ICON_DIMENSION)
@@ -72,45 +74,46 @@ sealed class RpcImage {
                     throw e
                 } catch (_: Exception) {
                     null
+                } ?: return@withContext null
+
+                val compressFormat = if (useLowResIcon) {
+                    Bitmap.CompressFormat.JPEG
+                } else {
+                    Bitmap.CompressFormat.PNG
                 }
-            } ?: return null
 
-            val compressFormat = if (Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) {
-                Bitmap.CompressFormat.JPEG
-            } else {
-                Bitmap.CompressFormat.PNG
-            }
-            val tempFile: File = withContext(Dispatchers.IO) {
-                bitmap.toFile(
-                    context = targetContext,
-                    outputPathFolder = "images/icons",
-                    compressFormat = compressFormat,
-                    quality = JPEG_QUALITY,
-                )
-            } ?: return null
+                val tempFile: File = try {
+                    bitmap.toFile(
+                        context = targetContext,
+                        outputPathFolder = "images/icons",
+                        compressFormat = compressFormat,
+                        quality = JPEG_QUALITY,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } ?: return@withContext null
 
-            if (!tempFile.exists() || tempFile.length() <= 0L) {
-                tempFile.delete()
-                return null
-            }
-
-            return try {
-                withContext(Dispatchers.IO) {
+                try {
+                    if (!tempFile.exists() || tempFile.length() <= 0L) {
+                        return@withContext null
+                    }
                     kizzyRepository.uploadImage(tempFile)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    deleteQuietly(tempFile)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            } finally {
-                tempFile.delete()
             }
         }
     }
 
     /**
      * Resolves an in-memory [Bitmap] (such as media cover art) by scaling, writing to a
-     * temporary JPEG file, and uploading via [kizzyRepository].
+     * temporary JPEG file, and uploading via [kizzyRepository]. All disk I/O runs on [Dispatchers.IO].
      */
     @Serializable
     data class BitmapImage(
@@ -128,32 +131,41 @@ sealed class RpcImage {
         ): String? {
             val sourceBitmap = bitmap ?: return null
             val targetContext = this.context ?: context ?: return null
-            val scaledBitmap = sourceBitmap.scaleToMaxDimension(MAX_COVER_DIMENSION)
 
-            val tempFile: File = withContext(Dispatchers.IO) {
-                scaledBitmap.toFile(
-                    context = targetContext,
-                    outputPathFolder = "images/covers",
-                    compressFormat = Bitmap.CompressFormat.JPEG,
-                    quality = JPEG_QUALITY,
-                )
-            } ?: return null
+            return withContext(Dispatchers.IO) {
+                val scaledBitmap = try {
+                    sourceBitmap.scaleToMaxDimension(MAX_COVER_DIMENSION)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } ?: return@withContext null
 
-            if (!tempFile.exists() || tempFile.length() <= 0L) {
-                tempFile.delete()
-                return null
-            }
+                val tempFile: File = try {
+                    scaledBitmap.toFile(
+                        context = targetContext,
+                        outputPathFolder = "images/covers",
+                        compressFormat = Bitmap.CompressFormat.JPEG,
+                        quality = JPEG_QUALITY,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } ?: return@withContext null
 
-            return try {
-                withContext(Dispatchers.IO) {
+                try {
+                    if (!tempFile.exists() || tempFile.length() <= 0L) {
+                        return@withContext null
+                    }
                     kizzyRepository.uploadImage(tempFile)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    deleteQuietly(tempFile)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            } finally {
-                tempFile.delete()
             }
         }
     }
@@ -174,21 +186,23 @@ sealed class RpcImage {
             if (trimmed.isEmpty()) return null
             return when {
                 trimmed.startsWith("mp:") ||
-                    trimmed.startsWith("attachments/") ||
-                    trimmed.startsWith("external/") ||
-                    trimmed.startsWith("app-assets/") -> trimmed
+                        trimmed.startsWith("attachments/") ||
+                        trimmed.startsWith("external/") ||
+                        trimmed.startsWith("app-assets/") -> trimmed
 
                 trimmed.startsWith("http://", ignoreCase = true) ||
-                    trimmed.startsWith("https://", ignoreCase = true) ->
+                        trimmed.startsWith("https://", ignoreCase = true) ->
                     withContext(Dispatchers.IO) {
                         kizzyRepository.getImage(trimmed)
                     }
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
-                    com.himyjan.kizzy.data.utils.normalizeExternalAsset(
+                    normalizeExternalAsset(
                         if (trimmed.startsWith("mp:")) trimmed else "mp:$trimmed"
                     )
-                } else "mp:$trimmed"
+                } else {
+                    "mp:$trimmed"
+                }
             }
         }
     }
@@ -211,5 +225,15 @@ sealed class RpcImage {
                 kizzyRepository.getImage(trimmed)
             }
         }
+    }
+}
+
+private fun deleteQuietly(file: File) {
+    try {
+        if (file.exists()) {
+            file.delete()
+        }
+    } catch (_: Exception) {
+        // Ignore cleanup failures on temporary files.
     }
 }
