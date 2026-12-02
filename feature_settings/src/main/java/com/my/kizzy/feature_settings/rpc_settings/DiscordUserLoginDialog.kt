@@ -54,7 +54,7 @@ fun DiscordUserLoginDialog(
                 OutlinedTextField(
                     state = tokenState,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = "Paste your account token manually") },
+                    label = { Text(text = stringResource(R.string.paste_account_token)) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     inputTransformation = TrimmedSingleLineTokenTransformation(),
                 )
@@ -62,7 +62,7 @@ fun DiscordUserLoginDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(tokenState.text.toString().trim()) }) {
-                Text(text = "OK")
+                Text(text = stringResource(android.R.string.ok))
             }
         },
         dismissButton = {
