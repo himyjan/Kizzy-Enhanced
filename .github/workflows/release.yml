@@ -180,7 +180,12 @@ jobs:
         run: ./gradlew --no-daemon --max-workers=2 :app:bundlePlayRelease -PenableAbiSplits=false
 
       - name: Analyze R8 Configuration
-        run: ./gradlew :app:analyzeReleaseR8Config --no-daemon
+        run: |
+          set -euo pipefail
+          ./gradlew \
+            :app:analyzeGithubReleaseR8Config \
+            :app:analyzePlayReleaseR8Config \
+            --no-daemon
 
       - name: Download bundletool
         run: |
@@ -504,13 +509,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/build/reports"
-          find app/build/outputs/mapping/release -name "mapping.txt" -o -name "usage.txt" 2>/dev/null | while read f; do
+          find app/build/outputs/mapping/githubRelease app/build/outputs/mapping/playRelease -name "mapping.txt" -o -name "usage.txt" 2>/dev/null | while read f; do
             echo "R8 Report: $f"
             cp "$f" "$GITHUB_WORKSPACE/build/reports/r8-$(basename "$f")" 2>/dev/null || true
           done
-          ./gradlew :app:problemsRelease --no-daemon 2>/dev/null || true
-          if [ -f "build/reports/problems/problems-report.html" ]; then
-            cp build/reports/problems/problems-report.html build/reports/problems-release.html
+          ./gradlew :app:problemsGithubRelease :app:problemsPlayRelease --no-daemon 2>/dev/null || true
+          if [ -f "build/reports/problems/githubRelease/problems-report.html" ]; then
+            cp build/reports/problems/githubRelease/problems-report.html build/reports/problems-githubRelease.html
+          fi
+          if [ -f "build/reports/problems/playRelease/problems-report.html" ]; then
+            cp build/reports/problems/playRelease/problems-report.html build/reports/problems-playRelease.html
           fi
 
       - name: Generate changelog
@@ -642,10 +650,12 @@ jobs:
           name: performance-reports
           path: |
             build/reports/r8-*.txt
-            build/reports/problems-release.html
+            build/reports/problems-githubRelease.html
+            build/reports/problems-playRelease.html
             build/reports/build_reports_*/
-            app/build/reports/r8/**
-            app/build/reports/r8/r8-config-analyzer-release.pb
+            app/build/reports/r8/**/**
+            app/build/reports/r8/r8-config-analyzer-githubRelease.pb
+            app/build/reports/r8/r8-config-analyzer-playRelease.pb
           retention-days: 30
 
       - name: Upload Changelog
