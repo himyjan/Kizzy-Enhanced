@@ -45,11 +45,16 @@ private val UPDATE_CHECK_COOLDOWN = 1.hours
 /**
  * Default implementation of [KizzyRepository] backed by Ktor remote services,
  * shared preferences, and `kotlinx.serialization`.
+ *
+ * [elapsedRealtimeMs] is injectable so unit tests can provide a deterministic
+ * clock instead of relying on Android framework classes that are unavailable
+ * on plain JVM.
  */
 class KizzyRepositoryImpl @Inject constructor(
     private val api: ApiService,
     private val imgurApi: ImgurApiService,
     private val json: Json,
+    private val elapsedRealtimeMs: () -> Long = System::currentTimeMillis,
 ) : KizzyRepository {
     // Singleton-scoped resolver keeps the LRU cache and single-flight map alive
     // across presence ticks instead of recreating them per image request.
@@ -99,7 +104,7 @@ class KizzyRepositoryImpl @Inject constructor(
 
     override suspend fun getGames(): List<Game> = withContext(Dispatchers.IO) {
         // Return cached games if still valid (1-hour TTL).
-        val now = System.currentTimeMillis()
+        val now = elapsedRealtimeMs()
         val cachedSnapshot = gamesCacheMutex.withLock { cachedGames }
         if (cachedSnapshot != null && now < gamesCacheExpiresAtMs) {
             return@withContext cachedSnapshot
@@ -113,7 +118,7 @@ class KizzyRepositoryImpl @Inject constructor(
             val games = json.decodeFromString<List<GamesResponse>>(body).map { it.toGame() }
             gamesCacheMutex.withLock {
                 cachedGames = games
-                gamesCacheExpiresAtMs = System.currentTimeMillis() + GAMES_CACHE_TTL_MS
+                gamesCacheExpiresAtMs = elapsedRealtimeMs() + GAMES_CACHE_TTL_MS
             }
             return@withContext games
         } catch (e: CancellationException) {
@@ -152,7 +157,7 @@ class KizzyRepositoryImpl @Inject constructor(
         // Cooldown guard: skip network fetch if checked recently (unless forced).
         val result: Release = if (!force) {
             val lastCheck = Prefs.getLastUpdateCheckMillis()
-            val now = System.currentTimeMillis()
+            val now = elapsedRealtimeMs()
             if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN.inWholeMilliseconds) {
                 Prefs.getSavedLatestRelease() ?: Release()
             } else {
@@ -170,7 +175,7 @@ class KizzyRepositoryImpl @Inject constructor(
                 ?: Prefs.getSavedLatestRelease()
                 ?: Release()
             // Record successful check time.
-            Prefs.saveLastUpdateCheckMillis(System.currentTimeMillis())
+            Prefs.saveLastUpdateCheckMillis(elapsedRealtimeMs())
             release
         } catch (e: CancellationException) {
             throw e
