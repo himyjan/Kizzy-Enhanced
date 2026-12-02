@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Whakataetae</string>
     <string name="activity_type_hang_status">Tūnga Hang</string>
     <string name="activity_type_auto">Aunoa</string>
+    <string name="activity_fallback_music">waiata</string>
+    <string name="activity_fallback_video">ataata</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatika · %1$s</string>

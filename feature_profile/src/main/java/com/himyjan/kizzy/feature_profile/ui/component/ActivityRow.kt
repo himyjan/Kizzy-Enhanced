@@ -242,14 +242,16 @@ fun ActivityRow(
         rpcConfig?.type?.toIntOrNull()?.equals(2) == true || rpcConfig?.type?.toIntOrNull()
             ?.equals(3) == true
 
+    val musicFallback = stringResource(R.string.activity_fallback_music)
+    val videoFallback = stringResource(R.string.activity_fallback_video)
     val activityPrefix = when (rpcConfig?.type?.toIntOrNull()) {
         2 -> stringResource(
             R.string.activity_listening_title,
-            rpcConfig.name.orEmpty().ifEmpty { "music" }
+            rpcConfig.name.orEmpty().ifEmpty { musicFallback }
         )
         3 -> stringResource(
             R.string.activity_watching_title,
-            rpcConfig.name.orEmpty().ifEmpty { "video" }
+            rpcConfig.name.orEmpty().ifEmpty { videoFallback }
         )
         5 -> stringResource(R.string.activity_competiting_title, rpcConfig.name.orEmpty())
         else -> rpcConfig?.name?.takeIf { it.isNotEmpty() }

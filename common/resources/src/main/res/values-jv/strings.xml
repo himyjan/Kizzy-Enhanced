@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Kompetisi</string>
     <string name="activity_type_hang_status">Status Hang</string>
     <string name="activity_type_auto">Otomatis</string>
+    <string name="activity_fallback_music">musik</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatis · %1$s</string>

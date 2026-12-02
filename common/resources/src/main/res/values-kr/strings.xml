@@ -137,6 +137,8 @@
     <string name="activity_type_competing">ಸ್ಪರ್ಧಾತ್ಮಕ</string>
     <string name="activity_type_hang_status">ಹ್ಯಾಂಗ್ ಸ್ಥಿತಿ</string>
     <string name="activity_type_auto">ಸ್ವಯಂಚಾಲಿತ</string>
+    <string name="activity_fallback_music">ಸಂಗೀತ</string>
+    <string name="activity_fallback_video">ವೀಡಿಯೊ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">자동 · %1$s</string>

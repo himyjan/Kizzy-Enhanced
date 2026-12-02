@@ -136,6 +136,8 @@
     <string name="activity_type_competing">ပြိုင်ဆိုင်မှု</string>
     <string name="activity_type_hang_status">ဆွဲထားသည့် အခြေအနေ</string>
     <string name="activity_type_auto">အလိုအလျောက်</string>
+    <string name="activity_fallback_music">ဂီတ</string>
+    <string name="activity_fallback_video">ဗီဒီယို</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">အလိုအလျောက် · %1$s</string>

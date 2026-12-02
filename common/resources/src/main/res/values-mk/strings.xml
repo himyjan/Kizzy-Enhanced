@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Натпревар</string>
     <string name="activity_type_hang_status">Hang статус</string>
     <string name="activity_type_auto">Автоматски</string>
+    <string name="activity_fallback_music">музика</string>
+    <string name="activity_fallback_video">видео</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Автоматски · %1$s</string>

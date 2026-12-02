@@ -136,6 +136,8 @@
     <string name="activity_type_competing">შეჯიბრება</string>
     <string name="activity_type_hang_status">Hang სტატუსი</string>
     <string name="activity_type_auto">ავტომატური</string>
+    <string name="activity_fallback_music">მუსიკა</string>
+    <string name="activity_fallback_video">ვიდეო</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ავტომატური · %1$s</string>

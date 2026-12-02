@@ -136,6 +136,8 @@
     <string name="activity_type_competing">প্রতিযোগিতা</string>
     <string name="activity_type_hang_status">হ্যাং স্ট্যাটাস</string>
     <string name="activity_type_auto">স্বয়ংক্রিয়</string>
+    <string name="activity_fallback_music">সঙ্গীত</string>
+    <string name="activity_fallback_video">ভিডিও</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">স্বয়ংক্রিয় · %1$s</string>

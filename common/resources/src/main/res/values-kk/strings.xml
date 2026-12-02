@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Жарыс</string>
     <string name="activity_type_hang_status">Hang күйі</string>
     <string name="activity_type_auto">Автоматты</string>
+    <string name="activity_fallback_music">музыка</string>
+    <string name="activity_fallback_video">бейне</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Автоматты · %1$s</string>

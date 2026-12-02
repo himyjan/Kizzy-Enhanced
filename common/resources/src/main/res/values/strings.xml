@@ -144,6 +144,9 @@
     <string name="activity_type_competing">Competing</string>
     <string name="activity_type_hang_status">Hang Status</string>
     <string name="activity_type_auto">Auto</string>
+    <!-- Fallbacks for Line 1 (name) when the media name is empty -->
+    <string name="activity_fallback_music">music</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Auto · %1$s</string>

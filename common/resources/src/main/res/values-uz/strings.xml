@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Raqobat</string>
     <string name="activity_type_hang_status">Hang holati</string>
     <string name="activity_type_auto">Avtomatik</string>
+    <string name="activity_fallback_music">musiqa</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Avtomatik · %1$s</string>

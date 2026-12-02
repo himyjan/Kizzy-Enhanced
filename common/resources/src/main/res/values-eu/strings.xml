@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Lehiatzen</string>
     <string name="activity_type_hang_status">Hang egoera</string>
     <string name="activity_type_auto">Automatikoa</string>
+    <string name="activity_fallback_music">musika</string>
+    <string name="activity_fallback_video">bideoa</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatikoa · %1$s</string>

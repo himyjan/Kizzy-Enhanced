@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Soutěží</string>
     <string name="activity_type_hang_status">Stav Hang</string>
     <string name="activity_type_auto">Automaticky</string>
+    <string name="activity_fallback_music">hudba</string>
+    <string name="activity_fallback_video">video</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automaticky · %1$s</string>

@@ -49,10 +49,12 @@ fun RpcLivePreview(
     val showTs = rpcConfig.timestampsStart.isNotEmpty() ||
             rpcConfig.timestampsStop.isNotEmpty()
 
+    val musicFallback = stringResource(R.string.activity_fallback_music)
+    val videoFallback = stringResource(R.string.activity_fallback_video)
     val typeLabel = when (rpcConfig.type.toIntOrNull()) {
         1 -> stringResource(R.string.activity_streaming_title, rpcConfig.name)
-        2 -> stringResource(R.string.activity_listening_title, rpcConfig.name.ifEmpty { "music" })
-        3 -> stringResource(R.string.activity_watching_title, rpcConfig.name.ifEmpty { "video" })
+        2 -> stringResource(R.string.activity_listening_title, rpcConfig.name.ifEmpty { musicFallback })
+        3 -> stringResource(R.string.activity_watching_title, rpcConfig.name.ifEmpty { videoFallback })
         5 -> stringResource(R.string.activity_competiting_title, rpcConfig.name)
         else -> stringResource(R.string.activity_playing_title)
     }

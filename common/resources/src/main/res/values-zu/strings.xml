@@ -140,6 +140,8 @@
     <string name="activity_type_competing">Okuncintisanayo</string>
     <string name="activity_type_hang_status">Isimo se-Hang</string>
     <string name="activity_type_auto">Ngokuzenzakalelayo</string>
+    <string name="activity_fallback_music">umculo</string>
+    <string name="activity_fallback_video">ividiyo</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Okuzenzakalayo · %1$s</string>

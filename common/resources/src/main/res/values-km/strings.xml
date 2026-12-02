@@ -137,6 +137,8 @@
     <string name="activity_type_competing">ការប្រកួត</string>
     <string name="activity_type_hang_status">ស្ថានភាពព្យួរ</string>
     <string name="activity_type_auto">ស្វ័យប្រវត្តិ</string>
+    <string name="activity_fallback_music">តន្ត្រី</string>
+    <string name="activity_fallback_video">វីដេអូ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ស្វត្រការ · %1$s</string>

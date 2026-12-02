@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Yaryş</string>
     <string name="activity_type_hang_status">Hang Holaty</string>
     <string name="activity_type_auto">Awtomatik</string>
+    <string name="activity_fallback_music">musika</string>
+    <string name="activity_fallback_video">wideo</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Awtomatik · %1$s</string>

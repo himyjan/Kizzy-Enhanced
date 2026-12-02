@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Ανταγωνισμός</string>
     <string name="activity_type_hang_status">Κατάσταση Hang</string>
     <string name="activity_type_auto">Αυτόματα</string>
+    <string name="activity_fallback_music">μουσική</string>
+    <string name="activity_fallback_video">βίντεο</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Αυτόματα · %1$s</string>

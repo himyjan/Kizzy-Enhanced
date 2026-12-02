@@ -137,6 +137,8 @@
     <string name="activity_type_competing">رقابت</string>
     <string name="activity_type_hang_status">وضعیت هنگ</string>
     <string name="activity_type_auto">خودکار</string>
+    <string name="activity_fallback_music">موسیقی</string>
+    <string name="activity_fallback_video">ویدیو</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">خودکار · %1$s</string>

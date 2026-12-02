@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Varžybos</string>
     <string name="activity_type_hang_status">Hang būsena</string>
     <string name="activity_type_auto">Automatiškai</string>
+    <string name="activity_fallback_music">muzika</string>
+    <string name="activity_fallback_video">vaizdo įrašas</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatiškai · %1$s</string>

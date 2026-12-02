@@ -137,6 +137,8 @@
     <string name="activity_type_competing">འགྲན་རྩོད།</string>
     <string name="activity_type_hang_status">ཧང་གི་གནས་ཚུལ།</string>
     <string name="activity_type_auto">རང་འདོད།</string>
+    <string name="activity_fallback_music">གླུ་དབྱངས་</string>
+    <string name="activity_fallback_video">བརྙན་རིས་</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">རང་འདོད་ · %1$s</string>

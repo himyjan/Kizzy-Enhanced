@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Keppir</string>
     <string name="activity_type_hang_status">Hang-staða</string>
     <string name="activity_type_auto">Sjálfkrafa</string>
+    <string name="activity_fallback_music">tónlist</string>
+    <string name="activity_fallback_video">myndskeið</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Sjálfkrafa · %1$s</string>

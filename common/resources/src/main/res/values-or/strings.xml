@@ -137,6 +137,8 @@
     <string name="activity_type_competing">ପ୍ରତିଯୋଗିତା</string>
     <string name="activity_type_hang_status">Hang ସ୍ଥିତି</string>
     <string name="activity_type_auto">ସ୍ୱୟଂଚାଳିତ</string>
+    <string name="activity_fallback_music">ସଙ୍ଗୀତ</string>
+    <string name="activity_fallback_video">ଭିଡିଓ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ସ୍ୱତନ୍ତ · %1$s</string>

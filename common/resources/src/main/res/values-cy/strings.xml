@@ -136,6 +136,8 @@
     <string name="activity_type_competing">Cystadlu</string>
     <string name="activity_type_hang_status">Statws Hang</string>
     <string name="activity_type_auto">Awtomatig</string>
+    <string name="activity_fallback_music">cerddoriaeth</string>
+    <string name="activity_fallback_video">fideo</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Awto · %1$s</string>

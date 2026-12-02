@@ -136,6 +136,8 @@
     <string name="activity_type_competing">போட்டி</string>
     <string name="activity_type_hang_status">ஹேங் நிலை</string>
     <string name="activity_type_auto">தானியங்கி</string>
+    <string name="activity_fallback_music">இசை</string>
+    <string name="activity_fallback_video">வீடியோ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">தானியங்கி · %1$s</string>

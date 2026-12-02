@@ -137,6 +137,8 @@
     <string name="activity_type_competing">Рақобат</string>
     <string name="activity_type_hang_status">Ҳолати Hang</string>
     <string name="activity_type_auto">Худкор</string>
+    <string name="activity_fallback_music">мусиқӣ</string>
+    <string name="activity_fallback_video">видео</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Худкор · %1$s</string>

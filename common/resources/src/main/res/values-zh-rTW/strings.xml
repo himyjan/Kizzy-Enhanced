@@ -136,6 +136,8 @@
     <string name="activity_type_competing">競賽中</string>
     <string name="activity_type_hang_status">Hang 狀態</string>
     <string name="activity_type_auto">自動</string>
+    <string name="activity_fallback_music">音樂</string>
+    <string name="activity_fallback_video">影片</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">自動 · %1$s</string>
