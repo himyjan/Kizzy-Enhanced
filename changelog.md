@@ -7,7 +7,7 @@
 - **settings**: Last.fm / Libre.fm logout button always visible in scrobbling settings popup (clears session key, username, password, and resets API key/secret to defaults)
 
 ### 🐛 Bug Fixes
-- **rpc**: each RPC slot (Media/Custom/Manual) now uses its own per-slot Application ID when sending Gateway Opcode 3 presence — Discord shows 3 separate activities instead of merging them into one
+- **rpc**: MultiRpcManager.createGroup() and customRpcSession() now pass `explicitAppId = null` so each built-in RPC instance gets its own unique Discord Application ID — Discord shows 3 separate activities (Media/Custom/Manual) instead of merging them into one, even with identical names/titles
 - **rpc_base**: MultiRpcManager.session() recreates dead WebSocket sessions instead of returning stale closed ones — toggling an RPC switch off then on again reconnects properly
 - **rpc_base**: clear Discord presence on RPC service destroy (Media/Custom/Manual/App Detection) so old presence no longer lingers on Discord
 - **rpc_base**: CustomRpcBoardScreen refreshes board list state after create/edit/delete/toggle so UI reflects DataStore changes immediately
