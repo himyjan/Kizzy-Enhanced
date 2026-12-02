@@ -40,7 +40,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import android.os.SystemClock
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +152,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         // Cooldown guard: skip network fetch if checked recently (unless forced).
         val lastCheck = Prefs.getLastUpdateCheckMillis()
-        val now = SystemClock.elapsedRealtime()
+        val now = System.currentTimeMillis()
         if (!force && lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
             val cached = Prefs.getSavedLatestRelease()
             if (cached != null && cached.versionCode > currentVersionCode) {
@@ -189,7 +189,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     latestVersionName = manifest.versionName,
                 ).also {
                     // Record successful check time.
-                    Prefs.saveLastUpdateCheckMillis(SystemClock.elapsedRealtime())
+                    Prefs.saveLastUpdateCheckMillis(System.currentTimeMillis())
                 }
             } else {
                 val matchedAbi = resolveMatchingAbi(supportedAbis, manifest.apks)
@@ -216,7 +216,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     fullApk = fullApk,
                 ).also {
                     // Record successful check time.
-                    Prefs.saveLastUpdateCheckMillis(SystemClock.elapsedRealtime())
+                    Prefs.saveLastUpdateCheckMillis(System.currentTimeMillis())
                 }
             }
         } catch (e: CancellationException) {
