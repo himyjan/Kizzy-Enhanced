@@ -240,7 +240,7 @@ class ManualRpc : Service(), RpcTargetHost {
         progressSec: Int = 0,
     ): Notification {
         val stopIntent = Intent(this, ManualRpc::class.java).apply {
-            action = Constants.ACTION_RESTART_SERVICE
+            action = Constants.ACTION_STOP_SERVICE
         }
         val stopPendingIntent = PendingIntent.getService(
             this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE
@@ -337,6 +337,9 @@ class ManualRpc : Service(), RpcTargetHost {
 
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
+            // Cancel pending RPC recovery worker so WorkManager does not auto-restart
+            // Media RPC after the user explicitly exits.
+            WorkManagerHelper.cancelRpcRecovery(this)
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
             rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
             manualCloneInstanceIds.forEach { id ->
@@ -471,7 +474,13 @@ class ManualRpc : Service(), RpcTargetHost {
     override fun onTaskRemoved(intent: Intent?) {
         super.onTaskRemoved(intent)
         logger.d(TAG, "onTaskRemoved: user swiped app from Recents")
-        WorkManagerHelper.scheduleRpcRecovery(this)
+        // Only schedule RPC recovery when the service was not explicitly stopped by the user.
+        // Process death or unexpected task removal still triggers recovery; user-initiated stop does not.
+        if (!explicitStop) {
+            WorkManagerHelper.scheduleRpcRecovery(this)
+        } else {
+            logger.d(TAG, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
+        }
     }
 
     private fun startAppDetectionCoroutine() {
