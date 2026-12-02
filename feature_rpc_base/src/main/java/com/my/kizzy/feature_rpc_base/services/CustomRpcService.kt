@@ -456,7 +456,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         val instanceNotificationId = notificationIdFor(instanceId)
         val isBuiltIn = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
         val stopIntent = Intent(this@CustomRpcService, CustomRpcService::class.java).apply {
-            action = Constants.ACTION_REMOVE_INSTANCE
+            action = Constants.ACTION_RESTART_SERVICE
             putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
         }
         val stopPendingIntent = PendingIntent.getService(

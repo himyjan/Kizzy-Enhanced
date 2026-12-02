@@ -261,7 +261,7 @@ class ManualRpc : Service(), RpcTargetHost {
             builder.setLargeIcon(largeImage, this@ManualRpc)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && progressMaxSec > 0) {
-            builder.setProgress(progressMaxSize, progressSec, false)
+            builder.setProgress(progressMaxSec, progressSec, false)
         }
 
         return builder
@@ -353,6 +353,16 @@ class ManualRpc : Service(), RpcTargetHost {
         rpcPacer.reset()
         if (action == Constants.ACTION_RESTART_SERVICE) {
             lastSentPresenceKey = null
+            lastHadPresence = false
+            kizzyRPC = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
+                multiRpc.customSession(currentInstanceId)
+            } else {
+                multiRpc.session("3")
+            }
+            serviceScope.launch {
+                kizzyRPC?.clearPresence()
+                kizzyRPC?.build(forceRefresh = true, priority = 1)
+            }
         }
 
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.ManualRpc.name
