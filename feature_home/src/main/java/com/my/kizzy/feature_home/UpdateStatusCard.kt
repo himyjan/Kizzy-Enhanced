@@ -22,11 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.my.kizzy.domain.model.update.PreparedApkSource
 import com.my.kizzy.domain.model.update.UpdateStage
 import com.my.kizzy.domain.model.update.UpdateUiEvent
 import com.my.kizzy.domain.model.update.UpdateUiState
+import com.my.kizzy.resources.R
 
 private const val INSTALLER_RESULT_REQUEST_CODE = 9001
 
@@ -64,16 +66,16 @@ fun UpdateStatusCard(
         uiState.stage == UpdateStage.FALLING_BACK_TO_FULL_APK
 
     val statusLabel = when (uiState.stage) {
-        UpdateStage.IDLE -> "Ready"
-        UpdateStage.PREPARING_ENTRY_DELTA -> "Preparing entry-delta patch..."
-        UpdateStage.FALLING_BACK_TO_FULL_APK -> "Downloading full release APK..."
+        UpdateStage.IDLE -> stringResource(R.string.update_status_ready)
+        UpdateStage.PREPARING_ENTRY_DELTA -> stringResource(R.string.update_status_preparing_delta)
+        UpdateStage.FALLING_BACK_TO_FULL_APK -> stringResource(R.string.update_status_downloading_full)
         UpdateStage.READY_TO_INSTALL -> when (uiState.source) {
-            PreparedApkSource.ENTRY_DELTA -> "Patched APK ready to install"
-            PreparedApkSource.FULL_APK -> "Full APK ready to install"
-            null -> "Update ready to install"
+            PreparedApkSource.ENTRY_DELTA -> stringResource(R.string.update_status_patched_ready)
+            PreparedApkSource.FULL_APK -> stringResource(R.string.update_status_full_ready)
+            null -> stringResource(R.string.update_status_update_ready)
         }
-        UpdateStage.INSTALLING -> "Opening package installer..."
-        UpdateStage.FAILED -> "Update failed"
+        UpdateStage.INSTALLING -> stringResource(R.string.update_status_installing)
+        UpdateStage.FAILED -> stringResource(R.string.update_status_failed)
     }
 
     // Activity result launcher for APK installation.
@@ -152,7 +154,7 @@ fun UpdateStatusCard(
             ) {
                 if (uiState.stage == UpdateStage.FAILED) {
                     OutlinedButton(onClick = onRetryPrepare) {
-                        Text("Retry")
+                        Text(stringResource(R.string.retry))
                     }
                 }
 
@@ -175,7 +177,7 @@ fun UpdateStatusCard(
                                 }
                             }
                         }.onFailure { error ->
-                            viewModel.markInstallLaunchFailed(error.message ?: "Unable to launch installer")
+                            viewModel.markInstallLaunchFailed(error.message ?: context.getString(R.string.update_unable_launch_installer))
                         }
                     },
                     enabled = uiState.stage == UpdateStage.READY_TO_INSTALL &&
@@ -183,11 +185,13 @@ fun UpdateStatusCard(
                         activity != null,
                 ) {
                     Text(
-                        text = if (uiState.source == PreparedApkSource.ENTRY_DELTA) {
-                            "Install Delta"
-                        } else {
-                            "Install APK"
-                        },
+                        text = stringResource(
+                            if (uiState.source == PreparedApkSource.ENTRY_DELTA) {
+                                R.string.update_install_delta
+                            } else {
+                                R.string.update_install_apk
+                            }
+                        ),
                     )
                 }
             }

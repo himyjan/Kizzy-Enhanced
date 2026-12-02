@@ -121,8 +121,8 @@ fun About(
             }
             item(key = "github_discussions") {
                 SettingItem(
-                    title = "GitHub Discussions",
-                    description = "Ask questions, report bugs, or share feedback",
+                    title = stringResource(id = R.string.github_discussions),
+                    description = stringResource(id = R.string.github_discussions_desc),
                     icon = ImageVector.vectorResource(R.drawable.ic_forum)
                 ) {
                     openUrl(github_Discussions)

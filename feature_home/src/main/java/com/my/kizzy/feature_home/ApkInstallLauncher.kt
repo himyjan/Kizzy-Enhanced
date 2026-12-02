@@ -19,6 +19,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.my.kizzy.resources.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import java.io.File
@@ -60,7 +61,7 @@ class ApkInstallLauncher @Inject constructor(
      */
     fun launchInstall(apkFile: File, hostActivity: Activity? = null): InstallLaunchResult {
         if (!apkFile.exists() || !apkFile.isFile || !apkFile.canRead() || apkFile.length() <= 0L) {
-            return InstallLaunchResult.Failed("APK file is missing or unreadable: ${apkFile.name}")
+            return InstallLaunchResult.Failed(context.getString(R.string.apk_missing_or_unreadable, apkFile.name))
         }
 
         // Prefer a live host Activity when available; otherwise use app context with NEW_TASK.
@@ -93,18 +94,18 @@ class ApkInstallLauncher @Inject constructor(
             InstallLaunchResult.Launched
         } catch (e: IllegalArgumentException) {
             // Usually caused by file_paths.xml not covering apkFile's directory or authority mismatch.
-            InstallLaunchResult.Failed("FileProvider path error: ${e.message ?: "invalid path"}")
+            InstallLaunchResult.Failed(context.getString(R.string.apk_fileprovider_error, e.message ?: "invalid path"))
         } catch (_: ActivityNotFoundException) {
-            InstallLaunchResult.Failed("No Android package installer available on this device")
+            InstallLaunchResult.Failed(context.getString(R.string.apk_no_installer))
         } catch (e: SecurityException) {
             InstallLaunchResult.Failed(
                 e.message?.takeIf { it.isNotBlank() }
-                    ?: "Permission denied while launching APK installer",
+                    ?: context.getString(R.string.apk_permission_denied),
             )
         } catch (e: Exception) {
             InstallLaunchResult.Failed(
                 e.message?.takeIf { it.isNotBlank() }
-                    ?: "Failed to launch APK installer",
+                    ?: context.getString(R.string.apk_installer_launch_failed),
             )
         }
     }
@@ -128,7 +129,7 @@ class ApkInstallLauncher @Inject constructor(
         } catch (e: Exception) {
             InstallLaunchResult.Failed(
                 e.message?.takeIf { it.isNotBlank() }
-                    ?: "Unable to open Unknown App Sources settings",
+                    ?: context.getString(R.string.apk_unknown_sources_error),
             )
         }
     }

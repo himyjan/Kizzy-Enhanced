@@ -550,7 +550,15 @@ fun ToolBarContent(
                         onClick = {
                             onSelectLevel(if (uiState.selectedLevel == level) null else level)
                         },
-                        label = { Text(level.name) }
+                        label = {
+                            Text(stringResource(when (level) {
+                                LogLevel.VERBOSE -> R.string.log_level_verbose
+                                LogLevel.DEBUG -> R.string.log_level_debug
+                                LogLevel.INFO -> R.string.log_level_info
+                                LogLevel.WARN -> R.string.log_level_warn
+                                LogLevel.ERROR -> R.string.log_level_error
+                            }))
+                        }
                     )
                 }
             }
