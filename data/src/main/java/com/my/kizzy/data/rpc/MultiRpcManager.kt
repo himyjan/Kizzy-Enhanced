@@ -200,7 +200,9 @@ class MultiRpcManager @Inject constructor(
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
-            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            // Built-in Custom RPC must get its own Discord application ID so it can
+            // coexist with Media RPC / Manual RPC instead of collapsing to one activity.
+            explicitAppId = null,
             pinIdentity = true,
         )
 
@@ -407,10 +409,13 @@ class MultiRpcManager @Inject constructor(
         if (credential.token.isBlank()) return null
 
         val builtInId = builtInInstanceId(slotId)
+        // Built-in RPC instances must each get their own Discord application ID so multiple
+        // presences (e.g. Media RPC + Manual RPC) can show simultaneously instead of
+        // Discord collapsing them to a single activity per application_id.
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
-            explicitAppId = credential.appId.takeIf { it.isNotBlank() },
+            explicitAppId = null,
         )
 
         val created = synchronized(lock) {
