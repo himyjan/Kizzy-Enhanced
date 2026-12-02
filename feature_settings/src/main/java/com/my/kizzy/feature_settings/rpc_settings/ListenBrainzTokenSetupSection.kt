@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.my.kizzy.feature_rpc_base.services.listenbrainz.TokenValidationResult
+import com.my.kizzy.resources.R
 
 /**
  * ListenBrainz token setup card with AuthTabIntent launch, clipboard paste, token
@@ -59,12 +61,12 @@ fun ListenBrainzTokenSetupSection(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "ListenBrainz User Token",
+            text = stringResource(R.string.listenbrainz_setup_title),
             style = MaterialTheme.typography.titleMedium,
         )
 
         Text(
-            text = "Open your ListenBrainz profile via AuthTabIntent, copy your User Token, then paste it below.",
+            text = stringResource(R.string.listenbrainz_setup_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -83,7 +85,7 @@ fun ListenBrainzTokenSetupSection(
                 }
             },
         ) {
-            Text("Open ListenBrainz Profile")
+            Text(stringResource(R.string.open_listenbrainz_profile))
         }
 
         OutlinedTextField(
@@ -91,7 +93,7 @@ fun ListenBrainzTokenSetupSection(
             onValueChange = viewModel::onTokenChanged,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("User Token") },
+            label = { Text(stringResource(R.string.listenbrainz_user_token)) },
             visualTransformation = PasswordVisualTransformation(),
             trailingIcon = {
                 TextButton(
@@ -102,7 +104,7 @@ fun ListenBrainzTokenSetupSection(
                         }
                     },
                 ) {
-                    Text("Paste")
+                    Text(stringResource(R.string.paste))
                 }
             },
             isError = uiState.errorMessage != null,
@@ -118,7 +120,7 @@ fun ListenBrainzTokenSetupSection(
 
         if (uiState.verifiedUsername != null) {
             Text(
-                text = "Connected as ${uiState.verifiedUsername}",
+                text = stringResource(R.string.connected_as, uiState.verifiedUsername ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -139,7 +141,7 @@ fun ListenBrainzTokenSetupSection(
                         strokeWidth = 2.dp,
                     )
                 } else {
-                    Text("Verify & Save")
+                    Text(stringResource(R.string.verify_and_save))
                 }
             }
         }

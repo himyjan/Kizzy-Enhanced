@@ -449,8 +449,8 @@ class KizzyRPC @Inject constructor(
                     type = type,
                     platform = platform?.sanitize(),
                     timestamps = Timestamps(
-                        start = startTimestamps,
-                        end = stopTimestamps,
+                        start = startTimestamps?.let { it * 1000 },
+                        end = stopTimestamps?.let { it * 1000 },
                     ).takeIf { startTimestamps != null || stopTimestamps != null },
                     assets = Assets(
                         largeImage = resolvedLarge,
@@ -664,7 +664,7 @@ class KizzyRPC @Inject constructor(
                     stateUrl = sanitizeFieldUrl(commonRpc.stateUrl),
                     type = activityType,
                     platform = commonRpc.platform?.sanitize(),
-                    timestamps = time?.let { Timestamps(start = it.start, end = it.end) },
+                    timestamps = time?.let { Timestamps(start = it.start?.let { it * 1000 }, end = it.end?.let { it * 1000 }) },
                     url = sanitizeStreamUrl(commonRpc.mediaUrl, activityType),
                     assets = Assets(
                         largeImage = finalLargeImageWithDefault,

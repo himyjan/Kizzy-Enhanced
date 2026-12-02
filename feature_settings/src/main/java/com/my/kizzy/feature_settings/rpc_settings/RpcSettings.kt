@@ -1206,7 +1206,7 @@ fun RpcSettings(
                                                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
                                                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
                                                         isLastFmEnabled = true
-                                                        Toast.makeText(context, "Logged in to Last.fm as ${session.name}", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, context.getString(R.string.lastfm_logged_in_as, session.name), Toast.LENGTH_SHORT).show()
                                                     } else {
                                                         Toast.makeText(context, context.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
                                                     }
@@ -1214,7 +1214,7 @@ fun RpcSettings(
                                             }
                                         }
                                     ) {
-                                        Text(text = "Login with Username/Password")
+                                        Text(text = stringResource(R.string.login_with_username_password))
                                     }
                                 }
                             }
@@ -1465,11 +1465,11 @@ fun RpcSettings(
                                 TextButton(
                                     onClick = {
                                         if (listenbrainzUserToken.isBlank()) {
-                                            Toast.makeText(context, "Enter your ListenBrainz user token first", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.listenbrainz_enter_token_first), Toast.LENGTH_SHORT).show()
                                         } else {
                                             scope.launch {
                                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
-                                                Toast.makeText(context, "ListenBrainz token saved", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(R.string.listenbrainz_token_saved), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }

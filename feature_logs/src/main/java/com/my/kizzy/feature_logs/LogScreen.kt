@@ -344,7 +344,13 @@ fun LogsCard(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = logEvent.level.name,
+                            text = stringResource(when (logEvent.level) {
+                                LogLevel.VERBOSE -> R.string.log_level_verbose
+                                LogLevel.DEBUG -> R.string.log_level_debug
+                                LogLevel.INFO -> R.string.log_level_info
+                                LogLevel.WARN -> R.string.log_level_warn
+                                LogLevel.ERROR -> R.string.log_level_error
+                            }),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
