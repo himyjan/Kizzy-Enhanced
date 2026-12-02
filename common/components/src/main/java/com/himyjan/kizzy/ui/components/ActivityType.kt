@@ -80,15 +80,22 @@ object ActivityType {
 
     fun isKnown(type: Int): Boolean = type in KNOWN
 
+    /**
+     * Returns the localized short label for an activity type.
+     *
+     * The labels are backed by string resources so the activity-type picker
+     * follows the app language selected by the user, just like the rest of the UI.
+     */
+    @Composable
     fun label(type: Int): String = when (type) {
-        PLAYING -> "Playing"
-        STREAMING -> "Streaming"
-        LISTENING -> "Listening"
-        WATCHING -> "Watching"
-        CUSTOM_STATUS -> "Custom Status"
-        COMPETING -> "Competing"
-        HANG_STATUS -> "Hang Status"
-        else -> "Auto"
+        PLAYING -> stringResource(R.string.activity_type_playing)
+        STREAMING -> stringResource(R.string.activity_type_streaming)
+        LISTENING -> stringResource(R.string.activity_type_listening)
+        WATCHING -> stringResource(R.string.activity_type_watching)
+        CUSTOM_STATUS -> stringResource(R.string.activity_type_custom_status)
+        COMPETING -> stringResource(R.string.activity_type_competing)
+        HANG_STATUS -> stringResource(R.string.activity_type_hang_status)
+        else -> stringResource(R.string.activity_type_auto)
     }
 
     @DrawableRes

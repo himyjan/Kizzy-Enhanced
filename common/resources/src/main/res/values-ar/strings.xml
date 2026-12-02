@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">يتنافس في %1$s</string>
     <string name="activity_competitive">تنافسي</string>
     <string name="activity_streaming_title">يدير بثًا على %1$s</string>
+    <string name="activity_type_playing">اللعب</string>
+    <string name="activity_type_streaming">البث المباشر</string>
+    <string name="activity_type_listening">الاستماع</string>
+    <string name="activity_type_watching">المشاهدة</string>
+    <string name="activity_type_custom_status">الحالة المخصصة</string>
+    <string name="activity_type_competing">المنافسة</string>
+    <string name="activity_type_hang_status">حالة هانغ</string>
+    <string name="activity_type_auto">تلقائي</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">تلقائي · %1$s</string>

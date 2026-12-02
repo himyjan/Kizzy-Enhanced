@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Sacenšas %1$s</string>
     <string name="activity_competitive">Sacensību</string>
     <string name="activity_streaming_title">Straumē no %1$s</string>
+    <string name="activity_type_playing">Spēlē</string>
+    <string name="activity_type_streaming">Straumē</string>
+    <string name="activity_type_listening">Klausās</string>
+    <string name="activity_type_watching">Skatās</string>
+    <string name="activity_type_custom_status">Pielāgotais statuss</string>
+    <string name="activity_type_competing">Sacensības</string>
+    <string name="activity_type_hang_status">Hang statuss</string>
+    <string name="activity_type_auto">Automātiski</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automātiski · %1$s</string>

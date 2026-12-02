@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">กำลังแข่งขัน %1$s</string>
     <string name="activity_competitive">การแข่งขัน</string>
     <string name="activity_streaming_title">กำลังถ่ายทอดสดที่ %1$s</string>
+    <string name="activity_type_playing">กำลังเล่น</string>
+    <string name="activity_type_streaming">ถ่ายทอดสด</string>
+    <string name="activity_type_listening">กำลังฟัง</string>
+    <string name="activity_type_watching">กำลังดู</string>
+    <string name="activity_type_custom_status">สถานะกำหนดเอง</string>
+    <string name="activity_type_competing">การแข่งขัน</string>
+    <string name="activity_type_hang_status">สถานะ Hang</string>
+    <string name="activity_type_auto">อัตโนมัติ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">อัตโนมัติ · %1$s</string>

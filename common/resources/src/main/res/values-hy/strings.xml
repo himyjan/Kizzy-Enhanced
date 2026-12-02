@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Մրթում է %1$s-ի հետ</string>
     <string name="activity_competitive">Մրցակցային</string>
     <string name="activity_streaming_title">Հեռուսում է %1$s-ին</string>
+    <string name="activity_type_playing">Խաղում է</string>
+    <string name="activity_type_streaming">Հեռարձակում</string>
+    <string name="activity_type_listening">Լսում է</string>
+    <string name="activity_type_watching">Դիտում է</string>
+    <string name="activity_type_custom_status">Անձնական կարգավիճակ</string>
+    <string name="activity_type_competing">Մրցակցություն</string>
+    <string name="activity_type_hang_status">Hang կարգավիճակ</string>
+    <string name="activity_type_auto">Ավտոմատ</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Ավտոմատիկ · %1$s</string>

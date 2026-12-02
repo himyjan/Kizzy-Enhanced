@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Natjecanje s %1$s</string>
     <string name="activity_competitive">Natjecateljsko</string>
     <string name="activity_streaming_title">Streams na %1$s</string>
+    <string name="activity_type_playing">Igra</string>
+    <string name="activity_type_streaming">Prijenos uživo</string>
+    <string name="activity_type_listening">Sluša</string>
+    <string name="activity_type_watching">Gleda</string>
+    <string name="activity_type_custom_status">Prilagođeni status</string>
+    <string name="activity_type_competing">Natjecanje</string>
+    <string name="activity_type_hang_status">Status Hang</string>
+    <string name="activity_type_auto">Automatski</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatski · %1$s</string>

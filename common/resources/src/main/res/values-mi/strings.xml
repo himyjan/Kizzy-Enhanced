@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">E whakataetae ana i %1$s</string>
     <string name="activity_competitive">Whakataetae</string>
     <string name="activity_streaming_title">E rere ana i %1$s</string>
+    <string name="activity_type_playing">Tākaro</string>
+    <string name="activity_type_streaming">Pāoho</string>
+    <string name="activity_type_listening">Whakarongo</string>
+    <string name="activity_type_watching">Mātakitaki</string>
+    <string name="activity_type_custom_status">Tūnga Ritenga</string>
+    <string name="activity_type_competing">Whakataetae</string>
+    <string name="activity_type_hang_status">Tūnga Hang</string>
+    <string name="activity_type_auto">Aunoa</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatika · %1$s</string>

@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Yn cystafu â %1$s</string>
     <string name="activity_competitive">Cystadleuol</string>
     <string name="activity_streaming_title">Yn ffio %1$s</string>
+    <string name="activity_type_playing">Chwarae</string>
+    <string name="activity_type_streaming">Ffrydio</string>
+    <string name="activity_type_listening">Gwrando</string>
+    <string name="activity_type_watching">Gwylio</string>
+    <string name="activity_type_custom_status">Statws personol</string>
+    <string name="activity_type_competing">Cystadlu</string>
+    <string name="activity_type_hang_status">Statws Hang</string>
+    <string name="activity_type_auto">Awtomatig</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Awto · %1$s</string>

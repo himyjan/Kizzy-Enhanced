@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s सङ्ग प्रतिस्पर्धा गर्दै</string>
     <string name="activity_competitive">स्पर्धात्मकम्</string>
     <string name="activity_streaming_title">%1$s मा स्ट्रिम गर्दै</string>
+    <string name="activity_type_playing">क्रीड़ा</string>
+    <string name="activity_type_streaming">प्रसारणम्</string>
+    <string name="activity_type_listening">श्रवणम्</string>
+    <string name="activity_type_watching">दर्शनम्</string>
+    <string name="activity_type_custom_status">अनुकूलित-स्थितिः</string>
+    <string name="activity_type_competing">स्पर्धा</string>
+    <string name="activity_type_hang_status">हैंग-स्थितिः</string>
+    <string name="activity_type_auto">स्वतः</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">स्वतः · %1$s</string>

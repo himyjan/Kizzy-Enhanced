@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Супернічае з %1$s</string>
     <string name="activity_competitive">Спаборніцкі</string>
     <string name="activity_streaming_title">Вядзе на %1$s</string>
+    <string name="activity_type_playing">Гуляе</string>
+    <string name="activity_type_streaming">Трансляцыя</string>
+    <string name="activity_type_listening">Слухае</string>
+    <string name="activity_type_watching">Глядзіць</string>
+    <string name="activity_type_custom_status">Уласны статус</string>
+    <string name="activity_type_competing">Спаборніцтва</string>
+    <string name="activity_type_hang_status">Стан Hang</string>
+    <string name="activity_type_auto">Аўтаматычна</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Аўтаматычна · %1$s</string>

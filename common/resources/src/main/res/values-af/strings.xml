@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Competeer teen %1$s</string>
     <string name="activity_competitive">Mededingend</string>
     <string name="activity_streaming_title">Stroom by %1$s</string>
+    <string name="activity_type_playing">Speel</string>
+    <string name="activity_type_streaming">Stroom</string>
+    <string name="activity_type_listening">Luister</string>
+    <string name="activity_type_watching">Kyk</string>
+    <string name="activity_type_custom_status">Aangepaste status</string>
+    <string name="activity_type_competing">Mededingend</string>
+    <string name="activity_type_hang_status">Hang-status</string>
+    <string name="activity_type_auto">Outomaties</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Outomaties · %1$s</string>

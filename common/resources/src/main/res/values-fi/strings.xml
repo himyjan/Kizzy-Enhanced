@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Kilpailee lajissa %1$s</string>
     <string name="activity_competitive">Kilpailullinen</string>
     <string name="activity_streaming_title">Suoratoistaa kanavalla %1$s</string>
+    <string name="activity_type_playing">Pelaaminen</string>
+    <string name="activity_type_streaming">Suoratoisto</string>
+    <string name="activity_type_listening">Kuuntelu</string>
+    <string name="activity_type_watching">Katselu</string>
+    <string name="activity_type_custom_status">Mukautettu tila</string>
+    <string name="activity_type_competing">Kilpailu</string>
+    <string name="activity_type_hang_status">Hang-tila</string>
+    <string name="activity_type_auto">Automaattinen</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automaattinen · %1$s</string>

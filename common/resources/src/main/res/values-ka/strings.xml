@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">შეჯიბრება %1$s</string>
     <string name="activity_competitive">შეჯიბრებითი</string>
     <string name="activity_streaming_title">ასტრიმავს %1$s-ზე</string>
+    <string name="activity_type_playing">თამაშობს</string>
+    <string name="activity_type_streaming">გადაცემა</string>
+    <string name="activity_type_listening">უსმენებს</string>
+    <string name="activity_type_watching">უყურებს</string>
+    <string name="activity_type_custom_status">მორგებული სტატუსი</string>
+    <string name="activity_type_competing">შეჯიბრება</string>
+    <string name="activity_type_hang_status">Hang სტატუსი</string>
+    <string name="activity_type_auto">ავტომატური</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">ავტომატური · %1$s</string>

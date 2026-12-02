@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$s менен меришке</string>
     <string name="activity_competitive">Мелдеш</string>
     <string name="activity_streaming_title">%1$s\'ге тартып жатат</string>
+    <string name="activity_type_playing">Оюн ойноп жатат</string>
+    <string name="activity_type_streaming">Трансляция</string>
+    <string name="activity_type_listening">Угуп жатат</string>
+    <string name="activity_type_watching">Көрүп жатат</string>
+    <string name="activity_type_custom_status">Ыңгайлаштырылган абал</string>
+    <string name="activity_type_competing">Мелдеш</string>
+    <string name="activity_type_hang_status">Hang абалы</string>
+    <string name="activity_type_auto">Автоматтык</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Автоматтуу · %1$s</string>

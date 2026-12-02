@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Такмичи се у %1$s</string>
     <string name="activity_competitive">Такмичарски</string>
     <string name="activity_streaming_title">Стрими на %1$s</string>
+    <string name="activity_type_playing">Игра</string>
+    <string name="activity_type_streaming">Стрим</string>
+    <string name="activity_type_listening">Слуша</string>
+    <string name="activity_type_watching">Гледа</string>
+    <string name="activity_type_custom_status">Прилагођени статус</string>
+    <string name="activity_type_competing">Такмичење</string>
+    <string name="activity_type_hang_status">Hang статус</string>
+    <string name="activity_type_auto">Аутоматски</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Аутоматски · %1$s</string>

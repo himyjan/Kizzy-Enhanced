@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Deltager i %1$s</string>
     <string name="activity_competitive">Kompetitiv</string>
     <string name="activity_streaming_title">Streamer fra %1$s</string>
+    <string name="activity_type_playing">Spiller</string>
+    <string name="activity_type_streaming">Streamer</string>
+    <string name="activity_type_listening">Lytter</string>
+    <string name="activity_type_watching">Ser</string>
+    <string name="activity_type_custom_status">Brugerdefineret status</string>
+    <string name="activity_type_competing">Konkurrerer</string>
+    <string name="activity_type_hang_status">Hang-status</string>
+    <string name="activity_type_auto">Automatisk</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automatisk · %1$s</string>

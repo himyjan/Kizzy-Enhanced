@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Συμμετέχει στο %1$s</string>
     <string name="activity_competitive">Ανταγωνιστικό</string>
     <string name="activity_streaming_title">Κάνει ροή στο %1$s</string>
+    <string name="activity_type_playing">Παίζει</string>
+    <string name="activity_type_streaming">Ροή</string>
+    <string name="activity_type_listening">Ακούει</string>
+    <string name="activity_type_watching">Βλέπει</string>
+    <string name="activity_type_custom_status">Προσαρμοσμένη κατάσταση</string>
+    <string name="activity_type_competing">Ανταγωνισμός</string>
+    <string name="activity_type_hang_status">Κατάσταση Hang</string>
+    <string name="activity_type_auto">Αυτόματα</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Αυτόματα · %1$s</string>

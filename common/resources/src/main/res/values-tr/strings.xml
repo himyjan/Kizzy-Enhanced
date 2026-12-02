@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$s yarışmasında yarışıyor</string>
     <string name="activity_competitive">Rekabetçi</string>
     <string name="activity_streaming_title">%1$s Yayın Yapıyor</string>
+    <string name="activity_type_playing">Oynuyor</string>
+    <string name="activity_type_streaming">Yayın</string>
+    <string name="activity_type_listening">Dinliyor</string>
+    <string name="activity_type_watching">İzliyor</string>
+    <string name="activity_type_custom_status">Özel Durum</string>
+    <string name="activity_type_competing">Rekabet</string>
+    <string name="activity_type_hang_status">Hang Durumu</string>
+    <string name="activity_type_auto">Otomatik</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatik · %1$s</string>

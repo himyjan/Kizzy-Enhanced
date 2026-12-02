@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">Pêşbaziyê dike: %1$s</string>
     <string name="activity_competitive">Pêşbazî</string>
     <string name="activity_streaming_title">Weşan dike: %1$s</string>
+    <string name="activity_type_playing">Dilîstin</string>
+    <string name="activity_type_streaming">Weşan</string>
+    <string name="activity_type_listening">Guhdarî</string>
+    <string name="activity_type_watching">Temaşe</string>
+    <string name="activity_type_custom_status">Rewşa xwerû</string>
+    <string name="activity_type_competing">Pêşbazî</string>
+    <string name="activity_type_hang_status">Rewşa daleqandî</string>
+    <string name="activity_type_auto">Otomatîk</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Otomatîk · %1$s</string>

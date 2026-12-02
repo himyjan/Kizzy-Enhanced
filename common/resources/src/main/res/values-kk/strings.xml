@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">%1$s-пен бәсекелесуде</string>
     <string name="activity_competitive">Жарыстық</string>
     <string name="activity_streaming_title">%1$s-ке таратып отыр</string>
+    <string name="activity_type_playing">Ойнап жатыр</string>
+    <string name="activity_type_streaming">Тарату</string>
+    <string name="activity_type_listening">Тыңдап жатыр</string>
+    <string name="activity_type_watching">Қарап жатыр</string>
+    <string name="activity_type_custom_status">Реттелген күй</string>
+    <string name="activity_type_competing">Жарыс</string>
+    <string name="activity_type_hang_status">Hang күйі</string>
+    <string name="activity_type_auto">Автоматты</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Автоматты · %1$s</string>

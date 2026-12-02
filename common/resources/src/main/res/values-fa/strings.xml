@@ -129,6 +129,14 @@
     <string name="activity_competiting_title">در حال رقابت با %1$s</string>
     <string name="activity_competitive">رقابتی</string>
     <string name="activity_streaming_title">در حال پخش در %1$s</string>
+    <string name="activity_type_playing">بازی</string>
+    <string name="activity_type_streaming">پخش زنده</string>
+    <string name="activity_type_listening">شنیدن</string>
+    <string name="activity_type_watching">تماشا</string>
+    <string name="activity_type_custom_status">وضعیت سفارشی</string>
+    <string name="activity_type_competing">رقابت</string>
+    <string name="activity_type_hang_status">وضعیت هنگ</string>
+    <string name="activity_type_auto">خودکار</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">خودکار · %1$s</string>

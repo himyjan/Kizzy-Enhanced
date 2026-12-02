@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">%1$s-இல் போட்டியிடுகிறது</string>
     <string name="activity_competitive">போட்டி</string>
     <string name="activity_streaming_title">%1$s-இல் நேரலை</string>
+    <string name="activity_type_playing">விளையாட்டு</string>
+    <string name="activity_type_streaming">நேரலை</string>
+    <string name="activity_type_listening">கேட்டல்</string>
+    <string name="activity_type_watching">பார்த்தல்</string>
+    <string name="activity_type_custom_status">தனிப்பயன் நிலை</string>
+    <string name="activity_type_competing">போட்டி</string>
+    <string name="activity_type_hang_status">ஹேங் நிலை</string>
+    <string name="activity_type_auto">தானியங்கி</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">தானியங்கி · %1$s</string>

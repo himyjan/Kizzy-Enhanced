@@ -128,6 +128,14 @@
     <string name="activity_competiting_title">Competint a %1$s</string>
     <string name="activity_competitive">Competitiu</string>
     <string name="activity_streaming_title">Emés a %1$s</string>
+    <string name="activity_type_playing">Jugant</string>
+    <string name="activity_type_streaming">En directe</string>
+    <string name="activity_type_listening">Escoltant</string>
+    <string name="activity_type_watching">Veient</string>
+    <string name="activity_type_custom_status">Estat personalitzat</string>
+    <string name="activity_type_competing">Competint</string>
+    <string name="activity_type_hang_status">Estat Hang</string>
+    <string name="activity_type_auto">Automàtic</string>
 
     <!-- Activity type auto-detection and overrides -->
     <string name="auto_detect_template">Automàtic · %1$s</string>
