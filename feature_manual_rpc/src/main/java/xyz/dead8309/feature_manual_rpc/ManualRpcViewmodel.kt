@@ -87,7 +87,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
         UiState(
             instanceId = instanceId,
             isAppsLoading = true,
-            isAppsRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_APPS_RPC), true],
+            isAppsRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_APPS_RPC), false],
             isMediaRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_MEDIA_RPC), true],
             templateName = Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_NAME), ""],
             templateDetails = Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_DETAILS), ""],
@@ -161,7 +161,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
     }
 
     private fun restartServiceIfRunning() {
-        if (!AppUtils.ManualRpcRunning()) return
+        if (!AppUtils.manualRpcRunning()) return
         val targetId = instanceId ?: com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
         val intent = Intent(context, ManualRpc::class.java).apply {
             action = Constants.ACTION_RESTART_SERVICE

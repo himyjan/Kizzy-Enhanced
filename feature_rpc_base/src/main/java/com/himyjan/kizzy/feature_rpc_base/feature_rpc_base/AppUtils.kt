@@ -113,9 +113,6 @@ object AppUtils {
 
     fun manualRpcRunning(): Boolean = isServiceClassRunning(ManualRpc::class.java.name)
 
-    @Deprecated("Use manualRpcRunning() instead", ReplaceWith("manualRpcRunning()"))
-    fun ManualRpcRunning(): Boolean = manualRpcRunning()
-
     fun isServiceClassRunning(className: String): Boolean {
         if (className in activeRpcServices) return true
         if (!::activityManager.isInitialized) return false

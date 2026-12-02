@@ -56,7 +56,7 @@ data class UiState(
     val instanceId: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isAppsRpcPartEnabled: Boolean = true,
+    val isAppsRpcPartEnabled: Boolean = false,
     val isMediaRpcPartEnabled: Boolean = true,
     /**
      * Whether the activity type of an app is detected automatically. The switch
