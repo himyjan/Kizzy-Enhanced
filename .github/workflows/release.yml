@@ -165,19 +165,19 @@ jobs:
           convert "$SRC" -resize 324x324 -colorspace gray app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png
           convert "$SRC" -resize 432x432 -colorspace gray app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
 
-      - name: Build Release App Bundle
+      - name: Build Play Release App Bundle
         env:
           KEYSTORE_PASSWORD: kizzyfork
           KEY_ALIAS: kizzyfork
           KEY_PASSWORD: kizzyfork
-        run: ./gradlew --no-daemon --max-workers=2 clean :data:kspReleaseKotlin :feature_rpc_base:kspReleaseKotlin :app:bundleRelease -PenableAbiSplits=false
+        run: ./gradlew --no-daemon --max-workers=2 clean :data:kspReleaseKotlin :feature_rpc_base:kspReleaseKotlin :app:bundlePlayRelease -PenableAbiSplits=false
 
-      - name: Assemble Release APKs (splits.abi)
+      - name: Assemble Play Release APKs (splits.abi)
         env:
           KEYSTORE_PASSWORD: kizzyfork
           KEY_ALIAS: kizzyfork
           KEY_PASSWORD: kizzyfork
-        run: ./gradlew --no-daemon --max-workers=2 :app:assembleRelease -PenableAbiSplits=true
+        run: ./gradlew --no-daemon --max-workers=2 :app:assemblePlayRelease -PenableAbiSplits=true
 
       - name: Analyze R8 Configuration
         run: ./gradlew :app:analyzeReleaseR8Config --no-daemon
@@ -195,13 +195,13 @@ jobs:
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
-          APK_DIR="app/build/outputs/apk/release"
-          AAB_DIR="app/build/outputs/bundle/release"
+          APK_DIR="app/build/outputs/apk/playRelease"
+          AAB_DIR="app/build/outputs/bundle/playRelease"
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
           mkdir -p "$APK_DIR" "$BUNDLETOOL_OUT"
 
           # Rename split/universal release APKs to KizzyEnhanced-<versionCode>-<abi>.apk.
-          for APK in "$APK_DIR"/app-*-release.apk; do
+          for APK in "$APK_DIR"/app-playRelease-*.apk; do
             [ -f "$APK" ] || continue
             BASE_NAME=$(basename "$APK" .apk)
             TARGET="${BASE_NAME#app-}"
@@ -209,8 +209,8 @@ jobs:
             cp "$APK" "$APK_DIR/KizzyEnhanced-${VER}-${TARGET}.apk"
           done
 
-          if [ -f "$AAB_DIR/app-release.aab" ]; then
-            mv "$AAB_DIR/app-release.aab" "$AAB_DIR/KizzyEnhanced-${VER}.aab"
+          if [ -f "$AAB_DIR/app-playRelease.aab" ]; then
+            mv "$AAB_DIR/app-playRelease.aab" "$AAB_DIR/KizzyEnhanced-${VER}.aab"
           fi
           AAB="$AAB_DIR/KizzyEnhanced-${VER}.aab"
 
@@ -266,7 +266,7 @@ jobs:
           set -euo pipefail
           VER="${VERSION_CODE}"
           TAG="${TAG_NAME}"
-          APK_DIR="app/build/outputs/apk/release"
+          APK_DIR="app/build/outputs/apk/playRelease"
           PREV_DIR="$RUNNER_TEMP/prev-release"
           ENTRY_DELTA_DIR="$RUNNER_TEMP/entry-deltas"
           ENTRY_LINES_FILE="$RUNNER_TEMP/entry_deltas_items.jsonl"
@@ -360,7 +360,7 @@ jobs:
           VER="${VERSION_CODE}"
           VNAME="${VERSION_NAME}"
           TAG="${TAG_NAME}"
-          APK_DIR="app/build/outputs/apk/release"
+          APK_DIR="app/build/outputs/apk/playRelease"
           PREV_DIR="$RUNNER_TEMP/prev-release"
           DELTA_DIR="$RUNNER_TEMP/delta-patches"
           DELTA_LINES_FILE="$RUNNER_TEMP/deltas_items.jsonl"
@@ -527,12 +527,12 @@ jobs:
             echo "| File | Architecture / Type | Size | SHA-256 |"
             echo "| :--- | :--- | :--- | :--- |"
             for FILE in \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-arm64-v8a.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86_64.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-universal.apk" \
-              "app/build/outputs/bundle/release/KizzyEnhanced-${VER}.aab"
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-arm64-v8a.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86_64.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-universal.apk" \
+              "app/build/outputs/bundle/playRelease/KizzyEnhanced-${VER}.aab"
             do
               [ -f "$FILE" ] || continue
               NAME=$(basename "$FILE")
@@ -556,11 +556,11 @@ jobs:
             printf "## Download All APKs\n\n"
             printf "Download every architecture at once:\n\n"
             for FILE in \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-arm64-v8a.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86_64.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86.apk" \
-              "app/build/outputs/apk/release/KizzyEnhanced-${VER}-universal.apk"
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-arm64-v8a.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86_64.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86.apk" \
+              "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-universal.apk"
             do
               [ -f "$FILE" ] || continue
               NAME=$(basename "$FILE")
@@ -624,17 +624,17 @@ jobs:
         with:
           name: apks-release
           path: |
-            app/build/outputs/apk/release/KizzyEnhanced-${{ env.VERSION_CODE }}-arm64-v8a.apk
-            app/build/outputs/apk/release/KizzyEnhanced-${{ env.VERSION_CODE }}-armeabi-v7a.apk
-            app/build/outputs/apk/release/KizzyEnhanced-${{ env.VERSION_CODE }}-x86_64.apk
-            app/build/outputs/apk/release/KizzyEnhanced-${{ env.VERSION_CODE }}-x86.apk
-            app/build/outputs/apk/release/KizzyEnhanced-${{ env.VERSION_CODE }}-universal.apk
+            app/build/outputs/apk/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}-arm64-v8a.apk
+            app/build/outputs/apk/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}-armeabi-v7a.apk
+            app/build/outputs/apk/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}-x86_64.apk
+            app/build/outputs/apk/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}-x86.apk
+            app/build/outputs/apk/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}-universal.apk
 
       - name: Upload App Bundle
         uses: actions/upload-artifact@v7
         with:
           name: aab-release
-          path: app/build/outputs/bundle/release/KizzyEnhanced-${{ env.VERSION_CODE }}.aab
+          path: app/build/outputs/bundle/playRelease/KizzyEnhanced-${{ env.VERSION_CODE }}.aab
 
       - name: Upload Performance Reports
         uses: actions/upload-artifact@v7
@@ -663,12 +663,12 @@ jobs:
 
           # Stage full APKs, signed AAB, and generated release.json manifest.
           for f in \
-            "app/build/outputs/apk/release/KizzyEnhanced-${VER}-arm64-v8a.apk" \
-            "app/build/outputs/apk/release/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
-            "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86_64.apk" \
-            "app/build/outputs/apk/release/KizzyEnhanced-${VER}-x86.apk" \
-            "app/build/outputs/apk/release/KizzyEnhanced-${VER}-universal.apk" \
-            "app/build/outputs/bundle/release/KizzyEnhanced-${VER}.aab" \
+            "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-arm64-v8a.apk" \
+            "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
+            "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86_64.apk" \
+            "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-x86.apk" \
+            "app/build/outputs/apk/playRelease/KizzyEnhanced-${VER}-universal.apk" \
+            "app/build/outputs/bundle/playRelease/KizzyEnhanced-${VER}.aab" \
             "release.json"
           do
             [ -f "$f" ] && cp "$f" "$STAGE_DIR/"
