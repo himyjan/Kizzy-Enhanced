@@ -122,6 +122,14 @@ object WorkManagerHelper {
     }
 
     /**
+     * Cancels any pending RPC recovery work so the worker doesn't auto-restart
+     * the service after the user explicitly stops it.
+     */
+    fun cancelRpcRecovery(context: Context) {
+        cancelWork(context, WORK_RPC_RECOVERY)
+    }
+
+    /**
      * Schedules the hide-on-pause worker after [delaySeconds] (or immediately/expedited when 0).
      */
     fun scheduleHideRpcOnPause(context: Context, delaySeconds: Long = 1L) {
