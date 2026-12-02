@@ -13,18 +13,40 @@ re-listing everything every time.
 | :--- | :--- | :--- | :--- |
 | Gradle | 8.13.2 | 9.9.2 | Major upgrade |
 | AGP | 8.13.2 | 9.6.0-alpha07 | Major upgrade |
-| Kotlin | 2.1.20 | 2.5.0-RC2 | Major upgrade |
-| KSP | 2.1.20-1.0.31 | 2.3.14 | Major upgrade |
-| Compose BOM | 2025.06.01 | 2026.11.01 | ~1.5 years newer |
+| Kotlin | 1.9.23 | 2.5.0-RC2 | Major upgrade |
+| KSP | (not present) | 2.3.14 | New |
+| Compose BOM | 1.7.6 | 2026.11.01 (alpha) | Major upgrade |
 | Ktor | 2.3.0 | 3.6.2 | Major upgrade |
 | Coil | 2.1.0 | 3.6.3 (Coil3) | Major rewrite |
-| Hilt | 2.56.2 | 2.60.1 | Minor upgrade |
+| Hilt | 2.51.1 | 2.60.1 | Minor upgrade |
+| Hilt AndroidX | (not present) | 1.4.0 | New |
+| Hilt Work | (not present) | 1.4.0 | New |
 | Material | 1.12.0 | 1.14.0 | Minor upgrade |
+| Material3 | 1.3.0 | 1.6.0-alpha01 | Major upgrade |
+| Material3 Adaptive | (not present) | 1.4.0-alpha03 | New |
+| Kotlinx Coroutines | 1.7.3 | 1.11.0 | Major upgrade |
+| JSON Serialization | 1.6.3 | 1.13.0 | Major upgrade |
+| Activity Compose | 1.9.3 | 1.14.0-alpha03 | Major upgrade |
+| AppCompat | 1.7.0 | 1.8.0 | Minor upgrade |
+| Core KTX | 1.13.1 | 1.20.0-alpha01 | Major upgrade |
+| DataStore Preferences | (not present) | 1.3.0 | New |
+| Tink Android | (not present) | 1.24.0 | New |
+| WorkManager | (not present) | 2.12.0 | New |
+| BaselineProfile | (not present) | 1.6.0-alpha02 | New |
+| MacroBenchmark | (not present) | 1.6.0-alpha02 | New |
+| LeakCanary | (not present) | 3.0-alpha-9 | New |
+| Jakarta Inject | javax.inject 1 | 2.0.1 | Replaced |
+| Navigation3 | (not present) | 1.3.0-alpha05 | New |
+| ProfileInstaller | (not present) | 1.4.1 | New |
+| SLF4J Android | (not present) | 2.0.20-0 | New |
+| Tracing | (not present) | 1.0.1 | New |
 
-**Removed:** MMKV, Accompanist, BlankJ UtilCodex, CrashX, AndroidSVG, javax.inject  
-**Added:** Jetpack DataStore 1.3.0, Tink Android 1.24.0, Jetpack BaselineProfile 1.6.0-alpha02, Jetpack MacroBenchmark 1.6.0-alpha02, Coil 3.6.3, WorkManager 2.12.0, Hilt Work 1.4.0, Material3 Adaptive 1.4.0-alpha03  
+**Removed:** MMKV 1.3.16, Accompanist 0.31.0-alpha, BlankJ UtilCodex 1.31.0, CrashX v6.0.19, AndroidSVG 1.4, coil-svg, javax.inject 1  
+**Added:** Jetpack DataStore 1.3.0, Tink Android 1.24.0, Jetpack BaselineProfile 1.6.0-alpha02, Jetpack MacroBenchmark 1.6.0-alpha02, Coil 3.6.3, WorkManager 2.12.0, Hilt Work 1.4.0, Material3 Adaptive 1.4.0-alpha03, LeakCanary 3.0-alpha-9, Jakarta Inject 2.0.1, Navigation3 1.3.0-alpha05, ProfileInstaller 1.4.1, SLF4J 2.x, Tracing 1.0.1, KSP 2.3.14  
 **Critical:** Coil 3 splits the HTTP fetcher — `coil-network-ktor3` was added; without it, remote images fail to load.  
-**HTTP Client:** CIO client replaced with OkHttp client via `ktor-client-okhttp` across all RPC services for better mobile reliability (connection pooling, HTTP/2 multiplexing, Wi-Fi/cellular handoff, robust SSL/TLS).
+**HTTP Client:** Ktor CIO client replaced with OkHttp (`ktor-client-okhttp`) across all RPC services for better mobile reliability (connection pooling, HTTP/2 multiplexing, Wi-Fi/cellular handoff, robust SSL/TLS).  
+**DI Migration:** `javax.inject` replaced with `jakarta.inject` across all Hilt modules.  
+**Secure Storage:** `secure-storage` bundle combines DataStore Preferences + Tink Android for encrypted token storage.
 
 ---
 
