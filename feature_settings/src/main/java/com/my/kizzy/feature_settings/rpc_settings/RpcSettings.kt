@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
@@ -95,6 +96,11 @@ fun RpcSettings(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    val resources = LocalResources.current
+    val authorizationFailedMessage = stringResource(R.string.authorization_failed)
+    val applicationIdInvalidMessage = stringResource(R.string.application_id_invalid)
+    val rpcAppAuthorizedToast2 = stringResource(R.string.rpc_app_authorized_toast, "2")
+    val rpcAppAuthorizedToast3 = stringResource(R.string.rpc_app_authorized_toast, "3")
     val scope = rememberCoroutineScope()
     var isLowResIconsEnabled by remember { mutableStateOf(Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) }
     var autoCheckUpdateEnabled by remember { mutableStateOf(Prefs[Prefs.AUTO_CHECK_UPDATE, true]) }
@@ -282,10 +288,10 @@ fun RpcSettings(
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                                oauth2Error = e.message ?: context.getString(R.string.authorization_failed)
+                                oauth2Error = e.message ?: authorizationFailedMessage
                                 Log.e(LogTags.SETTINGS, "OAuth2 authorization failed", e)
                             } catch (e: Exception) {
-                                oauth2Error = context.getString(R.string.unexpected_error, e.message ?: "")
+                                oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
                                 Log.e(LogTags.SETTINGS, "OAuth2 authorization unexpected failure", e)
                             }
                         }
@@ -356,11 +362,11 @@ fun RpcSettings(
                         try {
                             val result = discordAuth.authorize(currentActivity, "2")
                             Log.d(LogTags.SETTINGS, "OAuth2 slot 2 authorized: len=${result.accessToken.length}")
-                            Toast.makeText(context, context.getString(R.string.rpc_app_authorized_toast, "2"), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, rpcAppAuthorizedToast2, Toast.LENGTH_SHORT).show()
                         } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                            oauth2Error = e.message ?: context.getString(R.string.authorization_failed)
+                            oauth2Error = e.message ?: authorizationFailedMessage
                         } catch (e: Exception) {
-                            oauth2Error = context.getString(R.string.unexpected_error, e.message ?: "")
+                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
                         }
                     }
                 }
@@ -380,11 +386,11 @@ fun RpcSettings(
                         try {
                             val result = discordAuth.authorize(currentActivity, "3")
                             Log.d(LogTags.SETTINGS, "OAuth2 slot 3 authorized: len=${result.accessToken.length}")
-                            Toast.makeText(context, context.getString(R.string.rpc_app_authorized_toast, "3"), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, rpcAppAuthorizedToast3, Toast.LENGTH_SHORT).show()
                         } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                            oauth2Error = e.message ?: context.getString(R.string.authorization_failed)
+                            oauth2Error = e.message ?: authorizationFailedMessage
                         } catch (e: Exception) {
-                            oauth2Error = context.getString(R.string.unexpected_error, e.message ?: "")
+                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
                         }
                     }
                 }
@@ -874,7 +880,7 @@ fun RpcSettings(
                             if (customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() }) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.application_id_invalid),
+                                    applicationIdInvalidMessage,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
@@ -1150,7 +1156,7 @@ fun RpcSettings(
                                                         lastfmPendingToken = token.token
                                                         val authUrl = "https://www.last.fm/api/auth/?api_key=$lastfmApiKey&token=${token.token}"
                                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_authorize_toast), Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_authorize_toast), Toast.LENGTH_LONG).show()
                                                     }
                                                 }
                                             }
@@ -1167,7 +1173,7 @@ fun RpcSettings(
                                                     val session = try {
                                                         LastFMandLibreFM.getSession(lastfmPendingToken!!)
                                                     } catch (e: Exception) {
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_get_session_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_get_session_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
                                                         null
                                                     }
                                                     if (session != null && session.key.isNotEmpty()) {
@@ -1176,9 +1182,9 @@ fun RpcSettings(
                                                         Prefs[Prefs.LASTFM_ENABLED] = true
                                                         isLastFmEnabled = true
                                                         lastfmPendingToken = null
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_logged_in), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in), Toast.LENGTH_SHORT).show()
                                                     } else {
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
                                                     }
                                                 }
                                             }
@@ -1190,14 +1196,14 @@ fun RpcSettings(
                                     TextButton(
                                         onClick = {
                                             if (lastfmUsername.isBlank() || lastfmPassword.isBlank()) {
-                                                Toast.makeText(context, context.getString(R.string.lastfm_enter_credentials), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, resources.getString(R.string.lastfm_enter_credentials), Toast.LENGTH_SHORT).show()
                                             } else {
                                                 scope.launch {
                                                     LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
                                                     val session = try {
                                                         LastFMandLibreFM.getMobileSession(lastfmUsername, lastfmPassword)
                                                     } catch (e: Exception) {
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_login_failed_detail, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed_detail, e.message ?: ""), Toast.LENGTH_LONG).show()
                                                         null
                                                     }
                                                     if (session != null && session.key.isNotEmpty()) {
@@ -1206,9 +1212,9 @@ fun RpcSettings(
                                                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
                                                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
                                                         isLastFmEnabled = true
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_logged_in_as, session.name), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in_as, session.name), Toast.LENGTH_SHORT).show()
                                                     } else {
-                                                        Toast.makeText(context, context.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
                                                     }
                                                 }
                                             }
@@ -1465,11 +1471,11 @@ fun RpcSettings(
                                 TextButton(
                                     onClick = {
                                         if (listenbrainzUserToken.isBlank()) {
-                                            Toast.makeText(context, context.getString(R.string.listenbrainz_enter_token_first), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, resources.getString(R.string.listenbrainz_enter_token_first), Toast.LENGTH_SHORT).show()
                                         } else {
                                             scope.launch {
                                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
-                                                Toast.makeText(context, context.getString(R.string.listenbrainz_token_saved), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, resources.getString(R.string.listenbrainz_token_saved), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }
