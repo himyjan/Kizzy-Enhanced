@@ -240,7 +240,7 @@ class ManualRpc : Service(), RpcTargetHost {
         progressSec: Int = 0,
     ): Notification {
         val stopIntent = Intent(this, ManualRpc::class.java).apply {
-            action = Constants.ACTION_STOP_SERVICE
+            action = Constants.ACTION_RESTART_SERVICE
         }
         val stopPendingIntent = PendingIntent.getService(
             this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE
@@ -261,7 +261,7 @@ class ManualRpc : Service(), RpcTargetHost {
             builder.setLargeIcon(largeImage, this@ManualRpc)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && progressMaxSec > 0) {
-            builder.setProgress(progressMaxSec, progressSec, false)
+            builder.setProgress(progressMaxSize, progressSec, false)
         }
 
         return builder
