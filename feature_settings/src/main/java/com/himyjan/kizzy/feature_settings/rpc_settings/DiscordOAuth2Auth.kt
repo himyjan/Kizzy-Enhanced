@@ -177,25 +177,10 @@ class DiscordOAuth2Auth(
     }
 
     fun launchGatewayLogin(activity: Activity) {
-        val launcher = authTabLauncher
-        val browserPackage = CustomTabsClient.getPackageName(activity, null)
-        val authTabSupported = launcher != null &&
-                browserPackage != null &&
-                CustomTabsClient.isAuthTabSupported(activity, browserPackage)
-
-        if (authTabSupported) {
-            val authTabIntent = AuthTabIntent.Builder()
-                .setEphemeralBrowsingEnabled(true)
-                .build()
-            authTabIntent.launch(launcher, "https://discord.com/login".toUri(), REDIRECT_SCHEME)
-            Log.d(LogTags.OAUTH, "launchGatewayLogin: opened Discord login via AuthTabIntent (ephemeral)")
-        } else {
-            val customTabsIntent = CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .build()
-            customTabsIntent.launchUrl(activity, "https://discord.com/login".toUri())
-            Log.d(LogTags.OAUTH, "launchGatewayLogin: opened Discord login via CustomTabs fallback")
-        }
+        // WebView login used when system browser cannot access Discord OAuth
+        val intent = WebViewActivity.createIntent(activity, "https://discord.com/login")
+        activity.startActivity(intent)
+        Log.d(LogTags.OAUTH, "launchGatewayLogin: opened Discord login via WebViewActivity")
     }
 
     fun onActivityResult(resultCode: Int, data: Intent?) {
