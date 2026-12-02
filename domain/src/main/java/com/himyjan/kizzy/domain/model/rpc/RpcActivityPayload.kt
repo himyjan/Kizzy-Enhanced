@@ -63,7 +63,7 @@ data class RpcActivityPayload(
     val flags: Int = 0,
     val url: String? = null,
     val statusDisplayType: Int? = null,
-    val status: String = "online",
+    val status: String? = null,
     val source: String = "unknown",
 ) {
     /** True when there is nothing meaningful to show (presence should be cleared). */

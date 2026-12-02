@@ -910,7 +910,7 @@ class ManualRpc : Service(), RpcTargetHost {
             kizzyRPC?.setStreamUrl(currentStreamUrl)
         }
 
-        val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() } ?: "online"
+        val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         kizzyRPC?.updateRPC(
             commonRpc = commonRpc,
             enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true],

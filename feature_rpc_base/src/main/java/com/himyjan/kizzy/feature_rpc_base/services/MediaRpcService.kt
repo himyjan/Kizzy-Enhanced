@@ -1832,10 +1832,22 @@ class MediaRpcService : Service(), RpcTargetHost {
         super.onDestroy()
     }
 
-    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // RpcTargetHost implementation — hide-RPC-on-pause coordination
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    /**
+     * Returns true when the Media RPC session is currently sending presence.
+     * Used by [ManualAndClonedRpcController] to decide whether to hide Media RPC on pause.
+     */
     override fun isMediaRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
+    /**
+     * Pauses Media RPC presence when media playback pauses.
+     *
+     * Stops the timeline ticker, clears Discord presence, and dismisses the foreground
+     * notification so the user's status does not show stale "Playing" state while paused.
+     */
     override suspend fun pauseMediaRpcForPause() {
         stopTimelineUpdates()
         serviceScope.launch {
@@ -1846,6 +1858,12 @@ class MediaRpcService : Service(), RpcTargetHost {
         } catch (_: Exception) {}
     }
 
+    /**
+     * Resumes Media RPC presence after media playback resumes.
+     *
+     * Restarts the timeline ticker and immediately pushes a fresh presence update
+     * so Discord reflects the current track again.
+     */
     override suspend fun resumeMediaRpcAfterPause() {
         startTimelineUpdates()
         serviceScope.launch {
@@ -1853,16 +1871,37 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Media RPC service does not run Manual RPC, so this is a no-op.
+     * Manual RPC pause/resume on media is handled by [ManualRpc.kt].
+     */
     override fun isManualRpcRunning(): Boolean = false
 
+    /**
+     * No-op: Media RPC service does not own Manual RPC presence.
+     * See [ManualRpc.pauseManualRpcForMedia] for the actual implementation.
+     */
     override suspend fun pauseManualRpcForMedia() {}
 
+    /**
+     * No-op: Media RPC service does not own Manual RPC presence.
+     * See [ManualRpc.resumeManualRpcAfterMedia] for the actual implementation.
+     */
     override suspend fun resumeManualRpcAfterMedia() {}
 
+    /**
+     * Media RPC service runs a single instance only, so there are no cloned instances.
+     */
     override fun getActiveClonedInstanceIds(): Set<String> = emptySet()
 
+    /**
+     * No-op: Media RPC service has no cloned instances to pause.
+     */
     override suspend fun pauseClonedRpcForMedia(instanceId: String) {}
 
+    /**
+     * No-op: Media RPC service has no cloned instances to resume.
+     */
     override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {}
 
     override fun onBind(intent: Intent?): IBinder? {

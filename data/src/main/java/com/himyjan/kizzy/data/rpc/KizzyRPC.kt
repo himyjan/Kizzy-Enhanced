@@ -417,8 +417,8 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    private fun effectiveStatus(explicit: String?): String =
-        explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() } ?: "online"
+    private fun effectiveStatus(explicit: String?): String? =
+        explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() }
 
     /** Builds a Rich Presence payload from builder properties and sends it over the gateway. */
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {

@@ -414,7 +414,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.clearButtons()
         rpc.setName(presenceName)
         rpc.setPartySize(data.partyCurrentSize.toIntOrNull(), data.partyMaxSize.toIntOrNull())
-        rpc.setStatus(data.status.ifEmpty { "online" })
+        rpc.setStatus(data.status?.takeIf { it.isNotEmpty() })
         // Empty type means a normal "Playing" activity. Custom Status (4) only
         // renders its state text and no details, so it must be an explicit choice.
         val resolvedType = data.type.toIntOrNull() ?: ActivityTypeResolver.PLAYING
@@ -601,7 +601,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 button2 = activeBoard.button2Label,
                 button2link = activeBoard.button2Url,
                 url = if (activeBoard.activityType == 1) activeBoard.name else "",
-                status = "online",
+                status = activeBoard.state.takeIf { it.isNotEmpty() },
             )
         } else {
             customConfigs[instanceId]

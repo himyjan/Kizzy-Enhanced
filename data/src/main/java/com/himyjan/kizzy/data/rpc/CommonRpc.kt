@@ -93,7 +93,7 @@ data class CommonRpc(
     val flags: Int = 0,
     val url: String? = null,
     val statusDisplayType: Int? = null,
-    val status: String = "online",
+    val status: String? = null,
     val source: String = "unknown",
     /** Unresolved large artwork source (RpcImage). Resolved at gateway layer. */
     val largeImage: RpcImage? = null,
