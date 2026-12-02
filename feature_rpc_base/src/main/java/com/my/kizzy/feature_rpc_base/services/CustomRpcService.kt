@@ -82,6 +82,10 @@ class CustomRpcService : Service(), RpcTargetHost {
 
     private var foregroundNotificationId: Int = Constants.NOTIFICATION_ID_CUSTOM_RPC
 
+    // True when the user explicitly stopped the service via the notification "exit" button.
+    // Prevents WorkManager RPC recovery worker from auto-restarting the service after exit.
+    private var explicitStop = false
+
     private fun pacerFor(instanceId: String): RpcPacer =
         instancePacers.getOrPut(instanceId) {
             RpcPacer(
@@ -173,6 +177,10 @@ class CustomRpcService : Service(), RpcTargetHost {
         intent?.let { readConsoleMode(it) }
 
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
+            explicitStop = true
+            // Cancel pending RPC recovery worker so WorkManager does not auto-restart
+            // Custom RPC after the user explicitly exits.
+            WorkManagerHelper.cancelRpcRecovery(this)
             val stopInstanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 ?.takeIf { it.isNotBlank() }
 
@@ -456,7 +464,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         val instanceNotificationId = notificationIdFor(instanceId)
         val isBuiltIn = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
         val stopIntent = Intent(this@CustomRpcService, CustomRpcService::class.java).apply {
-            action = Constants.ACTION_RESTART_SERVICE
+            action = Constants.ACTION_STOP_SERVICE
             putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
         }
         val stopPendingIntent = PendingIntent.getService(
@@ -647,8 +655,14 @@ class CustomRpcService : Service(), RpcTargetHost {
     }
 
     override fun onTaskRemoved(intent: Intent?) {
-        Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: app swiped from Recents - keeping Custom RPC alive")
-        WorkManagerHelper.scheduleRpcRecovery(this)
+        // Only schedule RPC recovery when the service was not explicitly stopped by the user.
+        // Process death or unexpected task removal still triggers recovery; user-initiated stop does not.
+        if (!explicitStop) {
+            Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: app swiped from Recents - scheduling RPC recovery")
+            WorkManagerHelper.scheduleRpcRecovery(this)
+        } else {
+            Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
+        }
         super.onTaskRemoved(intent)
     }
 
