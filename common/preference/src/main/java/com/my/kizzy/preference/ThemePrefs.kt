@@ -141,8 +141,8 @@ data class DarkThemePreference(
     fun getDarkThemeDesc(): String {
         return when (darkThemeValue) {
             FOLLOW_SYSTEM -> stringResource(R.string.follow_system)
-            ON -> stringResource(id = R.string.android_on)
-            else -> stringResource(id = R.string.android_off)
+            ON -> stringResource(id = R.string.state_on)
+            else -> stringResource(id = R.string.state_off)
         }
     }
 }

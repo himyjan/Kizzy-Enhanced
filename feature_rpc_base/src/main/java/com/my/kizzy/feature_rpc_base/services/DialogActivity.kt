@@ -43,9 +43,9 @@ class DialogActivity : Activity() {
 
     private fun showDialog() {
         val rpc = arrayOf(
-            getString(R.string.main_appDetection),
-            getString(R.string.main_mediaRpc),
-            getString(R.string.main_ManualRpc)
+            getString(R.string.app_detection),
+            getString(R.string.media_rpc),
+            getString(R.string.manual_rpc)
         )
         val dialog = MaterialAlertDialogBuilder(
             ContextThemeWrapper(this, com.my.kizzy.feature_rpc_base.R.style.MyTileDialogTheme)

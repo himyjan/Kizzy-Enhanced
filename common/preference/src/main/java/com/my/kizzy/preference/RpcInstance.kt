@@ -75,10 +75,10 @@ val BUILT_IN_INSTANCES: List<RpcInstance> = listOf(
  * string resources; user-created clones return their stored [label]. */
 fun RpcInstance.displayLabel(context: Context): String {
     return when (id) {
-        RPC_INSTANCE_MEDIA -> context.getString(com.my.kizzy.resources.R.string.main_mediaRpc)
-        RPC_INSTANCE_MANUAL -> context.getString(com.my.kizzy.resources.R.string.main_ManualRpc)
-        RPC_INSTANCE_CUSTOM -> context.getString(com.my.kizzy.resources.R.string.main_customRpc)
-        RPC_INSTANCE_APP_DETECTION -> context.getString(com.my.kizzy.resources.R.string.main_appDetection)
+        RPC_INSTANCE_MEDIA -> context.getString(com.my.kizzy.resources.R.string.media_rpc)
+        RPC_INSTANCE_MANUAL -> context.getString(com.my.kizzy.resources.R.string.manual_rpc)
+        RPC_INSTANCE_CUSTOM -> context.getString(com.my.kizzy.resources.R.string.custom_rpc)
+        RPC_INSTANCE_APP_DETECTION -> context.getString(com.my.kizzy.resources.R.string.app_detection)
         else -> label
     }
 }

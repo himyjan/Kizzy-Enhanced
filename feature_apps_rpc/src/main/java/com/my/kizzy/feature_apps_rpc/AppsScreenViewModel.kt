@@ -3,19 +3,18 @@ package com.my.kizzy.feature_apps_rpc
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.my.kizzy.data.rpc.ActivityTypeResolver
 import com.my.kizzy.data.utils.getInstalledApps
 import com.my.kizzy.preference.Prefs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Manages loading installed apps and toggling per-app Rich Presence state.
@@ -26,8 +25,6 @@ class AppsScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
     private val _state = MutableStateFlow(AppsState())
     val state: StateFlow<AppsState> = _state.asStateFlow()
 
@@ -36,22 +33,24 @@ class AppsScreenViewModel @Inject constructor(
     }
 
     /**
-     * Loads installed apps on [ioDispatcher], sorts enabled apps first,
+     * Loads installed apps, sorts enabled apps first,
      * and synchronizes both [AppsState.apps] and [AppsState.enabledApps].
+     * Also loads per-app activity type overrides from [Prefs].
      */
     fun refreshInstalledApps() {
-        viewModelScope.launch {
-            val loadedApps = withContext(ioDispatcher) {
-                getInstalledApps(
-                    context = context,
-                    isEnabled = Prefs::isAppEnabled,
-                ).sortedBy { !it.isChecked }
-            }
+        viewModelScope.launch(Dispatchers.IO) {
+            val loadedApps = getInstalledApps(
+                context = context,
+                isEnabled = Prefs::isAppEnabled,
+            ).sortedBy { !it.isChecked }
             val enabledMap = loadedApps.associate { it.pkg to it.isChecked }
+            val activityTypes = Prefs.getAppActivityTypes()
             _state.update {
                 AppsState(
                     apps = loadedApps,
                     enabledApps = enabledMap,
+                    activityTypes = activityTypes,
+                    activityType = ActivityTypeResolver.DEFAULT_TYPE,
                     isLoading = false,
                 )
             }
@@ -65,11 +64,9 @@ class AppsScreenViewModel @Inject constructor(
     fun updateAppEnabled(pkg: String) {
         if (pkg.isBlank()) return
 
-        viewModelScope.launch {
-            val updatedEnabled = withContext(ioDispatcher) {
-                Prefs.saveToPrefs(pkg)
-                Prefs.isAppEnabled(pkg)
-            }
+        viewModelScope.launch(Dispatchers.IO) {
+            Prefs.saveToPrefs(pkg)
+            val updatedEnabled = Prefs.isAppEnabled(pkg)
 
             _state.update { current ->
                 val updatedApps = current.apps.map { app ->
@@ -79,6 +76,51 @@ class AppsScreenViewModel @Inject constructor(
                     apps = updatedApps,
                     enabledApps = current.enabledApps + (pkg to updatedEnabled),
                 )
+            }
+        }
+    }
+
+    /** Enables every app in the App Detection list. */
+    fun selectAllApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val allAppPkgs = state.value.apps.map { it.pkg }
+            Prefs.setAppsEnabled(allAppPkgs)
+            val updated = allAppPkgs.associate { it to true }
+            _state.update { currentState ->
+                currentState.copy(enabledApps = updated)
+            }
+        }
+    }
+
+    /** Disables every app in the App Detection list. */
+    fun deselectAllApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            Prefs.setAppsEnabled(emptyList())
+            val updated = state.value.apps.associate { it.pkg to false }
+            _state.update { currentState ->
+                currentState.copy(enabledApps = updated)
+            }
+        }
+    }
+
+    /**
+     * Stores the activity type of a single app. A null type removes the choice, so
+     * the automatic detection takes over again.
+     */
+    fun updateAppActivityType(pkg: String, activityType: Int?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (activityType == null) {
+                Prefs.clearAppActivityType(pkg)
+            } else {
+                Prefs.saveAppActivityType(pkg, activityType)
+            }
+            ActivityTypeResolver.invalidateCache()
+
+            _state.update { currentState ->
+                val updated = currentState.activityTypes.toMutableMap().apply {
+                    if (activityType == null) remove(pkg) else this[pkg] = activityType
+                }
+                currentState.copy(activityTypes = updated)
             }
         }
     }
