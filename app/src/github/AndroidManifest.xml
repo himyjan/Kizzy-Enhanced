@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.himyjan.kizzy">
+
+    <!-- ============================================================
+         GitHub 變體專屬敏感權限
+         只有建置 githubRelease 時才會合併這個來源集。
+         Play 版不會合併這個檔案，因此不會包含這些權限。
+         ============================================================ -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+</manifest>
