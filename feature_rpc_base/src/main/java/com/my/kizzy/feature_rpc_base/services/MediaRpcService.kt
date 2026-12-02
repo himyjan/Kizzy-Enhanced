@@ -534,7 +534,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         startAppDetectionCoroutine()
 
         val stopIntent = Intent(this, MediaRpcService::class.java).apply {
-            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_RESTART_SERVICE
+            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
         }
         val stopPendingIntent = PendingIntent.getService(
             this, 2, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -1537,7 +1537,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     PendingIntent.getService(
                         this, 2,
                         Intent(this, MediaRpcService::class.java).apply {
-                            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_RESTART_SERVICE
+                            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
                         },
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                     )
@@ -1687,6 +1687,9 @@ class MediaRpcService : Service(), RpcTargetHost {
 
             com.my.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE -> {
                 explicitStop = true
+                // Cancel any pending RPC recovery work so the worker doesn't auto-restart
+                // the service after the user explicitly stops it.
+                WorkManagerHelper.cancelRpcRecovery(this)
                 activeInstanceIds.clear()
                 val remainingTypes = Prefs[Prefs.ACTIVE_RPC_TYPES, ""]
                     .split(',')
@@ -1773,7 +1776,12 @@ class MediaRpcService : Service(), RpcTargetHost {
     override fun onTaskRemoved(intent: Intent?) {
         super.onTaskRemoved(intent)
         logger.d(MEDIA_RPC, "onTaskRemoved: user swiped app from Recents")
-        WorkManagerHelper.scheduleRpcRecovery(this)
+        // Only schedule recovery when the service wasn't explicitly stopped by the user.
+        if (!explicitStop) {
+            WorkManagerHelper.scheduleRpcRecovery(this)
+        } else {
+            logger.d(MEDIA_RPC, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
+        }
     }
 
     override fun onDestroy() {
