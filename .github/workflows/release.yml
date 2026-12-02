@@ -547,14 +547,14 @@ jobs:
                 *.aab*) ARCH="Android App Bundle (Play Store / bundletool)" ;;
                 *) ARCH="Release Package" ;;
               esac
-              printf "| `%s` | %s | %s | `%s` |\n" "$NAME" "$ARCH" "$SIZE" "$HASH"
+              printf '| `%s` | %s | %s | `%s` |\n' "$NAME" "$ARCH" "$SIZE" "$HASH"
             done
           } > download-table.md
 
           # Combined "All APKs" download block for one-click access to every architecture.
           {
-            printf "## Download All APKs\n\n"
-            printf "Download every architecture at once:\n\n"
+            printf '## Download All APKs\n\n'
+            printf 'Download every architecture at once:\n\n'
             for FILE in \
               "app/build/outputs/apk/githubRelease/KizzyEnhanced-${VER}-arm64-v8a.apk" \
               "app/build/outputs/apk/githubRelease/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
@@ -571,9 +571,9 @@ jobs:
                 *x86*) ARCH="x86 (32-bit emulators)" ;;
                 *universal*) ARCH="Universal (Standalone, all architectures)" ;;
               esac
-              printf "- **%s** (%s): https://github.com/%s/releases/download/%s/%s\n" "$NAME" "$ARCH" "${GITHUB_REPOSITORY}" "$TAG" "$NAME"
+              printf -- '- **%s** (%s): https://github.com/%s/releases/download/%s/%s\n' "$NAME" "$ARCH" "${GITHUB_REPOSITORY}" "$TAG" "$NAME"
             done
-            printf "\n"
+            printf '\n'
           } > download-all.md
 
           NOTES="${{ github.event.inputs.notes_en }}"
@@ -582,41 +582,41 @@ jobs:
           fi
 
           {
-            printf "## Kizzy Enhanced %s (%s)\n\n" "$VNAME" "$VER"
-            printf "%s\n\n" "$NOTES"
-            printf -- "---\n\n"
-            printf "## Downloads\n\n"
+            printf '## Kizzy Enhanced %s (%s)\n\n' "$VNAME" "$VER"
+            printf '%s\n\n' "$NOTES"
+            printf '%s\n\n' '---'
+            printf '## Downloads\n\n'
             cat download-table.md
-            printf "\n"
+            printf '\n'
             cat download-all.md
-            printf -- "---\n\n"
-            printf "## R8 Configuration Analysis Report\n\n"
-            printf "The R8 optimization analysis report has been generated and is available as a release asset below.\n"
-            printf "Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n"
-            printf -- "---\n\n"
+            printf '%s\n\n' '---'
+            printf '## R8 Configuration Analysis Report\n\n'
+            printf 'The R8 optimization analysis report has been generated and is available as a release asset below.\n'
+            printf 'Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n'
+            printf '%s\n\n' '---'
             cat changelog.md
-            printf "\n---\n\n"
-            printf "## Release Summary\n\n"
-            printf "| Field | Value |\n"
-            printf "| :--- | :--- |\n"
-            printf "| Package | `com.my.kizzy.enhanced` |\n"
-            printf "| Version | `%s` |\n" "$VNAME"
-            printf "| Version Code | `%s` |\n" "$VER"
-            printf "| Base Project | Kizzy by dead8309 |\n"
-            printf "| Base Commit | `5e494d94a2c05e4d56b75ac80aae51dba4436905` |\n"
-            printf "| Full Feature List | [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) |\n"
-            printf "| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n"
-            printf -- "---\n\n"
-            printf "## Installation\n\n"
-            printf "1. Download [**KizzyEnhanced-%s-arm64-v8a.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-arm64-v8a.apk) (or [**KizzyEnhanced-%s-universal.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-universal.apk) if you are unsure of your device's CPU).\n" \
+            printf '\n%s\n\n' '---'
+            printf '## Release Summary\n\n'
+            printf '| Field | Value |\n'
+            printf '| :--- | :--- |\n'
+            printf '| Package | `com.my.kizzy.enhanced` |'
+            printf '| Version | `%s` |' "$VNAME"
+            printf '| Version Code | `%s` |' "$VER"
+            printf '| Base Project | Kizzy by dead8309 |'
+            printf '| Base Commit | `5e494d94a2c05e4d56b75ac80aae51dba4436905` |'
+            printf '| Full Feature List | [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) |'
+            printf '| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n'
+            printf '%s\n\n' '---'
+            printf '## Installation\n\n'
+            printf '1. Download [**KizzyEnhanced-%s-arm64-v8a.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-arm64-v8a.apk) (or [**KizzyEnhanced-%s-universal.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-universal.apk) if you are unsure of your device'\''s CPU).\n' \
               "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER" \
               "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER"
-            printf "2. Open the APK file on your Android device.\n"
-            printf "3. If prompted, allow \"Install from unknown sources\".\n"
-            printf "4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n"
-            printf -- "---\n\n"
-            printf "## Full Feature History\n\n"
-            printf "See [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) for the complete list of features, bug fixes, and dependency changes.\n\n"
+            printf '2. Open the APK file on your Android device.\n'
+            printf '3. If prompted, allow "Install from unknown sources".\n'
+            printf '4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n'
+            printf '%s\n\n' '---'
+            printf '## Full Feature History\n\n'
+            printf 'See [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) for the complete list of features, bug fixes, and dependency changes.\n\n'
           } > release-notes.md
 
       - name: Upload Standalone Release APKs
