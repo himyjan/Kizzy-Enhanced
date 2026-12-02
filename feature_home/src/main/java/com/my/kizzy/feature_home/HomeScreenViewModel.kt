@@ -33,6 +33,7 @@ import com.my.kizzy.domain.model.update.UpdateUiEvent
 import com.my.kizzy.domain.model.update.UpdateUiState
 import com.my.kizzy.domain.repository.ReleaseUpdateRepository
 import com.my.kizzy.domain.use_case.check_for_update.CheckForUpdateUseCase
+import com.my.kizzy.resources.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
@@ -224,7 +225,7 @@ class HomeScreenViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _updateState.value = UpdateDownloadState.Failed(
-                    reason = e.message?.takeIf { it.isNotBlank() } ?: "Update preparation failed",
+                    reason = e.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.update_prepare_failed),
                     cause = e,
                 )
             }
@@ -243,7 +244,7 @@ class HomeScreenViewModel @Inject constructor(
 
             is InstallLaunchResult.PermissionSettingsOpened -> {
                 _updateState.value = UpdateDownloadState.Failed(
-                    reason = "Please enable 'Install unknown apps' for Kizzy, then retry.",
+                    reason = context.getString(R.string.update_enable_unknown_apps),
                     cause = null,
                 )
             }
@@ -251,7 +252,7 @@ class HomeScreenViewModel @Inject constructor(
             is InstallLaunchResult.Failed -> {
                 _updateState.value = UpdateDownloadState.Failed(
                     reason = launchResult.reason.takeIf { it.isNotBlank() }
-                        ?: "Failed to launch APK installer",
+                        ?: context.getString(R.string.apk_installer_launch_failed),
                     cause = null,
                 )
             }
@@ -324,9 +325,9 @@ class HomeScreenViewModel @Inject constructor(
             }.onFailure { throwable ->
                 _uiState.value = _uiState.value.copy(
                     stage = UpdateStage.FAILED,
-                    errorMessage = throwable.message ?: "Failed to prepare update",
+                    errorMessage = throwable.message ?: context.getString(R.string.update_prepare_failed),
                 )
-                _events.tryEmit(UpdateUiEvent.InstallFailed(throwable.message ?: "Failed to prepare update"))
+                _events.tryEmit(UpdateUiEvent.InstallFailed(throwable.message ?: context.getString(R.string.update_prepare_failed)))
             }
         }
     }
@@ -380,13 +381,13 @@ class HomeScreenViewModel @Inject constructor(
             is InstallLaunchResult.PermissionSettingsOpened -> {
                 _uiState.value = _uiState.value.copy(
                     stage = UpdateStage.FAILED,
-                    errorMessage = "Please enable 'Install unknown apps' for Kizzy, then retry.",
+                    errorMessage = context.getString(R.string.update_enable_unknown_apps),
                 )
                 false
             }
             is InstallLaunchResult.Failed -> {
                 markInstallLaunchFailed(launchResult.reason.takeIf { it.isNotBlank() }
-                    ?: "Failed to launch APK installer")
+                    ?: context.getString(R.string.apk_installer_launch_failed))
                 false
             }
         }
@@ -423,7 +424,7 @@ class HomeScreenViewModel @Inject constructor(
         if (candidate.source == PreparedApkSource.ENTRY_DELTA) {
             val failureKey = "${candidate.targetVersionCode}:${candidate.abi}"
             if (failedEntryDeltaKeys.add(failureKey)) {
-                val reason = "Entry-delta install did not complete; downloading full APK."
+                val reason = context.getString(R.string.update_entry_delta_fallback)
                 _uiState.value = _uiState.value.copy(
                     stage = UpdateStage.FALLING_BACK_TO_FULL_APK,
                     source = PreparedApkSource.FULL_APK,

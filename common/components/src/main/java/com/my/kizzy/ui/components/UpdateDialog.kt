@@ -187,7 +187,7 @@ fun UpdateDialog(
         icon = {
             Icon(
                 painter = painterResource(R.drawable.ic_update),
-                contentDescription = "Update",
+                contentDescription = stringResource(R.string.update),
             )
         },
         title = {

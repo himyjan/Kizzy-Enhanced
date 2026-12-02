@@ -722,21 +722,22 @@ fun Home(
             // Delta / full-APK OTA preparation, ready-to-install, and error dialogs.
             when (val ota = currentOtaState) {
                 is UpdateDownloadState.Progress -> {
+                    val stageText = when (ota.stage) {
+                        UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> stringResource(R.string.ota_stage_downloading_delta)
+                        UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> stringResource(R.string.ota_stage_applying_delta)
+                        UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE -> stringResource(R.string.ota_stage_downloading_entry_bundle)
+                        UpdateDownloadState.Progress.Stage.APPLYING_ENTRY_DELTA -> stringResource(R.string.ota_stage_applying_entry_delta)
+                        UpdateDownloadState.Progress.Stage.REBUILDING_APK -> stringResource(R.string.ota_stage_rebuilding_apk)
+                        UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> stringResource(R.string.ota_stage_downloading_update)
+                        UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> stringResource(R.string.ota_stage_verifying_checksum)
+                    }
                     AlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false
                         },
                         title = {
-                            Text(text = when (ota.stage) {
-                                UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
-                                UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
-                                UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE -> "Downloading Entry Bundle"
-                                UpdateDownloadState.Progress.Stage.APPLYING_ENTRY_DELTA -> "Applying Entry Delta"
-                                UpdateDownloadState.Progress.Stage.REBUILDING_APK -> "Rebuilding APK"
-                                UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
-                                UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
-                            })
+                            Text(text = stageText)
                         },
                         text = {
                             Column(
@@ -744,15 +745,7 @@ fun Home(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = when (ota.stage) {
-                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA -> "Downloading Delta"
-                                        UpdateDownloadState.Progress.Stage.APPLYING_DELTA -> "Applying Delta"
-                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE -> "Downloading Entry Bundle"
-                                        UpdateDownloadState.Progress.Stage.APPLYING_ENTRY_DELTA -> "Applying Entry Delta"
-                                        UpdateDownloadState.Progress.Stage.REBUILDING_APK -> "Rebuilding APK"
-                                        UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> "Downloading Update"
-                                        UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> "Verifying Checksum"
-                                    },
+                                    text = stageText,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                                 val progress = ota.totalBytes?.let { total -> ota.bytesRead.toFloat() / total.toFloat() }
@@ -786,7 +779,7 @@ fun Home(
                             onDismissOtaState()
                             showUpdateDialog = false
                         },
-                        title = { Text(text = "Update Ready") },
+                        title = { Text(text = stringResource(R.string.ota_update_ready)) },
                         text = {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -794,15 +787,14 @@ fun Home(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = "${ota.versionName} (${ota.versionCode}) is ready to install.",
+                                    text = stringResource(R.string.ota_ready_to_install, ota.versionName, ota.versionCode),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Text(
-                                    text = if (ota.usedDelta) {
-                                        "Reconstructed via ABI delta patch & verified."
-                                    } else {
-                                        "Full APK downloaded & verified."
-                                    },
+                                    text = stringResource(
+                                        if (ota.usedDelta) R.string.ota_reconstructed_delta
+                                        else R.string.ota_full_apk_verified
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -815,7 +807,7 @@ fun Home(
                                     onInstallApk(java.io.File(ota.apkAbsolutePath), hostActivity)
                                 },
                             ) {
-                                Text(text = "Install")
+                                Text(text = stringResource(R.string.ota_install))
                             }
                         },
                         dismissButton = {
@@ -838,7 +830,7 @@ fun Home(
                             showUpdateDialog = false
                         },
                         title = {
-                            Text(text = "Update Error")
+                            Text(text = stringResource(R.string.ota_update_error))
                         },
                         text = {
                             Text(
