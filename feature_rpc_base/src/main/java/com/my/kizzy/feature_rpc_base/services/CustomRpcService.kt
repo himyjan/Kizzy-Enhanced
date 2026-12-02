@@ -423,8 +423,9 @@ class CustomRpcService : Service(), RpcTargetHost {
             }
         }
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
-            rpc.setStartTimestamps(data.timestampsStart.toLongOrNull())
-            rpc.setStopTimestamps(data.timestampsStop.toLongOrNull())
+            val now = System.currentTimeMillis()
+            data.timestampsStart.toLongOrNull()?.let { rpc.setStartOffsetMs(now - it) }
+            data.timestampsStop.toLongOrNull()?.let { rpc.setEndOffsetMs(it - now) }
         }
         rpc.setButton1(data.button1.ifEmpty { null }, data.button1link.ifEmpty { null })
         rpc.setButton2(data.button2.ifEmpty { null }, data.button2link.ifEmpty { null })

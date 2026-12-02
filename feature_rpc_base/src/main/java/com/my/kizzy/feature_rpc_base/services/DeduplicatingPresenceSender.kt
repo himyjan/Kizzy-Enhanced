@@ -94,8 +94,8 @@ class DeduplicatingPresenceSender(
             a.applicationId == b.applicationId &&
             a.assets?.largeImage == b.assets?.largeImage &&
             a.assets?.smallImage == b.assets?.smallImage &&
-            a.timestamps?.start == b.timestamps?.start &&
-            a.timestamps?.end == b.timestamps?.end &&
+            a.startOffset == b.startOffset &&
+            a.endOffset == b.endOffset &&
             a.status == b.status
     }
 }

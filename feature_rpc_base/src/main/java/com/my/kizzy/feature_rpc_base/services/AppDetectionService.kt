@@ -18,7 +18,7 @@ import com.my.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.my.kizzy.data.rpc.KizzyRPC
 import com.my.kizzy.data.rpc.LastPresence
 import com.my.kizzy.data.rpc.MultiRpcManager
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
+import kotlin.time.Duration.Companion.milliseconds
 import com.my.kizzy.domain.interfaces.LogTags
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.feature_rpc_base.Constants
@@ -322,7 +322,8 @@ class AppDetectionService : Service() {
                 type = 0, // Playing activity
                 details = details,
                 state = state,
-                timestamps = ActivityTimestamps(start = startMs / 1000, end = null),
+                startOffset = startMs.milliseconds,
+                endOffset = null,
                 statusDisplayType = null,
                 packageName = runningApp.packageName,
                 appName = appLabel,

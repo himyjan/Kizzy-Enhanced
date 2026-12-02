@@ -1,6 +1,6 @@
 /*
  *
- *  ******************************************************************
+ * ******************************************************************
  *  *  * Copyright (C) 2022
  *  *  * RichMediaMetadata.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
@@ -12,7 +12,7 @@
 package com.my.kizzy.data.get_current_data.media
 
 import com.my.kizzy.data.rpc.RpcImage
-import com.my.kizzy.domain.model.rpc.ActivityTimestamps
+import kotlin.time.Duration
 
 /**
  * Rich snapshot of an active Android media session resolved for Discord Rich Presence
@@ -60,7 +60,7 @@ data class RichMediaMetadata(
     val playbackState: Int? = null,
     val duration: Long = 0L,
     val position: Long = 0L,
-    val timestamps: ActivityTimestamps? = null,
+    val startOffset: Duration? = null,
     val audioChannels: String? = null,
     val allArtists: List<String> = emptyList(),
     /**
