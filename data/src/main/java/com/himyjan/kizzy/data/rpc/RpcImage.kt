@@ -22,6 +22,8 @@ import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -61,14 +63,16 @@ sealed class RpcImage {
             if (packageName.isBlank()) return null
             val targetContext = this.context ?: context ?: return null
 
-            val bitmap = try {
-                targetContext.getAppInfo(packageName)
-                    .toBitmap(targetContext)
-                    ?.scaleToMaxDimension(MAX_ICON_DIMENSION)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
+            val bitmap = withContext(Dispatchers.IO) {
+                try {
+                    targetContext.getAppInfo(packageName)
+                        .toBitmap(targetContext)
+                        ?.scaleToMaxDimension(MAX_ICON_DIMENSION)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
             } ?: return null
 
             val compressFormat = if (Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) {
@@ -76,12 +80,14 @@ sealed class RpcImage {
             } else {
                 Bitmap.CompressFormat.PNG
             }
-            val tempFile: File = bitmap.toFile(
-                context = targetContext,
-                outputPathFolder = "images/icons",
-                compressFormat = compressFormat,
-                quality = JPEG_QUALITY,
-            ) ?: return null
+            val tempFile: File = withContext(Dispatchers.IO) {
+                bitmap.toFile(
+                    context = targetContext,
+                    outputPathFolder = "images/icons",
+                    compressFormat = compressFormat,
+                    quality = JPEG_QUALITY,
+                )
+            } ?: return null
 
             if (!tempFile.exists() || tempFile.length() <= 0L) {
                 tempFile.delete()
@@ -89,7 +95,9 @@ sealed class RpcImage {
             }
 
             return try {
-                kizzyRepository.uploadImage(tempFile)
+                withContext(Dispatchers.IO) {
+                    kizzyRepository.uploadImage(tempFile)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -122,12 +130,14 @@ sealed class RpcImage {
             val targetContext = this.context ?: context ?: return null
             val scaledBitmap = sourceBitmap.scaleToMaxDimension(MAX_COVER_DIMENSION)
 
-            val tempFile: File = scaledBitmap.toFile(
-                context = targetContext,
-                outputPathFolder = "images/covers",
-                compressFormat = Bitmap.CompressFormat.JPEG,
-                quality = JPEG_QUALITY,
-            ) ?: return null
+            val tempFile: File = withContext(Dispatchers.IO) {
+                scaledBitmap.toFile(
+                    context = targetContext,
+                    outputPathFolder = "images/covers",
+                    compressFormat = Bitmap.CompressFormat.JPEG,
+                    quality = JPEG_QUALITY,
+                )
+            } ?: return null
 
             if (!tempFile.exists() || tempFile.length() <= 0L) {
                 tempFile.delete()
@@ -135,7 +145,9 @@ sealed class RpcImage {
             }
 
             return try {
-                kizzyRepository.uploadImage(tempFile)
+                withContext(Dispatchers.IO) {
+                    kizzyRepository.uploadImage(tempFile)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -168,7 +180,9 @@ sealed class RpcImage {
 
                 trimmed.startsWith("http://", ignoreCase = true) ||
                     trimmed.startsWith("https://", ignoreCase = true) ->
-                    kizzyRepository.getImage(trimmed)
+                    withContext(Dispatchers.IO) {
+                        kizzyRepository.getImage(trimmed)
+                    }
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
                     com.himyjan.kizzy.data.utils.normalizeExternalAsset(
@@ -193,7 +207,9 @@ sealed class RpcImage {
         ): String? {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
-            return kizzyRepository.getImage(trimmed)
+            return withContext(Dispatchers.IO) {
+                kizzyRepository.getImage(trimmed)
+            }
         }
     }
 }
