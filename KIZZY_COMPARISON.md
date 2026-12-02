@@ -34,13 +34,13 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | 1 | Discord Rich Presence (Media RPC) | ✅ | ✅ | ✅ |
 | 2 | Manual RPC (custom presence) | ✅ Templates, buttons, timestamps | ✅ | ✅ |
 | 3 | Custom RPC (boards & clones) | ✅ Per-instance app ID | ✅ Single | ✅ Boards, clones |
-| 4 | Console RPC (game presets) | ✅ Presets + search | ❌ | ❌ |
+| 4 | Console RPC (game presets) | ✅ ConsoleRpcService via CustomRpcService + feature_console_rpc | ✅ feature_console_rpc with GamesScreen, games list, search | ❌ |
 | 5 | App Detection RPC | ✅ Foreground app tracking | ❌ | ✅ |
 | 6 | **Multiple RPCs simultaneously** | ✅ Media + Manual + Custom + clones | ❌ One at a time | ✅ Yes (Simultaneous Presence) |
 | 7 | **Unique Discord App ID per instance** | ✅ Discord shows all activities | ❌ Only 1 shows | ❌ Only 1 shows |
 | 8 | Discord OAuth2 Login | ✅ Encrypted at rest | ❌ Bot token only | ✅ |
 | 9 | Discord Gateway WebSocket | ✅ Multi-connection (1 socket per RPC) | ✅ Single | ✅ Single |
-| 10 | Last.fm Scrobbling | ✅ Login/logout, session mgmt | ❌ | ✅ |
+| 10 | Last.fm Scrobbling | ✅ Login/logout, session mgmt | ❌ | ❌ |
 | 11 | Libre.fm Scrobbling | ✅ | ❌ | ❌ |
 | 12 | ListenBrainz Scrobbling | ✅ Login/logout, token validation | ❌ | ❌ |
 | 13 | YouTube Music Integration | ✅ Direct URL, cover art, channel avatar | ✅ | ✅ |
