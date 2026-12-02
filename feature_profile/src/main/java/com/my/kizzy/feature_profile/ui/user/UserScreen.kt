@@ -144,11 +144,13 @@ fun UserScreen(
                         user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
                     )
                     onRefreshUser()
+                } else {
+                    oauth2Error = "Failed to load user profile"
                 }
             } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
                 oauth2Error = e.message ?: "Authorization failed"
             } catch (e: Exception) {
-                oauth2Error = "Unexpected error: ${e.message}"
+                oauth2Error = "Unexpected error: ${e.message ?: "Unknown error"}"
             } finally {
                 isAuthorizing = false
             }

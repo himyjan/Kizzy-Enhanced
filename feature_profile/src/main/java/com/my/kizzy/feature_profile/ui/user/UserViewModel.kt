@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -219,13 +220,8 @@ class UserViewModel @Inject constructor(
         }
 
         val fallbackUser = runCatching {
-            var collected: User? = null
-            getUserUseCase(userId).collect { resource ->
-                if (resource is Resource.Success) {
-                    collected = resource.data
-                }
-            }
-            collected
+            val resource = getUserUseCase(userId).first()
+            if (resource is Resource.Success) resource.data else null
         }.getOrNull()
 
         _state.value = if (fallbackUser != null) {
