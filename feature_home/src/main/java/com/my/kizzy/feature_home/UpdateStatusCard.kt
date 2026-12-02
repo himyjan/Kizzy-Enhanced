@@ -54,6 +54,7 @@ fun UpdateStatusCard(
     val events by viewModel.events.collectAsState(initial = null)
     val context = LocalContext.current
     val activity = context as? Activity
+    val unableToLaunchInstallerMessage = stringResource(R.string.update_unable_launch_installer)
 
     // One-shot event observation (e.g., Snackbar triggers would go here).
     // Events are collected but not replayed on configuration change.
@@ -177,7 +178,7 @@ fun UpdateStatusCard(
                                 }
                             }
                         }.onFailure { error ->
-                            viewModel.markInstallLaunchFailed(error.message ?: context.getString(R.string.update_unable_launch_installer))
+                            viewModel.markInstallLaunchFailed(error.message ?: unableToLaunchInstallerMessage)
                         }
                     },
                     enabled = uiState.stage == UpdateStage.READY_TO_INSTALL &&
