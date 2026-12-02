@@ -98,7 +98,9 @@ class App : Application(), Configuration.Provider {
         // during cold start.
         scope.launch {
             try {
-                Prefs.initDataStore(applicationContext)
+                withContext(Dispatchers.IO) {
+                    Prefs.initDataStore(applicationContext)
+                }
             } catch (e: Exception) {
                 Log.e(LogTags.APP, "Failed to initialize Prefs DataStore", e)
             }
