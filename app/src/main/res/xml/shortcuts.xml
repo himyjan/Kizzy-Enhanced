@@ -16,8 +16,8 @@
         android:enabled="true"
         android:icon="@drawable/shortcuts_apps"
         android:shortcutId="startAppDetection"
-        android:shortcutLongLabel="@string/main_appDetection"
-        android:shortcutShortLabel="@string/start_appDetection">
+        android:shortcutLongLabel="@string/app_detection_rpc"
+        android:shortcutShortLabel="@string/start_app_detection_rpc">
         <intent
             android:action="com.my.kizzy.intent.action.START_APP_DETECTION"
             android:targetClass="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity"
@@ -28,7 +28,7 @@
         android:enabled="true"
         android:icon="@drawable/shortcuts_media_rpc"
         android:shortcutId="mediaRPC"
-        android:shortcutLongLabel="@string/main_mediaRpc"
+        android:shortcutLongLabel="@string/media_rpc"
         android:shortcutShortLabel="@string/start_media_rpc">
         <intent
             android:action="com.my.kizzy.intent.action.START_MEDIA_RPC"
@@ -40,7 +40,7 @@
         android:enabled="true"
         android:icon="@drawable/shortcuts_dev_rpc"
         android:shortcutId="ManualRpc"
-        android:shortcutLongLabel="@string/main_ManualRpc"
+        android:shortcutLongLabel="@string/manual_rpc"
         android:shortcutShortLabel="@string/start_manual_rpc">
         <intent
             android:action="com.my.kizzy.intent.action.START_MANUAL_RPC"

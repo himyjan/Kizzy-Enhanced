@@ -1,57 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Kizzy</string>
-    <string name="app_name_full">Kizzy වැඩිදියුණු කළ</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- ===================================================================== -->
+    <!-- App Identity, Navigation & Common Actions                              -->
+    <!-- ===================================================================== -->
+
+    <!-- App branding and launcher / tile labels -->
     <string name="qs_tile_label">Kizzy ඉක්මන්</string>
-    <string name="activity_name">ක්‍රියාවලිය නම</string>
-    <string name="activity_details">ක්‍රියාවලිය විස්තර</string>
-    <string name="activity_state">ක්‍රියාවලිය තත්ත්ව</string>
-    <string name="activity_start_timestamps">ආරමු කාල ලකුණු</string>
-    <string name="activity_stop_timestamps">නවත්වන කාල ලකුණු</string>
-    <string name="activity_status_online_idle_dnd">ක්‍රියාකාරකම් තත්ත්වය (&quot;online&quot;, &quot;idle&quot;, &quot;dnd&quot;)</string>
-    <string name="activity_button1_text">ක්‍රියාවලිය 1 බොතම පෙළ</string>
-    <string name="activity_button2_text">ක්‍රියාවලිය 2 බොතම පෙළ</string>
-    <string name="activity_button1_url">බොතමය 1 URL</string>
-    <string name="activity_button2_url">බොතමය 2 URL</string>
-    <string name="activity_large_image">විශාල ක්‍රියාවලිය රූපය</string>
-    <string name="activity_large_image_preview">විශාල ආවරණ රූපයේ පෙරදසුන</string>
-    <string name="activity_small_image">කුඩා ක්‍රියාවලිය රූපය</string>
-    <string name="activity_small_image_preview">කුඩා ආවරණ රූපයේ පෙරදසුන</string>
-    <string name="activity_type">ක්‍රියාවලිය වර්ගය</string>
-    <string name="auto_detect">ස්වයංක්‍රිය · %1$s</string>
+
+    <!-- Navigation destinations and section labels -->
+    <string name="welcome">සාදරයින් පිළිගනි</string>
+    <string name="features">විශේෂ ලක්ෂණ</string>
+    <string name="account">ගිණුම</string>
+    <string name="display">පෙන්වීම</string>
+    <string name="about">ගැන</string>
+    <string name="settings">සැකසුම්</string>
+    <string name="advanced_settings">උසස් සැකසුම්</string>
+    <string name="general_settings">සාමාන්‍ය</string>
+    <string name="language">භාෂාව</string>
+    <string name="version">අනුවාදය</string>
+    <string name="more">තවත්</string>
+    <string name="coming_soon">ඉක්මනින්</string>
+
+    <!-- Toggle and state labels -->
+    <string name="state_on">සක්‍රිය</string>
+    <string name="state_off">අකුරු</string>
+
+    <!-- Common actions, confirmations, and status messages -->
+    <string name="yes">ඔව්</string>
+    <string name="cancel">අවලංගු කරන්න</string>
+    <string name="confirm">තහවුරු කරන්න</string>
+    <string name="save">සුරැකීම</string>
+    <string name="delete">මකන්න</string>
+    <string name="clear">හිස් කරන්න</string>
+    <string name="clear_all_fields">සියලුම ක්ෂේත්‍ර හිස් කරන්න</string>
+    <string name="copy">පිටපත් කරන්න</string>
+    <string name="copied_to_clipboard">පසුරුහි පිටපත් කරන ලදී</string>
+    <string name="update">යාවත්කාලීන කිරීම</string>
+    <string name="restart">නැවත ආරමතු</string>
+    <string name="stop">නවත්වන්න</string>
+    <string name="exit">පිටතට</string>
+    <string name="skip">මඟ හැරිය</string>
+    <string name="search">සොයන්න</string>
+    <string name="search_placeholder">සොයන්න…</string>
+    <string name="selected">තෝරාගත්තේ</string>
+    <string name="are_you_sure">ඔබට විශ්වාසයද?</string>
+    <string name="retry">නැවත උත්සාහ කරන්න</string>
+    <string name="learn_more">තවත් ඉගෙන ගන්න</string>
+    <string name="mandatory">අනවශ්‍ය</string>
+    <string name="optional">අමතර්ගත</string>
+    <string name="auto_scroll">ස්වයංචාත පෙරළීම</string>
+    <string name="compact_mode">කුඩා ආකාරය</string>
+    <string name="developer_mode">සංවර්ධක ප්‍රකාරය</string>
+    <string name="idling_notification">කිසිවක් කරන්නේ නැත…</string>
+    <string name="no_internet_connection">අන්තර්ජෙට් සම්බන්ධතාවක් නැත</string>
+    <string name="unknown_error">අපැහැදියින් දෝෂයක් සිදුන්න</string>
+
+    <!-- ===================================================================== -->
+    <!-- RPC Modes, Instances & Home Screen                                    -->
+    <!-- ===================================================================== -->
+
+    <!-- Built-in RPC instance labels and home controls -->
+    <string name="home_add_rpc">RPC එකතු කරන්න</string>
+    <string name="home_add_rpc_tooltip">නව RPC එකක් එකතු කරන්න (මාධ්‍ය, අතින් හෝ අභිරුචි)</string>
+    <string name="add_rpc_select_type">RPC වර්ගය තෝරන්න:</string>
+    <string name="choose_rpc">RPC එකක් තෝරන්න</string>
+    <string name="rich_presence_active">Rich Presence සක්‍රිය</string>
+    <string name="stop_rpc">RPC නවත්වන්න</string>
+    <string name="stop_rpc_toast">සියලුම සේවා නවත්වා ඇත</string>
+    <string name="service_enabled">සේවාව සක්‍රියයි</string>
+    <string name="hide_on_pause">නිවැරනි අවස්ථාවේ RPC සැඟවීම</string>
+
+    <!-- App Detection RPC -->
+    <string name="app_detection_rpc">යෙදු අනන්තරය RPC</string>
+    <string name="app_detection_rpc_details">ඔබගේ උපාංගයේ ධාවනය වන යෙදුම හඳුනාගනිමින් Kizzy මගින් ඔබගේ වර්තමාන ක්‍රියාකාරකම Discord වෙත යෙදු අනන්තරය RPC සමඟ බෙදාගත හැක.</string>
+    <string name="enable_app_detection_rpc">යෙදු අනන්තරය RPC සක්‍රිය කරන්න</string>
+    <string name="start_app_detection_rpc">යෙදුම් හඳුනාගැනීම RPC ආරම්භ කරන්න</string>
+    <string name="start_app_detection_rpc_toast">යෙදු අනන්තරය RPC ආරමතු විය</string>
+
+    <!-- Media RPC -->
+    <string name="media_rpc_details">ඔබේ වර්තමාන මාධ්‍ය සංකලනය Discord සඳහා Media RPC භාවිත කරයි.</string>
+    <string name="enable_media_rpc">Media RPC සක්‍රිය කරන්න</string>
+    <string name="start_media_rpc">Media RPC ආරමතු කිරීම</string>
+    <string name="start_media_rpc_toast">Media RPC ආරමතු විය</string>
+
+    <!-- Custom RPC -->
+    <string name="custom_rpc_details">අභිරුචි විස්තීර්ණ පැවැත්මක් Custom RPC භාවිත කර නිර්මාණය කිරීමට ඉඩ දෙයි.</string>
+    <string name="enable_custom_rpc">Custom RPC සක්‍රිය කරන්න</string>
+    <string name="start_custom_rpc_toast">Custom RPC ආරමතු විය</string>
+    <string name="custom_rpc_running">Custom RPC ධාවනය වේ</string>
+
+    <!-- Console RPC -->
+    <string name="console_rpc_details">පූර්ව නිර්මිත සැකිලි භාවිත කර Discord පැවැත්ම Console RPC සමඟ සැකසීමට ඉඩ දෙයි.</string>
+    <string name="enable_console_rpc">Console RPC සක්‍රිය කරන්න</string>
+    <string name="start_console_rpc_toast">Console RPC ආරමතු විය</string>
+
+    <!-- Manual RPC -->
+    <string name="manual_rpc_details">යෙදු අනන්තරය RPC සහ Media RPC අතර මාරු වන්න.</string>
+    <string name="enable_manual_rpc">Manual RPC සක්‍රිය කරන්න</string>
+    <string name="start_manual_rpc">Manual RPC ආරමතු කිරීම</string>
+    <string name="start_manual_rpc_toast">Manual RPC ආරමතු විය</string>
+
+    <!-- Quick start action -->
+    <string name="start_app_now">දැන්ම යෙදු ආරමතු කරන්න</string>
+
+    <!-- ===================================================================== -->
+    <!-- Activity Fields, Types, Platforms & Presence Metadata                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Core activity text fields and validation -->
+    <string name="activity_name_label">නම: ක්‍රීඩාවේ හෝ යෙදුමේ නම</string>
+    <string name="activity_type_label">වර්ගය: ක්‍රීඩකයා කරන්නේ කුමක්ද (උදා:, “ක්‍රීඩා කරයි”, “නරඹයි”, “සවන් දෙයි”)</string>
+    <string name="custom_activity_type_desc">පෙරනිමි ක්‍රියාකාරකම් වර්ගය අභිභවනය කරයි. මාධ්‍ය සහ
+        පරීක්ෂණාත්මක RPC සඳහා පමණක් ක්‍රියාත්මක වේ.</string>
+    <string name="activity_type_invalid">වලංගු ක්‍රියාකාරකම් වර්ගයක් ඇතුළත් කරන්න (0-5, 4 හැර)</string>
+    <string name="activity_type_not_rich_presence">අභිරුචි තත්ත්වය (4) සහ හැන්ග් තත්ත්වය (6) විස්තීර්ණ පැවැත්ම කාඩ්පත් ලෙස පෙන්වනු නොලැබේ</string>
+    <string name="activity_details_label">විස්තර: ප්‍රධාන විස්තරය</string>
+    <string name="enter_details">විස්තර ඇතුළත් කරන්න</string>
+    <string name="activity_state_label">තත්ත්වය: ද්විතීයක තත්ත්වය</string>
+
+    <!-- Activity type display templates -->
+    <string name="activity_playing_title">ගේමක් කරනවා</string>
+    <string name="activity_listening_title">%1$s අහනවා</string>
+    <string name="activity_watching_title">%1$s බලනවා</string>
+    <string name="activity_competiting_title">%1$s සමඟ තරයුත් වේ</string>
+    <string name="activity_competitive">තරගකාරී</string>
+    <string name="activity_streaming_title">%1$s හි ප්‍රචලනය කරනවා</string>
+
+    <!-- Activity type auto-detection and overrides -->
+    <string name="auto_detect_template">ස්වයංක්‍රිය · %1$s</string>
     <string name="auto_detect_activity_type">ක්‍රියාවලියේ භාණය ස්වයංක්‍රිය හඳුනාගන්න</string>
     <string name="auto_detect_activity_type_desc">සංගීත යෙදුම් සංගීත ලෙස හා වීඩියෝ යෙදුම් වීඩියෝ ලෙස හඳුනා ගන්නා ලදී, එබැවින් YouTube Music තවත් ගෝමයක් ලෙස පෙන්වනු ඇති නැත. එක් යෙදුමක් සඳහා තෝරන ලද භාණය සැමවිටම ප්‍රමුඛතාව ලබා දේ.</string>
     <string name="activity_type_fallback_desc">හඳුනා නොගන්නා යෙදුම් සඳහා, සහ ස්වයංක්‍රිය හඳුනාගැනීම අක්‍රිය කර ඇති විට සෑම යෙදුමකටම භාවිත වේ.</string>
-    <string name="activity_platform">ක්‍රියාවලිය ප්ලැට්ෆෝම</string>
-    <string name="load_config">ගොනු සිට පැටවීම</string>
-    <string name="save_config">සැකසුම සුරැකීම</string>
-    <string name="delete_configs">සැකසුම මකන්න</string>
-    <string name="preview_rpc">RPC පෙරළීම</string>
-    <string name="select_a_config">සැකසුමක් තෝරන්න</string>
-    <string name="login_with_discord">Discord මගින් පිවිසින් වීම</string>
-    <string name="rich_presence_active">Rich Presence සක්‍රිය</string>
-    <string name="github_readme">README</string>
-    <string name="github_readme_desc">GitHub ගබඩාව බලන්න</string>
-    <string name="github_latest_release">&quot;නවතම නිකුතුව &quot;</string>
-    <string name="github_latest_release_desc">නව අනුවාදය සහ වෙනස් ලෝඛය සොයන්න</string>
-    <string name="github_issue">GitHub ගැට්ටලුව</string>
-    <string name="github_issue_desc">දෝෂ වාර්තා හෝ නව විශේෂතාවක් සඳහා ගැට්ටලුවක් ඉදිරි කරන්න</string>
-    <string name="credits">ඇතුත්ත</string>
-    <string name="credits_desc">භාවිත පුවතුරු සහ දායකතුම්න් ඇතුත්ත</string>
-    <string name="enable_artist_name">කලිස්තුරුවගේ නම සක්‍රිය කරන්න</string>
-    <string name="enable_album_name">ස්දාන නම සක්‍රිය කරන්න</string>
-    <string name="show_app_icon">යෙදු අයිකනය පෙන්වීම</string>
-    <string name="show_channel_icon">නාලිකා නිරූපකය පෙන්වන්න</string>
-    <string name="show_channel_icon_desc">වීඩියෝ/නාලිකා ප්‍රතිරූපය කුඩා රූපය ලෙස පෙන්වන්න (එක් නාලිකාවක වීඩියෝ/සංගීතය සඳහා පමණි)</string>
+    <string name="custom_activity_status">අභිරුචි ක්‍රියාවලිය තත්ත්ව</string>
+    <string name="custom_activity_status_desc">පෙරනිම් ක්‍රියාවලිය තත්ත්වට ප්‍රමුඛි කරයි</string>
+
+    <!-- Discord online / presence status options -->
+    <string name="status_online">සබැඳි</string>
+    <string name="status_idle">කිසිවක් කරන්නේ නැත…</string>
+    <string name="status_dnd">කරකරන්න එපා</string>
+    <string name="status_invisible_offline">අපෘත්ත හා offline ලෙස පෙන්වනු ලැබේ</string>
+    <string name="status_offline">විසන්ධි</string>
+
+    <!-- Party size labels and validation -->
+    <string name="party_current_label">පාර්ටිය: පාර්ටියේ ප්‍රමාණය සහ ධාරිතාව පෙන්වයි</string>
+    <string name="party_max">උපරිම පාර්ටි ප්‍රමාණය</string>
+    <string name="user_profile_party">(%1$d / %2$d)</string>
+    <string name="party_invalid_number">පාර්ටියේ ප්‍රමාණය පූර්ණ සංඛ්‍යාවක් විය යුතුය</string>
+    <string name="party_less_than_zero">පාර්ටියේ ප්‍රමාණය සැරයටටත් වැඩි විය යුතුය</string>
+    <string name="party_greater_than_max">වත්මන් පාර්ටියේ ප්‍රමාණය උපරිම ප්‍රමාණය නොඉක්මවිය යුතුය</string>
+    <string name="party_max_cannot_be_empty">උපරිම පාර්ටි ප්‍රමාණය හිසින් නොවි</string>
+
+    <!-- Timestamps and elapsed/remaining labels -->
     <string name="enable_timestamps">කාල ලකුණු සක්‍රිය කරන්න</string>
-    <string name="timestamp_mode">කාල ලකුණු ආකාරය</string>
+    <string name="activity_start_timestamps">ආරමු කාල ලකුණු</string>
+    <string name="activity_stop_timestamps">නවත්වන කාල ලකුණු</string>
     <string name="start_timestamp_ms">ආරමු කාල ලකුණ (මිලියලි තත්පර)</string>
     <string name="end_timestamp_ms">අවසාන කාල ලකුණ (මිලියලි තත්පර)</string>
-    <string name="text_after_permission_denied">පොදු නාමාවලිවල වින්‍යාසයන් ගබඩා කිරීම සඳහා
-        මෙම යෙදුමට ගබඩා ප්‍රවේශය වැදගත් වේ. කරුණාකර අවසරය ලබා දෙන්න.</string>
-    <string name="request_for_storage_access">වින්‍යාස විශේෂාංග ක්‍රියාත්මක වීමට ගබඩා අවසරය අවශ්‍ය වේ.
-        කරුණාකර අවසරය ලබා දෙන්න.</string>
-    <string name="grant_permission">ඉඩ දෙන්න</string>
+    <string name="timestamp_mode">කාල ලකුණු ආකාරය</string>
+    <string name="timestamp_mode_default">මාධ්‍යා / යෙදු (පෙරනිම්)</string>
+    <string name="timestamp_mode_current">අද දිනයේ වත්මන් වේලාවට සමාන</string>
+    <string name="timestamp_mode_custom">අභිරුචි</string>
+    <string name="time_elapsed">%1$s ගත විය</string>
+    <string name="time_left">%1$s ඉතිරි</string>
+
+    <!-- Supported platforms -->
+    <string name="activity_platform">ක්‍රියාවලිය ප්ලැට්ෆෝම</string>
+    <string name="platform_none_desktop">කිසිවක් නොමැත (ඩෙස්ක්ටොප්)</string>
+    <string name="platform_desktop">ඩෙස්ක්ටොප්</string>
+    <string name="platform_web">වෙබ්</string>
+
+    <!-- Buttons and URLs -->
+    <string name="rpc_buttons">RPC බොතම</string>
+    <string name="button1_label">ක්‍රියාවලිය 1 බොතම පෙළ</string>
+    <string name="button1_url">බොතමය 1 URL</string>
+    <string name="button2_label">ක්‍රියාවලිය 2 බොතම පෙළ</string>
+    <string name="button2_url">බොතමය 2 URL</string>
+    <string name="activity_button_max_character">උපරිම අකුරු සීමාව 31</string>
+    <string name="use_custom_buttons">ඔබගේම බොතම් භාවිත කරන්න</string>
+    <string name="use_custom_buttons_desc">මාධ්‍ය සහ යෙදුම් හඳුනාගැනීමේ RPC මත පෙන්වීමට පූර්ව නිර්මිත බොත්තම් භාවිත කරන්න</string>
+    <string name="stream_url">ප්‍රවාහන URL</string>
+    <string name="stream_url_info">https://twitch.tv/ සහ https://youtube.com/ යන URL පමණක් ක්‍රියා කරයි.</string>
+
+    <!-- Deep-link URLs for activity fields and assets -->
+    <string name="rpc_details_url">විස්තර URL</string>
+    <string name="rpc_state_url">තත්ත්ව URL</string>
+    <string name="rpc_large_url">විශාල රූප URL</string>
+    <string name="rpc_small_url">කුඩා රූප URL</string>
+
+    <!-- Cover art, image pickers, cache controls, and image proxies -->
+    <string name="large_image">විශාල ක්‍රියාවලිය රූපය</string>
+    <string name="small_image">කුඩා ක්‍රියාවලිය රූපය</string>
+    <string name="large_text">විශාල ක්‍රියාවලිය පෙළ</string>
+    <string name="small_text">කුඩා ක්‍රියාවලිය පෙළ</string>
+    <string name="browse_files">ගොනු බලන්න</string>
+    <string name="upload_image">රූපය උඩුගන්න</string>
+    <string name="show_cover_art">පිටුපස පෙන්වීම</string>
+    <string name="show_cover_art_desc">ස්දාන පිටුපස විශාල රූපයක් ලෙස පෙන්වීම</string>
+    <string name="rpc_hide_cover_art">ආවරණ රූප සඟවන්න</string>
+    <string name="rpc_hide_cover_art_desc">සියලුම RPC වර්ගවල (මාධ්‍ය, අභිරුචි, කන්සෝල්, පරීක්ෂණාත්මක) පාඨය පමණක් පෙන්වන්න. ආවරණ රූප Discord හි නොපෙන්වේ.</string>
+    <string name="rpc_default_cover_art_large">පෙරනිමි විශාල ආවරණ රූපය</string>
+    <string name="rpc_default_cover_art_large_desc">දැනුම්දීමේ ආවරණ රූපයක් නොමැති විට විශාල ආවරණ රූපය ලෙස භාවිත කිරීමට රූප URL එක</string>
+    <string name="rpc_default_cover_art_small">පෙරනිමි කුඩා ආවරණ රූපය</string>
+    <string name="rpc_default_cover_art_small_desc">දැනුම්දීමේ ආවරණ රූපයක් නොමැති විට කුඩා ආවරණ රූපය ලෙස භාවිත කිරීමට රූප URL එක</string>
     <string name="use_low_res_icon">අඩු නිර්ථාත රූප භාවිත කරන්න</string>
     <string name="use_low_res_icon_desc">RPC මත පෙන්වීමට අඩු විභේදන යෙදුම් නිරූපකයක් භාවිත කරන්න (RPC බිඳ වැටුණහොත්
         මෙය සක්‍රීය කරන්න). මෙම සැකසුම යෙදුම් සඳහා ද අදාළ වේ.</string>
@@ -59,78 +209,187 @@
     <string name="delete_saved_icon_urls_desc">දේශීය ගොනුවල සුරකින ලද යෙදුම් නිරූපක URL මකන්න (අවශ්‍ය වූ විට පමණක්
         මෙය භාවිත කරන්න, මන්ද යත් එය Discord සේවාදායකයන් වෙත රූප නැවත යවන බැවින් වැඩි
         දත්ත ප්‍රමාණයක් වයනය වේ)</string>
-    <string name="app_crashed">යෙදු අඩු විය</string>
-    <string name="share_crash_logs_desc">කරුණාකර ලොග් Discord නාලිකාවට පහත
-        දෝෂ අනුපිළිවෙළ සමඟ යවන්න :</string>
-    <string name="share_crash_logs">ලොග බෙදාගැනීම</string>
-    <string name="welcome">සාදරයින් පිළිගනි</string>
-    <string name="features">විශේෂ ලක්ෂණ</string>
-    <string name="account">ගිණුම</string>
-    <string name="display">පෙන්වීම</string>
-    <string name="about">ගැන</string>
-    <string name="settings">සැකසුම්</string>
-    <string name="language">භාෂාව</string>
-    <string name="design_credits">නිරුමය ඇතුත්ත</string>
-    <string name="enable_appsRpc">යෙදු අනන්තරය සක්‍රිය කරන්න</string>
-    <string name="usage_access">භාවිත ප්‍රවාහන ඉඩ අවශ්‍යයි</string>
-    <string name="usage_access_desc">ධාවන යෙදු යෙදු යෙදු ලබා ගැනීමට යෙදුට භාවිත ප්‍රවාහන ඉඩ අවශ්‍යයි</string>
-    <string name="allow_usage_access">භාවිත ප්‍රවේශයට ඉඩ දෙන්න</string>
-    <string name="allow_usage_access_desc">පියවර 2: භාවිත ප්‍රවේශ සැකසුම් විවෘත කර Kizzy-Enhanced සක්‍රීය කරන්න.</string>
-    <string name="usage_access_required_for_app_detection">යෙදුම් හඳුනාගැනීම සඳහා භාවිත ප්‍රවේශය අවශ්‍ය වේ. කරුණාකර සැකසුම් තුළ එය ලබා දෙන්න.</string>
-    <string name="logged_in">පුරනය වී ඇත</string>
-    <string name="enable_mediaRpc">Media RPC සක්‍රිය කරන්න</string>
-    <string name="permission_required">ඉඩ අවශ්‍යයි</string>
-    <string name="enable_customRpc">Custom RPC සක්‍රිය කරන්න</string>
-    <string name="dark_theme">අඳුරු තේමාව</string>
-    <string name="privacy_policy">රහස්‍යභාවය ප්‍රතිපතිතිය</string>
-    <string name="privacy_policy_desc">රහස්‍යභාවය ප්‍රතිපතිතිය බලන්න</string>
-    <string name="enable_console_rpc">Console RPC සක්‍රිය කරන්න</string>
-    <string name="console_auto_detect">DroidDeck / Eden ස්වයංක්‍රිය පහදනම්‍න</string>
-    <string name="console_include_spoofed">බොරු ගොඩනැටි ඇතුළත් කරන්න</string>
-    <string name="console_detected">හඳුනාගන්නා ලදී</string>
-    <string name="console_detected_in_game">ගෝමය ඇතුළත</string>
-    <string name="console_detected_hint">මෙම ගෝමය Console RPC සඳහා භාවිත කිරීමට තට්ටු කරන්න</string>
-    <string name="console_platform">වේදිකාව</string>
-    <string name="console_activity_type">ක්‍රියාකාරකම් වර්ගය</string>
-    <string name="console_status">තත්ත්වය</string>
-    <string name="console_enable_timestamps">කාල ලකුණු සක්‍රීය කරන්න</string>
-    <string name="console_enable_timestamps_desc">ආරම්භයේ සහ අවසානයේ කාල ලකුණු පෙන්වන්න</string>
-    <string name="console_show_cover_art">ආවරණ රූප පෙන්වන්න</string>
-    <string name="console_show_cover_art_desc">හඳුනාගත් ක්‍රීඩා සඳහා ආවරණ රූප පෙන්වන්න</string>
-    <string name="console_preset_games">කලින් සකසා ඇති ගේම්ස</string>
-    <string name="console_preset_xbox">Xbox</string>
-    <string name="console_preset_playstation">PlayStation</string>
-    <string name="console_preset_nintendo">Nintendo</string>
-    <string name="console_preset_nintendo_switch_2">Nintendo Switch 2</string>
-    <string name="console_preset_desktop">ඩෙස්ක්ටොප්</string>
+    <string name="use_imgur_desc">අන්තර්ජෙට් රූප ප්‍රක්සි ලෙස Imgur භාවිත කරන්න.</string>
+    <string name="set_imgur_client_id">Imgur සේරවිල්ට් ID සැකසීම</string>
+    <string name="set_imgur_client_id_desc">Imgur භාවිතයෙන් රූප නොපෙන්වේ නම්, ඔබේම
+        සේවාදායක හැඳුනුම්කරු සැකසීමට උත්සාහ කරන්න.</string>
+
+    <!-- ===================================================================== -->
+    <!-- Custom RPC, Configs & Console Presets                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Config management dialogs and directory settings -->
+    <string name="preview_rpc">RPC පෙරළීම</string>
+    <string name="config_name">සැකසුම් නම</string>
+    <string name="config_name_empty">සැකසුම් නම හිසින් නොවි</string>
+    <string name="load_config">ගොනු සිට පැටවීම</string>
+    <string name="save_config">සැකසුම සුරැකීම</string>
+    <string name="delete_configs">සැකසුම මකන්න</string>
+    <string name="share_config">සැකසුම බෙදාගැනීම</string>
+    <string name="select_a_config">සැකසුමක් තෝරන්න</string>
+    <string name="configs_directory">සැකසුම් උපදිය</string>
+    <string name="custom_rpc_directory">Custom RPC සැකසුම් ගබඩු තබන උපදිය</string>
+    <string name="select_directory">උපදිය තෝරන්න</string>
+    <string name="saved_config_toast">&quot;%1$s&quot; සාර්ථකව සුරකින ලදී</string>
+    <string name="error_saving_config_toast">සැකසුම සුරැකීමේ දෝෂය</string>
+    <string name="delete_config_successfully_toast">%1$s සාර්ථකව මකන ලදී</string>
+
+    <!-- Previous run and presence copying helpers -->
+    <string name="set_previous_run_config_in_custom_rpc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC ක්ෂේත්‍රවලට
+        සකසන්න</string>
+    <string name="set_previous_run_config_in_custom_rpc_desc">අවසන් RPC ධාවනයෙන් අභිරුචි RPC ක්ෂේත්‍ර
+        ස්වයංක්‍රීයව සකසන්න</string>
+    <string name="copy_to_custom_rpc">අභිරුචි RPC වෙත පිටපත් කරන්න</string>
+    <string name="copy_to_custom_rpc_desc">වර්තමාන මාධ්‍ය/අතින් පැවැත්ම අභිරුචි RPC සංස්කාරකයට පිටපත් කරන්න</string>
+    <string name="copied_to_custom_rpc">අභිරුචි RPC වින්‍යාසයට පිටපත් කෙරිණි</string>
+    <string name="copy_to_custom_rpc_no_presence">පිටපත් කිරීමට පැවැත්මක් නැත</string>
+
+    <!-- Custom RPC Board -->
+    <string name="custom_rpc_board">අභිරුචි RPC පුවරුව</string>
+    <string name="custom_rpc_board_open">අභිරුචි RPC පුවරුව විවෘත කරන්න</string>
+    <string name="custom_rpc_board_open_desc">අභිරුචි පැවැත්ම පුවරු කළමනාකරණය කර සක්‍රීය කරන්න</string>
+    <string name="custom_rpc_board_add">පුවරුව එකතු කරන්න</string>
+    <string name="custom_rpc_board_edit">පුවරුව සංස්කරණය කරන්න</string>
+    <string name="custom_rpc_board_delete">පුවරුව මකන්න</string>
+    <string name="custom_rpc_board_activate">සක්‍රීය කරන්න</string>
+    <string name="custom_rpc_board_deactivate">අක්‍රීය කරන්න</string>
+    <string name="custom_rpc_board_label">පුවරු ලේබලය</string>
+
+    <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">අභිරුචි RPC</string>
     <string name="rpc_tab_console_presets">කන්සෝල් RPC</string>
     <string name="rpc_tab_console_presets_desc">Console RPC ඉක්මනින් සකසා ගැනීමට preset එකක් තෝරන්න. පසුව Custom RPC ටැබ් එකේ හැම අගයක්ම වෙනස් කළ හැක.</string>
     <string name="rpc_tab_back_to_settings">Custom RPC සැකසුම් වෙත ආපසු යන්න</string>
-    <string name="console_buttons">බොත්තම්</string>
-    <string name="console_buttons_desc">අභිරුචි බොත්තම් වින්‍යාස කරන්න</string>
+    <string name="console_options_title">කන්සෝල් RPC විකල්ප</string>
+    <string name="console_presets_title">සැකිලි</string>
+    <string name="console_games_title">ක්‍රීඩා</string>
+    <string name="console_preset_games">කලින් සකසා ඇති ගේම්ස</string>
+    <string name="console_detected">හඳුනාගන්නා ලදී</string>
+    <string name="console_detected_in_game">ගෝමය ඇතුළත</string>
+    <string name="console_detected_games">හඳුනාගත් ක්‍රීඩා</string>
+    <string name="console_detected_hint">මෙම ගෝමය Console RPC සඳහා භාවිත කිරීමට තට්ටු කරන්න</string>
+    <string name="console_game_selected">කන්සෝල් RPC සඳහා %1$s තෝරාගත්තේ</string>
+    <string name="console_auto_detect">DroidDeck / Eden ස්වයංක්‍රිය පහදනම්‍න</string>
+    <string name="console_include_spoofed">බොරු ගොඩනැටි ඇතුළත් කරන්න</string>
+    <string name="console_preset_name">සැකිල්ලේ නම</string>
+    <string name="console_preset_new">නව සැකිල්ල</string>
+    <string name="console_preset_edit">සැකිල්ල සංස්කරණය කරන්න</string>
+    <string name="console_preset_applied">සැකිල්ල යොදන ලදී</string>
+    <string name="console_preset_delete_title">සැකිල්ල මකන්නද?</string>
+    <string name="console_preset_delete_desc">සැකිල්ල ලැයිස්තුවෙන් ඉවත් කෙරේ. ඇතුළත් සැකිලි මකා දැමිය නොහැක.</string>
+    <string name="console_preset_embedded">ඇතුළත් කළ</string>
+
+    <!-- ===================================================================== -->
+    <!-- Media Detection, App Selection & Template Variables                   -->
+    <!-- ===================================================================== -->
+
+    <!-- App filtering and bulk media RPC toggles -->
+    <string name="app_selection">යෙදු තෝරීම</string>
+    <string name="app_preferences">යෙදු අතිරි සැකසුම්</string>
+    <string name="app_preferences_desc">Manual RPC සඳහා කුමක යෙදු සක්‍රිය කළ යුතු බව තෝරන්න</string>
+    <string name="turn_on_all_apps">සියලුම යෙදුම් සක්‍රීය කරන්න</string>
+    <string name="turn_on_all_apps_desc">සියලුම යෙදුම් සඳහා මාධ්‍ය RPC සක්‍රීය කරන්න</string>
+    <string name="turn_off_all_apps">සියලුම යෙදුම් අක්‍රීය කරන්න</string>
+    <string name="turn_off_all_apps_desc">සියලුම යෙදුම් සඳහා මාධ්‍ය RPC අක්‍රීය කරන්න</string>
+
+    <!-- Media metadata and display toggles -->
+    <string name="enable_artist_name">කලිස්තුරුවගේ නම සක්‍රිය කරන්න</string>
+    <string name="enable_album_name">ස්දාන නම සක්‍රිය කරන්න</string>
+    <string name="show_app_icon">යෙදු අයිකනය පෙන්වීම</string>
+    <string name="show_channel_icon">නාලිකා නිරූපකය පෙන්වන්න</string>
+    <string name="show_channel_icon_desc">වීඩියෝ/නාලිකා ප්‍රතිරූපය කුඩා රූපය ලෙස පෙන්වන්න (එක් නාලිකාවක වීඩියෝ/සංගීතය සඳහා පමණි)</string>
+    <string name="show_playback_state">ප්ලේ බැලීමේ තත්ත්ව පෙන්වීම</string>
+    <string name="show_song_as_title">ගීතය මාතෘකාවක් ලෙස පෙන්වීම</string>
+    <string name="show_app_name_in_details">විස්තරවල යෙදුම් නාමය පෙන්වන්න</string>
+    <string name="show_app_name_in_details_desc">මාධ්‍ය RPC පැවැත්මේ විස්තර පේළියට (පේළිය 2) \&quot; • යෙදුම් නාමය\&quot; එකතු කරන්න.</string>
+    <string name="media_rpc_use_apps_rpc">යෙදුම් සහ ක්‍රීඩා පෙන්වන්න</string>
+    <string name="media_rpc_use_apps_rpc_desc">මාධ්‍යයක් වාදනය නොවන විට, වර්තමානයේ විවෘත යෙදුම හෝ ක්‍රීඩාව Discord ක්‍රියාකාරකම ලෙස පෙන්වන්න</string>
+
+    <!-- Automatic media and artist links -->
+    <string name="use_youtube_button">මාධ්‍යා බොතම එකතු කරන්න</string>
+    <string name="use_youtube_button_desc">මාධ්‍ය වාදනය කරන විට ක්ලික් කළ හැකි බොත්තමක් (YouTube, Spotify,
+        Apple Music, Deezer, SoundCloud, StreetVoice, YMusic) ස්වයංක්‍රීයව එකතු කරන්න</string>
+    <string name="link_to_artist_channel">කලිස්තුරුවගේ චැනල් සඳහා සබැඳිය</string>
+    <string name="link_to_artist_channel_desc">Button links to artist channel instead of track/video</string>
+
+    <!-- Manual RPC detection and title source options -->
+    <string name="manual_rpc_detect_apps">ධාවන යෙදු අනන්තරය කිරීමට Manual RPC ට ඉඩ දෙන්න</string>
+    <string name="manual_rpc_detect_media">මාධ්‍යා ප්ලේ බැලීම අනන්තරය කිරීමට Manual RPC ට ඉඩ දෙන්න</string>
+    <string name="manual_rpc_detect_artist">අතින් පාලනය කරන RPC මගින් කලාකරුවාගේ නම පෙන්වීමට ඉඩ දෙන්න</string>
+    <string name="manual_rpc_detect_album">අතින් පාලනය කරන RPC මගින් ඇල්බමයේ නම පෙන්වීමට ඉඩ දෙන්න</string>
+    <string name="manual_rpc_title_toggle">මාතෘකාව</string>
+    <string name="manual_rpc_title_toggle_desc">යෙදුම් නාමය වෙනුවට ගීත තොරතුරු ක්‍රියාකාරකම් මාතෘකාවේ
+        පෙන්වන්න</string>
+    <string name="title_source_song">ගීතයේ නම</string>
+    <string name="title_source_artist">කලිස්තුරුව</string>
     <string name="rpc_settings_button_configs">Media සහ AppDetection RPC සඳහා බොතම සැකසුම</string>
-    <string name="use_custom_buttons">ඔබගේම බොතම් භාවිත කරන්න</string>
-    <string name="use_custom_buttons_desc">මාධ්‍ය සහ යෙදුම් හඳුනාගැනීමේ
-        RPC මත පෙන්වීමට පූර්ව නිර්මිත බොත්තම් භාවිත කරන්න</string>
+
+    <!-- Template variables and completion labels -->
+    <string name="completion_app_name_short">යෙදුම් නාමය</string>
+    <string name="completion_app_name_detected">අනන්තරය කරන ලද යෙදු නම</string>
+    <string name="completion_media_title">ගීත/වීඩියෝ මාතෘකාව</string>
+    <string name="completion_media_artist">ප්‍රධාන කලිස්තුරුව</string>
+    <string name="completion_media_author">ප්‍රධාන කර්තුක</string>
+    <string name="completion_media_album">ස්දාන නම</string>
+    <string name="completion_media_album_artist">ස්දාන කලිස්තුරුව</string>
+    <string name="completion_media_duration">ගීතයේ දිග</string>
+    <string name="completion_media_writer">ගීත ලේඛක</string>
+    <string name="completion_media_composer">සංගීතක</string>
+    <string name="completion_battery">බැටරි මට්ටම</string>
+    <string name="completion_playback">ප්ලේ බැල්මේ තත්ත්ව</string>
+
+    <!-- ===================================================================== -->
+    <!-- Discord Account, OAuth & User Profile                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- Auth, logout, and Discord application IDs -->
+    <string name="login_with_discord">Discord මගින් පිවිසින් වීම</string>
+    <string name="logged_in">පුරනය වී ඇත</string>
+    <string name="logout">ඉවත් වීම</string>
+    <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
+    <string name="application_id">යෙදු ID</string>
+    <string name="custom_application_id">අභිරුචි Discord යෙදු ID</string>
+    <string name="custom_application_id_desc">පෙරනිම් Discord යෙදු ID ට ප්‍රමුඛි කරයි</string>
+
+    <!-- Connection method and OAuth2 -->
+    <string name="rpc_connection_method">සම්බන්ධන ක්‍රමය</string>
+    <string name="rpc_connection_method_desc">Kizzy Discord සමඟ කොහොමද සම්බන්ධ වන්නා යන්න තෝරන්න</string>
+    <string name="rpc_connection_method_oauth2">OAuth (ඔබගේ Discord ගිණුම)</string>
+    <string name="discord_oauth2_authorize">Discord සමඟ සම්බන්ධ වන්න</string>
+    <string name="discord_oauth2_authorize_desc">ඔබගේ Discord ප්‍රොෆයිල තුළ ඔබගේ ක්‍රියාවලිය පෙන්වීමට Kizzy ට ඉඩ දෙන්න</string>
+    <string name="discord_oauth2_client_id">Discord OAuth සේවාදායක හැඳුනුම්කරු</string>
+
+    <!-- Profile view, bio, RPC preview, and status strings -->
+    <string name="user_profile">පරිශීලක ප්‍රෝෆයිලය</string>
+    <string name="go_to_profile">ප්‍රෝෆයිලයට යන්න</string>
+    <string name="user_profile_bio">මගේ ගැන</string>
+    <string name="user_profile_no_bio" tools:ignore="MissingTranslation">ජීව දත්ත තවම නැත.</string>
+    <string name="user_profile_bio_oauth_note" tools:ignore="MissingTranslation">ජීව දත්ත Discord OAuth2 හරහා ලබා ගත නොහැක. එය පෙන්වීමට ගිණුම් ටෝකනයකින් පුරනය වන්න.</string>
+    <string name="profile_view_full_bio" tools:ignore="MissingTranslation">සම්පූර්ණ ජීව දත්ත බලන්න</string>
+    <string name="profile_show_less" tools:ignore="MissingTranslation">අඩුවෙන් පෙන්වන්න</string>
+    <string name="profile_open_rpc_preview" tools:ignore="MissingTranslation">RPC පෙරදසුන විවෘත කරන්න</string>
+    <string name="user_profile_special_button">විශේෂ බොතම</string>
+    <string name="user_profile_error">පරිශීලක ප්‍රෝෆයිලය යාවත්කාලීන කළ නොහැකිණි:</string>
+    <string name="no_internet_user_profile">අන්තර්ජෙට් සම්බන්ධතාවක් නැත. පසුව නැවත උත්සාහ කරන්න.</string>
+
+    <!-- ===================================================================== -->
+    <!-- Theme, Appearance & Setup Guide                                       -->
+    <!-- ===================================================================== -->
+
+    <!-- Theme modes and accent colors -->
+    <string name="dark_theme">අඳුරු තේමාව</string>
+    <string name="amoled_theme">AMOLED තේමාව</string>
     <string name="follow_system">පද්ධතියට අනුගමනය කරන්න</string>
-    <string name="advance_settings">උසස් සැකසුම්</string>
-    <string name="amoled">AMOLED තේමාව</string>
     <string name="dynamic_color">ගතාරු පැහැය</string>
     <string name="dynamic_color_desc">බිතුපත් ඉඳහි පැහැය යොදන්න</string>
-    <string name="theme_style">තේමා විලාසය</string>
-    <string name="theme_style_desc">යෙදුම පුරා භාවිත කරන සැලසුම් ක්‍රමය තෝරන්න</string>
-    <string name="theme_style_kizzy">Kizzy (ගතික)</string>
-    <string name="theme_style_discord_dark">Discord අඳුරු</string>
-    <string name="theme_style_discord_light">Discord සුදුමැලි</string>
-    <string name="cancel">අවලංගු කරන්න</string>
-    <string name="confirm">තහවුරු කරන්න</string>
     <string name="primary_color">ප්‍රධාන පැහැය</string>
-    <string name="primary_color_hint">උදා: #666666 හෝ 666666</string>
-    <string name="android_on">සක්‍රිය</string>
-    <string name="android_off">අකුරු</string>
+
+    <!-- Design system styles -->
+    <string name="theme_style" tools:ignore="MissingTranslation">තේමා විලාසය</string>
+    <string name="theme_style_desc" tools:ignore="MissingTranslation">යෙදුම පුරා භාවිත කරන සැලසුම් ක්‍රමය තෝරන්න</string>
+
+    <!-- Onboarding and Discord activity privacy setup -->
     <string name="setup">සැකසුම් කිරීම</string>
-    <string name="user_data_policy">මෙම යෙදු පරිශීලක දත්ත රැගෙන නොමැත</string>
     <string name="setup_desc">ඉදිරියට යාමට පෙර යෙදුමේ සියලුම විශේෂාංග ක්‍රියාත්මක වන බව
         සහතික කිරීම සඳහා අවශ්‍ය ක්‍රියාමාර්ග ගැනීම නිර්දේශ කෙරේ.</string>
     <string name="discord_setup_title">ආරම්භ කිරීමට පෙර</string>
@@ -143,348 +402,107 @@
     <string name="discord_step3_content">ඔබගේ තත්ත්වය (පරිශීලක නමේ යටතේ) තට්ටු කර, Online, කිසිවක් නොකරන යන යෝධය හෝ අවදානම නොකරන්න තෝරන්න. ⚠️ අපිත්තිත භාවිත කරන්න එපා — ඔබ අපිත්තිත විට Discord ඔබගේ Kizzy ක්‍රියාවලිය සඟවයි.</string>
     <string name="discord_tip_title">"මගේ ක්‍රියාවලිය බෙදාගන්න" හමු නොවේද?</string>
     <string name="discord_tip_content">Discord හි ජංගම අනුවාදයක මෙම ටොගල සැඟවේ. Chrome තුළ discord.com විවෘත කරන්න → Desktop අඩවිය සක්‍රිය කරන්න → පිවිසින්න → සැකසුම් (⚙️) → Activity Privacy → "මගේ ක්‍රියාවලිය බෙදාගන්න" ON කරන්න.</string>
+
+    <!-- ===================================================================== -->
+    <!-- Permissions, Background Execution & Logs                              -->
+    <!-- ===================================================================== -->
+
+    <!-- Generic permission states -->
+    <string name="permission_required">ඉඩ අවශ්‍යයි</string>
     <string name="permission_granted">ලබා දී ඇත</string>
     <string name="permission_not_granted">ලබා දී නොමැත, ඉඩ දීමට තට්ටන කරන්න</string>
-    <string name="activity_large_text">විශාල ක්‍රියාවලිය පෙළ</string>
-    <string name="activity_small_text">කුඩා ක්‍රියාවලිය පෙළ</string>
-    <string name="contributors">දායකතුම්න්</string>
-    <string name="stream_url">ප්‍රවාහන URL</string>
-    <string name="stream_url_info">https://twitch.tv/ සහ https://youtube.com/ යන URL පමණක් ක්‍රියා කරයි.</string>
-    <string name="rpc_details_url">විස්තර URL</string>
-    <string name="rpc_state_url">තත්ත්ව URL</string>
-    <string name="rpc_large_url">විශාල රූප URL</string>
-    <string name="rpc_small_url">කුඩා රූප URL</string>
-    <string name="activity_button_max_character">උපරිම අකුරු සීමාව 31</string>
-    <string name="set_previous_run_config_in_custom_rpc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC ක්ෂේත්‍රවලට
-        සකසන්න</string>
-    <string name="set_previous_run_config_in_custom_rpc_desc">අවසන් RPC ධාවනයෙන් අභිරුචි RPC ක්ෂේත්‍ර
-        ස්වයංක්‍රීයව සකසන්න</string>
-    <string name="clear_all_fields">සියලුම ක්ෂේත්‍ර හිස් කරන්න</string>
-    <string name="activity_button_maxCharacter">උපරිම අකුරු සීමාව 31 කි</string>
-    <string name="activity_competingTitle">තරගකාරී මාතෘකාව</string>
-    <string name="activity_competing_title">තරගකාරී මාතෘකාව</string>
-    <string name="activity_competitive">තරගකාරී</string>
-    <string name="activity_largeText">ක්‍රියාකාරකමේ විශාල පාඨය</string>
-    <string name="activity_listeningTitle">සවන් දෙයි</string>
-    <string name="activity_playingTitle">ක්‍රීඩා කරයි</string>
-    <string name="activity_smallText">ක්‍රියාකාරකමේ කුඩා පාඨය</string>
-    <string name="activity_streamingTitle">සජීවී විකාශය කරයි</string>
-    <string name="activity_watchingTitle">නරඹයි</string>
-    <string name="advanceSettings">උසස් සැකසුම්</string>
-    <string name="app_preferencesDesc">යෙදුම් මනාප විස්තරය</string>
-    <string name="completion_appName">යෙදුම් නාමය</string>
-    <string name="completion_media_albumArtist">ඇල්බම කලාකරුවා</string>
-    <string name="config_nameEmpty">නාමය හිස් ය</string>
-    <string name="creditsDesc">කෘතඥතා විස්තරය</string>
-    <string name="designCredits">නිර්මාණ කෘතඥතා</string>
-    <string name="dynamicColorDesc">ගතික වර්ණයේ විස්තරය</string>
-    <string name="enableAlbumName">ඇල්බම නාමය සක්‍රීය කරන්න</string>
-    <string name="enableAppsRpc">යෙදුම් RPC සක්‍රීය කරන්න</string>
-    <string name="enableCustomRpc">අභිරුචි RPC සක්‍රීය කරන්න</string>
-    <string name="enableMediaRpc">මාධ්‍ය RPC සක්‍රීය කරන්න</string>
-    <string name="enableTimestamps">කාල ලකුණු සක්‍රීය කරන්න</string>
-    <string name="enable_albumName">ඇල්බම නාමය සක්‍රීය කරන්න</string>
-    <string name="permissionRequired">අවසරය අවශ්‍යයි</string>
-    <string name="primaryColor">ප්‍රධාන වර්ණය</string>
-    <string name="primary_colorHint">ප්‍රධාන වර්ණය සඳහා ඉඟිය</string>
-    <string name="privacy_policyDesc">පෞද්ගලිකත්ව ප්‍රතිපත්ති විස්තරය</string>
-    <string name="requestForStorageAccess">ගබඩා ප්‍රවේශය ඉල්ලන්න</string>
-    <string name="request_for_notificationAccess">දැනුම්දීම් ප්‍රවේශය ඉල්ලන්න</string>
-    <string name="request_for_postNotification">දැනුම්දීම් පළ කිරීමේ අවසරය ඉල්ලන්න</string>
-    <string name="request_for_post_notcription">දැනුම්දීම් පළ කිරීමේ අවසරය ඉල්ලන්න</string>
-    <string name="request_for_storageAccess">ගබඩා ප්‍රවේශය ඉල්ලන්න</string>
-    <string name="set_imgur_client_idDesc">Imgur සේවාදායක හැඳුනුම්කරු සැකසීමේ විස්තරය</string>
-    <string name="set_previousRunConfigInCustomRpc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC වෙත සකසන්න</string>
-    <string name="set_previousRunConfigInCustomRpcDesc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC වෙත සැකසීමේ විස්තරය</string>
-    <string name="set_previousRunConfigInCustom_rpc_desc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC වෙත සැකසීමේ විස්තරය</string>
-    <string name="set_previous_run_config_in_customRpc">පෙර ධාවන වින්‍යාසය අභිරුචි RPC වෙත සකසන්න</string>
-    <string name="shareCrashLogs">බිඳවැටීම් ලොග් බෙදාගන්න</string>
-    <string name="share_crashLogsDesc">බිඳවැටීම් ලොග් බෙදාගැනීමේ විස්තරය</string>
-    <string name="share_crash_logsDesc">බිඳවැටීම් ලොග් බෙදාගැනීමේ විස්තරය</string>
-    <string name="showAppIcon">යෙදුම් නිරූපකය පෙන්වන්න</string>
-    <string name="show_appIcon">යෙදුම් නිරූපකය පෙන්වන්න</string>
-    <string name="show_coverArt">ආවරණ රූපය පෙන්වන්න</string>
-    <string name="show_coverArtDesc">ආවරණ රූපය පෙන්වීමේ විස්තරය</string>
-    <string name="show_coverArt_desc">ආවරණ රූපය පෙන්වීමේ විස්තරය</string>
-    <string name="show_playbackState">වාදන තත්ත්වය පෙන්වන්න</string>
-    <string name="show_songAsTitle">ගීතය මාතෘකාව ලෙස පෙන්වන්න</string>
-    <string name="startTimestampMs">ආරම්භක කාල ලකුණ</string>
-    <string name="start_appDetectionToast">යෙදුම් හඳුනාගැනීම ආරම්භ කිරීමේ දැනුම්දීම</string>
-    <string name="start_appNow">දැන් යෙදුම ආරම්භ කරන්න</string>
-    <string name="start_app_detection">යෙදුම් හඳුනාගැනීම ආරම්භ කරන්න</string>
-    <string name="start_app_detection_toast">යෙදුම් හඳුනාගැනීම ආරම්භ කිරීමේ දැනුම්දීම</string>
-    <string name="start_manual_rpc">Manual RPC ආරමතු කිරීම</string>
-    <string name="start_manual_rpc_toast">Manual RPC ආරමතු විය</string>
-    <string name="start_media_rpc">Media RPC ආරමතු කිරීම</string>
-    <string name="start_media_rpc_toast">Media RPC ආරමතු විය</string>
-    <string name="stop_rpcToast">RPC නවතාලීමේ දැනුම්දීම</string>
-    <string name="streamUrl">ප්‍රවාහ URL</string>
-    <string name="streamUrlInfo">ප්‍රවාහ URL තොරතුරු</string>
-    <string name="textAfterPermissionDenied">අවසරය ප්‍රතික්ෂේප කිරීමෙන් පසු පාඨය</string>
-    <string name="timestampMode">කාල ලකුණු මාදිලිය</string>
-    <string name="timestamp_mode_common">කාල ලකුණු පොදු මාදිලිය</string>
-    <string name="type_toInsertVariable">විචල්‍යයක් ඇතුළු කිරීමට ලියන්න</string>
-    <string name="update_check_forUpdate">යාවත්කාලීන පරීක්ෂා කරන්න</string>
-    <string name="update_noUpdatesAvailable">යාවත්කාලීන කිරීම් නොමැත</string>
-    <string name="usageAccess">භාවිත ප්‍රවේශය</string>
-    <string name="usageAccessDesc">භාවිත ප්‍රවේශයේ විස්තරය</string>
-    <string name="usage_accessDesc">භාවිත ප්‍රවේශයේ විස්තරය</string>
-    <string name="useLowResIcon">අඩු විභේදන නිරූපකය භාවිත කරන්න</string>
-    <string name="useLowResIconDesc">අඩු විභේදන නිරූපකය භාවිත කිරීමේ විස්තරය</string>
-    <string name="use_a_vpnDesc">VPN භාවිතයේ විස්තරය</string>
-    <string name="use_custom_buttonsDesc">අභිරුචි බොත්තම් භාවිතයේ විස්තරය</string>
-    <string name="use_imgurDesc">Imgur භාවිතයේ විස්තරය</string>
-    <string name="use_youtubeButton">YouTube බොත්තම භාවිත කරන්න</string>
-    <string name="use_youtubeButtonDesc">YouTube බොත්තම භාවිතයේ විස්තරය</string>
-    <string name="use_youtubeButton_desc">YouTube බොත්තම භාවිතයේ විස්තරය</string>
-    <string name="user_dataPolicy">පරිශීලක දත්ත ප්‍රතිපත්තිය</string>
-    <string name="user_profileError">පරිශීලක පැතිකඩ දෝෂය</string>
-    <string name="user_profileRpcName">පරිශීලක පැතිකඩ RPC නාමය</string>
-    <string name="user_profile_rpcName">පරිශීලක පැතිකඩ RPC නාමය</string>
-    <string name="user_profile_specialButton">පරිශීලක පැතිකඩ විශේෂ බොත්තම</string>
-    <string name="share_config">සැකසුම බෙදාගැනීම</string>
-    <string name="change_log">වෙනස් ලෝඛය</string>
-    <string name="update">යාවත්කාලීන කිරීම</string>
-    <string name="configs_directory">සැකසුම් උපදිය</string>
-    <string name="custom_activity_type">අභිරුචි ක්‍රියාවලිය වර්ගය</string>
-    <string name="custom_activity_type_desc">පෙරනිමි ක්‍රියාකාරකම් වර්ගය අභිභවනය කරයි. මාධ්‍ය සහ
-        පරීක්ෂණාත්මක RPC සඳහා පමණක් ක්‍රියාත්මක වේ.</string>
-    <string name="custom_activity_status">අභිරුචි ක්‍රියාවලිය තත්ත්ව</string>
-    <string name="custom_activity_status_desc">පෙරනිම් ක්‍රියාවලිය තත්ත්වට ප්‍රමුඛි කරයි</string>
-    <string name="search">සොයන්න</string>
-    <string name="selected">තෝරාගත්තේ</string>
-    <string name="clear">හිස් කරන්න</string>
-    <string name="search_placeholder">සොයන්න…</string>
-    <string name="hide_on_pause">නිවැරනි අවස්ථාවේ RPC සැඟවීම</string>
-    <string name="idling_notification">කිසිවක් කරන්නේ නැත…</string>
-    <string name="main_appDetection">යෙදු අනන්තරය</string>
-    <string name="main_appDetection_details">ඔබගේ උපාංගයේ ධාවනය වන යෙදුම හඳුනාගනිමින් Kizzy මගින් ඔබගේ වර්තමාන
-        ක්‍රියාකාරකම Discord වෙත බෙදාගත හැක.</string>
-    <string name="main_mediaRpc">මාධ්‍ය RPC</string>
-    <string name="main_mediaRpc_details">ඔබ දැනට සවන් දෙන හෝ නරඹන ගීතය හෝ වීඩියෝව වැනි ඔබගේ වර්තමාන
-        මාධ්‍ය ක්‍රියාකාරකම Kizzy මගින් Discord වෙත බෙදාගත හැක.</string>
-    <string name="main_customRpc">අභිරුචි RPC</string>
-    <string name="main_consoleRpc">කන්සෝල් RPC</string>
-    <string name="main_consoleRpc_details">පූර්ව නිර්මිත සැකිලි භාවිත කර Discord හි ඔබගේ පැවැත්ම
-        සැකසීමට Kizzy ඉඩ දෙයි.</string>
-    <string name="main_ManualRpc">අතින් පාලනය කරන RPC</string>
-    <string name="main_ManualRpc_details">අතින් පාලනය කරන RPC යනු Kizzy හි අංගයක් වන අතර එය
-        අඛණ්ඩව යෙදුම් RPC සහ මාධ්‍ය RPC අතර මාරු වේ.</string>
-    <string name="main_customRpc_details">ඔබේම සම්පූර්ණයෙන් අභිරුචිකරණය කළ හැකි විස්තීර්ණ පැවැත්මක්
-        Discord සඳහා නිර්මාණය කිරීමට Kizzy ඉඩ දෙයි.</string>
-    <string name="add_rpc_title">RPC එකතු කරන්න</string>
-    <string name="home_add_rpc">RPC එකතු කරන්න</string>
-    <string name="add_rpc_select_type">RPC වර්ගය තෝරන්න:</string>
-    <string name="main_comingSoon">ඉක්මනින්</string>
-    <string name="exit">පිටතට</string>
-    <string name="logs">ලොග</string>
-    <string name="drawer_subtitle_help">සහාය</string>
-    <string name="drawer_faq">නිතර අසන ප්‍රශ්න</string>
-    <string name="go_to_profile">ප්‍රෝෆයිලයට යන්න</string>
-    <string name="version">අනුවාදය</string>
-    <string name="try_again">නැවත උත්සාහ කරන්න</string>
-    <string name="request_for_notification_access">Notification Access is needed for app to extract
-        media information.</string>
-    <string name="update_check_for_update">යාවත්කාලීන කිරීම් පරීක්ෂා කරනවා…</string>
-    <string name="update_no_updates_available">යාවත්කාලීන කිරීම් නොමැත</string>
-    <string name="compact_mode">කුඩා ආකාරය</string>
-    <string name="are_you_sure">ඔබට විශ්වාසයද?</string>
-    <string name="yes">ඔව්</string>
-    <string name="user_profile_error">පරිශීලක ප්‍රෝෆයිලය යාවත්කාලීන කළ නොහැකිණි:</string>
-    <string name="no_internet_user_profile">අන්තර්ජෙට් සම්බන්ධතාවක් නැත. පසුව නැවත උත්සාහ කරන්න.</string>
-    <string name="user_profile_rpc_name">KIZZY RICH PRESENCE භාවිත කරනවා</string>
-    <string name="user_profile_bio">මගේ ගැන</string>
-    <string name="user_profile_no_bio">ජීව දත්ත තවම නැත.</string>
-    <string name="user_profile_bio_oauth_note">ජීව දත්ත Discord OAuth2 හරහා ලබා ගත නොහැක. එය පෙන්වීමට ගිණුම් ටෝකනයකින් පුරනය වන්න.</string>
-    <string name="profile_view_full_bio">සම්පූර්ණ ජීව දත්ත බලන්න</string>
-    <string name="profile_show_less">අඩුවෙන් පෙන්වන්න</string>
-    <string name="profile_open_rpc_preview">RPC පෙරදසුන විවෘත කරන්න</string>
-    <string name="user_profile_special_button">විශේෂ බොතම</string>
-    <string name="user_profile">පරිශීලක ප්‍රෝෆයිලය</string>
-    <string name="logout">ඉවත් වීම</string>
-    <string name="custom_rpc_directory">Custom RPC සැකසුම් ගබඩු තබන උපදිය</string>
-    <string name="select_directory">උපදිය තෝරන්න</string>
-    <string name="enter_details">විස්තර ඇතුළත් කරන්න</string>
-    <string name="status_online">සබැඳි</string>
-    <string name="status_idle">කිසිවක් කරන්නේ නැත…</string>
-    <string name="status_dnd">කරකරන්න එපා</string>
-    <string name="status_invisible_offline">අපෘත්ත හා offline ලෙස පෙන්වනු ලැබේ</string>
-    <string name="status_offline">විසන්ධි</string>
+    <string name="grant_permission">ඉඩ දෙන්න</string>
+
+    <!-- Storage permission -->
+    <string name="storage_access">ගබඩු ප්‍රවාහන ඉඩ</string>
+    <string name="request_for_storage_access">වින්‍යාස විශේෂාංග ක්‍රියාත්මක වීමට ගබඩා අවසරය අවශ්‍ය වේ.
+        කරුණාකර අවසරය ලබා දෙන්න.</string>
+    <string name="text_after_permission_denied">පොදු නාමාවලිවල වින්‍යාසයන් ගබඩා කිරීම සඳහා
+        මෙම යෙදුමට ගබඩා ප්‍රවේශය වැදගත් වේ. කරුණාකර අවසරය ලබා දෙන්න.</string>
+
+    <!-- Notification access and usage stats permissions -->
     <string name="notification_access">දැනුම් ප්‍රවාහන ඉඩ</string>
+    <string name="usage_access">භාවිත ප්‍රවාහන ඉඩ අවශ්‍යයි</string>
+    <string name="usage_access_desc">ධාවන යෙදු යෙදු යෙදු ලබා ගැනීමට යෙදුට භාවිත ප්‍රවාහන ඉඩ අවශ්‍යයි</string>
+    <string name="allow_usage_access">භාවිත ප්‍රවේශයට ඉඩ දෙන්න</string>
+    <string name="allow_usage_access_desc">පියවර 2: භාවිත ප්‍රවේශ සැකසුම් විවෘත කර Kizzy-Enhanced සක්‍රීය කරන්න.</string>
+    <string name="usage_access_required_for_app_detection_rpc">යෙදුම් හඳුනාගැනීම RPC සඳහා භාවිත ප්‍රවේශය අවශ්‍ය වේ. කරුණාකර සැකසුම් තුළ එය ලබා දෙන්න.</string>
     <string name="post_notification">දැනුම් ප්‍රචලනය කරන්න</string>
     <string name="request_for_post_notification">දැනුම් පෙන්වීමට ඉඩ දෙන්න</string>
-    <string name="storage_access">ගබඩු ප්‍රවාහන ඉඩ</string>
+    <string name="request_for_notification_access">Notification Access is needed for app to extract
+        media information.</string>
+
+    <!-- Background execution, battery, network, VPN, and privacy notes -->
     <string name="battery_optimization">බැටරි ප්‍රශස්තිකරණය</string>
     <string name="battery_optimization_desc">කාලයකට පසු Discord විස්තීර්ණ පැවැත්ම නතර නොවීම සඳහා Kizzy පසුබිමේ ධාවනය කර තබන්න</string>
     <string name="battery_optimization_unrestricted">සීමා නොකළ</string>
     <string name="battery_optimization_restricted">සීමා කළ</string>
-    <string name="start_app_now">දැන්ම යෙදු ආරමතු කරන්න</string>
-    <string name="skip">මඟ හැරිය</string>
-    <string name="party_current">වත්මන් පාර්ටියේ ප්‍රමාණය</string>
-    <string name="party_max">උපරිම පාර්ටි ප්‍රමාණය</string>
-    <string name="user_profile_party">(%1$d / %2$d)</string>
-    <string name="auto_scroll">ස්වයංචාත පෙරළීම</string>
-    <string name="party_invalid_number">පාර්ටියේ ප්‍රමාණය පූර්ණ සංඛ්‍යාවක් විය යුතුය</string>
-    <string name="party_less_than_zero">පාර්ටියේ ප්‍රමාණය සැරයටටත් වැඩි විය යුතුය</string>
-    <string name="party_greater_than_max">වත්මන් පාර්ටියේ ප්‍රමාණය උපරිම ප්‍රමාණය නොඉක්මවිය යුතුය</string>
-    <string name="party_max_cannot_be_empty">උපරිම පාර්ටි ප්‍රමාණය හිසින් නොවි</string>
-    <string name="learn_more">තවත් ඉගෙන ගන්න</string>
-    <string name="browse_files">ගොනු බලන්න</string>
-    <string name="upload_image">රූපය උඩුගන්න</string>
-    <string name="save">සුරැකීම</string>
-    <string name="set_timestamps">කාල ලකුණු සැකසීම</string>
-    <string name="saved_config_toast">&quot;%1$s&quot; සාර්ථකව සුරකින ලදී</string>
-    <string name="error_saving_config_toast">සැකසුම සුරැකීමේ දෝෂය</string>
-    <string name="config_name">සැකසුම් නම</string>
-    <string name="delete">මකන්න</string>
-    <string name="mandatory">අනවශ්‍ය</string>
-    <string name="optional">අමතර්ගත</string>
-    <string name="general_settings">සාමාන්‍ය</string>
-    <string name="activity_playing_title">ගේමක් කරනවා</string>
-    <string name="activity_listening_title">%1$s අහනවා</string>
-    <string name="activity_watching_title">%1$s බලනවා</string>
-    <string name="activity_competiting_title">%1$s සමඟ තරයුත් වේ</string>
-    <string name="activity_streaming_title">%1$s හි ප්‍රචලනය කරනවා</string>
-    <string name="delete_config_successfully_toast">%1$s සාර්ථකව මකන ලදී</string>
-    <string name="service_enabled">සේවාව සක්‍රියයි</string>
-    <string name="no_internet_connection">අන්තර්ජෙට් සම්බන්ධතාවක් නැත</string>
-    <string name="unknown_error">අපැහැදියින් දෝෂයක් සිදුන්න</string>
-    <string name="rpc_buttons">RPC බොතම</string>
-    <string name="choose_rpc">RPC එකක් තෝරන්න</string>
-    <string name="off">අකුරු</string>
-    <string name="time_elapsed">%1$s ගත විය</string>
-    <string name="time_left">%1$s ඉතිරි</string>
-    <string name="config_name_empty">සැකසුම් නම හිසින් නොවි</string>
-    <string name="restart">නැවත ආරමතු</string>
-    <string name="custom_rpc_running">Custom RPC ධාවනය වේ</string>
-    <string name="use_imgur">රූප ප්‍රක්සි ලෙස Imgur</string>
-    <string name="use_imgur_desc">අන්තර්ජෙට් රූප ප්‍රක්සි ලෙස Imgur භාවිත කරන්න.</string>
-    <string name="start_appDetection">යෙදු අනන්තරය ආරමතු කිරීම</string>
-    <string name="stop_rpc">RPC නවත්වන්න</string>
-    <string name="stop">නවත්වන්න</string>
-    <string name="start_appDetection_toast">යෙදු අනන්තරය ආරමතු විය</string>
-    <string name="stop_rpc_toast">සියලුම සේවා නවත්වා ඇත</string>
-    <string name="show_playback_state">ප්ලේ බැලීමේ තත්ත්ව පෙන්වීම</string>
-    <string name="copied_to_clipboard">පසුරුහි පිටපත් කරන ලදී</string>
-    <string name="application_id">යෙදු ID</string>
-    <string name="custom_application_id">අභිරුචි Discord යෙදු ID</string>
-    <string name="custom_application_id_desc">පෙරනිම් Discord යෙදු ID ට ප්‍රමුඛි කරයි</string>
+    <string name="background_data_usage">පසුබිම් දත්ත භාවිතය</string>
+    <string name="background_data_usage_desc">Kizzy හට පසුබිමේ ජංගම දත්ත භාවිතා කිරීමට ඉඩ දෙන්න, එවිට යෙදුම වසා ඇති අතරතුර Rich Presence ක්‍රියා කරයි</string>
+    <string name="background_data_usage_allowed">අවසර දී ඇත</string>
+    <string name="background_data_usage_restricted">සීමා කර ඇත</string>
+    <string name="background_data_open_settings">දත්ත සැකසුම් විවෘත කරන්න</string>
+    <string name="background_data_settings_error">මෙම උපාංගයේ පසුබිම් දත්ත සැකසීම් විවෘත කළ නොහැක</string>
+    <string name="background_data_fallback_hint">ඔබගේ උපාංගය යෙදුම් තොරතුරු විවෘත කළේ නම්, පසුබිම් දත්ත, දත්ත භාවිතය, හෝ බැටරි / යෙදුම් බැටරි සුරැකුම සොයා බලා පසුබිම් ක්‍රියාකාරකම් වලට ඉඩ දෙන්න</string>
     <string name="use_a_vpn_desc">ඔබේ රටේ VPN/DPI නොමැතිව Discord පුරනය වීම ක්‍රියා නොකළ හැක.
         ඉදිරියට යාමට කරුණාකර VPN/DPI භාවිත කරන්න.</string>
-    <string name="rpc_templates_note">"\"ආදේශක ලෙස \'{{\'app_name}}\'\', \'{{\'media_title}}\'\' වැනි ඒවා භාවිත කරන්න.
-        හිස් ක්ෂේත්‍ර පෙරනිමි හැසිරීම අනුගමනය කරයි හෝ මඟහරිනු ලැබේ.\""</string>
-    <string name="manual_rpc_detect_apps">ධාවන යෙදු අනන්තරය කිරීමට Manual RPC ට ඉඩ දෙන්න</string>
-    <string name="manual_rpc_detect_media">මාධ්‍යා ප්ලේ බැලීම අනන්තරය කිරීමට Manual RPC ට ඉඩ දෙන්න</string>
-    <string name="manual_rpc_detect_artist">අතින් පාලනය කරන RPC මගින් කලාකරුවාගේ නම පෙන්වීමට ඉඩ දෙන්න</string>
-    <string name="manual_rpc_detect_album">අතින් පාලනය කරන RPC මගින් ඇල්බමයේ නම පෙන්වීමට ඉඩ දෙන්න</string>
-    <string name="app_preferences">යෙදු අතිරි සැකසුම්</string>
-    <string name="app_preferences_desc">Manual RPC සඳහා කුමක යෙදු සක්‍රිය කළ යුතු බව තෝරන්න</string>
-    <string name="completion_media_title">ගීත/වීඩියෝ මාතෘකාව</string>
-    <string name="completion_media_artist">ප්‍රධාන කලිස්තුරුව</string>
-    <string name="completion_app_name">අනන්තරය කරන ලද යෙදු නම</string>
-    <string name="show_cover_art">පිටුපස පෙන්වීම</string>
-    <string name="show_cover_art_desc">ස්දාන පිටුපස විශාල රූපයක් ලෙස පෙන්වීම</string>
-    <string name="enable_manualRpc">Manual RPC සක්‍රිය කරන්න</string>
-    <string name="completion_media_author">ප්‍රධාන කර්තුක</string>
-    <string name="completion_media_album">ස්දාන නම</string>
-    <string name="completion_media_album_artist">ස්දාන කලිස්තුරුව</string>
-    <string name="completion_media_duration">ගීතයේ දිග</string>
-    <string name="completion_media_writer">ගීත ලේඛක</string>
-    <string name="completion_media_composer">සංගීතක</string>
-    <string name="completion_battery">බැටරි මට්ටම</string>
-    <string name="completion_playback">ප්ලේ බැල්මේ තත්ත්ව</string>
-    <string name="imgur_client_id">Imgur සේරවිල්ට් ID</string>
-    <string name="set_imgur_client_id">Imgur සේරවිල්ට් ID සැකසීම</string>
-    <string name="set_imgur_client_id_desc">Imgur භාවිතයෙන් රූප නොපෙන්වේ නම්, ඔබේම
-        සේවාදායක හැඳුනුම්කරු සැකසීමට උත්සාහ කරන්න.</string>
-    <string name="show_song_as_title">ගීතය මාතෘකාවක් ලෙස පෙන්වීම</string>
-    <string name="show_app_name_in_details">විස්තරවල යෙදුම් නාමය පෙන්වන්න</string>
-    <string name="show_app_name_in_details_desc">මාධ්‍ය RPC පැවැත්මේ විස්තර පේළියට (පේළිය 2) \&quot; • යෙදුම් නාමය\&quot; එකතු කරන්න.</string>
-    <string name="media_rpc_use_apps_rpc">යෙදුම් සහ ක්‍රීඩා පෙන්වන්න</string>
-    <string name="media_rpc_use_apps_rpc_desc">මාධ්‍යයක් වාදනය නොවන විට, වර්තමානයේ විවෘත යෙදුම හෝ ක්‍රීඩාව Discord ක්‍රියාකාරකම ලෙස පෙන්වන්න</string>
-    <string name="use_youtube_button">මාධ්‍යා බොතම එකතු කරන්න</string>
-    <string name="use_youtube_button_desc">මාධ්‍ය වාදනය කරන විට ක්ලික් කළ හැකි බොත්තමක් (YouTube, Spotify,
-        Apple Music, Deezer, SoundCloud, StreetVoice, YMusic) ස්වයංක්‍රීයව එකතු කරන්න</string>
-    <string name="link_to_artist_channel">කලිස්තුරුවගේ චැනල් සඳහා සබැඳිය</string>
-    <string name="link_to_artist_channel_desc">Button links to artist channel instead of track/video</string>
-    <string name="manual_rpc_title_toggle">මාතෘකාව</string>
-    <string name="manual_rpc_title_toggle_desc">යෙදුම් නාමය වෙනුවට ගීත තොරතුරු ක්‍රියාකාරකම් මාතෘකාවේ
-        පෙන්වන්න</string>
-    <string name="title_source_song">ගීතයේ නම</string>
-    <string name="title_source_artist">කලිස්තුරුව</string>
-    <string name="type_to_insert_variable">"විචල්‍යයක් ඇතුළු කිරීමට \'{{\' ලියන්න"</string>
-    <string name="app_selection">යෙදු තෝරීම</string>
-    <string name="platform_none_desktop">කිසිවක් නොමැත (ඩෙස්ක්ටොප්)</string>
-    <string name="platform_desktop">ඩෙස්ක්ටොප්</string>
-    <string name="platform_web">වෙබ්</string>
-    <string name="platform_android">Android</string>
-    <string name="platform_ios">iOS</string>
-    <string name="platform_xbox">Xbox</string>
-    <string name="platform_playstation">Playstation</string>
-    <string name="platform_vr">VR</string>
-    <string name="platform_samsung">Samsung</string>
-    <string name="platform_ps4">PlayStation 4</string>
-    <string name="platform_ps5">PlayStation 5</string>
-    <string name="platform_nintendo_switch_2">Nintendo Switch 2</string>
-    <string name="platform_droideck">DroidDeck</string>
-    <string name="platform_eden">Eden</string>
-    <string name="timestamp_mode_default">මාධ්‍යා / යෙදු (පෙරනිම්)</string>
-    <string name="timestamp_mode_current">අද දිනයේ වත්මන් වේලාවට සමාන</string>
-    <string name="timestamp_mode_custom">අභිරුචි</string>
-    <string name="update_installing">ස්ථාපනය වෙමින්…</string>
-    <string name="update_download_error">බාසය බැසීම අසාර්ථත්ව ගියේ. නැවත උත්සාහ කරන්න.</string>
+    <string name="user_data_policy">මෙම යෙදු පරිශීලක දත්ත රැගෙන නොමැත</string>
+
+    <!-- Log viewer and crash log sharing -->
+    <string name="logs">ලොග</string>
+    <string name="pause_logs">ලොග විරාමය දෙන්න</string>
+    <string name="resume_logs">ලොග නැවත අරඹන්න</string>
+    <string name="filter_logs">ලොග පෙරහන් කරන්න</string>
+    <string name="jump_to_top">ඉහළට යන්න</string>
+    <string name="jump_to_bottom">පහළට යන්න</string>
     <string name="save_logs_to_file">ලොග ගොනු ගොනු වෙත සුරකින්න</string>
-    <string name="rpc_hide_cover_art">ආවරණ රූප සඟවන්න</string>
-    <string name="rpc_hide_cover_art_desc">සියලුම RPC වර්ගවල (මාධ්‍ය, අභිරුචි, කන්සෝල්, පරීක්ෂණාත්මක) පාඨය පමණක් පෙන්වන්න. ආවරණ රූප Discord හි නොපෙන්වේ.</string>
-    <string name="rpc_default_cover_art_large">පෙරනිමි විශාල ආවරණ රූපය</string>
-    <string name="rpc_default_cover_art_large_desc">දැනුම්දීමේ ආවරණ රූපයක් නොමැති විට විශාල ආවරණ රූපය ලෙස භාවිත කිරීමට රූප URL එක</string>
-    <string name="rpc_default_cover_art_small">පෙරනිමි කුඩා ආවරණ රූපය</string>
-    <string name="rpc_default_cover_art_small_desc">දැනුම්දීමේ ආවරණ රූපයක් නොමැති විට කුඩා ආවරණ රූපය ලෙස භාවිත කිරීමට රූප URL එක</string>
-    <string name="rpc_connection_method">සම්බන්ධන ක්‍රමය</string>
-    <string name="rpc_connection_method_desc">Kizzy Discord සමඟ කොහොමද සම්බන්ධ වන්නා යන්න තෝරන්න</string>
-    <string name="rpc_connection_method_gateway">Gateway (බොට් ටෝකනය)</string>
-    <string name="rpc_connection_method_oauth2">OAuth (ඔබගේ Discord ගිණුම)</string>
-    <string name="discord_oauth2_authorize">Discord සමඟ සම්බන්ධ වන්න</string>
-    <string name="discord_oauth2_authorize_desc">ඔබගේ Discord ප්‍රොෆයිල තුළ ඔබගේ ක්‍රියාවලිය පෙන්වීමට Kizzy ට ඉඩ දෙන්න</string>
-    <string name="discord_oauth2_client_id">Discord OAuth සේවාදායක හැඳුනුම්කරු</string>
-    <string name="discord_oauth2_client_id_desc">විකල්ප: https://discord.com/developers/applications වෙතින් ඔබේ Discord යෙදුම් හැඳුනුම්කරු (සේවාදායක හැඳුනුම්කරු) ඇතුළත් කරන්න. ඒ වෙනුවට දොරටු සම්බන්ධතාවය භාවිත කිරීමට හිස්ව තබන්න.</string>
     <string name="logs_saved_toast">ලොග %1$s හි සුරකාකරන ලදී</string>
     <string name="logs_save_error">ලොග සුරකාකිරීමට නොසුරුණි</string>
-    <string name="turn_on_all_apps">සියලුම යෙදුම් සක්‍රීය කරන්න</string>
-    <string name="turn_on_all_apps_desc">සියලුම යෙදුම් සඳහා මාධ්‍ය RPC සක්‍රීය කරන්න</string>
-    <string name="turn_off_all_apps">සියලුම යෙදුම් අක්‍රීය කරන්න</string>
-    <string name="turn_off_all_apps_desc">සියලුම යෙදුම් සඳහා මාධ්‍ය RPC අක්‍රීය කරන්න</string>
-    <string name="console_preset_android">Android</string>
-    <string name="console_preset_applied">සැකිල්ල යොදන ලදී</string>
-    <string name="console_preset_delete_desc">සැකිල්ල ලැයිස්තුවෙන් ඉවත් කෙරේ. ඇතුළත් සැකිලි මකා දැමිය නොහැක.</string>
-    <string name="console_preset_delete_title">සැකිල්ල මකන්නද?</string>
-    <string name="console_preset_embedded">ඇතුළත් කළ</string>
-    <string name="console_preset_droideck">DroidDeck</string>
-    <string name="console_preset_eden">Eden (Switch)</string>
-    <string name="console_preset_edit">සැකිල්ල සංස්කරණය කරන්න</string>
-    <string name="console_preset_ios">iOS</string>
-    <string name="console_preset_name">සැකිල්ලේ නම</string>
-    <string name="console_preset_new">නව සැකිල්ල</string>
-    <string name="console_preset_ps4">PlayStation 4</string>
-    <string name="console_preset_ps5">PlayStation 5</string>
-    <string name="console_preset_samsung">Samsung</string>
-    <string name="console_presets_title">සැකිලි</string>
-    <string name="console_games_title">ක්‍රීඩා</string>
-    <string name="console_options_title">කන්සෝල් RPC විකල්ප</string>
-    <string name="console_detected_games">හඳුනාගත් ක්‍රීඩා</string>
-    <string name="console_game_selected">කන්සෝල් RPC සඳහා %1$s තෝරාගත්තේ</string>
-    <string name="console_large_cover_art">විශාල ආවරණ රූප URL</string>
-    <string name="console_small_cover_art">කුඩා ආවරණ රූප URL</string>
-    <string name="lastfm_settings_title">Last.fm සටහන් කිරීම</string>
+    <string name="tap_to_collapse">හකුළීමට තට්ටු කරන්න</string>
+    <string name="app_crashed">යෙදු අඩු විය</string>
+    <string name="share_crash_logs">ලොග බෙදාගැනීම</string>
+    <string name="share_crash_logs_desc">කරුණාකර ලොග් Discord නාලිකාවට පහත
+        දෝෂ අනුපිළිවෙළ සමඟ යවන්න :</string>
+
+    <!-- ===================================================================== -->
+    <!-- Updates, About & Help                                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- App updates and changelog -->
+    <string name="change_log">වෙනස් ලෝඛය</string>
+    <string name="update_check_for_update">යාවත්කාලීන කිරීම් පරීක්ෂා කරනවා…</string>
+    <string name="update_no_updates_available">යාවත්කාලීන කිරීම් නොමැත</string>
+    <string name="update_installing">ස්ථාපනය වෙමින්…</string>
+    <string name="update_download_error">බාසය බැසීම අසාර්ථත්ව ගියේ. නැවත උත්සාහ කරන්න.</string>
+    <string name="auto_check_update">ස්වයංක්‍රීයව යාවත්කාලීන පරීක්ෂා කරන්න</string>
+    <string name="auto_check_update_desc">ආරම්භයේදී යෙදුමේ නව සංස්කරණ ස්වයංක්‍රීයව පරීක්ෂා කරන්න.</string>
+
+    <!-- Repository, legal, credits, and help links -->
+    <string name="github_readme">README</string>
+    <string name="github_readme_desc">GitHub ගබඩාව බලන්න</string>
+    <string name="github_latest_release">&quot;නවතම නිකුතුව &quot;</string>
+    <string name="github_latest_release_desc">නව අනුවාදය සහ වෙනස් ලෝඛය සොයන්න</string>
+    <string name="github_issue">GitHub ගැට්ටලුව</string>
+    <string name="github_issue_desc">දෝෂ වාර්තා හෝ නව විශේෂතාවක් සඳහා ගැට්ටලුවක් ඉදිරි කරන්න</string>
+    <string name="privacy_policy">රහස්‍යභාවය ප්‍රතිපතිතිය</string>
+    <string name="privacy_policy_desc">රහස්‍යභාවය ප්‍රතිපතිතිය බලන්න</string>
+    <string name="credits">ඇතුත්ත</string>
+    <string name="credits_desc">භාවිත පුවතුරු සහ දායකතුම්න් ඇතුත්ත</string>
+    <string name="design_credits">නිරුමය ඇතුත්ත</string>
+    <string name="contributors">දායකතුම්න්</string>
+    <string name="drawer_subtitle_help">සහාය</string>
+    <string name="drawer_faq">නිතර අසන ප්‍රශ්න</string>
+
+    <!-- ===================================================================== -->
+    <!-- Scrobbling (Last.fm, Libre.fm, ListenBrainz)                          -->
+    <!-- ===================================================================== -->
+
+    <!-- Last.fm integration -->
     <string name="lastfm_enabled">Last.fm සක්‍රීය කරන්න</string>
     <string name="lastfm_api_key">API Key</string>
     <string name="lastfm_secret">Secret</string>
     <string name="lastfm_username">පරිශීලක නාමය</string>
     <string name="lastfm_password">මුරපදය</string>
-    <string name="lastfm_show_timestamps">කාල ලකුණු පෙන්වන්න</string>
-    <string name="lastfm_show_cover_art">ආවරණ රූපය පෙන්වන්න</string>
-    <string name="lastfm_show_party_current">වර්තමාන කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
-    <string name="lastfm_show_party_max">උපරිම කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
     <string name="lastfm_login">පුරනය වන්න</string>
     <string name="lastfm_logout">පිටවන්න</string>
     <string name="lastfm_get_token">ටෝකනය ලබාගන්න</string>
@@ -493,108 +511,29 @@
     <string name="lastfm_not_authenticated">සත්‍යාපිත නැත</string>
     <string name="lastfm_show_password">මුරපදය පෙන්වන්න</string>
     <string name="lastfm_hide_password">මුරපදය සඟවන්න</string>
-    <string name="librefm_settings_title">Libre.fm සටහන් කිරීම</string>
+
+    <!-- Libre.fm integration -->
     <string name="librefm_enabled">Libre.fm සක්‍රීය කරන්න</string>
     <string name="librefm_api_key">Libre.fm API යතුර</string>
     <string name="librefm_secret">Libre.fm API රහස්කේතය</string>
     <string name="librefm_username">Libre.fm පරිශීලක නාමය</string>
     <string name="librefm_password">Libre.fm මුරපදය</string>
-    <string name="librefm_api_key_desc">https://libre.fm/api-keys.php හි API යතුරක් සාදන්න. Libre.fm මගින් Last.fm-අනුකූල API භාවිත කරයි.</string>
-    <string name="listenbrainz_settings_title">ListenBrainz සටහන් කිරීම</string>
+
+    <!-- ListenBrainz integration -->
     <string name="listenbrainz_enabled">ListenBrainz සක්‍රීය කරන්න</string>
     <string name="listenbrainz_user_token">පරිශීලක ටෝකනය</string>
-    <string name="listenbrainz_user_token_desc">ඔබේ ටෝකනය https://listenbrainz.org/profile/ වෙතින් ලබාගන්න</string>
-    <string name="listenbrainz_show_timestamps">කාල ලකුණු පෙන්වන්න</string>
-    <string name="listenbrainz_show_cover_art">ආවරණ රූපය පෙන්වන්න</string>
-    <string name="listenbrainz_show_party_current">වර්තමාන කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
-    <string name="listenbrainz_show_party_max">උපරිම කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
-    <string name="androidOff">ක්‍රියාත්මක නැත</string>
-    <string name="androidOn">ක්‍රියාත්මකයි</string>
-    <string name="clear_allFields">සියලුම ක්ෂේත්‍ර පිරිසිදු කරන්න</string>
-    <string name="copied_toClipboard">තාවකාලික මතකයට පිටපත් කෙරිණි</string>
-    <string name="custom_application_idDesc">පෙරනිමි Discord යෙදුම් හැඳුනුම්කරු අභිභවනය කරයි</string>
-    <string name="custom_rpcDirectory">අභිරුචි RPC නාමාවලිය</string>
-    <string name="custom_rpcRunning">අභිරුචි RPC ධාවනය වේ</string>
-    <string name="deleteSavedIconUrls">සුරකින ලද නිරූපක URL මකන්න</string>
-    <string name="deleteSavedIconUrlsDesc">දේශීයව සුරකින ලද අභිරුචි නිරූපක URL මකන්න</string>
-    <string name="delete_config_successfullyToast">%1$s සාර්ථකව මකා දැමුණි</string>
-    <string name="drawer_subtitleHelp">පැති මෙනුවේ උපමාතෘකා උදව්ව</string>
-    <string name="enableArtistName">කලාකරුවාගේ නම සක්‍රීය කරන්න</string>
-    <string name="enable_artistName">කලාකරුවාගේ නම සක්‍රීය කරන්න</string>
-    <string name="enable_consoleRpc">කන්සෝල් RPC සක්‍රීය කරන්න</string>
-    <string name="endTimestampMs">අවසන් කාල ලකුණ (මිලි තත්පර)</string>
-    <string name="error_savingConfig_toast">වින්‍යාසය සුරකින අතර දෝෂයකි</string>
-    <string name="githubIssue">GitHub ගැටලුව</string>
-    <string name="githubIssueDesc">දෝෂ වාර්තා හෝ විශේෂාංග ඉල්ලීම් සඳහා ගැටලුවක් ඉදිරිපත් කරන්න</string>
-    <string name="github_issueDesc">දෝෂ වාර්තා හෝ විශේෂාංග ඉල්ලීම් සඳහා ගැටලුවක් ඉදිරිපත් කරන්න</string>
-    <string name="github_latestRelease">නවතම නිකුතුව</string>
-    <string name="github_latestReleaseDesc">නව Android නිකුතු සහ වෙනස්කම් ලැයිස්තුව පරීක්ෂා කරන්න</string>
-    <string name="github_readmeDesc">GitHub ගබඩාව බලන්න</string>
-    <string name="grantPermission">අවසරය ලබා දෙන්න</string>
-    <string name="hide_onPause">විරාමයේදී RPC සඟවන්න</string>
-    <string name="idlingNotiification">අක්‍රියව…</string>
-    <string name="link_toArtistChannel">කලාකරුවාගේ නාලිකාවට සබැඳිය</string>
-    <string name="link_toArtistChannelDesc">කලාකරුවාගේ නාලිකාවට සබැඳිය</string>
-    <string name="link_toArtistChannel_desc">කලාකරුවාගේ නාලිකාවට සබැඳිය</string>
-    <string name="link_to_artistChannel">කලාකරුවාගේ නාලිකාවට සබැඳිය</string>
-    <string name="link_to_artistChannel_desc">කලාකරුවාගේ නාලිකාවට සබැඳිය</string>
-    <string name="main_ManualRpcDetails">පරීක්ෂණාත්මක RPC යනු යෙදුම් RPC සහ මාධ්‍ය RPC අතර මාරු වන අංගයකි.</string>
-    <string name="main_appDetectionDetails">ඔබේ උපාංගයේ ධාවනය වන්නේ කුමන යෙදුමදැයි හඳුනාගැනීමට භාවිත කරයි</string>
-    <string name="main_app_detection_details">ඔබේ උපාංගයේ ධාවනය වන්නේ කුමන යෙදුමදැයි හඳුනාගැනීමට භාවිත කරයි</string>
-    <string name="main_consoleRpcDetails">පූර්ව නිර්මිත සැකිලි භාවිත කර Discord පැවැත්ම සැකසීමට ඉඩ දෙයි</string>
-    <string name="main_console_rpc">කන්සෝල් RPC</string>
-    <string name="main_console_rpc_details">පූර්ව නිර්මිත සැකිලි භාවිත කර Discord පැවැත්ම සැකසීමට ඉඩ දෙයි</string>
-    <string name="main_customRpcDetails">අභිරුචි විස්තීර්ණ පැවැත්මක් නිර්මාණය කිරීමට ඉඩ දෙයි</string>
-    <string name="main_custom_rpc">අභිරුචි RPC</string>
-    <string name="main_custom_rpc_details">අභිරුචි විස්තීර්ණ පැවැත්මක් නිර්මාණය කිරීමට ඉඩ දෙයි</string>
-    <string name="main_manual_rpc">අතින් පාලනය කරන RPC</string>
-    <string name="main_manual_rpc_details">අතින් පාලනය කරන RPC විස්තර</string>
-    <string name="main_mediaRpcDetails">ඔබේ වර්තමාන මාධ්‍ය සංකලනය Discord සඳහා භාවිත කරයි</string>
-    <string name="main_media_rpc">මාධ්‍ය RPC</string>
-    <string name="main_media_rpc_details">ඔබේ වර්තමාන මාධ්‍ය සංකලනය Discord සඳහා භාවිත කරයි</string>
-    <string name="no_internetConnection">අන්තර්ජාල සම්බන්ධතාවයක් නැත</string>
-    <string name="no_internetUserProfile">අන්තර්ජාල සම්බන්ධතාවයක් නැත. නැවත උත්සාහ කරන්න.</string>
-    <string name="party_greaterThanMax">වර්තමාන කණ්ඩායම් ප්‍රමාණය උපරිමය ඉක්මවයි</string>
-    <string name="party_invalidNumber">කණ්ඩායම් ප්‍රමාණය පූර්ණ සංඛ්‍යාවක් විය යුතුය</string>
-    <string name="party_lessThanZero">කණ්ඩායම් ප්‍රමාණය බිංදුවට වඩා වැඩි විය යුතුය</string>
-    <string name="party_maxCannotBeEmpty">උපරිම කණ්ඩායම් ප්‍රමාණය හිස් විය නොහැක</string>
-    <string name="permissionGranted">අවසරය ලබා දී ඇත</string>
-    <string name="permissionNotGranted">අවසරය ලබා දී නැත</string>
-    <string name="permissionNot_granted">අවසරය ලබා දී නැත</string>
-    <string name="set_previous_run_config_in_custom_rpcDesc">පෙර ධාවනයෙන් අභිරුචි RPC ක්ෂේත්‍ර ස්වයංක්‍රීයව සකසන්න</string>
-    <string name="setupDesc">සැකසීම</string>
-    <string name="copy_to_custom_rpc">අභිරුචි RPC වෙත පිටපත් කරන්න</string>
-    <string name="copy_to_custom_rpc_desc">වර්තමාන මාධ්‍ය/අතින් පැවැත්ම අභිරුචි RPC සංස්කාරකයට පිටපත් කරන්න</string>
-    <string name="copied_to_custom_rpc">අභිරුචි RPC වින්‍යාසයට පිටපත් කෙරිණි</string>
-    <string name="copy_to_custom_rpc_no_presence">පිටපත් කිරීමට පැවැත්මක් නැත</string>
-    <string name="custom_rpc_board">අභිරුචි RPC පුවරුව</string>
-    <string name="custom_rpc_board_open">අභිරුචි RPC පුවරුව විවෘත කරන්න</string>
-    <string name="custom_rpc_board_open_desc">අභිරුචි පැවැත්ම පුවරු කළමනාකරණය කර සක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_add">පුවරුව එකතු කරන්න</string>
-    <string name="custom_rpc_board_edit">පුවරුව සංස්කරණය කරන්න</string>
-    <string name="custom_rpc_board_delete">පුවරුව මකන්න</string>
-    <string name="custom_rpc_board_activate">සක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_deactivate">අක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_label">පුවරු ලේබලය</string>
-    <string name="custom_rpc_board_application_id">යෙදුම් හැඳුනුම්කරු</string>
-    <string name="custom_rpc_board_activity_type">ක්‍රියාකාරකම් වර්ගය</string>
-    <string name="custom_rpc_board_activity_type_invalid">වලංගු ක්‍රියාකාරකම් වර්ගයක් ඇතුළත් කරන්න (0-5, 4 හැර)</string>
-    <string name="custom_rpc_board_activity_type_not_rich_presence">අභිරුචි තත්ත්වය (4) සහ හැන්ග් තත්ත්වය (6) විස්තීර්ණ පැවැත්ම කාඩ්පත් ලෙස පෙන්වනු නොලැබේ</string>
-    <string name="custom_rpc_board_name">ක්‍රියාකාරකම් නාමය</string>
-    <string name="custom_rpc_board_details">ක්‍රියාකාරකම් විස්තර</string>
-    <string name="custom_rpc_board_state">ක්‍රියාකාරකම් තත්ත්වය</string>
-    <string name="custom_rpc_board_large_image">විශාල රූප යතුර</string>
-    <string name="custom_rpc_board_small_image">කුඩා රූප යතුර</string>
-    <string name="custom_rpc_board_large_text">විශාල රූප පාඨය</string>
-    <string name="custom_rpc_board_small_text">කුඩා රූප පාඨය</string>
-    <string name="custom_rpc_board_button1_label">බොත්තම 1 ලේබලය</string>
-    <string name="custom_rpc_board_button1_url">බොත්තම 1 URL</string>
-    <string name="custom_rpc_board_button2_label">බොත්තම 2 ලේබලය</string>
-    <string name="custom_rpc_board_button2_url">බොත්තම 2 URL</string>
+
+    <!-- Shared scrobbling display labels -->
+    <string name="scrobble_show_party_current">වර්තමාන කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
+
+    <!-- ===================================================================== -->
+    <!-- Discord Leaderboard                                                   -->
+    <!-- ===================================================================== -->
+
+    <!-- Leaderboard configuration, posting, and score submission -->
     <string name="discord_leaderboard">Discord ප්‍රමුඛ පුවරුව</string>
     <string name="discord_leaderboard_desc">ප්‍රමුඛ පුවරුව Discord නාලිකාවට පළ කරන්න</string>
     <string name="discord_leaderboard_enabled">Discord ප්‍රමුඛ පුවරුව සක්‍රීය කරන්න</string>
-    <string name="discord_leaderboard_enabled_desc">ප්‍රමුඛ පුවරු යාවත්කාලීන Discord නාලිකාවට පළ කරන්න</string>
     <string name="discord_leaderboard_bot_token">බොට් ටෝකනය</string>
     <string name="discord_leaderboard_bot_token_desc">නාලිකා ප්‍රවේශය සහිත Discord බොට් ටෝකනය</string>
     <string name="discord_leaderboard_channel_id">නාලිකා හැඳුනුම්කරු</string>
@@ -626,20 +565,4 @@
     <string name="discord_leaderboard_game_id_optional">ක්‍රීඩා හැඳුනුම්කරු (විකල්ප)</string>
     <string name="discord_leaderboard_score_saved">ලකුණු ඉදිරිපත් කෙරිණි</string>
     <string name="discord_leaderboard_entry_points">%1$d ලකුණු</string>
-    <string name="copy">Copy</string>
-    <string name="tap_to_collapse">Tap to collapse</string>
-    <string name="pause_logs">Pause Logs</string>
-    <string name="resume_logs">Resume Logs</string>
-    <string name="filter_logs">Filter Logs</string>
-    <string name="jump_to_top">Jump to Top</string>
-    <string name="jump_to_bottom">Jump to Bottom</string>
-    <string name="developer_mode">Developer Mode</string>
-    <string name="all">ALL</string>
-    <string name="background_data_usage">පසුබිම් දත්ත භාවිතය</string>
-    <string name="background_data_usage_desc">Kizzy හට පසුබිමේ ජංගම දත්ත භාවිතා කිරීමට ඉඩ දෙන්න, එවිට යෙදුම වසා ඇති අතරතුර Rich Presence ක්‍රියා කරයි</string>
-    <string name="background_data_usage_allowed">අවසර දී ඇත</string>
-    <string name="background_data_usage_restricted">සීමා කර ඇත</string>
-    <string name="background_data_open_settings">දත්ත සැකසුම් විවෘත කරන්න</string>
-    <string name="background_data_settings_error">මෙම උපාංගයේ පසුබිම් දත්ත සැකසීම් විවෘත කළ නොහැක</string>
-    <string name="background_data_fallback_hint">ඔබගේ උපාංගය යෙදුම් තොරතුරු විවෘත කළේ නම්, පසුබිම් දත්ත, දත්ත භාවිතය, හෝ බැටරි / යෙදුම් බැටරි සුරැකුම සොයා බලා පසුබිම් ක්‍රියාකාරකම් වලට ඉඩ දෙන්න</string>
 </resources>

@@ -1654,7 +1654,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                             serviceClass = MediaRpcService::class.java,
                             instanceId = instanceId,
                             label = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }?.label
-                                ?: getString(R.string.main_mediaRpc),
+                                ?: getString(R.string.media_rpc),
                             content = currentMediaTitle ?: getString(R.string.rich_presence_active),
                             iconRes = R.drawable.ic_media_rpc,
                         )

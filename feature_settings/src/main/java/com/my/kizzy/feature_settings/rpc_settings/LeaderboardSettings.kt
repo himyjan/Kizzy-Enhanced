@@ -136,7 +136,7 @@ fun LeaderboardSettings(
                 item(key = "leaderboard_enabled") {
                     PreferenceSwitch(
                         title = stringResource(R.string.discord_leaderboard_enabled),
-                        description = stringResource(R.string.discord_leaderboard_enabled_desc),
+                        description = stringResource(R.string.discord_leaderboard_desc),
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                         isChecked = isEnabled,
                     ) {

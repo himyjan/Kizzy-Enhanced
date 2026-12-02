@@ -104,7 +104,7 @@ fun AppsRPC(
                 LargeTopAppBar(
                     title = {
                         Text(
-                            text = stringResource(id = R.string.main_appDetection),
+                            text = stringResource(id = R.string.app_detection_rpc),
                             style = MaterialTheme.typography.headlineMedium,
                         )
                     },
@@ -167,7 +167,7 @@ fun AppsRPC(
 
                     item(key = "enable_apps_rpc_switch") {
                         SwitchBar(
-                            title = stringResource(id = R.string.enable_appsRpc),
+                            title = stringResource(id = R.string.enable_app_detection_rpc),
                             isChecked = serviceEnabled,
                             enabled = hasUsageAccess,
                         ) {

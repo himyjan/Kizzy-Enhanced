@@ -370,7 +370,7 @@ class ManualRpc : Service(), RpcTargetHost {
                         serviceClass = ManualRpc::class.java,
                         instanceId = instanceId,
                         label = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }?.label
-                            ?: getString(R.string.main_ManualRpc),
+                            ?: getString(R.string.manual_rpc),
                         content = getString(R.string.rich_presence_active),
                         iconRes = R.drawable.ic_manual_rpc,
                     )

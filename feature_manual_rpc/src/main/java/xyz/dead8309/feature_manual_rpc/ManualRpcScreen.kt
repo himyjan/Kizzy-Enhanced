@@ -123,7 +123,7 @@ private val completions = listOf(
     TemplateKeys.MEDIA_COMPOSER to R.string.completion_media_composer,
     TemplateKeys.BATTERY to R.string.completion_battery,
     TemplateKeys.PLAYBACK to R.string.completion_playback,
-    TemplateKeys.APP_NAME to R.string.completion_app_name,
+    TemplateKeys.APP_NAME to R.string.completion_app_name_short,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,7 +149,7 @@ fun ManualRpcScreen(
     val currentConfig by rpcManager.currentPresenceConfig.collectAsState()
     val manualRpcRunning = targetInstanceId in activeInstances
 
-    val defaultTitle = stringResource(id = R.string.main_ManualRpc)
+    val defaultTitle = stringResource(id = R.string.manual_rpc)
     val screenTitle = remember(targetInstanceId, defaultTitle) {
         Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context) ?: defaultTitle
     }
@@ -202,7 +202,7 @@ fun ManualRpcScreen(
             }
 
             SwitchBar(
-                title = stringResource(id = R.string.enable_manualRpc),
+                title = stringResource(id = R.string.enable_manual_rpc),
                 isChecked = manualRpcRunning,
                 enabled = hasUsageAccess && hasNotificationAccess,
             ) {
@@ -263,7 +263,7 @@ fun ManualRpcScreen(
 
                 item {
                     PreferenceSwitch(
-                        title = stringResource(R.string.enable_appsRpc),
+                        title = stringResource(R.string.enable_app_detection_rpc),
                         description = stringResource(R.string.manual_rpc_detect_apps),
                         isChecked = state.isAppsRpcPartEnabled,
                         onClick = {
@@ -283,7 +283,7 @@ fun ManualRpcScreen(
 
                 item {
                     PreferenceSwitch(
-                        title = stringResource(R.string.enable_mediaRpc),
+                        title = stringResource(R.string.enable_media_rpc),
                         description = stringResource(R.string.manual_rpc_detect_media),
                         isChecked = state.isMediaRpcPartEnabled,
                         onClick = {
@@ -332,7 +332,7 @@ fun ManualRpcScreen(
                 }
 
                 item {
-                    Subtitle(text = stringResource(R.string.main_mediaRpc))
+                    Subtitle(text = stringResource(R.string.media_rpc))
                 }
 
                 item {
@@ -567,13 +567,13 @@ fun ManualRpcScreen(
                 }
 
                 item {
-                    Subtitle(text = stringResource(R.string.advance_settings))
+                    Subtitle(text = stringResource(R.string.advanced_settings))
                 }
 
                 item {
                     RpcFieldWithCompletions(
                         value = state.templateName,
-                        label = R.string.activity_name,
+                        label = R.string.activity_name_label,
                         onValueChange = { onEvent(UiEvent.SetTemplateName(it)) },
                         completionList = completions
                     )
@@ -582,7 +582,7 @@ fun ManualRpcScreen(
                 item {
                     RpcFieldWithCompletions(
                         value = state.templateDetails,
-                        label = R.string.activity_details,
+                        label = R.string.activity_details_label,
                         onValueChange = { onEvent(UiEvent.SetTemplateDetails(it)) },
                         completionList = completions
                     )
@@ -591,7 +591,7 @@ fun ManualRpcScreen(
                 item {
                     RpcFieldWithCompletions(
                         value = state.templateState,
-                        label = R.string.activity_state,
+                        label = R.string.activity_state_label,
                         onValueChange = { onEvent(UiEvent.SetTemplateState(it)) },
                         completionList = completions
                     )
@@ -673,7 +673,7 @@ fun ManualRpcScreen(
                     item {
                         RpcField(
                             value = state.button1Text,
-                            label = R.string.activity_button1_text,
+                            label = R.string.button1_label,
                             onValueChange = { onEvent(UiEvent.SetButton1Text(it)) }
                         )
                     }
@@ -681,7 +681,7 @@ fun ManualRpcScreen(
                     item {
                         RpcField(
                             value = state.button1Url,
-                            label = R.string.activity_button1_url,
+                            label = R.string.button1_url,
                             onValueChange = { onEvent(UiEvent.SetButton1Url(it)) }
                         )
                     }
@@ -689,7 +689,7 @@ fun ManualRpcScreen(
                     item {
                         RpcField(
                             value = state.button2Text,
-                            label = R.string.activity_button2_text,
+                            label = R.string.button2_label,
                             onValueChange = { onEvent(UiEvent.SetButton2Text(it)) }
                         )
                     }
@@ -697,7 +697,7 @@ fun ManualRpcScreen(
                     item {
                         RpcField(
                             value = state.button2Url,
-                            label = R.string.activity_button2_url,
+                            label = R.string.button2_url,
                             onValueChange = { onEvent(UiEvent.SetButton2Url(it)) }
                         )
                     }
@@ -738,7 +738,7 @@ fun ManualRpcScreen(
                         .firstOrNull { it.value.toString() == state.activityType }?.key ?: state.activityType
                     RpcField(
                         value = activityTypeLabel,
-                        label = R.string.activity_type,
+                        label = R.string.activity_type_label,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
@@ -780,7 +780,7 @@ fun ManualRpcScreen(
                         .firstOrNull { it.value == state.status }?.let { stringResource(it.key) } ?: state.status
                     RpcField(
                         value = statusLabel,
-                        label = R.string.activity_status_online_idle_dnd,
+                        label = R.string.custom_activity_status,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             Icon(
@@ -819,7 +819,7 @@ fun ManualRpcScreen(
 
                     RpcField(
                         value = state.largeImage,
-                        label = R.string.activity_large_image,
+                        label = R.string.large_image,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         trailingIcon = {
                             Icon(
@@ -862,7 +862,7 @@ fun ManualRpcScreen(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = stringResource(id = R.string.activity_large_image_preview),
+                                text = stringResource(id = R.string.large_image),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -886,7 +886,7 @@ fun ManualRpcScreen(
 
                     RpcField(
                         value = state.smallImage,
-                        label = R.string.activity_small_image,
+                        label = R.string.small_image,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         trailingIcon = {
                             Icon(
@@ -929,7 +929,7 @@ fun ManualRpcScreen(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = stringResource(id = R.string.activity_small_image_preview),
+                                text = stringResource(id = R.string.small_image),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -949,7 +949,7 @@ fun ManualRpcScreen(
                 item {
                     RpcField(
                         value = state.albumName,
-                        label = R.string.activity_large_text,
+                        label = R.string.large_text,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     ) {
                         onEvent(UiEvent.SetAlbumName(it))
@@ -959,7 +959,7 @@ fun ManualRpcScreen(
                 item {
                     RpcField(
                         value = state.playbackStatusText,
-                        label = R.string.activity_small_text,
+                        label = R.string.small_text,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     ) {
                         onEvent(UiEvent.SetPlaybackStatusText(it))
@@ -1019,7 +1019,7 @@ fun ManualRpcScreen(
                 item {
                     RpcField(
                         value = state.partyCurrentSize,
-                        label = R.string.party_current,
+                        label = R.string.party_current_label,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     ) {
                         onEvent(UiEvent.SetPartyCurrentSize(it))
