@@ -1317,6 +1317,14 @@ class MediaRpcService : Service(), RpcTargetHost {
             ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
         val finalLargeUrl = largeUrl ?: smallUrl
 
+        // When timestamps are enabled but the media source didn't provide an offset,
+        // fall back to Duration.ZERO so Discord shows a timeline starting now.
+        // We also update commonRpc in place so presenceHash detects the change
+        // and the pacer doesn't skip the update thinking content is unchanged.
+        val mediaStartOffset = if (enableTimestamps && !isPaused) playingMedia.startOffset else null
+        val mediaEndOffset = if (enableTimestamps && !isPaused) playingMedia.endOffset else null
+        val startOffsetVal = if (enableTimestamps && !isPaused) playingMedia.startOffset ?: Duration.ZERO else null
+        val endOffsetVal = if (enableTimestamps && !isPaused) playingMedia.endOffset else null
         val commonRpc = CommonRpc(
             name = rpcActivityName,
             type = resolveActivityType(playingMedia, instanceId),
@@ -1331,8 +1339,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             largeText = if (showCoverArtGlobal && showCoverArt) playingMedia.largeText else null,
             largeTextIsPlaylist = playingMedia.largeTextIsPlaylist,
             smallText = playingMedia.smallText,
-            startOffset = if (enableTimestamps && !isPaused) playingMedia.startOffset else null,
-            endOffset = if (enableTimestamps && !isPaused) playingMedia.endOffset else null,
+            startOffset = startOffsetVal,
+            endOffset = endOffsetVal,
             packageName = playingMedia.appPackage,
             playbackState = playingMedia.playbackState,
             mediaUrl = playingMedia.mediaUrl
