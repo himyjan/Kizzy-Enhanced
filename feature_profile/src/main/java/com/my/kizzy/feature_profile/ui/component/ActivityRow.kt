@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.resources.R
+import com.my.kizzy.preference.Prefs
 import com.my.kizzy.ui.theme.DISCORD_GREEN
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -257,9 +258,9 @@ fun ActivityRow(
 
     val renderedDetails = if (isPlaying) {
         rpcConfig.details.takeIf { it.isNotEmpty() }
-            ?: stringResource(id = R.string.user_profile)
+            ?: Prefs.get<String>(Prefs.USER_BIO, "").takeIf { it.isNotBlank() } ?: stringResource(id = R.string.user_profile)
     } else {
-        rpcConfig?.details
+        rpcConfig?.details?.takeIf { it.isNotEmpty() } ?: Prefs.get<String>(Prefs.USER_BIO, "").takeIf { it.isNotBlank() }
     }
     val renderedState = rpcConfig?.state?.takeIf { it.isNotEmpty() }
     val renderedLargeText = rpcConfig?.largeText?.takeIf { it.isNotEmpty() }
