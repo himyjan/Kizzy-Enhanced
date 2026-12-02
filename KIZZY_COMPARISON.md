@@ -21,7 +21,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | **Modern toolchain** | ✅ Gradle 9 + Kotlin 2 + KSP | ❌ Gradle 8 + Kotlin 1.9 + Kapt | ⚠️ Partial |
 | **Encrypted tokens** | ✅ Tink + DataStore | ❌ Plain text | ❌ Plain text |
 | **Full localization** | ✅ 87+ locales | ❌ English only | ❌ English only |
-| **Multiple RPCs at once** | ✅ Yes | ❌ No | ❌ No |
+| **Multiple RPCs at once** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
 
 ---
 
@@ -36,12 +36,12 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | 3 | Custom RPC (boards & clones) | ✅ Per-instance app ID | ✅ Single | ✅ Boards, clones |
 | 4 | Console RPC (game presets) | ✅ Presets + search | ❌ | ❌ |
 | 5 | App Detection RPC | ✅ Foreground app tracking | ❌ | ✅ |
-| 6 | **Multiple RPCs simultaneously** | ✅ Media + Manual + Custom + clones | ❌ One at a time | ❌ One at a time |
+| 6 | **Multiple RPCs simultaneously** | ✅ Media + Manual + Custom + clones | ❌ One at a time | ✅ Yes (Simultaneous Presence) |
 | 7 | **Unique Discord App ID per instance** | ✅ Discord shows all activities | ❌ Only 1 shows | ❌ Only 1 shows |
 | 8 | Discord OAuth2 Login | ✅ Encrypted at rest | ❌ Bot token only | ✅ |
 | 9 | Discord Gateway WebSocket | ✅ Multi-connection (1 socket per RPC) | ✅ Single | ✅ Single |
-| 10 | Last.fm Scrobbling | ✅ Login/logout, session mgmt | ✅ | ✅ |
-| 11 | Libre.fm Scrobbling | ✅ | ✅ | ❌ |
+| 10 | Last.fm Scrobbling | ✅ Login/logout, session mgmt | ❌ | ✅ |
+| 11 | Libre.fm Scrobbling | ✅ | ❌ | ❌ |
 | 12 | ListenBrainz Scrobbling | ✅ Login/logout, token validation | ❌ | ❌ |
 | 13 | YouTube Music Integration | ✅ Direct URL, cover art, channel avatar | ✅ | ✅ |
 | 14 | Media Session Detection | ✅ MediaSession + foreground app | ✅ MediaSession | ✅ MediaSession |
@@ -51,8 +51,8 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | 18 | Bio Expand / Collapse | ✅ Show full / Show less | ❌ | ❌ |
 | 19 | Clickable Bio Links | ✅ URL annotation, opens browser | ❌ | ❌ |
 | 20 | Nitro Badge Display | ✅ In badges row | ❌ | ❌ |
-| 21 | Localization (87+ locales) | ✅ 0 English leftovers | ❌ English only | ❌ English only |
-| 22 | RTL Language Support | ✅ | ❌ | ❌ |
+| 21 | Localization (locales) | ✅ 87+ string files | ✅ 23 locales | ✅ 24 locales |
+| 22 | RTL Language Support (ar/he/fa) | ✅ | ✅ | ✅ |
 | 23 | Multi-language README | ✅ 16 languages | ❌ English only | ❌ English only |
 | 24 | Jetpack DataStore Preferences | ✅ Sync reads, async writes | ❌ MMKV / SharedPreferences | ❌ MMKV / SharedPreferences |
 | 25 | Tink AES-256-GCM Encryption | ✅ Tokens in Android Keystore | ❌ Plain text | ❌ Plain text |
@@ -99,10 +99,11 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | Metric | Kizzy-Enhanced | Kizzy | Kizzey |
 |---|---|---|---|
 | **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
-| **Multiple RPCs simultaneously** | ✅ Yes | ❌ No | ❌ No |
+| **Multiple RPCs simultaneously** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
 | **Modern toolchain (Gradle 9 + Kotlin 2)** | ✅ Yes | ❌ No | ⚠️ Partial |
 | **Encrypted token storage** | ✅ Yes (Tink + DataStore) | ❌ No | ❌ No |
-| **Full localization (87+ locales)** | ✅ Yes | ❌ No | ❌ No |
+| **Full localization (87+ locales)** | ✅ Yes | ✅ Yes (23 locales) | ✅ Yes (24 locales) |
+| **RTL language support (ar/he/fa)** | ✅ | ✅ | ✅ |
 | **Wear OS support** | ❌ No | ❌ No | ✅ Yes |
 | **Chat / Social / Voice** | ❌ No | ❌ No | ✅ Yes |
 | **Home screen widgets** | ❌ No | ❌ No | ✅ Yes |
