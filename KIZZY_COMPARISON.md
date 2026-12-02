@@ -100,7 +100,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 |---|---|---|---|
 | **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
 | **Multiple RPCs simultaneously** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
-| **Modern toolchain (Gradle 9 + Kotlin 2)** | ✅ Yes | ❌ No | ⚠️ Partial |
+| **Modern toolchain | ✅ Gradle 9 + Kotlin 2.5 | ❌ Gradle 8 + Kotlin 1.9 | ⚠️ Gradle 8 + Kotlin 2.0 |
 | **Encrypted token storage** | ✅ Yes (Tink + DataStore) | ❌ No | ❌ No |
 | **Full localization (87+ locales)** | ✅ Yes | ✅ Yes (23 locales) | ✅ Yes (24 locales) |
 | **RTL language support (ar/he/fa)** | ✅ | ✅ | ✅ |
@@ -114,16 +114,16 @@ This document compares the three Kizzy-related repositories found in `~/Download
 
 | Component | Kizzy-Enhanced | Kizzy | Kizzey |
 |---|---|---|---|
-| **Gradle Wrapper** | 9.9.2 | 8.13.2 | Not specified |
-| **AGP** | 9.6.0-alpha07 | 8.13.2 | 9.x |
-| **Kotlin** | 2.5.0 | 1.9.23 | 2.x |
-| **KSP / Kapt** | KSP 2.3.14 | Kapt | Kapt |
-| **DI** | `jakarta.inject` | `javax.inject` | `javax.inject` |
+| **Gradle Wrapper** | 9.9.2 | 8.13.2 | 8.13.2 |
+| **AGP** | 9.6.0-alpha07 | 8.13.2 | 8.13.2 |
+| **Kotlin** | 2.5.0 | 1.9.23 | 2.0.21 |
+| **KSP / Kapt** | KSP 2.3.14 | Kapt | Kapt 2.0.21 |
+| **DI** | jakarta.inject 2.0.1 | javax.inject 1 | javax.inject 1 |
 | **Ktor** | 3.6.2 | 2.3.0 | 2.3.0 |
-| **Coil** | 3.6.3 (Coil3) | 2.1.0 | Not specified |
-| **Hilt** | 2.60.1 | 2.51.1 | Not specified |
-| **Compose BOM** | 2026.12.00 | 2025.06.01 | Not specified |
-| **Material3** | 1.6.0-alpha02 | 1.3.0 | Not specified |
+| **Coil** | 3.6.3 (Coil3) | 2.1.0 | 2.1.0 |
+| **Hilt** | 2.60.1 | 2.51.1 | 2.51.1 |
+| **Compose BOM** | 2026.12.00 | 2025.06.01 | 1.8.2 |
+| **Material3** | 1.6.0-alpha02 | 1.3.0 | 1.4.0 |
 | **Macrobenchmark** | ✅ Included | ❌ | ❌ |
 | **Baseline Profiles** | ✅ Included | ❌ | ❌ |
 
@@ -135,14 +135,13 @@ This document compares the three Kizzy-related repositories found in `~/Download
 
 **Pros:**
 - ✅ Most actively maintained (last commit Dec 2, 2026)
-- ✅ Most modern toolchain (Gradle 9.9.2, AGP 9.6, Kotlin 2.5-RC2)
+- ✅ Most modern toolchain (Gradle 9.9.2, AGP 9.6, Kotlin 2.5)
 - ✅ **Multiple RPCs run simultaneously** — Discord shows all activities at once
 - ✅ Unique Discord Application ID per RPC instance
 - ✅ 87+ locale translations with 0 English leftovers + RTL support
 - ✅ Jetpack DataStore + Tink AES-256-GCM encrypted token storage
 - ✅ KSP + Jakarta Inject (modern, faster build)
 - ✅ Macrobenchmark + Baseline Profile + R8 analysis modules
-- ✅ Multi-module architecture with clear separation
 
 **Cons:**
 - ❌ No chat/voice/live/social features
