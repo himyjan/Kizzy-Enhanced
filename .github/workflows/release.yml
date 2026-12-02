@@ -281,7 +281,7 @@ jobs:
           set -euo pipefail
           VER="${VERSION_CODE}"
           TAG="${TAG_NAME}"
-          APK_DIR="app/build/outputs/apk/githubRelease"
+          GITHUB_APK_DIR="app/build/outputs/apk/githubRelease"
           PREV_DIR="$RUNNER_TEMP/prev-release"
           ENTRY_DELTA_DIR="$RUNNER_TEMP/entry-deltas"
           ENTRY_LINES_FILE="$RUNNER_TEMP/entry_deltas_items.jsonl"
@@ -375,7 +375,7 @@ jobs:
           VER="${VERSION_CODE}"
           VNAME="${VERSION_NAME}"
           TAG="${TAG_NAME}"
-          APK_DIR="app/build/outputs/apk/githubRelease"
+          GITHUB_APK_DIR="app/build/outputs/apk/githubRelease"
           PREV_DIR="$RUNNER_TEMP/prev-release"
           DELTA_DIR="$RUNNER_TEMP/delta-patches"
           DELTA_LINES_FILE="$RUNNER_TEMP/deltas_items.jsonl"
