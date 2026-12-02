@@ -534,7 +534,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         startAppDetectionCoroutine()
 
         val stopIntent = Intent(this, MediaRpcService::class.java).apply {
-            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_REMOVE_INSTANCE
+            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_RESTART_SERVICE
         }
         val stopPendingIntent = PendingIntent.getService(
             this, 2, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -1537,7 +1537,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     PendingIntent.getService(
                         this, 2,
                         Intent(this, MediaRpcService::class.java).apply {
-                            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_REMOVE_INSTANCE
+                            action = com.my.kizzy.feature_rpc_base.Constants.ACTION_RESTART_SERVICE
                         },
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                     )
