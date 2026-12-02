@@ -20,7 +20,7 @@ android {
     namespace = "com.himyjan.kizzy"
 
     defaultConfig {
-        applicationId = "com.himyjan.kizzy.enhanced"
+        applicationId = "com.himyjan.kizzy"
         versionCode = libsCatalog.findVersion("version-code")
             .orElse(null)?.requiredVersion?.toInt() ?: 1
         versionName = libsCatalog.findVersion("version-name")
@@ -37,14 +37,26 @@ android {
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
     }
-    splits {
-        abi {
-            isEnable = enableAbiSplits.get()
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = enableAbiSplits.get()
+
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            // Play 商店版：不直接安装 APK，走 Play 商店更新机制
+            buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
+            // 与 GitHub 版使用不同的 applicationId，避免在同一设备冲突
+            applicationIdSuffix = ".play"
+        }
+        create("github") {
+            dimension = "distribution"
+            // GitHub 版：可直接下载安装 APK
+            buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "true")
+            // 与 Play 商店版使用不同的 applicationId，避免在同一设备冲突
+            applicationIdSuffix = ".github"
         }
     }
+
     signingConfigs {
         create("release") {
             // Populated from environment variables in CI (see .github/workflows/release.yml).
@@ -66,6 +78,7 @@ android {
             }
         }
     }
+
     buildTypes {
         release {
             isShrinkResources = true
@@ -90,7 +103,6 @@ android {
 
     packaging.resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
     packaging.resources.excludes.add("/META-INF/gradle/incremental.annotation.processors")
-    packaging.resources.excludes.add("/META-INF/services/jakarta.annotation.processing.Processor")
 
     // Disables dependency metadata when building APKs.
     dependenciesInfo {
@@ -101,17 +113,16 @@ android {
         // This is for the Google Play Store if we ever decide to publish there
         includeInBundle = true
     }
-}
 
-// Baseline profile generation.
-//
-// saveInSrc keeps the generated profile in source control so every release ships
-// it (profileinstaller applies it at install time). It is generated on demand by
-// `./gradlew :app:generateReleaseBaselineProfile` from the :macrobenchmark module,
-// not on every build, so a normal build never depends on a connected device.
-baselineProfile {
-    saveInSrc = true
-    automaticGenerationDuringBuild = false
+    // Baseline profile generation.
+    // saveInSrc keeps the generated profile in source control so every release ships
+    // it (profileinstaller applies it at install time). It is generated on demand by
+    // `./gradlew :app:generateReleaseBaselineProfile` from the :macrobenchmark module,
+    // not on every build, so a normal build never depends on a connected device.
+    baselineProfile {
+        saveInSrc = true
+        automaticGenerationDuringBuild = false
+    }
 }
 
 dependencies {
