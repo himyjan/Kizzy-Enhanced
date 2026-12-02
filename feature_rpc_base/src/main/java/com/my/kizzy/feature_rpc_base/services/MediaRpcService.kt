@@ -438,7 +438,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     details = details,
                     state = state,
                     largeImage = runningApp.largeImage,
-                    startOffset = startMs.milliseconds,
+                    startOffset = (System.currentTimeMillis() - startMs).milliseconds,
                     packageName = runningApp.packageName,
                     appPackage = runningApp.packageName
                 ),
