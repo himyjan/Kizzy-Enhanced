@@ -11,18 +11,18 @@ re-listing everything every time.
 
 | Component | Base Commit | This Fork | Change Type |
 | :--- | :--- | :--- | :--- |
-| Gradle | 8.13.2 | 9.9.1 | Major upgrade |
-| AGP | 8.13.2 | 9.6.0-alpha03 | Major upgrade |
-| Kotlin | 2.1.20 | 2.4.21 | Major upgrade |
-| KSP | 2.1.20-1.0.31 | 2.3.13 | Major upgrade |
-| Compose BOM | 2025.06.01 | 2026.09.00 | ~1.5 years newer |
-| Ktor | 2.3.0 | 3.6.1 | Major upgrade |
+| Gradle | 8.13.2 | 9.9.2 | Major upgrade |
+| AGP | 8.13.2 | 9.6.0-alpha07 | Major upgrade |
+| Kotlin | 2.1.20 | 2.5.0-RC2 | Major upgrade |
+| KSP | 2.1.20-1.0.31 | 2.3.14 | Major upgrade |
+| Compose BOM | 2025.06.01 | 2026.11.01 | ~1.5 years newer |
+| Ktor | 2.3.0 | 3.6.2 | Major upgrade |
 | Coil | 2.1.0 | 3.6.3 (Coil3) | Major rewrite |
 | Hilt | 2.56.2 | 2.60.1 | Minor upgrade |
 | Material | 1.12.0 | 1.14.0 | Minor upgrade |
 
 **Removed:** MMKV, Accompanist, BlankJ UtilCodex, CrashX, AndroidSVG, javax.inject  
-**Added:** Jetpack DataStore 1.3.0, Tink Android 1.24.0, Jetpack BaselineProfile 1.6.0-alpha01, Jetpack MacroBenchmark 1.6.0-alpha01, Coil 3.6.3, WorkManager 2.12.0, Hilt Work 1.4.0, Material3 Adaptive 1.4.0-alpha03  
+**Added:** Jetpack DataStore 1.3.0, Tink Android 1.24.0, Jetpack BaselineProfile 1.6.0-alpha02, Jetpack MacroBenchmark 1.6.0-alpha02, Coil 3.6.3, WorkManager 2.12.0, Hilt Work 1.4.0, Material3 Adaptive 1.4.0-alpha03  
 **Critical:** Coil 3 splits the HTTP fetcher — `coil-network-ktor3` was added; without it, remote images fail to load.  
 **HTTP Client:** CIO client replaced with OkHttp client via `ktor-client-okhttp` across all RPC services for better mobile reliability (connection pooling, HTTP/2 multiplexing, Wi-Fi/cellular handoff, robust SSL/TLS).
 
