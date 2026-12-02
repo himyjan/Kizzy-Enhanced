@@ -79,6 +79,20 @@ android {
         }
     }
 
+    // ┌──────────────────────────────────────────────────────────────┐
+    // │ Lint 配置                                                      │
+    // └──────────────────────────────────────────────────────────────┘
+    // GitHub 變體確實需要 QUERY_ALL_PACKAGES（用於 Discord RPC 資產掃描與
+    // APK 安裝），因此將 QueryAllPackagesPermission 設為忽略，避免
+    // :app:lintGithubDebug / lintGithubRelease 中斷建置。
+    //
+    // 確認事項：play 變體的合併 Manifest 已透過 app/src/play/
+    // AndroidManifest.xml 的 tools:node="remove" 移除本權限，故不會
+    // 因關閉此 Lint 檢查而漏掉 Play 商店禁用的權限。
+    lint {
+        disable += "QueryAllPackagesPermission"
+    }
+
     buildTypes {
         release {
             isShrinkResources = true
