@@ -1,0 +1,1527 @@
+package com.himyjan.kizzy.feature_settings.rpc_settings
+
+import com.himyjan.kizzy.domain.interfaces.LogTags
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.domain.model.rpc.RpcButtons
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_SECRET
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFM
+import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
+import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
+import com.himyjan.kizzy.feature_settings.rpc_settings.ListenBrainzTokenSetupSection
+import com.himyjan.kizzy.feature_settings.rpc_settings.ListenBrainzViewModel
+import com.himyjan.kizzy.preference.Prefs
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.RpcField
+import com.himyjan.kizzy.ui.components.SettingItem
+import com.himyjan.kizzy.ui.components.Subtitle
+import com.himyjan.kizzy.ui.components.dialog.SingleChoiceItem
+import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private val rpcJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RpcSettings(
+    onBackPressed: () -> Unit,
+    authTabLauncher: ActivityResultLauncher<Intent>? = null,
+    onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
+    navigateToCustomRpcBoardScreen: (() -> Unit)? = null,
+    navigateToLeaderboardScreen: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val resources = LocalResources.current
+    val authorizationFailedMessage = stringResource(R.string.authorization_failed)
+    val applicationIdInvalidMessage = stringResource(R.string.application_id_invalid)
+    val rpcAppAuthorizedToast2 = stringResource(R.string.rpc_app_authorized_toast, "2")
+    val rpcAppAuthorizedToast3 = stringResource(R.string.rpc_app_authorized_toast, "3")
+    val scope = rememberCoroutineScope()
+    var isLowResIconsEnabled by remember { mutableStateOf(Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) }
+    var autoCheckUpdateEnabled by remember { mutableStateOf(Prefs[Prefs.AUTO_CHECK_UPDATE, true]) }
+    var useImgur by remember { mutableStateOf(Prefs[Prefs.USE_IMGUR, false]) }
+    var configsDir by remember { mutableStateOf(Prefs[Prefs.CONFIGS_DIRECTORY, ""]) }
+    var showDirConfigDialog by remember { mutableStateOf(false) }
+    var showConnectionMethodDialog by remember { mutableStateOf(false) }
+    var oauth2Error by remember { mutableStateOf("") }
+    var discordOAuth2ClientId by remember {
+        mutableStateOf(Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""])
+    }
+    var showClientIdDialog by remember { mutableStateOf(false) }
+    var showClientIdDialog2 by remember { mutableStateOf(false) }
+    var editingClientId2 by remember { mutableStateOf("") }
+    var showClientIdDialog3 by remember { mutableStateOf(false) }
+    var editingClientId3 by remember { mutableStateOf("") }
+    var showUserLogin by remember { mutableStateOf(false) }
+    var gatewayTokenMode by remember { mutableStateOf(false) }
+
+    val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap())
+    var connectionMethod by remember(prefsMap) {
+        mutableStateOf(prefsMap[Prefs.RPC_CONNECTION_METHOD] as? String ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2)
+    }
+
+    val discordAuth = remember(context, scope, authTabLauncher) {
+        DiscordOAuth2Auth(
+            context = context,
+            scope = scope,
+            authTabLauncher = authTabLauncher,
+        )
+    }
+
+    DisposableEffect(discordAuth, onBindAuthTabCallback) {
+        onBindAuthTabCallback?.invoke { resultCode, callbackIntent ->
+            discordAuth.onActivityResult(resultCode, callbackIntent)
+        }
+        onDispose {
+            onBindAuthTabCallback?.invoke { _, _ -> }
+        }
+    }
+
+    var useButtonConfigs by remember { mutableStateOf(Prefs[Prefs.USE_RPC_BUTTONS, false]) }
+    var useYoutubeButton by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_MEDIA_BUTTON, false]) }
+    var linkToArtistChannel by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_ARTIST_LINK, false]) }
+    var showButtonsConfigDialog by remember { mutableStateOf(false) }
+    var rpcButtons by remember {
+        mutableStateOf(
+            runCatching {
+                rpcJson.decodeFromString<RpcButtons>(Prefs[Prefs.RPC_BUTTONS_DATA, "{}"])
+            }.getOrDefault(RpcButtons())
+        )
+    }
+    var customActivityStatus by remember {
+        mutableStateOf(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"])
+    }
+    var customActivityType by remember {
+        mutableStateOf(Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, 0].toString())
+    }
+    var showActivityTypeDialog by remember { mutableStateOf(false) }
+    var showActivityStatusDialog by remember { mutableStateOf(false) }
+    var showApplicationIdDialog by remember { mutableStateOf(false) }
+    var showImgurClientIdDialog by remember { mutableStateOf(false) }
+    var setLastRunRpcConfigOption by remember {
+        mutableStateOf(Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC, false])
+    }
+    var customApplicationId by remember { mutableStateOf(Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]) }
+    var imgurClientId by remember { mutableStateOf(Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID]) }
+
+    var showLastFmDialog by remember { mutableStateOf(false) }
+    var lastfmApiKey by remember { mutableStateOf(Prefs[Prefs.LASTFM_API_KEY, DEFAULT_LASTFM_API_KEY]) }
+    var lastfmSecret by remember { mutableStateOf(Prefs[Prefs.LASTFM_SECRET, DEFAULT_LASTFM_SECRET]) }
+    var lastfmUsername by remember { mutableStateOf(Prefs[Prefs.LASTFM_USERNAME, ""]) }
+    var lastfmPassword by remember { mutableStateOf(Prefs[Prefs.LASTFM_PASSWORD, ""]) }
+    var lastfmPendingToken by remember { mutableStateOf<String?>(null) }
+    var lastfmPasswordVisible by remember { mutableStateOf(false) }
+    var lastfmShowTimestamps by remember { mutableStateOf(Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS, true]) }
+    var lastfmShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_COVER_ART, true]) }
+    var lastfmShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT, true]) }
+    var lastfmShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_PARTY_MAX, false]) }
+    var isLastFmEnabled by remember { mutableStateOf(Prefs[Prefs.LASTFM_ENABLED, false]) }
+
+    var showLibreFmDialog by remember { mutableStateOf(false) }
+    var librefmApiKey by remember { mutableStateOf(Prefs[Prefs.LIBREFM_API_KEY, DEFAULT_LIBREFM_API_KEY]) }
+    var librefmSecret by remember { mutableStateOf(Prefs[Prefs.LIBREFM_SECRET, DEFAULT_LIBREFM_SECRET]) }
+    var librefmUsername by remember { mutableStateOf(Prefs[Prefs.LIBREFM_USERNAME, ""]) }
+    var librefmPassword by remember { mutableStateOf(Prefs[Prefs.LIBREFM_PASSWORD, ""]) }
+    var librefmPasswordVisible by remember { mutableStateOf(false) }
+    var isLibreFmEnabled by remember { mutableStateOf(Prefs[Prefs.LIBREFM_ENABLED, false]) }
+
+    var showListenBrainzDialog by remember { mutableStateOf(false) }
+    var listenbrainzUserToken by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]) }
+    var listenbrainzEnabled by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_ENABLED, false]) }
+    var listenbrainzShowTimestamps by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS, true]) }
+    var listenbrainzShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]) }
+    var listenbrainzShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]) }
+    var listenbrainzShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]) }
+
+    val listenBrainzViewModel = hiltViewModel<ListenBrainzViewModel>()
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            LargeTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(id = R.string.settings),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackPressed) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_back),
+                            contentDescription = null
+                        )
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        LazyColumn(modifier = Modifier.padding(paddingValues)) {
+            item(key = "general_settings") {
+                Subtitle(text = stringResource(id = R.string.general_settings))
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                item(key = "configs_directory") {
+                    SettingItem(
+                        title = stringResource(id = R.string.configs_directory),
+                        description = configsDir.ifEmpty { stringResource(id = R.string.custom_rpc_directory) },
+                        icon = ImageVector.vectorResource(R.drawable.ic_storage),
+                    ) {
+                        showDirConfigDialog = true
+                    }
+                }
+            }
+            item(key = "connection_method") {
+                val currentMethod = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) "OAuth2" else "Gateway"
+                SettingItem(
+                    title = stringResource(id = R.string.rpc_connection_method),
+                    description = stringResource(id = R.string.rpc_connection_method_desc) + "  •  " + stringResource(R.string.currently_using, currentMethod),
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
+                ) {
+                    showConnectionMethodDialog = true
+                }
+            }
+            item(key = "oauth2_client_id") {
+                SettingItem(
+                    title = stringResource(id = R.string.discord_oauth2_client_id),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (discordOAuth2ClientId.isNotEmpty()) "  •  $discordOAuth2ClientId" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
+                ) {
+                    discordOAuth2ClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+                    showClientIdDialog = true
+                }
+            }
+            item(key = "oauth2_authorize") {
+                val oauthStatus = when {
+                    discordAuth.hasValidToken() -> "Authorized (OAuth2 + account token)"
+                    Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty() -> "Account token only"
+                    else -> "Not authorized"
+                }
+                AnimatedVisibility(visible = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
+                    SettingItem(
+                        title = stringResource(id = R.string.discord_oauth2_authorize),
+                        description = stringResource(id = R.string.discord_oauth2_authorize_desc)
+                                + if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
+                        icon = ImageVector.vectorResource(R.drawable.ic_info),
+                    ) {
+                        val currentActivity = activity
+                        if (currentActivity == null) {
+                            oauth2Error = "No active Activity context"
+                            return@SettingItem
+                        }
+                        oauth2Error = ""
+                        scope.launch {
+                            try {
+                                val result = discordAuth.authorize(currentActivity)
+                                Log.d(LogTags.SETTINGS, "OAuth2 authorized: bearer_token len=${result.accessToken.length}, refresh_token len=${result.refreshToken.length}, expires_in=${result.expiresInSec}s")
+                                gatewayTokenMode = true
+                                showUserLogin = true
+                                oauth2Error = ""
+                                Toast.makeText(
+                                    context,
+                                    "Discord OAuth2 authorized. Now log in to capture your account token.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
+                                oauth2Error = e.message ?: authorizationFailedMessage
+                                Log.e(LogTags.SETTINGS, "OAuth2 authorization failed", e)
+                            } catch (e: Exception) {
+                                oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
+                                Log.e(LogTags.SETTINGS, "OAuth2 authorization unexpected failure", e)
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "oauth2_client_id_slot2") {
+                val appId2 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, ""]
+                SettingItem(
+                    title = stringResource(id = R.string.discord_oauth2_client_id),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId2.isNotEmpty()) "  •  $appId2" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
+                ) {
+                    editingClientId2 = appId2
+                    showClientIdDialog2 = true
+                }
+            }
+            item(key = "oauth2_client_id_slot3") {
+                val appId3 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, ""]
+                SettingItem(
+                    title = stringResource(id = R.string.discord_oauth2_client_id),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId3.isNotEmpty()) "  •  $appId3" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
+                ) {
+                    editingClientId3 = appId3
+                    showClientIdDialog3 = true
+                }
+            }
+            item(key = "multi_rpc_header") {
+                Subtitle(text = "Multiple RPC Applications")
+            }
+            item(key = "custom_rpc_board_section") {
+                Subtitle(text = stringResource(id = R.string.custom_rpc_board))
+            }
+            item(key = "custom_rpc_board_open") {
+                SettingItem(
+                    title = stringResource(id = R.string.custom_rpc_board_open),
+                    description = stringResource(id = R.string.custom_rpc_board_open_desc),
+                    icon = ImageVector.vectorResource(id = R.drawable.ic_custom_rpc),
+                ) {
+                    navigateToCustomRpcBoardScreen?.invoke()
+                }
+            }
+            item(key = "discord_leaderboard_section") {
+                Subtitle(text = stringResource(id = R.string.discord_leaderboard))
+            }
+            item(key = "discord_leaderboard_open") {
+                SettingItem(
+                    title = stringResource(id = R.string.discord_leaderboard),
+                    description = stringResource(id = R.string.discord_leaderboard_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
+                ) {
+                    navigateToLeaderboardScreen?.invoke()
+                }
+            }
+            item(key = "oauth2_authorize_slot2") {
+                val token2 = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2, ""]
+                val appId2 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, "1573725984845201438"]
+                val enabled2 = Prefs[Prefs.RPC_SESSION_2_ENABLED, false]
+                SettingItem(
+                    title = stringResource(R.string.rpc_app_title, "2") + (if (enabled2) "  (" + stringResource(R.string.state_on) + ")" else ""),
+                    description = if (token2.isNotEmpty()) stringResource(R.string.authorized_app, appId2) else stringResource(R.string.tap_to_authorize_app, appId2),
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
+                ) {
+                    val currentActivity = activity ?: return@SettingItem
+                    oauth2Error = ""
+                    scope.launch {
+                        try {
+                            val result = discordAuth.authorize(currentActivity, "2")
+                            Log.d(LogTags.SETTINGS, "OAuth2 slot 2 authorized: len=${result.accessToken.length}")
+                            Toast.makeText(context, rpcAppAuthorizedToast2, Toast.LENGTH_SHORT).show()
+                        } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
+                            oauth2Error = e.message ?: authorizationFailedMessage
+                        } catch (e: Exception) {
+                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
+                        }
+                    }
+                }
+            }
+            item(key = "oauth2_authorize_slot3") {
+                val token3 = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3, ""]
+                val appId3 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, "1573728208854065293"]
+                val enabled3 = Prefs[Prefs.RPC_SESSION_3_ENABLED, false]
+                SettingItem(
+                    title = stringResource(R.string.rpc_app_title, "3") + (if (enabled3) "  (" + stringResource(R.string.state_on) + ")" else ""),
+                    description = if (token3.isNotEmpty()) stringResource(R.string.authorized_app, appId3) else stringResource(R.string.tap_to_authorize_app, appId3),
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
+                ) {
+                    val currentActivity = activity ?: return@SettingItem
+                    oauth2Error = ""
+                    scope.launch {
+                        try {
+                            val result = discordAuth.authorize(currentActivity, "3")
+                            Log.d(LogTags.SETTINGS, "OAuth2 slot 3 authorized: len=${result.accessToken.length}")
+                            Toast.makeText(context, rpcAppAuthorizedToast3, Toast.LENGTH_SHORT).show()
+                        } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
+                            oauth2Error = e.message ?: authorizationFailedMessage
+                        } catch (e: Exception) {
+                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
+                        }
+                    }
+                }
+            }
+            item(key = "rpc_hide_cover_art") {
+                val hideCoverArt = prefsMap[Prefs.RPC_HIDE_COVER_ART] as? Boolean ?: false
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.rpc_hide_cover_art),
+                    description = stringResource(id = R.string.rpc_hide_cover_art_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
+                    isChecked = hideCoverArt,
+                ) {
+                    Prefs[Prefs.RPC_HIDE_COVER_ART] = !hideCoverArt
+                }
+            }
+            item(key = "rpc_default_cover_art_large") {
+                var defaultLargeCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""]) }
+                val pickLargeCoverArt = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickVisualMedia()
+                ) { uri ->
+                    uri?.let {
+                        defaultLargeCoverArt = it.toString()
+                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = defaultLargeCoverArt
+                    }
+                }
+                RpcField(
+                    value = defaultLargeCoverArt,
+                    label = R.string.rpc_default_cover_art_large,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { pickLargeCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
+                                contentDescription = "Pick image"
+                            )
+                        }
+                    }
+                ) {
+                    defaultLargeCoverArt = it
+                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = defaultLargeCoverArt
+                }
+            }
+            item(key = "rpc_default_cover_art_small") {
+                var defaultSmallCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""]) }
+                val pickSmallCoverArt = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickVisualMedia()
+                ) { uri ->
+                    uri?.let {
+                        defaultSmallCoverArt = it.toString()
+                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
+                    }
+                }
+                RpcField(
+                    value = defaultSmallCoverArt,
+                    label = R.string.rpc_default_cover_art_small,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { pickSmallCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_image),
+                                contentDescription = "Pick image"
+                            )
+                        }
+                    }
+                ) {
+                    defaultSmallCoverArt = it
+                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
+                }
+            }
+            item(key = "use_custom_buttons") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.use_custom_buttons),
+                    description = stringResource(id = R.string.use_custom_buttons_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_tune),
+                    isChecked = useButtonConfigs,
+                ) {
+                    useButtonConfigs = !useButtonConfigs
+                    Prefs[Prefs.USE_RPC_BUTTONS] = useButtonConfigs
+                }
+            }
+            item(key = "use_youtube_button") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.use_youtube_button),
+                    description = stringResource(id = R.string.use_youtube_button_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_info),
+                    isChecked = useYoutubeButton,
+                ) {
+                    useYoutubeButton = !useYoutubeButton
+                    Prefs[Prefs.MEDIA_RPC_MEDIA_BUTTON] = useYoutubeButton
+                }
+            }
+            item(key = "link_to_artist_channel") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.link_to_artist_channel),
+                    description = stringResource(id = R.string.link_to_artist_channel_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_person),
+                    isChecked = linkToArtistChannel,
+                ) {
+                    linkToArtistChannel = !linkToArtistChannel
+                    Prefs[Prefs.MEDIA_RPC_ARTIST_LINK] = linkToArtistChannel
+                }
+            }
+            item(key = "rpc_buttons") {
+                AnimatedVisibility(visible = useButtonConfigs) {
+                    SettingItem(
+                        title = stringResource(R.string.rpc_buttons),
+                        description = stringResource(R.string.rpc_settings_button_configs),
+                        icon = ImageVector.vectorResource(R.drawable.ic_smart_button)
+                    ) {
+                        showButtonsConfigDialog = true
+                    }
+                }
+            }
+            item(key = "custom_activity_type") {
+                SettingItem(
+                    title = stringResource(id = R.string.activity_type_label),
+                    description = stringResource(id = R.string.custom_activity_type_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_code)
+                ) {
+                    showActivityTypeDialog = true
+                }
+            }
+            item(key = "custom_activity_status") {
+                SettingItem(
+                    title = stringResource(id = R.string.custom_activity_status),
+                    description = stringResource(id = R.string.custom_activity_status_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_do_not_disturb_on)
+                ) {
+                    showActivityStatusDialog = true
+                }
+            }
+            item(key = "set_previous_run_config") {
+                PreferenceSwitch(
+                    title = stringResource(R.string.set_previous_run_config_in_custom_rpc),
+                    description = stringResource(R.string.set_previous_run_config_in_custom_rpc_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_cached),
+                    isChecked = setLastRunRpcConfigOption
+                ) {
+                    setLastRunRpcConfigOption = !setLastRunRpcConfigOption
+                    Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC] = setLastRunRpcConfigOption
+                }
+            }
+            item(key = "custom_application_id") {
+                SettingItem(
+                    title = stringResource(id = R.string.custom_application_id),
+                    description = stringResource(id = R.string.custom_application_id_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_pin)
+                ) {
+                    showApplicationIdDialog = true
+                }
+            }
+            item(key = "advanced_settings_subtitle") {
+                Subtitle(text = stringResource(id = R.string.advanced_settings))
+            }
+            item(key = "use_imgur") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.use_imgur),
+                    description = stringResource(id = R.string.use_imgur_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_image),
+                    isChecked = useImgur
+                ) {
+                    useImgur = !useImgur
+                    Prefs[Prefs.USE_IMGUR] = useImgur
+                }
+            }
+            item(key = "imgur_client_id_setting") {
+                AnimatedVisibility(visible = useImgur) {
+                    SettingItem(
+                        title = stringResource(id = R.string.set_imgur_client_id),
+                        description = stringResource(id = R.string.set_imgur_client_id_desc),
+                        icon = ImageVector.vectorResource(R.drawable.ic_code)
+                    ) {
+                        showImgurClientIdDialog = true
+                    }
+                }
+            }
+            item(key = "use_low_res_icon") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.use_low_res_icon),
+                    description = stringResource(id = R.string.use_low_res_icon_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_high_quality),
+                    isChecked = isLowResIconsEnabled,
+                ) {
+                    isLowResIconsEnabled = !isLowResIconsEnabled
+                    Prefs[Prefs.RPC_USE_LOW_RES_ICON] = isLowResIconsEnabled
+                }
+            }
+            item(key = "auto_check_update") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.auto_check_update),
+                    description = stringResource(id = R.string.auto_check_update_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_update),
+                    isChecked = autoCheckUpdateEnabled,
+                ) {
+                    autoCheckUpdateEnabled = !autoCheckUpdateEnabled
+                    Prefs[Prefs.AUTO_CHECK_UPDATE] = autoCheckUpdateEnabled
+                }
+            }
+            item(key = "delete_saved_icon_urls") {
+                SettingItem(
+                    title = stringResource(id = R.string.delete_saved_icon_urls),
+                    description = stringResource(id = R.string.delete_saved_icon_urls_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_delete_forever)
+                ) {
+                    Prefs.removeAsync(Prefs.SAVED_IMAGES)
+                    Prefs.removeAsync(Prefs.SAVED_ARTWORK)
+                    Toast.makeText(context, "Done", Toast.LENGTH_SHORT).show()
+                }
+            }
+            item(key = "lastfm_settings") {
+                val sessionKey = Prefs[Prefs.LASTFM_SESSION_KEY, ""]
+                val lastFmAuthStatus = if (sessionKey.isNotBlank()) "Authenticated" else "Not authenticated"
+                val lastFmStatus = if (isLastFmEnabled) "Enabled  •  $lastFmAuthStatus" else "Disabled"
+                SettingItem(
+                    title = stringResource(id = R.string.lastfm_settings_title),
+                    description = stringResource(id = R.string.lastfm_enabled) + "  •  $lastFmStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    lastfmUsername = Prefs[Prefs.LASTFM_USERNAME, ""]
+                    lastfmPassword = Prefs[Prefs.LASTFM_PASSWORD, ""]
+                    lastfmShowTimestamps = Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS, true]
+                    lastfmShowCoverArt = Prefs[Prefs.LASTFM_SHOW_COVER_ART, true]
+                    lastfmShowPartyCurrent = Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT, true]
+                    lastfmShowPartyMax = Prefs[Prefs.LASTFM_SHOW_PARTY_MAX, false]
+                    isLastFmEnabled = Prefs[Prefs.LASTFM_ENABLED, false]
+                    showLastFmDialog = true
+                }
+            }
+            item(key = "librefm_settings") {
+                val sessionKey = Prefs[Prefs.LIBREFM_SESSION_KEY, ""]
+                val libreFmAuthStatus = if (sessionKey.isNotBlank()) "Authenticated" else "Not authenticated"
+                val libreFmStatus = if (isLibreFmEnabled) "Enabled  •  $libreFmAuthStatus" else "Disabled"
+                SettingItem(
+                    title = stringResource(id = R.string.librefm_settings_title),
+                    description = stringResource(id = R.string.librefm_enabled) + "  •  $libreFmStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    librefmApiKey = Prefs[Prefs.LIBREFM_API_KEY, DEFAULT_LIBREFM_API_KEY]
+                    librefmSecret = Prefs[Prefs.LIBREFM_SECRET, DEFAULT_LIBREFM_SECRET]
+                    librefmUsername = Prefs[Prefs.LIBREFM_USERNAME, ""]
+                    librefmPassword = Prefs[Prefs.LIBREFM_PASSWORD, ""]
+                    isLibreFmEnabled = Prefs[Prefs.LIBREFM_ENABLED, false]
+                    showLibreFmDialog = true
+                }
+            }
+            item(key = "listenbrainz_settings") {
+                val listenbrainzToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
+                val listenbrainzAuthStatus = if (listenbrainzToken.isNotBlank()) "Authenticated" else "Not authenticated"
+                val listenbrainzStatus = if (listenbrainzEnabled) "Enabled  •  $listenbrainzAuthStatus" else "Disabled"
+                SettingItem(
+                    title = stringResource(id = R.string.listenbrainz_settings_title),
+                    description = stringResource(id = R.string.listenbrainz_enabled) + "  •  $listenbrainzStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    listenbrainzUserToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
+                    listenbrainzEnabled = Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
+                    listenbrainzShowTimestamps = Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS, true]
+                    listenbrainzShowCoverArt = Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]
+                    listenbrainzShowPartyCurrent = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]
+                    listenbrainzShowPartyMax = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]
+                    showListenBrainzDialog = true
+                }
+            }
+        }
+
+        if (showDirConfigDialog) {
+            AlertDialog(
+                onDismissRequest = { showDirConfigDialog = false },
+                confirmButton = {},
+                icon = {
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_storage), contentDescription = null)
+                },
+                title = { Text(stringResource(R.string.select_directory)) },
+                text = {
+                    Column {
+                        SingleChoiceItem(
+                            text = Constants.APP_DIRECTORY,
+                            selected = configsDir == Constants.APP_DIRECTORY
+                        ) {
+                            configsDir = Constants.APP_DIRECTORY
+                            Prefs[Prefs.CONFIGS_DIRECTORY] = configsDir
+                            showDirConfigDialog = false
+                        }
+                        SingleChoiceItem(
+                            text = Constants.DOWNLOADS_DIRECTORY,
+                            selected = configsDir == Constants.DOWNLOADS_DIRECTORY
+                        ) {
+                            configsDir = Constants.DOWNLOADS_DIRECTORY
+                            Prefs[Prefs.CONFIGS_DIRECTORY] = configsDir
+                            showDirConfigDialog = false
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showConnectionMethodDialog) {
+            AlertDialog(
+                onDismissRequest = { showConnectionMethodDialog = false },
+                confirmButton = {},
+                title = { Text(stringResource(R.string.rpc_connection_method)) },
+                text = {
+                    Column {
+                        SingleChoiceItem(
+                            text = stringResource(R.string.rpc_connection_method_gateway),
+                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        ) {
+                            connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                            Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                            showConnectionMethodDialog = false
+                            gatewayTokenMode = true
+                            showUserLogin = true
+                            activity?.let { discordAuth.launchGatewayLogin(it) }
+                        }
+                        SingleChoiceItem(
+                            text = stringResource(id = R.string.rpc_connection_method_oauth2),
+                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                        ) {
+                            connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                            Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                            showConnectionMethodDialog = false
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showButtonsConfigDialog) {
+            AlertDialog(
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+                modifier = Modifier.padding(20.dp),
+                onDismissRequest = { showButtonsConfigDialog = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        Prefs[Prefs.RPC_BUTTONS_DATA] = rpcJson.encodeToString(rpcButtons)
+                        showButtonsConfigDialog = false
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                icon = {
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_storage), contentDescription = null)
+                },
+                title = { Text(stringResource(R.string.enter_details)) },
+                text = {
+                    Column {
+                        RpcField(
+                            value = rpcButtons.button1,
+                            label = R.string.button1_label,
+                            isError = rpcButtons.button1.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
+                            errorMessage = stringResource(R.string.activity_button_max_character)
+                        ) {
+                            rpcButtons = rpcButtons.copy(button1 = it)
+                        }
+                        AnimatedVisibility(visible = rpcButtons.button1.isNotEmpty()) {
+                            RpcField(
+                                value = rpcButtons.button1Url,
+                                label = R.string.button1_url
+                            ) {
+                                rpcButtons = rpcButtons.copy(button1Url = it)
+                            }
+                        }
+                        RpcField(
+                            value = rpcButtons.button2,
+                            label = R.string.button2_label,
+                            isError = rpcButtons.button2.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
+                            errorMessage = stringResource(R.string.activity_button_max_character)
+                        ) {
+                            rpcButtons = rpcButtons.copy(button2 = it)
+                        }
+                        AnimatedVisibility(visible = rpcButtons.button2.isNotEmpty()) {
+                            RpcField(
+                                value = rpcButtons.button2Url,
+                                label = R.string.button2_url
+                            ) {
+                                rpcButtons = rpcButtons.copy(button2Url = it)
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showActivityTypeDialog) {
+            AlertDialog(
+                onDismissRequest = { showActivityTypeDialog = false },
+                text = {
+                    var activityTypeExpanded by remember { mutableStateOf(false) }
+                    val arrowIcon = if (activityTypeExpanded) {
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_up)
+                    } else {
+                        ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
+                    }
+                    Column {
+                        RpcField(
+                            value = customActivityType,
+                            label = R.string.activity_type_label,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = arrowIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.clickable {
+                                        activityTypeExpanded = !activityTypeExpanded
+                                    }
+                                )
+                            }
+                        ) {
+                            customActivityType = it
+                        }
+                        DropdownMenu(
+                            expanded = activityTypeExpanded,
+                            onDismissRequest = { activityTypeExpanded = false },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Constants.ACTIVITY_TYPE.forEach { (label, value) ->
+                                DropdownMenuItem(
+                                    text = { Text(text = label) },
+                                    onClick = {
+                                        customActivityType = value.toString()
+                                        activityTypeExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (customActivityType.toIntOrNull() in Constants.KNOWN_ACTIVITY_TYPES) {
+                            Prefs[Prefs.CUSTOM_ACTIVITY_TYPE] = customActivityType.toInt()
+                            showActivityTypeDialog = false
+                        }
+                    }) {
+                        Text(text = stringResource(R.string.save))
+                    }
+                }
+            )
+        }
+
+        if (showActivityStatusDialog) {
+            AlertDialog(
+                onDismissRequest = { showActivityStatusDialog = false },
+                confirmButton = {},
+                text = {
+                    Column {
+                        Constants.ACTIVITY_STATUS.forEach { (resId, value) ->
+                            SingleChoiceItem(
+                                text = stringResource(resId),
+                                selected = value == customActivityStatus
+                            ) {
+                                customActivityStatus = value
+                                Prefs[Prefs.CUSTOM_ACTIVITY_STATUS] = value
+                                showActivityStatusDialog = false
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showApplicationIdDialog) {
+            AlertDialog(
+                onDismissRequest = { showApplicationIdDialog = false },
+                title = { Text(stringResource(R.string.application_id)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = customApplicationId,
+                            label = R.string.application_id,
+                            isError = customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            onValueChange = { newText ->
+                                if (newText.length <= Constants.MAX_APPLICATION_ID_LENGTH_RANGE.last && newText.all { it.isDigit() }) {
+                                    customApplicationId = newText
+                                }
+                            }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() }) {
+                                Toast.makeText(
+                                    context,
+                                    applicationIdInvalidMessage,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID] = customApplicationId
+                                showApplicationIdDialog = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showImgurClientIdDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    imgurClientId = Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID]
+                    showImgurClientIdDialog = false
+                },
+                title = { Text(stringResource(R.string.set_imgur_client_id)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = imgurClientId,
+                            label = R.string.imgur_client_id,
+                            onValueChange = { imgurClientId = it }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (imgurClientId.isBlank()) {
+                                imgurClientId = Constants.IMGUR_CLIENT_ID
+                            }
+                            Prefs[Prefs.IMGUR_CLIENT_ID] = imgurClientId
+                            showImgurClientIdDialog = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showClientIdDialog) {
+            AlertDialog(
+                onDismissRequest = { showClientIdDialog = false },
+                title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = discordOAuth2ClientId,
+                            label = R.string.discord_oauth2_client_id,
+                            onValueChange = { discordOAuth2ClientId = it }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID] = discordOAuth2ClientId.trim()
+                            showClientIdDialog = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showClientIdDialog2) {
+            AlertDialog(
+                onDismissRequest = { showClientIdDialog2 = false },
+                title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = editingClientId2,
+                            label = R.string.discord_oauth2_client_id,
+                            onValueChange = { editingClientId2 = it }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2] = editingClientId2.trim()
+                            showClientIdDialog2 = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showClientIdDialog3) {
+            AlertDialog(
+                onDismissRequest = { showClientIdDialog3 = false },
+                title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = editingClientId3,
+                            label = R.string.discord_oauth2_client_id,
+                            onValueChange = { editingClientId3 = it }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3] = editingClientId3.trim()
+                            showClientIdDialog3 = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showUserLogin) {
+            DiscordUserLoginDialog(
+                token = "",
+                onDismiss = {
+                    showUserLogin = false
+                    gatewayTokenMode = false
+                },
+                onConfirm = { token ->
+                    if (gatewayTokenMode) {
+                        Prefs[Prefs.TOKEN] = token
+                        Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        Toast.makeText(context, "Discord gateway account token saved", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
+                        Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                        connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                        Toast.makeText(context, "Discord account connected", Toast.LENGTH_SHORT).show()
+                    }
+                    showUserLogin = false
+                    gatewayTokenMode = false
+                    oauth2Error = ""
+                    Log.d(LogTags.SETTINGS, "Account token saved (len=${token.length}, parts=${token.count { it == '.' } + 1})")
+                },
+            )
+        }
+
+        if (showLastFmDialog) {
+            AlertDialog(
+                onDismissRequest = { showLastFmDialog = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        Prefs[Prefs.LASTFM_API_KEY] = lastfmApiKey
+                        Prefs[Prefs.LASTFM_SECRET] = lastfmSecret
+                        Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername
+                        Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword
+                        Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS] = lastfmShowTimestamps
+                        Prefs[Prefs.LASTFM_SHOW_COVER_ART] = lastfmShowCoverArt
+                        Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT] = lastfmShowPartyCurrent
+                        Prefs[Prefs.LASTFM_SHOW_PARTY_MAX] = lastfmShowPartyMax
+                        Prefs[Prefs.LASTFM_ENABLED] = isLastFmEnabled
+                        showLastFmDialog = false
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                title = { Text(stringResource(R.string.lastfm_settings_title)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.lastfm_enabled),
+                            isChecked = isLastFmEnabled,
+                        ) {
+                            isLastFmEnabled = !isLastFmEnabled
+                        }
+
+                        RpcField(
+                            value = lastfmApiKey,
+                            label = R.string.lastfm_api_key,
+                        ) {
+                            lastfmApiKey = it
+                        }
+
+                        RpcField(
+                            value = lastfmSecret,
+                            label = R.string.lastfm_secret,
+                        ) {
+                            lastfmSecret = it
+                        }
+
+                        RpcField(
+                            value = lastfmUsername,
+                            label = R.string.lastfm_username,
+                        ) {
+                            lastfmUsername = it
+                        }
+
+                        RpcField(
+                            value = lastfmPassword,
+                            label = R.string.lastfm_password,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            password = !lastfmPasswordVisible,
+                            trailingIcon = {
+                                IconButton(onClick = { lastfmPasswordVisible = !lastfmPasswordVisible }) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
+                                        contentDescription = stringResource(if (lastfmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
+                                    )
+                                }
+                            },
+                        ) {
+                            lastfmPassword = it
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            val lastFmSessionKey = Prefs[Prefs.LASTFM_SESSION_KEY, ""]
+                            val isAuthenticated = lastFmSessionKey.isNotBlank()
+                            Text(
+                                text = stringResource(
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                            )
+                                TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        Prefs[Prefs.LASTFM_SESSION_KEY] = ""
+                                        Prefs[Prefs.LASTFM_ENABLED] = false
+                                        Prefs[Prefs.LASTFM_PASSWORD] = ""
+                                        Prefs[Prefs.LASTFM_USERNAME] = ""
+                                        Prefs[Prefs.LASTFM_API_KEY] = DEFAULT_LASTFM_API_KEY
+                                        Prefs[Prefs.LASTFM_SECRET] = DEFAULT_LASTFM_SECRET
+                                        lastfmPassword = ""
+                                        lastfmUsername = ""
+                                        lastfmApiKey = DEFAULT_LASTFM_API_KEY
+                                        lastfmSecret = DEFAULT_LASTFM_SECRET
+                                        isLastFmEnabled = false
+                                    }
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.lastfm_logout))
+                            }
+                            if (!isAuthenticated) {
+                                Column {
+                                    TextButton(
+                                        onClick = {
+                                            if (lastfmApiKey.isBlank() || lastfmSecret.isBlank()) {
+                                                Toast.makeText(context, "Enter API key and secret first", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                scope.launch {
+                                                    LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
+                                                    val token = try {
+                                                        LastFMandLibreFM.getToken()
+                                                    } catch (e: Exception) {
+                                                        Toast.makeText(context, "Last.fm get token failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                                        null
+                                                    }
+                                                    if (token?.token?.isNotEmpty() == true) {
+                                                        lastfmPendingToken = token.token
+                                                        val authUrl = "https://www.last.fm/api/auth/?api_key=$lastfmApiKey&token=${token.token}"
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_authorize_toast), Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(text = stringResource(R.string.lastfm_get_token))
+                                    }
+
+                                    if (lastfmPendingToken != null) {
+                                        TextButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
+                                                    val session = try {
+                                                        LastFMandLibreFM.getSession(lastfmPendingToken!!)
+                                                    } catch (e: Exception) {
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_get_session_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        null
+                                                    }
+                                                    if (session != null && session.key.isNotEmpty()) {
+                                                        LastFMandLibreFM.sessionKey = session.key
+                                                        Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
+                                                        Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        isLastFmEnabled = true
+                                                        lastfmPendingToken = null
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in), Toast.LENGTH_SHORT).show()
+                                                    } else {
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            }
+                                        ) {
+                                            Text(text = stringResource(R.string.lastfm_get_session))
+                                        }
+                                    }
+
+                                    TextButton(
+                                        onClick = {
+                                            if (lastfmUsername.isBlank() || lastfmPassword.isBlank()) {
+                                                Toast.makeText(context, resources.getString(R.string.lastfm_enter_credentials), Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                scope.launch {
+                                                    LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
+                                                    val session = try {
+                                                        LastFMandLibreFM.getMobileSession(lastfmUsername, lastfmPassword)
+                                                    } catch (e: Exception) {
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed_detail, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        null
+                                                    }
+                                                    if (session != null && session.key.isNotEmpty()) {
+                                                        Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
+                                                        Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
+                                                        Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
+                                                        isLastFmEnabled = true
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in_as, session.name), Toast.LENGTH_SHORT).show()
+                                                    } else {
+                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(text = stringResource(R.string.login_with_username_password))
+                                    }
+                                }
+                            }
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.enable_timestamps),
+                            isChecked = lastfmShowTimestamps,
+                        ) {
+                            lastfmShowTimestamps = !lastfmShowTimestamps
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.show_cover_art),
+                            isChecked = lastfmShowCoverArt,
+                        ) {
+                            lastfmShowCoverArt = !lastfmShowCoverArt
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.scrobble_show_party_current),
+                            isChecked = lastfmShowPartyCurrent,
+                        ) {
+                            lastfmShowPartyCurrent = !lastfmShowPartyCurrent
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.party_max),
+                            isChecked = lastfmShowPartyMax,
+                        ) {
+                            lastfmShowPartyMax = !lastfmShowPartyMax
+                        }
+                    }
+                },
+            )
+        }
+
+        if (showLibreFmDialog) {
+            AlertDialog(
+                onDismissRequest = { showLibreFmDialog = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val credentialsChanged =
+                            Prefs[Prefs.LIBREFM_API_KEY, ""] != librefmApiKey ||
+                                    Prefs[Prefs.LIBREFM_SECRET, ""] != librefmSecret ||
+                                    Prefs[Prefs.LIBREFM_USERNAME, ""] != librefmUsername ||
+                                    Prefs[Prefs.LIBREFM_PASSWORD, ""] != librefmPassword
+                        Prefs[Prefs.LIBREFM_API_KEY] = librefmApiKey
+                        Prefs[Prefs.LIBREFM_SECRET] = librefmSecret
+                        Prefs[Prefs.LIBREFM_USERNAME] = librefmUsername
+                        Prefs[Prefs.LIBREFM_PASSWORD] = librefmPassword
+                        Prefs[Prefs.LIBREFM_ENABLED] = isLibreFmEnabled
+                        if (credentialsChanged) Prefs[Prefs.LIBREFM_SESSION_KEY] = ""
+                        showLibreFmDialog = false
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                title = { Text(stringResource(R.string.librefm_settings_title)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.librefm_enabled),
+                            isChecked = isLibreFmEnabled,
+                        ) {
+                            isLibreFmEnabled = !isLibreFmEnabled
+                        }
+
+                        RpcField(
+                            value = librefmApiKey,
+                            label = R.string.librefm_api_key,
+                        ) {
+                            librefmApiKey = it
+                        }
+
+                        RpcField(
+                            value = librefmSecret,
+                            label = R.string.librefm_secret,
+                        ) {
+                            librefmSecret = it
+                        }
+
+                        RpcField(
+                            value = librefmUsername,
+                            label = R.string.librefm_username,
+                        ) {
+                            librefmUsername = it
+                        }
+
+                        RpcField(
+                            value = librefmPassword,
+                            label = R.string.librefm_password,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            password = !librefmPasswordVisible,
+                            trailingIcon = {
+                                IconButton(onClick = { librefmPasswordVisible = !librefmPasswordVisible }) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
+                                        contentDescription = stringResource(if (librefmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
+                                    )
+                                }
+                            },
+                        ) {
+                            librefmPassword = it
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            val libreFmSessionKey = Prefs[Prefs.LIBREFM_SESSION_KEY, ""]
+                            val isAuthenticated = libreFmSessionKey.isNotBlank()
+                            Text(
+                                text = stringResource(
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                            )
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        Prefs[Prefs.LIBREFM_SESSION_KEY] = ""
+                                        Prefs[Prefs.LIBREFM_PASSWORD] = ""
+                                        Prefs[Prefs.LIBREFM_USERNAME] = ""
+                                        librefmPassword = ""
+                                        librefmUsername = ""
+                                    }
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.lastfm_logout))
+                            }
+                            if (!isAuthenticated) {
+                                TextButton(
+                                    onClick = {
+                                        val key = librefmApiKey.trim()
+                                        val secret = librefmSecret.trim()
+                                        val user = librefmUsername.trim()
+                                        val pass = librefmPassword.trim()
+                                        if (key.isBlank() || secret.isBlank() || user.isBlank() || pass.isBlank()) {
+                                            Toast.makeText(context, "Enter API key, secret, username and password first", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            scope.launch {
+                                                LibreFMandLibreFM.init(key, secret)
+                                                val session = try {
+                                                    LibreFMandLibreFM.getMobileSession(user, pass)
+                                                } catch (e: Exception) {
+                                                    Toast.makeText(context, "Libre.fm login failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                                    null
+                                                }
+                                                if (session != null && session.key.isNotEmpty()) {
+                                                    Prefs[Prefs.LIBREFM_SESSION_KEY] = session.key
+                                                    Prefs[Prefs.LIBREFM_ENABLED] = true
+                                                    Prefs[Prefs.LIBREFM_USERNAME] = user
+                                                    Prefs[Prefs.LIBREFM_PASSWORD] = pass
+                                                    isLibreFmEnabled = true
+                                                    Toast.makeText(context, "Logged in to Libre.fm", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    Toast.makeText(context, "Libre.fm login failed", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(text = stringResource(R.string.lastfm_login))
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(R.string.librefm_api_key_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                },
+            )
+        }
+
+        if (showListenBrainzDialog) {
+            AlertDialog(
+                onDismissRequest = { showListenBrainzDialog = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
+                        Prefs[Prefs.LISTENBRAINZ_ENABLED] = listenbrainzEnabled
+                        Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS] = listenbrainzShowTimestamps
+                        Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART] = listenbrainzShowCoverArt
+                        Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT] = listenbrainzShowPartyCurrent
+                        Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX] = listenbrainzShowPartyMax
+                        showListenBrainzDialog = false
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                title = { Text(stringResource(R.string.listenbrainz_settings_title)) },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.listenbrainz_enabled),
+                            isChecked = listenbrainzEnabled,
+                        ) {
+                            listenbrainzEnabled = !listenbrainzEnabled
+                        }
+
+                        ListenBrainzTokenSetupSection(
+                            viewModel = listenBrainzViewModel,
+                            authTabLauncher = authTabLauncher,
+                            onTokenSaved = { token, username ->
+                                listenbrainzUserToken = token
+                                Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
+                                Prefs[Prefs.LISTENBRAINZ_ENABLED] = true
+                                listenbrainzEnabled = true
+                                ListenBrainz.init(token)
+                            },
+                        )
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            val listenbrainzToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
+                            val isAuthenticated = listenbrainzToken.isNotBlank()
+                            Text(
+                                text = stringResource(
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                            )
+                            if (isAuthenticated) {
+                                TextButton(
+                                    onClick = {
+                                        scope.launch {
+                                            Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = ""
+                                            listenbrainzUserToken = ""
+                                        }
+                                    }
+                                ) {
+                                    Text(text = stringResource(R.string.lastfm_logout))
+                                }
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        if (listenbrainzUserToken.isBlank()) {
+                                            Toast.makeText(context, resources.getString(R.string.listenbrainz_enter_token_first), Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            scope.launch {
+                                                Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
+                                                Toast.makeText(context, resources.getString(R.string.listenbrainz_token_saved), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(text = stringResource(R.string.lastfm_login))
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(R.string.listenbrainz_user_token_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.enable_timestamps),
+                            isChecked = listenbrainzShowTimestamps,
+                        ) {
+                            listenbrainzShowTimestamps = !listenbrainzShowTimestamps
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.show_cover_art),
+                            isChecked = listenbrainzShowCoverArt,
+                        ) {
+                            listenbrainzShowCoverArt = !listenbrainzShowCoverArt
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.scrobble_show_party_current),
+                            isChecked = listenbrainzShowPartyCurrent,
+                        ) {
+                            listenbrainzShowPartyCurrent = !listenbrainzShowPartyCurrent
+                        }
+
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.party_max),
+                            isChecked = listenbrainzShowPartyMax,
+                        ) {
+                            listenbrainzShowPartyMax = !listenbrainzShowPartyMax
+                        }
+                    }
+                },
+            )
+        }
+    }
+}

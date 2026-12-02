@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.data"
+    namespace = "com.himyjan.kizzy.data"
     defaultConfig {
         buildConfigFieldFromGradleProperty("BASE_URL", "BASE_URL")
         buildConfigFieldFromGradleProperty("GAMES_API_URL", "GAMES_API_URL")

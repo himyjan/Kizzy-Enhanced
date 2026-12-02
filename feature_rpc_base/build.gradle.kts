@@ -33,7 +33,7 @@ val lastFmSecret = escapeBuildConfigString(
 )
 
 android {
-    namespace = "com.my.kizzy.feature_rpc_base"
+    namespace = "com.himyjan.kizzy.feature_rpc_base"
 
     buildFeatures {
         // Required so generated BuildConfig exposes LASTFM_API_KEY and LASTFM_SECRET

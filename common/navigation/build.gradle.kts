@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.navigation"
+    namespace = "com.himyjan.kizzy.navigation"
 }
 
 dependencies {

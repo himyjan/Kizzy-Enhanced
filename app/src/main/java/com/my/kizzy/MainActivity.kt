@@ -1,6 +1,6 @@
-package com.my.kizzy
+package com.himyjan.kizzy
 
-import com.my.kizzy.domain.interfaces.LogTags
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
@@ -24,11 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
-import com.my.kizzy.preference.getLanguageConfig
-import com.my.kizzy.ui.theme.KizzyTheme
-import com.my.kizzy.ui.theme.LocalDarkTheme
-import com.my.kizzy.ui.theme.LocalDynamicColorSwitch
-import com.my.kizzy.ui.theme.SettingsProvider
+import com.himyjan.kizzy.preference.getLanguageConfig
+import com.himyjan.kizzy.ui.theme.KizzyTheme
+import com.himyjan.kizzy.ui.theme.LocalDarkTheme
+import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
+import com.himyjan.kizzy.ui.theme.SettingsProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

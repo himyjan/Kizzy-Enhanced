@@ -1,0 +1,533 @@
+@file:Suppress("DEPRECATION")
+package com.himyjan.kizzy.feature_profile.ui.user
+import android.content.Context
+import android.content.Intent
+import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.himyjan.kizzy.domain.model.rpc.RpcConfig
+import com.himyjan.kizzy.domain.model.user.User
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.feature_profile.fetchDiscordUser
+import com.himyjan.kizzy.feature_profile.fetchDiscordUserProfile
+import com.himyjan.kizzy.feature_profile.fetchUserInfo
+import com.himyjan.kizzy.feature_profile.persistDiscordUser
+import com.himyjan.kizzy.feature_profile.ui.component.DiscordLoginButton
+import com.himyjan.kizzy.feature_profile.ui.component.ProfileCard
+import com.himyjan.kizzy.feature_profile.ui.component.ProfileNetworkError
+import com.himyjan.kizzy.feature_profile.ui.component.findActivity
+import com.himyjan.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth
+import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.ui.components.BackButton
+import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
+import com.himyjan.kizzy.ui.components.shimmer.ShimmerProfileCard
+import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
+import kotlinx.coroutines.launch
+
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * UserScreen.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ *
+ */
+
+
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UserScreen(
+    state: UserState,
+    onBackPressed: () -> Unit,
+    onLogout: (Context, Boolean) -> Unit,
+    onNavigateToRpcPreview: (String?) -> Unit = { _ -> },
+    onRefreshUser: () -> Unit = {},
+    authTabLauncher: ActivityResultLauncher<Intent>? = null,
+    onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
+) {
+    val ctx = LocalContext.current
+    val activity = ctx.findActivity()
+    val scope = rememberCoroutineScope()
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    var clearScrobblingOnLogout by remember { mutableStateOf(false) }
+    var oauth2Error by remember { mutableStateOf("") }
+    var isAuthorizing by remember { mutableStateOf(false) }
+
+    val discordAuth = remember(ctx, authTabLauncher) {
+        DiscordOAuth2Auth(context = ctx, authTabLauncher = authTabLauncher)
+    }
+
+    DisposableEffect(discordAuth, onBindAuthTabCallback) {
+        onBindAuthTabCallback?.invoke { resultCode, callbackIntent ->
+            discordAuth.onActivityResult(resultCode, callbackIntent)
+        }
+        onDispose { onBindAuthTabCallback?.invoke { _, _ -> } }
+    }
+
+    fun startOAuth() {
+        oauth2Error = ""
+        val hostActivity = activity
+        if (hostActivity == null) {
+            oauth2Error = "Unable to launch authorization from current context"
+            return
+        }
+        isAuthorizing = true
+        scope.launch {
+            try {
+                val result = discordAuth.authorize(hostActivity)
+                Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = result.accessToken
+                // Mark identity as established so OAuth login doesn't route to Setup on cold launch.
+                Prefs[Prefs.IS_FIRST_LAUNCHED] = false
+                if (result.refreshToken.isNotEmpty()) {
+                    Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN] = result.refreshToken
+                }
+                if (result.expiresInSec > 0) {
+                    Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] =
+                        System.currentTimeMillis() + result.expiresInSec * 1000
+                }
+                val user = fetchDiscordUser(result.accessToken)
+                if (user != null) {
+                    val profileBio = fetchDiscordUserProfile(result.accessToken)
+                    persistDiscordUser(
+                        user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
+                    )
+                    onRefreshUser()
+                } else {
+                    oauth2Error = "Failed to load user profile"
+                }
+            } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
+                oauth2Error = e.message ?: "Authorization failed"
+            } catch (e: Exception) {
+                oauth2Error = "Unexpected error: ${e.message ?: "Unknown error"}"
+            } finally {
+                isAuthorizing = false
+            }
+        }
+    }
+
+    val sureMessage = stringResource(R.string.are_you_sure)
+    val yesLabel = stringResource(R.string.yes)
+    val cancelLabel = stringResource(android.R.string.cancel)
+    val logoutLabel = stringResource(R.string.logout)
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showLogoutDialog = false
+                clearScrobblingOnLogout = false
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(24.dp),
+            icon = {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_logout),
+                    contentDescription = null,
+                    tint = DISCORD_LOGOUT_RED,
+                    modifier = Modifier.size(28.dp),
+                )
+            },
+            title = {
+                Text(
+                    text = logoutLabel,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = sureMessage,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = clearScrobblingOnLogout,
+                            onCheckedChange = { clearScrobblingOnLogout = it },
+                        )
+                        Text(
+                            text = stringResource(R.string.logout_clear_scrobbling),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogout(ctx, clearScrobblingOnLogout)
+                        clearScrobblingOnLogout = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DISCORD_LOGOUT_RED,
+                        contentColor = Color.White,
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        text = yesLabel,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        clearScrobblingOnLogout = false
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        text = cancelLabel,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                navigationIcon = { BackButton { onBackPressed() } },
+            )
+        },
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            when (state) {
+                is UserState.Error -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (state.error.isNotBlank()) {
+                            ProfileNetworkError(error = state.error)
+                        }
+                        if (state.user != null) {
+                            ProfileCard(
+                                user = state.user,
+                                rpcConfigs = state.rpcConfigs,
+                                onAvatarClick = {
+                                    onNavigateToRpcPreview(state.rpcConfigs.firstOrNull()?.instanceId)
+                                }
+                            )
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        DiscordLoginButton(
+                            onClick = { startOAuth() },
+                            enabled = !isAuthorizing
+                        )
+                        if (oauth2Error.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(text = oauth2Error, color = MaterialTheme.colorScheme.error)
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        TokenLoginSection(onLoginSuccess = onRefreshUser)
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
+
+                UserState.Loading -> {
+                    AnimatedShimmer {
+                        ShimmerProfileCard(brush = it)
+                    }
+                }
+
+                is UserState.LoadingCompleted -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        ProfileCard(
+                            user = state.user,
+                            rpcConfigs = state.rpcConfigs,
+                            onAvatarClick = {
+                                onNavigateToRpcPreview(state.rpcConfigs.firstOrNull()?.instanceId)
+                            }
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                        ) {
+                            MenuRow(
+                                icon = ImageVector.vectorResource(R.drawable.ic_play_arrow),
+                                label = stringResource(R.string.profile_open_rpc_preview),
+                                onClick = {
+                                    onNavigateToRpcPreview(state.rpcConfigs.firstOrNull()?.instanceId)
+                                },
+                            )
+                            MenuDivider()
+                            MenuRow(
+                                icon = ImageVector.vectorResource(R.drawable.ic_logout),
+                                label = logoutLabel,
+                                contentColor = DISCORD_LOGOUT_RED,
+                                onClick = { showLogoutDialog = true },
+                            )
+                        }
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TokenLoginSection(
+    onLoginSuccess: () -> Unit = {},
+) {
+    var token by remember { mutableStateOf("") }
+    var isSubmitting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Or paste your Discord account token:",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text("Account Token") },
+            placeholder = { Text("Paste your Discord account token here") },
+            singleLine = true,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                val value = token.trim()
+                if (value.isBlank()) {
+                    error = "Please paste a valid Discord account token"
+                    return@Button
+                }
+                error = ""
+                isSubmitting = true
+                scope.launch {
+                    Prefs[Prefs.TOKEN] = value
+                    val user = fetchDiscordUser(value)
+                    if (user == null) {
+                        Prefs.remove(Prefs.TOKEN)
+                        error = "Invalid token or network error"
+                    } else {
+                        val bio = fetchDiscordUserProfile(value)
+                        val gatewayUser = fetchUserInfo(value, timeoutMs = 6_000L)
+                        persistDiscordUser(
+                            (gatewayUser ?: user).copy(
+                                bio = bio?.takeIf { it.isNotBlank() }
+                                    ?: gatewayUser?.bio?.takeIf { it.isNotBlank() }
+                                    ?: user.bio
+                            )
+                        )
+                        error = ""
+                        onLoginSuccess()
+                    }
+                    isSubmitting = false
+                }
+            },
+            enabled = !isSubmitting,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = if (isSubmitting) "Validating..." else "Login with Token")
+        }
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(text = error, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun MenuDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 50.dp)
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)),
+    )
+}
+
+@Composable
+private fun MenuRow(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = label,
+            color = contentColor,
+            fontSize = 15.sp,
+        )
+    }
+}
+
+val fakeUser = User(
+    accentColor = null,
+    avatar = null,
+    avatarDecoration = null,
+    badges = null,
+    banner = null,
+    bannerColor = null,
+    discriminator = "3050",
+    id = null,
+    publicFlags = null,
+    username = "yzziK",
+    special = null,
+    verified = false,
+    nitro = true,
+    bio = "Hello 👋"
+)
+
+@Preview
+@Composable
+fun UserScreenPreview() {
+    UserScreen(
+        state = UserState.Loading,
+        onBackPressed = {},
+        onLogout = { _, _ -> }
+    )
+}
+
+@Preview
+@Composable
+fun UserScreenPreview2() {
+    UserScreen(
+        state = UserState.Error(
+            error = "No Internet Connection",
+            user = fakeUser,
+            rpcConfigs = listOf(
+                RpcConfig(
+                    name = "Lo-fi Beats",
+                    details = "Chillhop Music",
+                    state = "Jazzhop & Chillhop - September 2024",
+                    largeImage = "attachments/123456789/album_art.png",
+                    smallImage = "attachments/123456789/artist_icon.png",
+                    timestampsStart = "${System.currentTimeMillis() - 30000}",
+                    timestampsStop = "${System.currentTimeMillis() + 180000}",
+                    type = "2",
+                    button1 = "Listen on Spotify",
+                    button1link = "https://open.spotify.com/track/4iV5W9uYEdYUVa79Axb7Rh",
+                    button2 = "View Artist",
+                    button2link = "https://open.spotify.com/artist/7dGJo4pcD2V6oG8kP0tJRR"
+                )
+            )
+        ),
+        onBackPressed = {},
+        onLogout = { _, _ -> }
+    )
+}
+
+@Preview
+@Composable
+fun UserScreenPreview3() {
+    UserScreen(
+        state = UserState.LoadingCompleted(
+            user = fakeUser,
+            rpcConfigs = listOf(RpcConfig(name = "Kizzy", details = "Using Kizzy"))
+        ),
+        onBackPressed = {},
+        onLogout = { _, _ -> }
+    )
+}

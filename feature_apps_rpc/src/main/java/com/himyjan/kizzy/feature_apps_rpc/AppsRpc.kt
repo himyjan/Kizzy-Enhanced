@@ -1,0 +1,248 @@
+package com.himyjan.kizzy.feature_apps_rpc
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.ActivityTypeChip
+import com.himyjan.kizzy.ui.components.AppsItem
+import com.himyjan.kizzy.ui.components.BackButton
+import com.himyjan.kizzy.ui.components.SearchBar
+import com.himyjan.kizzy.ui.components.SwitchBar
+import com.himyjan.kizzy.ui.components.preference.PreferencesHint
+
+/**
+ * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppsRPC(
+    state: AppsState,
+    updateAppEnabled: (String) -> Unit,
+    selectAllApps: () -> Unit,
+    deselectAllApps: () -> Unit,
+    onAppActivityTypeChanged: (String, Int?) -> Unit = { _, _ -> },
+    activityType: Int = ActivityTypeResolver.DEFAULT_TYPE,
+    onBackPressed: () -> Unit,
+    hasUsageAccess: Boolean,
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberTopAppBarState(),
+        canScroll = { true },
+    )
+    val context = LocalContext.current
+    val rpcManager = remember(context) { RpcManager.getInstance(context) }
+    val activeRpc by rpcManager.activeRpc.collectAsStateWithLifecycle()
+    val serviceEnabled = RpcType.AppDetectionRpc in activeRpc
+
+    LaunchedEffect(rpcManager) {
+        rpcManager.refreshFromServices()
+    }
+
+    var searchText by remember { mutableStateOf("") }
+    var isSearchBarVisible by remember { mutableStateOf(false) }
+
+    val filteredApps = remember(state.apps, searchText) {
+        val query = searchText.trim()
+        if (query.isEmpty()) {
+            state.apps
+        } else {
+            state.apps.filter { app ->
+                app.name.contains(query, ignoreCase = true) ||
+                        app.pkg.contains(query, ignoreCase = true)
+            }
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            Column {
+                LargeTopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(id = R.string.app_detection_rpc),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                    },
+                    navigationIcon = { BackButton(onClick = onBackPressed) },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                isSearchBarVisible = !isSearchBarVisible
+                                if (!isSearchBarVisible) searchText = ""
+                            },
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_search),
+                                contentDescription = stringResource(id = R.string.search),
+                            )
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+                AnimatedVisibility(visible = isSearchBarVisible) {
+                    SearchBar(
+                        text = searchText,
+                        onTextChanged = { searchText = it },
+                        onClose = {
+                            isSearchBarVisible = false
+                            searchText = ""
+                        },
+                        placeholder = stringResource(id = R.string.search_placeholder),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        },
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+        ) {
+            if (state.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    item(key = "usage_access_hint") {
+                        AnimatedVisibility(visible = !hasUsageAccess) {
+                            PreferencesHint(
+                                title = stringResource(id = R.string.usage_access),
+                                description = stringResource(id = R.string.usage_access_desc),
+                                icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                            ) {
+                                openUsageAccessSettingsSafely(context)
+                            }
+                        }
+                    }
+
+                    item(key = "enable_apps_rpc_switch") {
+                        SwitchBar(
+                            title = stringResource(id = R.string.enable_app_detection_rpc),
+                            isChecked = serviceEnabled,
+                            enabled = hasUsageAccess,
+                        ) {
+                            val nextEnabled = !serviceEnabled
+                            if (nextEnabled) {
+                                rpcManager.switchTo(RpcType.AppDetectionRpc, add = true)
+                            } else {
+                                rpcManager.stopRpcTypes(setOf(RpcType.AppDetectionRpc))
+                            }
+                        }
+                    }
+
+                    item(key = "apps_select_all_buttons") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(15.dp, 8.dp)
+                        ) {
+                            TextButton(
+                                onClick = { selectAllApps() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = stringResource(id = R.string.turn_on_all_apps))
+                            }
+                            TextButton(
+                                onClick = { deselectAllApps() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = stringResource(id = R.string.turn_off_all_apps))
+                            }
+                        }
+                    }
+
+                    items(
+                        count = filteredApps.size,
+                        key = { index -> filteredApps[index].pkg },
+                    ) { index ->
+                        val app = filteredApps[index]
+                        AppsItem(
+                            name = app.name,
+                            pkg = app.pkg,
+                            isChecked = state.enabledApps[app.pkg] ?: false,
+                            onClick = { updateAppEnabled(app.pkg) }
+                        ) {
+                            ActivityTypeChip(
+                                selectedTypeId = state.activityTypes[app.pkg],
+                                detectedTypeId = ActivityTypeResolver.knownType(app.pkg) ?: activityType,
+                                onSelect = { onAppActivityTypeChanged(app.pkg, it) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun openUsageAccessSettingsSafely(context: Context) {
+    val packageUri = Uri.fromParts("package", context.packageName, null)
+    val candidates = buildList {
+        add(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+    }
+
+    for (intent in candidates) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent.resolveActivity(context.packageManager) != null) {
+            val started = runCatching { context.startActivity(intent) }.isSuccess
+            if (started) return
+        }
+    }
+
+    Toast.makeText(
+        context,
+        context.getString(R.string.usage_access),
+        Toast.LENGTH_SHORT,
+    ).show()
+}

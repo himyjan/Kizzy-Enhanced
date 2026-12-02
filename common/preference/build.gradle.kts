@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.preference"
+    namespace = "com.himyjan.kizzy.preference"
 }
 
 dependencies {

@@ -19,9 +19,9 @@
         android:shortcutLongLabel="@string/app_detection_rpc"
         android:shortcutShortLabel="@string/start_app_detection_rpc">
         <intent
-            android:action="com.my.kizzy.intent.action.START_APP_DETECTION"
-            android:targetClass="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity"
-            android:targetPackage="com.my.kizzy" />
+            android:action="com.himyjan.kizzy.intent.action.START_APP_DETECTION"
+            android:targetClass="com.himyjan.kizzy.feature_rpc_base.services.ShortcutsActivity"
+            android:targetPackage="com.himyjan.kizzy" />
     </shortcut>
 
     <shortcut
@@ -31,9 +31,9 @@
         android:shortcutLongLabel="@string/media_rpc"
         android:shortcutShortLabel="@string/start_media_rpc">
         <intent
-            android:action="com.my.kizzy.intent.action.START_MEDIA_RPC"
-            android:targetClass="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity"
-            android:targetPackage="com.my.kizzy" />
+            android:action="com.himyjan.kizzy.intent.action.START_MEDIA_RPC"
+            android:targetClass="com.himyjan.kizzy.feature_rpc_base.services.ShortcutsActivity"
+            android:targetPackage="com.himyjan.kizzy" />
     </shortcut>
 
     <shortcut
@@ -43,9 +43,9 @@
         android:shortcutLongLabel="@string/manual_rpc"
         android:shortcutShortLabel="@string/start_manual_rpc">
         <intent
-            android:action="com.my.kizzy.intent.action.START_MANUAL_RPC"
-            android:targetClass="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity"
-            android:targetPackage="com.my.kizzy" />
+            android:action="com.himyjan.kizzy.intent.action.START_MANUAL_RPC"
+            android:targetClass="com.himyjan.kizzy.feature_rpc_base.services.ShortcutsActivity"
+            android:targetPackage="com.himyjan.kizzy" />
     </shortcut>
 
     <shortcut
@@ -55,8 +55,8 @@
         android:shortcutLongLabel="@string/stop"
         android:shortcutShortLabel="@string/stop_rpc">
         <intent
-            android:action="com.my.kizzy.intent.action.STOP_RPC"
-            android:targetClass="com.my.kizzy.feature_rpc_base.services.ShortcutsActivity"
-            android:targetPackage="com.my.kizzy" />
+            android:action="com.himyjan.kizzy.intent.action.STOP_RPC"
+            android:targetClass="com.himyjan.kizzy.feature_rpc_base.services.ShortcutsActivity"
+            android:targetPackage="com.himyjan.kizzy" />
     </shortcut>
 </shortcuts>

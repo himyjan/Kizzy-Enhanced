@@ -12,7 +12,7 @@
 
 package kizzy.gateway.test
 
-import com.my.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.domain.interfaces.Logger
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking

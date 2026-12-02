@@ -4,10 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
-import com.my.kizzy.feature_rpc_base.RpcManager
-import com.my.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.my.kizzy.ui.components.RpcField
-import com.my.kizzy.ui.components.RpcFieldWithCompletions
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.himyjan.kizzy.ui.components.RpcField
+import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,13 +52,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.my.kizzy.data.rpc.ActivityTypeResolver
-import com.my.kizzy.resources.R
-import com.my.kizzy.ui.components.ActivityTypeChip
-import com.my.kizzy.ui.components.BackButton
-import com.my.kizzy.ui.components.KSwitch
-import com.my.kizzy.ui.components.SearchBar
-import com.my.kizzy.ui.components.rememberAppIconBitmap
+import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.ActivityTypeChip
+import com.himyjan.kizzy.ui.components.BackButton
+import com.himyjan.kizzy.ui.components.KSwitch
+import com.himyjan.kizzy.ui.components.SearchBar
+import com.himyjan.kizzy.ui.components.rememberAppIconBitmap
 import xyz.dead8309.feature_manual_rpc.UiEvent
 import xyz.dead8309.feature_manual_rpc.UiState
 
@@ -100,7 +100,7 @@ import xyz.dead8309.feature_manual_rpc.UiState
 
 
 
-typealias AppItem = com.my.kizzy.data.utils.AppsInfo
+typealias AppItem = com.himyjan.kizzy.data.utils.AppsInfo
 
 @Composable
 private fun loadAppIconCached(packageName: String): ImageBitmap? =

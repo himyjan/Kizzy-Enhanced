@@ -17,10 +17,10 @@ val gamesApiUrl = providers.gradleProperty("GAMES_API_URL")
     .orElse("https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/refs/heads/master/games.json")
 
 android {
-    namespace = "com.my.kizzy"
+    namespace = "com.himyjan.kizzy"
 
     defaultConfig {
-        applicationId = "com.my.kizzy.enhanced"
+        applicationId = "com.himyjan.kizzy.enhanced"
         versionCode = libsCatalog.findVersion("version-code")
             .orElse(null)?.requiredVersion?.toInt() ?: 1
         versionName = libsCatalog.findVersion("version-name")

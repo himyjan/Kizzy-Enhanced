@@ -10,7 +10,7 @@
  *
  */
 
-package com.my.kizzy
+package com.himyjan.kizzy
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -48,10 +48,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.my.kizzy.ui.theme.KizzyTheme
-import com.my.kizzy.ui.theme.LocalDarkTheme
-import com.my.kizzy.ui.theme.LocalDynamicColorSwitch
-import com.my.kizzy.ui.theme.SettingsProvider
+import com.himyjan.kizzy.ui.theme.KizzyTheme
+import com.himyjan.kizzy.ui.theme.LocalDarkTheme
+import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
+import com.himyjan.kizzy.ui.theme.SettingsProvider
 import kotlin.system.exitProcess
 
 private const val EXTRA_ERROR_LOG = "KEY_ERROR_LOG"

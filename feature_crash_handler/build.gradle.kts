@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.my.kizzy.feature_crash_handler"
+    namespace = "com.himyjan.kizzy.feature_crash_handler"
 }
 
 dependencies {
