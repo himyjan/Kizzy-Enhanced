@@ -1167,16 +1167,40 @@ class ManualRpc : Service(), RpcTargetHost {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // RpcTargetHost implementation — hide-RPC-on-pause coordination
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    /**
+     * Manual RPC service does not run Media RPC, so this always returns false.
+     * Media RPC pause/resume is handled by [MediaRpcService.kt].
+     */
     override fun isMediaRpcRunning(): Boolean = false
 
+    /**
+     * No-op: Manual RPC service does not own Media RPC presence.
+     * See [MediaRpcService.pauseMediaRpcForPause] for the actual implementation.
+     */
     override suspend fun pauseMediaRpcForPause() {}
 
+    /**
+     * No-op: Manual RPC service does not own Media RPC presence.
+     * See [MediaRpcService.resumeMediaRpcAfterPause] for the actual implementation.
+     */
     override suspend fun resumeMediaRpcAfterPause() {}
 
+    /**
+     * Returns true when the Manual RPC session is currently sending presence.
+     * Used by [ManualAndClonedRpcController] to decide whether to hide Manual RPC on media pause.
+     */
     override fun isManualRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
+    /**
+     * Pauses Manual RPC presence when media playback starts.
+     *
+     * Stops periodic refresh, cancels the app-detection job, clears Discord presence,
+     * and dismisses the foreground notification so media playback takes over the status.
+     */
     override suspend fun pauseManualRpcForMedia() {
         stopPeriodicRefresh()
         appDetectionJob?.cancel()
@@ -1189,6 +1213,12 @@ class ManualRpc : Service(), RpcTargetHost {
         } catch (_: Exception) {}
     }
 
+    /**
+     * Resumes Manual RPC presence after media playback stops.
+     *
+     * Restarts periodic refresh and immediately pushes a fresh presence update
+     * with priority so Discord reflects the manual activity again.
+     */
     override suspend fun resumeManualRpcAfterMedia() {
         startPeriodicRefresh()
         serviceScope.launch {
@@ -1198,8 +1228,17 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Returns the set of active cloned Manual RPC instance IDs.
+     * Used to hide/show cloned instances on media pause/resume.
+     */
     override fun getActiveClonedInstanceIds(): Set<String> = manualCloneInstanceIds.toSet()
 
+    /**
+     * Pauses a cloned Manual RPC instance when media starts playing.
+     *
+     * Clears the cloned instance's Discord presence so media playback takes over the status.
+     */
     override suspend fun pauseClonedRpcForMedia(instanceId: String) {
         serviceScope.launch {
             multiRpc.customSession(instanceId)?.let { rpc ->
@@ -1208,6 +1247,12 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Resumes a cloned Manual RPC instance after media stops playing.
+     *
+     * Re-sends the cloned instance's presence with a forced refresh and priority
+     * so Discord immediately reflects the manual activity again.
+     */
     override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
         serviceScope.launch {
             multiRpc.customSession(instanceId)?.let { rpc ->

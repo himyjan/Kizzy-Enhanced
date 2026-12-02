@@ -670,29 +670,70 @@ class CustomRpcService : Service(), RpcTargetHost {
         return null
     }
 
-    // ── RpcTargetHost implementation for hide-RPC-on-pause ──────────────────────────
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // RpcTargetHost implementation — hide-RPC-on-pause coordination
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    /**
+     * Custom RPC service does not run Media RPC, so this always returns false.
+     * Media RPC pause/resume is handled by [MediaRpcService.kt].
+     */
     override fun isMediaRpcRunning(): Boolean = false
 
+    /**
+     * No-op: Custom RPC service does not own Media RPC presence.
+     * See [MediaRpcService.pauseMediaRpcForPause] for the actual implementation.
+     */
     override suspend fun pauseMediaRpcForPause() {}
 
+    /**
+     * No-op: Custom RPC service does not own Media RPC presence.
+     * See [MediaRpcService.resumeMediaRpcAfterPause] for the actual implementation.
+     */
     override suspend fun resumeMediaRpcAfterPause() {}
 
+    /**
+     * Custom RPC service does not run Manual RPC, so this always returns false.
+     * Manual RPC pause/resume on media is handled by [ManualRpc.kt].
+     */
     override fun isManualRpcRunning(): Boolean = false
 
+    /**
+     * No-op: Custom RPC service does not own Manual RPC presence.
+     * See [ManualRpc.pauseManualRpcForMedia] for the actual implementation.
+     */
     override suspend fun pauseManualRpcForMedia() {}
 
+    /**
+     * No-op: Custom RPC service does not own Manual RPC presence.
+     * See [ManualRpc.resumeManualRpcAfterMedia] for the actual implementation.
+     */
     override suspend fun resumeManualRpcAfterMedia() {}
 
+    /**
+     * Returns the set of active cloned Custom RPC instance IDs (excluding the built-in
+     * `custom_rpc` and `console_rpc` instances). Used to hide/show clones on media pause.
+     */
     override fun getActiveClonedInstanceIds(): Set<String> =
         customRpcs.keys.filter { it != RPC_INSTANCE_CUSTOM && it != "console_rpc" }.toSet()
 
+    /**
+     * Pauses a cloned Custom RPC instance when media starts playing.
+     *
+     * Clears the cloned instance's Discord presence so media playback takes over the status.
+     */
     override suspend fun pauseClonedRpcForMedia(instanceId: String) {
         serviceScope.launch {
             customRpcs[instanceId]?.clearPresence()
         }
     }
 
+    /**
+     * Resumes a cloned Custom RPC instance after media stops playing.
+     *
+     * Re-sends the cloned instance's presence with a forced refresh so Discord
+     * immediately reflects the custom activity again.
+     */
     override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
         serviceScope.launch {
             customConfigs[instanceId]?.let { config ->

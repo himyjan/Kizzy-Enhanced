@@ -1890,19 +1890,46 @@ class MediaRpcService : Service(), RpcTargetHost {
     override suspend fun resumeManualRpcAfterMedia() {}
 
     /**
-     * Media RPC service runs a single instance only, so there are no cloned instances.
+     * Returns the set of active cloned Media RPC instance IDs (excluding the default
+     * `RPC_INSTANCE_MEDIA` instance). Used by [ManualAndClonedRpcController] to hide/show
+     * cloned instances on media pause/resume so each clone operates independently.
      */
-    override fun getActiveClonedInstanceIds(): Set<String> = emptySet()
+    override fun getActiveClonedInstanceIds(): Set<String> =
+        activeInstanceIds.filter { it != RPC_INSTANCE_MEDIA }.toSet()
 
     /**
-     * No-op: Media RPC service has no cloned instances to pause.
+     * Pauses a cloned Media RPC instance when media playback pauses.
+     *
+     * Clears the cloned instance's Discord presence so media playback takes over the status.
+     * Each clone is paused independently via its own KizzyRPC session.
      */
-    override suspend fun pauseClonedRpcForMedia(instanceId: String) {}
+    override suspend fun pauseClonedRpcForMedia(instanceId: String) {
+        serviceScope.launch {
+            val targetRpc = if (instanceId == RPC_INSTANCE_MEDIA) {
+                kizzyRPC ?: multiRpc.session("1")
+            } else {
+                multiRpc.customSession(instanceId) ?: multiRpc.session("1")
+            }
+            targetRpc?.clearPresence()
+        }
+    }
 
     /**
-     * No-op: Media RPC service has no cloned instances to resume.
+     * Resumes a cloned Media RPC instance after media playback resumes.
+     *
+     * Re-sends the cloned instance's presence with a forced refresh so Discord
+     * immediately reflects the current track again. Each clone resumes independently.
      */
-    override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {}
+    override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
+        serviceScope.launch {
+            val targetRpc = if (instanceId == RPC_INSTANCE_MEDIA) {
+                kizzyRPC ?: multiRpc.session("1")
+            } else {
+                multiRpc.customSession(instanceId) ?: multiRpc.session("1")
+            }
+            targetRpc?.build(forceRefresh = true, priority = 1)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? {
         return null
