@@ -7,16 +7,22 @@ on:
       notes_en:
         description: "What's new"
         required: false
-        default: ''
+        default: ""
 
 permissions:
-  # Required to push the release tag, create a GitHub Release, and upload release assets.
+  # Required to create a GitHub Release, delete failed release tags, and upload release assets.
   contents: write
 
 concurrency:
   # Prevent overlapping release runs on the same ref from racing on tags or assets.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+# Shared signing credentials pulled from repository/environment secrets.
+env:
+  KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+  KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+  KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
 jobs:
   build:
@@ -33,26 +39,44 @@ jobs:
       - name: Setup JDK 28
         uses: actions/setup-java@v6
         with:
-          java-version: '28-ea'
-          distribution: 'temurin'
+          java-version: "28-ea"
+          distribution: "temurin"
           cache: gradle
 
       - name: Setup Ruby and Fastlane for IzzyOnDroid
+        # Only run on owner repo; GitHub Actions does not allow `secrets` in `if:` expressions.
+        if: github.repository_owner == 'himyjan'
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: "3.2"
           bundler-cache: true
 
       - name: Install Fastlane
-        run: gem install fastlane
+        if: github.repository_owner == 'himyjan'
+        env:
+          IZZY_API_TOKEN: ${{ secrets.IZZY_API_TOKEN }}
+          IZZY_REPO_URL: ${{ secrets.IZZY_REPO_URL }}
+        run: |
+          set -euo pipefail
+          # Guard inside shell so missing optional publishing secrets exit cleanly instead of failing.
+          if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
+            echo "Skipping Fastlane install: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
+            exit 0
+          fi
+          gem install fastlane
 
-      - name: Decode release signing keystore from secret
+      - name: Decode release signing keystore and validate signing secrets
         run: |
           set -euo pipefail
           if [ -z "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
             echo "Missing RELEASE_KEYSTORE_BASE64 secret" >&2
             exit 1
           fi
+          if [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "Missing one or more required signing secrets: KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD" >&2
+            exit 1
+          fi
+
           # Write the decoded keystore outside the workspace into $RUNNER_TEMP.
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           printf "%s" "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
@@ -119,7 +143,6 @@ jobs:
 
           INSTALLED_HDIFF=0
           if [ -n "$HDIFF_TAG" ]; then
-            # Find a matching Linux 64-bit archive asset URL for the resolved release tag.
             TAG_JSON=$(curl -fsSL "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}")
             ASSET_URL=$(printf "%s\n" "$TAG_JSON" \
               | grep -oE 'https://[^"]+\.(zip|tar\.gz|tgz)' \
@@ -175,26 +198,16 @@ jobs:
           convert "$SRC" -resize 432x432 -colorspace gray app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
 
       - name: Build GitHub Release APKs (sensitive permissions retained)
-        env:
-          KEYSTORE_PASSWORD: kizzyfork
-          KEY_ALIAS: kizzyfork
-          KEY_PASSWORD: kizzyfork
-        # Only :app defines the github flavor; library modules use the plain
-        # release variant, so their KSP tasks are invoked transitively by the
-        # assemble task (kspReleaseKotlin on :data / :feature_rpc_base).
+        # Only :app defines the github flavor; library modules use the plain release variant
+        # and run their KSP tasks transitively via the assemble task.
         run: ./gradlew --no-daemon --max-workers=2 clean :app:assembleGithubRelease -PenableAbiSplits=true
 
       - name: Build Play Release App Bundle (no sensitive permissions)
-        env:
-          KEYSTORE_PASSWORD: kizzyfork
-          KEY_ALIAS: kizzyfork
-          KEY_PASSWORD: kizzyfork
         run: ./gradlew --no-daemon --max-workers=2 :app:bundlePlayRelease -PenableAbiSplits=false
 
       - name: Analyze R8 Configuration
         run: |
           set -euo pipefail
-          # Analyze R8 configuration for both github and play release variants explicitly.
           ./gradlew --no-daemon --max-workers=2 \
             :app:analyzeGithubReleaseR8Config \
             :app:analyzePlayReleaseR8Config
@@ -205,10 +218,6 @@ jobs:
           curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$RUNNER_TEMP/bundletool.jar"
 
       - name: Collect Release APKs and Bundle
-        env:
-          KEYSTORE_PASSWORD: kizzyfork
-          KEY_ALIAS: kizzyfork
-          KEY_PASSWORD: kizzyfork
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
@@ -219,7 +228,6 @@ jobs:
           [ -d "$RAW_APK_DIR" ] || RAW_APK_DIR="app/build/outputs/apk/github/release"
           [ -d "$RAW_AAB_DIR" ] || RAW_AAB_DIR="app/build/outputs/bundle/play/release"
 
-          # Stage normalized artifacts into dedicated temp folders so downstream steps share one source of truth.
           STAGED_APK_DIR="$RUNNER_TEMP/staged-github-apks"
           STAGED_AAB_DIR="$RUNNER_TEMP/staged-play-aab"
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
@@ -259,7 +267,6 @@ jobs:
             echo "Warning: Play AAB not found under $RAW_AAB_DIR" >&2
           fi
 
-          # Export normalized paths to $GITHUB_ENV for all subsequent workflow steps.
           echo "STAGED_APK_DIR=$STAGED_APK_DIR" >> "$GITHUB_ENV"
           echo "STAGED_AAB_DIR=$STAGED_AAB_DIR" >> "$GITHUB_ENV"
           echo "PLAY_AAB_FILE=$AAB_OUT" >> "$GITHUB_ENV"
@@ -299,8 +306,6 @@ jobs:
 
       - name: Generate Per-Entry Delta Bundles
         id: entry_deltas
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
@@ -388,8 +393,6 @@ jobs:
 
       - name: Generate Per-ABI Delta Patches and Manifest
         id: delta_manifest
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
@@ -552,7 +555,6 @@ jobs:
                 *.aab*) ARCH="Android App Bundle (Play Store / bundletool)" ;;
                 *) ARCH="Release Package" ;;
               esac
-              # Use single-quoted format string so backticks and %s are preserved literally in Markdown.
               printf '| `%s` | %s | %s | `%s` |\n' "$NAME" "$ARCH" "$SIZE" "$HASH"
             done
           } > download-table.md
@@ -587,7 +589,6 @@ jobs:
             NOTES="Automated release build ${VNAME} (${VER})."
           fi
 
-          # Assemble final release-notes.md with explicit newlines on every Markdown table row.
           {
             printf '## Kizzy Enhanced %s (%s)\n\n' "$VNAME" "$VER"
             printf '%s\n\n' "$NOTES"
@@ -688,6 +689,7 @@ jobs:
           ls -la "$STAGE_DIR"
 
       - name: Publish to Releases
+        id: publish_release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG_NAME }}
@@ -699,15 +701,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ------------------------------------------------------------------
-      # Publish to F-Droid (shell only, no Python)
+      # Publish to F-Droid (shell only, no Python; guarded in shell when unconfigured)
       # ------------------------------------------------------------------
       - name: Install fdroidserver for F-Droid publishing
         if: github.repository_owner == 'himyjan'
+        env:
+          FDROID_REPO_PATH: ${{ secrets.FDROID_REPO_PATH }}
+          FDROID_GIT_URL: ${{ secrets.FDROID_GIT_URL }}
         run: |
-          # Install fdroid publish tool via pip (shell invocation only).
-          # fdroidserver is a Python CLI tool — we only call its binary,
-          # we do not write any Python scripts.
-          pip3 install fdroidserver --quiet
+          set -euo pipefail
+          # Skip installation when no F-Droid repo target is configured.
+          if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
+            echo "Skipping fdroidserver install: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
+            exit 0
+          fi
+          # Install fdroidserver CLI (PEP 668 compatible on Ubuntu 24.04+).
+          pip3 install --break-system-packages fdroidserver --quiet
 
       - name: Publish to F-Droid repo
         if: github.repository_owner == 'himyjan'
@@ -716,41 +725,42 @@ jobs:
           FDROID_GIT_URL: ${{ secrets.FDROID_GIT_URL }}
         run: |
           set -euo pipefail
+          # Skip publishing when no F-Droid repo target is configured.
+          if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
+            echo "Skipping F-Droid publish: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
+            exit 0
+          fi
 
-          APK_PATH="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-arm64-v8a.apk"
-          UNIVERSAL_APK="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-universal.apk"
+          # Prefer arm64-v8a staged APK, falling back to universal.
+          APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
+          UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
 
-          # Prefer arm64-v8a, fall back to universal
           if [ -f "$APK_PATH" ]; then
             FDROID_APK="$APK_PATH"
           elif [ -f "$UNIVERSAL_APK" ]; then
             FDROID_APK="$UNIVERSAL_APK"
           else
-            echo "ERROR: No GitHub APK found for F-Droid publishing" >&2
+            echo "ERROR: No staged GitHub APK found for F-Droid publishing" >&2
             exit 1
           fi
 
           echo "Publishing $FDROID_APK to F-Droid repo..."
-
-          # Create temp dir for the F-Droid repo
           FDROID_WORK=$(mktemp -d)
           echo "FDROID_WORK=$FDROID_WORK" >> "$GITHUB_ENV"
 
           if [ -n "$FDROID_GIT_URL" ]; then
-            # Clone existing F-Droid repo
             git clone "$FDROID_GIT_URL" "$FDROID_WORK/repo"
           else
-            # Initialize new F-Droid repo structure
             mkdir -p "$FDROID_WORK/repo"
           fi
 
-          # Copy APK into repo
+          # Copy staged APK into the repository's repo/ directory and regenerate index metadata.
           cp "$FDROID_APK" "$FDROID_WORK/repo/"
+          (
+            cd "$FDROID_WORK"
+            fdroid update --verbose
+          )
 
-          # Run fdroid publish to regenerate index
-          fdroid publish --verbose --repository "$FDROID_WORK/repo"
-
-          # Push back if git repo
           if [ -n "$FDROID_GIT_URL" ]; then
             git -C "$FDROID_WORK/repo" config user.name "github-actions[bot]"
             git -C "$FDROID_WORK/repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -760,7 +770,7 @@ jobs:
           fi
 
       # ------------------------------------------------------------------
-      # Publish to IzzyOnDroid via Fastlane (shell only, no Python)
+      # Publish to IzzyOnDroid via Fastlane (guarded in shell when unconfigured)
       # ------------------------------------------------------------------
       - name: Publish to IzzyOnDroid via Fastlane
         if: github.repository_owner == 'himyjan'
@@ -770,21 +780,26 @@ jobs:
           IZZY_APP_ID: com.himyjan.kizzy.enhanced
         run: |
           set -euo pipefail
+          # Skip publishing when IzzyOnDroid credentials/URL are not configured.
+          if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
+            echo "Skipping IzzyOnDroid publish: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
+            exit 0
+          fi
 
-          APK_PATH="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-arm64-v8a.apk"
-          UNIVERSAL_APK="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-universal.apk"
+          # Prefer arm64-v8a staged APK, falling back to universal.
+          APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
+          UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
 
           if [ -f "$APK_PATH" ]; then
             IZZY_APK="$APK_PATH"
           elif [ -f "$UNIVERSAL_APK" ]; then
             IZZY_APK="$UNIVERSAL_APK"
           else
-            echo "ERROR: No GitHub APK found for IzzyOnDroid upload" >&2
+            echo "ERROR: No staged GitHub APK found for IzzyOnDroid upload" >&2
             exit 1
           fi
 
           echo "Uploading $IZZY_APK to IzzyOnDroid via Fastlane..."
-
           bundle exec fastlane android izzy_publish \
             apk_path:"$IZZY_APK" \
             api_token:"$IZZY_API_TOKEN" \
@@ -794,3 +809,16 @@ jobs:
       # ------------------------------------------------------------------
       # Atomic Rollback & Cleanup on Failure
       # ------------------------------------------------------------------
+      - name: Rollback partial release and tag on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${TAG_NAME:-}"
+          if [ -n "$TAG" ]; then
+            echo "Rolling back release and tag ${TAG} after workflow failure..."
+            gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+            git push origin ":refs/tags/${TAG}" 2>/dev/null || true
+          fi
+          rm -rf "${FDROID_WORK:-}"
