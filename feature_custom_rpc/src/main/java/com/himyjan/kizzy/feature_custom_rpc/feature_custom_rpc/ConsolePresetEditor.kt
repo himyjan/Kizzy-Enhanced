@@ -100,8 +100,10 @@ fun ConsolePresetEditorDialog(
     val activityTypeLabel = Constants.ACTIVITY_TYPE.entries
         .firstOrNull { it.value.toString() == activityType }?.key ?: activityType
     val statusLabel = stringResource(
-        Constants.ACTIVITY_STATUS.entries
-            .firstOrNull { it.value == status }?.key ?: R.string.status_online
+        (0 until Constants.ACTIVITY_STATUS.size())
+            .firstOrNull { i -> Constants.ACTIVITY_STATUS.valueAt(i) == status }
+            ?.let { Constants.ACTIVITY_STATUS.keyAt(it) }
+            ?: R.string.status_online
     )
 
     AlertDialog(
@@ -140,7 +142,9 @@ fun ConsolePresetEditorDialog(
                 PresetDropdown(
                     label = stringResource(R.string.custom_activity_status),
                     value = statusLabel,
-                    options = Constants.ACTIVITY_STATUS.entries.map { stringResource(it.key) to it.value },
+                    options = (0 until Constants.ACTIVITY_STATUS.size()).map { i ->
+                        stringResource(Constants.ACTIVITY_STATUS.keyAt(i)) to Constants.ACTIVITY_STATUS.valueAt(i)
+                    },
                     onSelect = { status = it }
                 )
                 SwitchBar(

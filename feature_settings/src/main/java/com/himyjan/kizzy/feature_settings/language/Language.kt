@@ -60,13 +60,14 @@ fun Language(
                     selected = locale == SYSTEM_DEFAULT
                 ) { changeLanguage(SYSTEM_DEFAULT) }
             }
-            for (language in languages) {
-                item(key = "lang_${language.key}") {
+            for (i in 0 until languages.size()) {
+                val key = languages.keyAt(i)
+                item(key = "lang_${key}") {
                     PreferenceSingleChoiceItem(
-                        text = getLanguageDesc(language.key),
-                        selected = locale == language.key
+                        text = getLanguageDesc(key),
+                        selected = locale == key
                     ) {
-                        changeLanguage(language.key)
+                        changeLanguage(key)
                     }
                 }
             }

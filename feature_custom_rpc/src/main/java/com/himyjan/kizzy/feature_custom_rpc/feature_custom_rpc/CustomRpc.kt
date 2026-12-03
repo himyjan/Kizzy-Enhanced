@@ -736,7 +736,9 @@ private fun RpcTextFieldsColumn(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Constants.ACTIVITY_STATUS.forEach { (resId, value) ->
+                                (0 until Constants.ACTIVITY_STATUS.size()).forEach { i ->
+                                    val resId = Constants.ACTIVITY_STATUS.keyAt(i)
+                                    val value = Constants.ACTIVITY_STATUS.valueAt(i)
                                     DropdownMenuItem(
                                         text = {
                                             Text(text = stringResource(resId))
@@ -1088,7 +1090,9 @@ private fun RpcTextFieldsColumn(
                                 onDismissRequest = { consoleStatusExpanded = false },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Constants.ACTIVITY_STATUS.forEach { (resId, value) ->
+                                (0 until Constants.ACTIVITY_STATUS.size()).forEach { i ->
+                                    val resId = Constants.ACTIVITY_STATUS.keyAt(i)
+                                    val value = Constants.ACTIVITY_STATUS.valueAt(i)
                                     DropdownMenuItem(
                                         text = { Text(text = stringResource(resId)) },
                                         onClick = {

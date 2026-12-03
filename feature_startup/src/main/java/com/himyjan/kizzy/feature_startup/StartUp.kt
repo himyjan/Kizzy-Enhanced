@@ -327,7 +327,9 @@ fun StartUp(
                     SetupCard(
                         title = stringResource(id = R.string.language),
                         description = buildString {
-                            languages.keys.forEach { key ->
+                            (0 until languages.size).map { key ->
+                                languages.keyAt(key)
+                            }.forEach { key ->
                                 this.append(getLanguageDesc(key) + ", ")
                             }
                         },

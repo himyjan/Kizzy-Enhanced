@@ -851,7 +851,9 @@ fun RpcSettings(
                 confirmButton = {},
                 text = {
                     Column {
-                        Constants.ACTIVITY_STATUS.forEach { (resId, value) ->
+                        (0 until Constants.ACTIVITY_STATUS.size()).forEach { i ->
+                            val resId = Constants.ACTIVITY_STATUS.keyAt(i)
+                            val value = Constants.ACTIVITY_STATUS.valueAt(i)
                             SingleChoiceItem(
                                 text = stringResource(resId),
                                 selected = value == customActivityStatus

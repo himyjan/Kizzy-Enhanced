@@ -13,6 +13,8 @@
 package com.himyjan.kizzy.data.rpc
 
 import com.himyjan.kizzy.resources.R
+import android.util.SparseArray
+import androidx.core.util.sparseArrayOf
 
 /**
  * Shared constants, platform/activity mappings, and gateway `IDENTIFY` spoofing rules
@@ -74,7 +76,7 @@ object Constants {
     // Full set of `discordpp::ActivityTypes` IDs, including non-card profile/voice types (4, 6).
     val KNOWN_ACTIVITY_TYPES: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6)
 
-    val ACTIVITY_STATUS: Map<Int, String> = mapOf(
+    val ACTIVITY_STATUS: SparseArray<String> = sparseArrayOf(
         R.string.status_online to "online",
         R.string.status_idle to "idle",
         R.string.status_dnd to "dnd",
