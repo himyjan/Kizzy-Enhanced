@@ -22,8 +22,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | **Encrypted tokens** | ✅ Tink + DataStore | ❌ Plain text | ❌ Plain text |
 | **Full localization** | ✅ 87+ locales | ✅ 23 locales | ✅ 24 locales |
 | **Multiple RPCs at once** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
-
- **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
+| **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
 | **Full localization (87+ locales)** | ✅ Yes | ✅ Yes (23 locales) | ✅ Yes (24 locales) |
 | **RTL language support (ar/he/fa)** | ✅ | ✅ | ✅ |
 | **Wear OS support** | ❌ No | ❌ No | ✅ Yes |
