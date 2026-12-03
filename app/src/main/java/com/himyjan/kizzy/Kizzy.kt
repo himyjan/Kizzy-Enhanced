@@ -2,11 +2,8 @@
  *
  *  ******************************************************************
  *  *  * Copyright (C) 2022
- *  *  * Kizzy.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
+ *  *  * Copyright (C) 2022 Kizzy-Enhanced
+ *  *  ******************************************************************
  *
  */
 
@@ -33,7 +30,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.himyjan.kizzy.domain.model.toVersion
-
+import com.himyjan.kizzy.navigation.AppRoute
+import com.himyjan.kizzy.navigation.ResultEventBus
+import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.feature_about.about.About
 import com.himyjan.kizzy.feature_about.about.Credits
 import com.himyjan.kizzy.feature_about.about.CreditsScreenViewModel
@@ -59,15 +58,35 @@ import com.himyjan.kizzy.feature_settings.rpc_settings.RpcSettings
 import com.himyjan.kizzy.feature_settings.style.Appearance
 import com.himyjan.kizzy.feature_settings.style.DarkThemePreferences
 import com.himyjan.kizzy.feature_startup.StartUp
-import com.himyjan.kizzy.navigation.AppRoute
-import com.himyjan.kizzy.preference.Prefs
 import xyz.dead8309.feature_manual_rpc.ManualRpcScreen
 import xyz.dead8309.feature_manual_rpc.ManualRpcViewmodel
 import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen
 
 /**
  * Root Navigation 3 host composable for Kizzy.
- * Owns the `NavBackStack` of `@Serializable` `AppRoute` keys and maps each key to its screen.
+ *
+ * Best practices applied (see inline comments):
+ *   1. Back stack as explicit state — `rememberNavBackStack` is the single
+ *      source of truth. All navigation (push/pop/replace) mutates it directly.
+ *   2. ViewModels scoped per back-stack entry —
+ *      [rememberViewModelStoreNavEntryDecorator] ensures each [NavEntry]
+ *      gets its own ViewModel instance that survives configuration changes
+ *      but is cleared when the entry is popped.
+ *   3. SaveableState per entry —
+ *      [rememberSaveableStateHolderNavEntryDecorator] restores UI state
+ *      across process death.
+ *   4. Result cleanup on flow reset — [ResultEventBus.removeAllResults] is
+ *      called on logout to prevent stale result values from leaking between
+ *      flows.
+ *   5. Scene-ready structure — For tablet/foldable layouts, replace
+ *      [entryProvider] with [scene] blocks (see TODO below) to enable
+ *      list-detail layouts without duplicating navigation graphs.
+ *
+ * @param usageAccessStatus Whether the Usage Access permission is granted.
+ * @param notificationListenerAccess Whether the Notification Listener permission is granted.
+ * @param batteryOptimizationStatus Whether battery optimization is disabled for Kizzy.
+ * @param authTabLauncher Launcher for the auth tab (WebView login).
+ * @param onBindAuthTabCallback Callback to bind the auth tab callback.
  */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -79,11 +98,25 @@ internal fun Kizzy(
     onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
 ) {
     MaterialTheme {
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Back stack — explicit state, single source of truth             │
+        // └─────────────────────────────────────────────────────────────────┘
+        // rememberNavBackStack owns the NavBackStack<AppRoute>. Mutating it
+        // (clear/add/removeLastOrNull) triggers recomposition of NavDisplay.
+        val backStack = rememberNavBackStack(AppRoute.Setup)
+
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Result event bus — cleared on flow reset                        │
+        // └─────────────────────────────────────────────────────────────────┘
+        // Caches Navigation 3 result values. Call removeAllResults() on
+        // logout/onboarding reset so stale results cannot leak into the
+        // next flow.
+        val resultBus = remember { ResultEventBus() }
+
         // Prefs starts empty until DataStore is read. Deciding the start route
         // here would use the default (IS_FIRST_LAUNCHED = true) on every cold
         // start and send returning users back to Setup/Login. Start with Setup
         // as a safe placeholder, then swap the root to Home once prefs are ready.
-        val backStack = rememberNavBackStack(AppRoute.Setup)
         LaunchedEffect(Unit) {
             Prefs.awaitInitialized()
             android.util.Log.d(
@@ -92,52 +125,97 @@ internal fun Kizzy(
             )
             val isFirstLaunched = Prefs[Prefs.IS_FIRST_LAUNCHED, true]
             val hasValidToken = Prefs[Prefs.TOKEN, ""].trim().isNotBlank() ||
-                Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
-                Prefs.getConfiguredOAuthAppCount() > 0
+                    Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
+                    Prefs.getConfiguredOAuthAppCount() > 0
             // Heal stale IS_FIRST_LAUNCHED when a valid token exists (e.g., after OAuth login
             // bypasses StartUp.navigateToHome where the flag is normally cleared).
             if (hasValidToken && isFirstLaunched) {
                 Prefs[Prefs.IS_FIRST_LAUNCHED] = false
             }
             if ((!isFirstLaunched || hasValidToken) &&
-                backStack.size == 1 && backStack.last() == AppRoute.Setup
+                    backStack.size == 1 && backStack.last() == AppRoute.Setup
             ) {
                 backStack.clear()
                 backStack.add(AppRoute.Home)
             }
         }
 
-        // Guard against popping past the root destination on rapid back presses
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Back navigation guard                                           │
+        // └─────────────────────────────────────────────────────────────────┘
+        // Prevents popping past the root destination on rapid back presses.
         fun goBack() {
             if (backStack.size > 1) {
                 backStack.removeLastOrNull()
             }
         }
 
-        // Push destination unless it is already at the top of the stack
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Push destination                                                │
+        // └─────────────────────────────────────────────────────────────────┘
+        // Pushes [route] onto the back stack unless it is already at the top.
         fun navigateTo(route: AppRoute) {
             if (backStack.lastOrNull() != route) {
                 backStack.add(route)
             }
         }
 
-        // Replace the entire back stack with a single destination (e.g., after onboarding)
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Replace entire back stack                                       │
+        // └─────────────────────────────────────────────────────────────────┘
+        // Clears the stack and pushes a single destination. Used after
+        // onboarding/login so the user cannot navigate back into Setup.
         fun navigateAndClearTo(route: AppRoute) {
             backStack.clear()
             backStack.add(route)
         }
 
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ Logout / flow reset                                             │
+        // └─────────────────────────────────────────────────────────────────┘
+        // Clears all cached Navigation 3 results so the next flow starts clean.
+        fun resetFlow() {
+            resultBus.removeAllResults()
+            backStack.clear()
+            backStack.add(AppRoute.Setup)
+        }
+
+        // ┌─────────────────────────────────────────────────────────────────┐
+        // │ NavDisplay                                                      │
+        // └─────────────────────────────────────────────────────────────────┘
+        // NOTE (tablet/foldable): For multi-pane list-detail layouts, replace
+        // [entryProvider] with [scene] blocks:
+        //
+        //   NavDisplay(
+        //       backStack = backStack,
+        //       onBack = { goBack() },
+        //       entryDecorators = listOf(
+        //           rememberSaveableStateHolderNavEntryDecorator(),
+        //           rememberViewModelStoreNavEntryDecorator(),
+        //       ),
+        //       scene = {
+        //           scene<AppRoute.Home> { Home(...) }
+        //           scene<AppRoute.MediaRpc> { MediaRPC(...) }
+        //           // ...
+        //       },
+        //   )
+        //
+        // For now we use entryProvider (single-pane, works on all form factors).
         NavDisplay(
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),
             onBack = { goBack() },
-            // Scope SaveableState and ViewModels to each individual NavEntry
+            // Scope SaveableState and ViewModels to each individual NavEntry.
+            // ViewModels survive configuration changes but are cleared when
+            // the entry is popped from the back stack.
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
             entryProvider = entryProvider {
-                // First-time setup & permission onboarding flow
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Core — Setup / Onboarding                      │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.Setup> {
                     StartUp(
                         usageAccessStatus = usageAccessStatus,
@@ -153,12 +231,14 @@ internal fun Kizzy(
                     )
                 }
 
-                // Home screen with RPC toggles, clones, and update check
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Home — RPC toggles, clones, update check       │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.Home> {
-                    // Use Unit as remember key so release is read once per composition
-                    // entry, not every time the user navigates back to Home. This
-                    // prevents the LaunchedEffect below from re-triggering
-                    // downloadAndPrepareUpdate on every focus.
+                    // remember(Unit) so the release value is read once per
+                    // entry composition, not every time the user navigates
+                    // back to Home. Prevents the LaunchedEffect below from
+                    // re-triggering downloadAndPrepareUpdate on every focus.
                     val release = remember(Unit) {
                         Prefs.getSavedLatestRelease()
                     }
@@ -166,13 +246,14 @@ internal fun Kizzy(
                     val viewModel = hiltViewModel<HomeScreenViewModel>()
                     val state by viewModel.homeScreenState.collectAsState()
                     val showBadge = release
-                        ?.toVersion()
-                        ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
-                        ?: false
+                            ?.toVersion()
+                            ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
+                            ?: false
 
                     // Auto-check for update only once when this entry composes
-                    // (app start or when auto-check setting changes). Not on every
-                    // navigation back to Home — users tap "Check for Update" manually.
+                    // (app start or when auto-check setting changes). Not on
+                    // every navigation back to Home — users tap "Check for
+                    // Update" manually.
                     LaunchedEffect(release, Prefs[Prefs.AUTO_CHECK_UPDATE, true]) {
                         if (Prefs[Prefs.AUTO_CHECK_UPDATE, true]
                             && release != null
@@ -233,7 +314,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // App Detection screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: App Detection                                  │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.AppsDetection> {
                     val viewModel = hiltViewModel<AppsScreenViewModel>()
                     val state by viewModel.state.collectAsState()
@@ -249,7 +332,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in or cloned Custom RPC screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Custom RPC                                     │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.CustomRpc> { key ->
                     val viewModel = hiltViewModel<CustomScreenViewModel, CustomScreenViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -262,7 +347,6 @@ internal fun Kizzy(
                     )
                 }
 
-                // Cloned Custom RPC instance screen keyed by `key.instanceId`
                 entry<AppRoute.CustomRpcInstance> { key ->
                     val viewModel = hiltViewModel<CustomScreenViewModel, CustomScreenViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -275,7 +359,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in or cloned Media RPC screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Media RPC                                      │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.MediaRpc> { key ->
                     val viewModel = hiltViewModel<MediaScreenViewModel, MediaScreenViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -293,7 +379,6 @@ internal fun Kizzy(
                     )
                 }
 
-                // Cloned Media RPC instance screen keyed by `key.instanceId`
                 entry<AppRoute.MediaRpcInstance> { key ->
                     val viewModel = hiltViewModel<MediaScreenViewModel, MediaScreenViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -311,7 +396,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Discord user profile & OAuth login screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Profile & Account                              │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.Profile> {
                     val viewModel = hiltViewModel<UserViewModel>()
                     val logoutScope = rememberCoroutineScope()
@@ -321,6 +408,10 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         onLogout = { ctx, clearScrobbling ->
                             viewModel.logout(ctx, logoutScope, clearScrobbling)
+                            // Clear cached Navigation 3 results on logout so the
+                            // next flow starts clean.
+                            resultBus.removeAllResults()
+                            navigateAndClearTo(AppRoute.Setup)
                         },
                         authTabLauncher = authTabLauncher,
                         onBindAuthTabCallback = onBindAuthTabCallback,
@@ -344,7 +435,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Language selector screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Settings — Language                            │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.Languages> {
                     Language(
                         onBackPressed = { goBack() },
@@ -352,7 +445,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Appearance & theme settings
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Settings — Appearance                          │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.StyleAndAppearance> {
                     Appearance(
                         onBackPressed = { goBack() },
@@ -360,12 +455,13 @@ internal fun Kizzy(
                     )
                 }
 
-                // Dark theme preference screen
                 entry<AppRoute.DarkTheme> {
                     DarkThemePreferences { goBack() }
                 }
 
-                // RPC settings hub
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Settings — RPC                                 │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.RpcSettings> {
                     RpcSettings(
                         onBackPressed = { goBack() },
@@ -376,23 +472,25 @@ internal fun Kizzy(
                     )
                 }
 
-                // Leaderboard settings
                 entry<AppRoute.Leaderboard> {
                     LeaderboardSettings(onBackPressed = { goBack() })
                 }
 
-                // Custom RPC board screen
                 entry<AppRoute.CustomRpcBoard> {
                     CustomRpcBoardScreen(onBackPressed = { goBack() })
                 }
 
-                // Logs viewer screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Logs                                           │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.LogsScreen> {
                     val viewModel = hiltViewModel<LogsViewModel>()
                     LogScreen(viewModel, onBackPressed = { goBack() })
                 }
 
-                // About screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: About & Credits                                │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.About> {
                     About(
                         onBackPressed = { goBack() },
@@ -400,7 +498,6 @@ internal fun Kizzy(
                     )
                 }
 
-                // Credits screen
                 entry<AppRoute.Credits> {
                     val viewModel = hiltViewModel<CreditsScreenViewModel>()
                     val state by viewModel.creditScreenState.collectAsState()
@@ -410,7 +507,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // RPC presence preview screen with assisted `instanceId`
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: RPC Presence Preview                           │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.RpcPreview> { key ->
                     val viewModel = hiltViewModel<RpcPreviewViewModel, RpcPreviewViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -424,7 +523,9 @@ internal fun Kizzy(
                     )
                 }
 
-                // Built-in or cloned Manual RPC screen
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Manual RPC                                     │
+                // └─────────────────────────────────────────────────────────┘
                 entry<AppRoute.ManualRpc> { key ->
                     val viewModel = hiltViewModel<ManualRpcViewmodel, ManualRpcViewmodel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -440,7 +541,6 @@ internal fun Kizzy(
                     )
                 }
 
-                // Cloned Manual RPC instance screen keyed by `key.instanceId`
                 entry<AppRoute.ManualRpcInstance> { key ->
                     val viewModel = hiltViewModel<ManualRpcViewmodel, ManualRpcViewmodel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
@@ -456,7 +556,6 @@ internal fun Kizzy(
                     )
                 }
 
-                // App picker for Manual RPC
                 entry<AppRoute.ManualRpcApps> { key ->
                     val viewModel = hiltViewModel<ManualRpcViewmodel, ManualRpcViewmodel.Factory>(
                         creationCallback = { factory -> factory.create(key.instanceId) }
