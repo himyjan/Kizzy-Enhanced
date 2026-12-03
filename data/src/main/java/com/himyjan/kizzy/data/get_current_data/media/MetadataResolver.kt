@@ -749,8 +749,36 @@ class MetadataResolver @Inject constructor(
         val username = extractStreetVoiceUsername(sourceUrl)
             ?: extractStreetVoiceUsername(artist)
             ?: extractStreetVoiceUsername(streetVoiceArtistUrl(sourceUrl))
-            ?: return null
+            ?: return searchStreetVoiceAvatarByArtist(artist)
         return lookupStreetVoiceAvatar(username)
+    }
+
+    /**
+     * When the StreetVoice media session provides no profile URL (only an artist name),
+     * search StreetVoice for the artist and extract the avatar from the search results page.
+     */
+    private suspend fun searchStreetVoiceAvatarByArtist(artist: String): String? {
+        if (artist.isBlank() || artist == "unknown") return null
+        val encoded = URLEncoder.encode(artist, StandardCharsets.UTF_8.toString())
+        val searchUrl = "https://streetvoice.com/search/?q=$encoded"
+        return try {
+            val body = client.get(searchUrl) {
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }.bodyAsText()
+            extractStreetVoiceAvatarFromSearchResults(body)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.v("MediaImage", "StreetVoice search avatar failed for $artist: ${e.message}")
+            null
+        }
+    }
+
+    private fun extractStreetVoiceAvatarFromSearchResults(html: String): String? {
+        val pattern = Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+""")
+        val rawUrl = pattern.find(html)?.value ?: return null
+        return rawUrl.substringBefore('?')
     }
 
     private fun extractStreetVoiceUsername(url: String?): String? {
