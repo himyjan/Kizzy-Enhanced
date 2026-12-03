@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.Process
 import android.util.Log
 import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
+import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.KizzyRPC
@@ -312,6 +313,10 @@ class AppDetectionRpcService : Service() {
         }
 
         val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
+        val activityType = ActivityTypeResolver.resolve(
+            packageName = runningApp.packageName,
+            fallback = ActivityTypeResolver.PLAYING,
+        )
         // Use the detected app name as the activity title, with a collision-safe suffix so
         // Discord does not merge this card with another instance showing the same app.
         val presenceName = multiRpc.uniqueActivityName(buildPresenceName(appLabel), currentInstanceId)
@@ -335,7 +340,9 @@ class AppDetectionRpcService : Service() {
             // Send a full presence update only when the tracked app or metadata changes.
             val commonRpc = CommonRpc(
                 name = presenceName,
-                type = 0, // Playing activity
+                // Honour the per-app activity type chosen in App Detection (e.g. Listening),
+                // falling back to Playing for apps without an override.
+                type = activityType,
                 details = details,
                 state = state,
                 // Pass the resolved app icon so Discord shows the game/app artwork.
