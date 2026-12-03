@@ -16,6 +16,7 @@ import android.util.Log
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import java.net.URI
@@ -113,8 +114,18 @@ object YouTubeResolver {
 
     private val client by lazy {
         HttpClient(OkHttp) {
+            install(HttpTimeout) {
+                connectTimeoutMillis = 10_000
+                requestTimeoutMillis = 30_000
+                socketTimeoutMillis = 30_000
+            }
+            engine {
+                config {
+                    followRedirects(true)
+                    retryOnConnectionFailure(true)
+                }
+            }
             expectSuccess = false
-            followRedirects = true
         }
     }
 

@@ -8,6 +8,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -57,9 +58,20 @@ open class LastFMandLibreFMApiClient(
             install(ContentNegotiation) {
                 json(json)
             }
+            install(HttpTimeout) {
+                connectTimeoutMillis = 10_000
+                requestTimeoutMillis = 30_000
+                socketTimeoutMillis = 30_000
+            }
             defaultRequest {
                 url(apiBaseUrl)
                 header(HttpHeaders.UserAgent, "Kizzy/1.0")
+            }
+            engine {
+                config {
+                    followRedirects(true)
+                    retryOnConnectionFailure(true)
+                }
             }
             expectSuccess = false
         }

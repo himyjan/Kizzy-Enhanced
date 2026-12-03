@@ -112,8 +112,14 @@ suspend fun fetchDiscordUser(token: String): User? {
     HttpClient(OkHttp) {
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
-            requestTimeoutMillis = 10_000
-            socketTimeoutMillis = 10_000
+            requestTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
+        engine {
+            config {
+                followRedirects(true)
+                retryOnConnectionFailure(true)
+            }
         }
     }.use { client ->
         for (auth in authHeaders) {
@@ -173,9 +179,15 @@ suspend fun fetchDiscordUserProfile(token: String): String? {
 
     HttpClient(OkHttp) {
         install(HttpTimeout) {
-            connectTimeoutMillis = 8_000
-            requestTimeoutMillis = 8_000
-            socketTimeoutMillis = 8_000
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
+        engine {
+            config {
+                followRedirects(true)
+                retryOnConnectionFailure(true)
+            }
         }
     }.use { client ->
         for (auth in authHeaders) {

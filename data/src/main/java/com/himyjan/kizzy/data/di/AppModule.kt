@@ -100,6 +100,12 @@ object AppModule {
                 }
             }
         }
+        engine {
+            config {
+                followRedirects(true)
+                retryOnConnectionFailure(true)
+            }
+        }
     }
 }
 

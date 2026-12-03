@@ -66,6 +66,12 @@ class DiscordOAuth2Auth(
                 defaultRequest {
                     url(DISCORD_OAUTH2_TOKEN)
                 }
+                engine {
+                    config {
+                        followRedirects(true)
+                        retryOnConnectionFailure(true)
+                    }
+                }
             }
         }
     }
