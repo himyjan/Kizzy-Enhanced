@@ -158,7 +158,7 @@ object MediaServiceResolver {
     }
 
     /**
-     * Returns true when [packageName] represents YouTube or a known YouTube wrapper client.
+     * Returns `true` when [packageName] represents YouTube or a known YouTube wrapper client.
      */
     fun isYouTube(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
@@ -167,25 +167,23 @@ object MediaServiceResolver {
     }
 
     /**
-     * Returns true when [packageName] represents StreetVoice or a StreetVoice wrapper client.
+     * Returns `true` when [packageName] represents StreetVoice.
      */
     fun isStreetVoice(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        val pkg = packageName.lowercase()
-        return pkg.contains("streetvoice")
+        return packageName.lowercase().contains("streetvoice")
     }
 
     /**
-     * Returns true when [packageName] represents SoundCloud or a SoundCloud wrapper client.
+     * Returns `true` when [packageName] represents SoundCloud.
      */
     fun isSoundCloud(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        val pkg = packageName.lowercase()
-        return pkg.contains("soundcloud")
+        return packageName.lowercase().contains("soundcloud")
     }
 
     /**
-     * Returns true when [packageName] matches a third-party or modded YouTube wrapper client.
+     * Returns `true` when [packageName] matches a third-party or modded YouTube wrapper client.
      */
     fun isYouTubeWrapper(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
@@ -206,7 +204,7 @@ object MediaServiceResolver {
     )
 
     /**
-     * Returns true when [packageName] matches a known mobile browser package.
+     * Returns `true` when [packageName] matches a known mobile browser package.
      */
     fun isBrowser(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false

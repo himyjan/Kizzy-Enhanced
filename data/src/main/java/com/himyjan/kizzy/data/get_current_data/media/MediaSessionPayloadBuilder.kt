@@ -15,7 +15,6 @@ import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.RpcImage
-import com.himyjan.kizzy.domain.model.rpc.ActivityAssets
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -65,6 +64,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
             state == PlaybackState.STATE_BUFFERING ||
             state == PlaybackState.STATE_CONNECTING
 
+    /**
+     * Queries active [MediaController] sessions on [Dispatchers.IO], prioritizes actively playing
+     * sessions, and builds a [ResolvedSession] for the first package enabled in preferences.
+     */
     suspend fun resolveTopSession(
         instanceId: String?,
         allowExperimentalApps: Boolean,
@@ -76,6 +79,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val sessions: List<MediaController> = try {
             mediaSessionManager.getActiveSessions(componentName)
         } catch (_: SecurityException) {
+            // Notification listener permission may be missing or revoked on restricted devices.
             logger.w(
                 "MediaRPC",
                 "MEDIA_CONTENT_CONTROL permission is signatureOrSystem on API 34+; " +
@@ -166,13 +170,19 @@ class MediaSessionPayloadBuilder @Inject constructor(
             metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
         }.getOrDefault(0L)
 
-        val mediaTimestamps = computeTimestamps(
+        // Compute elapsed offset as a typed Duration and derive remaining offset when total duration is known.
+        val elapsedOffset: Duration? = computeElapsedOffset(
             playbackState = playbackState,
             positionMs = position,
             durationMs = duration,
             lastPositionUpdateTimeMs = controller.playbackState?.lastPositionUpdateTime ?: 0L,
             playbackSpeed = controller.playbackState?.playbackSpeed ?: 1f,
         )
+        val remainingOffset: Duration? = if (duration > 0L && elapsedOffset != null && isPlaybackActive(playbackState)) {
+            (duration.milliseconds - elapsedOffset).coerceAtLeast(Duration.ZERO)
+        } else {
+            null
+        }
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
         val (coverArt, decodedBitmap) = resolveCoverArt(
@@ -253,7 +263,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
             smallText = smallTextRpc,
             largeUrl = mediaUrl,
             packageName = "$title::$pkg",
-            startOffset = mediaTimestamps,
+            startOffset = elapsedOffset,
+            endOffset = remainingOffset,
             mediaUrl = mediaUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
@@ -286,7 +297,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             duration = duration,
             position = position,
             isMusicMetadata = isMusic,
-            startOffset = mediaTimestamps,
+            startOffset = elapsedOffset,
             audioChannels = audioChannels,
             allArtists = metadataResolver.getAllArtists(metadata),
             mediaUrl = mediaUrl,
@@ -315,7 +326,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             ?: ActivityTypeResolver.knownAppName(pkg)
             ?: pkg
 
-    private fun computeTimestamps(
+    private fun computeElapsedOffset(
         playbackState: Int?,
         positionMs: Long,
         durationMs: Long,
@@ -325,12 +336,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
         if (durationMs > 0L) {
             var currentPos = positionMs
             if (isPlaybackActive(playbackState) && lastPositionUpdateTimeMs > 0L) {
+                // Advance reported position using monotonic elapsedRealtime delta and playback speed.
                 val elapsedSinceUpdate = (SystemClock.elapsedRealtime() - lastPositionUpdateTimeMs).coerceAtLeast(0L)
                 val speed = playbackSpeed.takeIf { it > 0f } ?: 1f
                 currentPos += (elapsedSinceUpdate * speed).toLong()
             }
-            val clampedPos = currentPos.coerceIn(0L, durationMs)
-            return clampedPos.milliseconds
+            return currentPos.coerceIn(0L, durationMs).milliseconds
         }
         if (positionMs > 0L) {
             return positionMs.milliseconds
@@ -355,6 +366,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         if (artworkUri != null) {
             val parsedUri = artworkUri.toUri()
+            // Decode local content/file/resource artwork into a BitmapImage so Coil/RPC uploads
+            // work reliably even when external URI access is restricted.
             if (parsedUri.scheme in setOf("content", "file", "android.resource")) {
                 val decoded = runCatching {
                     context.contentResolver.openInputStream(parsedUri)?.use { stream ->

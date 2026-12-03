@@ -8,12 +8,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+/**
+ * Bridges Android media session lifecycle events ([PlaybackState] transitions and session
+ * teardown) into [PauseRpcCoordinator] for Media RPC pause/resume coordination.
+ */
 class MediaPauseBridge(
     context: Context,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val coordinator = PauseRpcCoordinator.get(context)
 
+    /**
+     * Notifies [PauseRpcCoordinator] when the observed media session's [PlaybackState] changes.
+     * Transient playback states (playing, buffering, seeking, skipping, connecting) are treated
+     * as active playback rather than paused.
+     */
     fun onPlaybackStateChanged(playbackState: PlaybackState?) {
         val isPausedOrStopped = when (playbackState?.state) {
             PlaybackState.STATE_PLAYING,
@@ -42,6 +51,9 @@ class MediaPauseBridge(
         }
     }
 
+    /**
+     * Notifies [PauseRpcCoordinator] when the tracked media session is destroyed/released.
+     */
     fun onSessionDestroyed() {
         scope.launch {
             coordinator.onMediaSessionReleased()

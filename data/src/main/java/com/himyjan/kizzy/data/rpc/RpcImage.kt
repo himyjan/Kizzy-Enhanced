@@ -38,33 +38,23 @@ private const val JPEG_QUALITY = 85
 private const val MAX_UPLOAD_CACHE_ENTRIES = 128
 
 /**
- * In-memory cache of uploaded cover-art upload results.
+ * In-memory cache of uploaded cover-art and icon upload results.
  *
- * Keyed by `category|packageName + title + bitmap.generationId` so that the same song/cover
- * combo is not re-uploaded to Discord within the same process lifetime. This avoids
- * redundant disk writes (temp file), deletions, and HTTP POSTs when the user rapidly
- * switches between tracks that share the same artwork (e.g. playlist repeat, fast skip).
- *
- * Only successfully uploaded results are cached; transient failures are not stored so
- * the next playback cycle can retry.
+ * Keyed by `category|packageName|title|bitmap.generationId` so repeated artwork across
+ * tracks or rapid skips avoids redundant disk writes and HTTP POSTs within the process.
+ * Only non-blank successful results are stored so transient failures can retry.
  */
-private val uploadCache: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+private val uploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
 /**
  * Tracks in-flight upload jobs by cache key so concurrent requests for the same artwork
- * coalesce into a single upload rather than duplicating disk I/O and network calls.
+ * coalesce into a single upload.
  */
-private val inFlightUploads: MutableMap<String, Deferred<String?>> = java.util.concurrent.ConcurrentHashMap()
+private val inFlightUploads: ConcurrentHashMap<String, Deferred<String?>> = ConcurrentHashMap()
 
-private fun uploadCacheKey(category: String, packageName: String, title: String, bitmap: Bitmap?): String {
-    return "$category|${packageName}|${title}|${bitmap?.generationId ?: -1L}"
-}
+private fun uploadCacheKey(category: String, packageName: String, title: String, bitmap: Bitmap?): String =
+    "$category|$packageName|$title|${bitmap?.generationId ?: -1L}"
 
-/**
- * Stores [result] into [uploadCache] only when it is a non-blank, successfully uploaded
- * Discord application ID. Evicts about half of the oldest entries when the cache is full
- * so memory usage stays bounded during long-running playback sessions.
- */
 private fun putUploadCache(key: String, result: String?) {
     if (result.isNullOrBlank()) return
     if (!uploadCache.containsKey(key) && uploadCache.size >= MAX_UPLOAD_CACHE_ENTRIES) {
@@ -80,14 +70,6 @@ private fun putUploadCache(key: String, result: String?) {
     uploadCache[key] = result
 }
 
-/**
- * Resolves [uploader] with in-flight deduplication and result caching.
- *
- * If [key] is already cached with a non-blank result, it is returned immediately.
- * Otherwise, concurrent callers for the same [key] share a single [Deferred]: the first
- * caller performs the upload, and all others await its completion. Failed uploads
- * (null/blank result) are not cached so subsequent attempts can retry.
- */
 private suspend fun resolveWithDedupAndCache(
     key: String,
     uploader: suspend () -> String?,
@@ -111,11 +93,45 @@ private suspend fun resolveWithDedupAndCache(
     } catch (e: CancellationException) {
         deferred.cancel(e)
         throw e
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         deferred.complete(null)
         null
     } finally {
         inFlightUploads.remove(key, deferred)
+    }
+}
+
+private suspend fun uploadBitmapTempFile(
+    context: Context,
+    bitmap: Bitmap,
+    folder: String,
+    compressFormat: Bitmap.CompressFormat,
+    kizzyRepository: KizzyRepository,
+): String? = withContext(Dispatchers.IO) {
+    val tempFile: File = try {
+        bitmap.toFile(
+            context = context,
+            outputPathFolder = folder,
+            compressFormat = compressFormat,
+            quality = JPEG_QUALITY,
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } ?: return@withContext null
+
+    try {
+        if (!tempFile.exists() || tempFile.length() <= 0L) {
+            return@withContext null
+        }
+        kizzyRepository.uploadImage(tempFile)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } finally {
+        deleteQuietly(tempFile)
     }
 }
 
@@ -154,8 +170,8 @@ sealed class RpcImage {
             val cacheKey = uploadCacheKey("icon", packageName, useLowResIcon.toString(), null)
 
             return resolveWithDedupAndCache(cacheKey) {
-                withContext(Dispatchers.IO) {
-                    val bitmap = try {
+                val bitmap = withContext(Dispatchers.IO) {
+                    try {
                         targetContext.getAppInfo(packageName)
                             .toBitmap(targetContext)
                             ?.scaleToMaxDimension(MAX_ICON_DIMENSION)
@@ -163,40 +179,22 @@ sealed class RpcImage {
                         throw e
                     } catch (_: Exception) {
                         null
-                    } ?: return@withContext null
-
-                    val compressFormat = if (useLowResIcon) {
-                        Bitmap.CompressFormat.JPEG
-                    } else {
-                        Bitmap.CompressFormat.PNG
                     }
+                } ?: return@resolveWithDedupAndCache null
 
-                    val tempFile: File = try {
-                        bitmap.toFile(
-                            context = targetContext,
-                            outputPathFolder = "images/icons",
-                            compressFormat = compressFormat,
-                            quality = JPEG_QUALITY,
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
-                    } ?: return@withContext null
-
-                    try {
-                        if (!tempFile.exists() || tempFile.length() <= 0L) {
-                            return@withContext null
-                        }
-                        kizzyRepository.uploadImage(tempFile)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
-                    } finally {
-                        deleteQuietly(tempFile)
-                    }
+                val compressFormat = if (useLowResIcon) {
+                    Bitmap.CompressFormat.JPEG
+                } else {
+                    Bitmap.CompressFormat.PNG
                 }
+
+                uploadBitmapTempFile(
+                    context = targetContext,
+                    bitmap = bitmap,
+                    folder = "images/icons",
+                    compressFormat = compressFormat,
+                    kizzyRepository = kizzyRepository,
+                )
             }
         }
     }
@@ -204,8 +202,6 @@ sealed class RpcImage {
     /**
      * Resolves an in-memory [Bitmap] (such as media cover art, channel icon, or app icon bitmap)
      * by scaling, writing to a temporary JPEG file, and uploading via [kizzyRepository].
-     * Results are cached in memory by `packageName + title + bitmap.generationId` within the
-     * process lifetime.
      */
     @Serializable
     data class BitmapImage(
@@ -229,41 +225,23 @@ sealed class RpcImage {
             val cacheKey = uploadCacheKey("bitmap", packageName, title, sourceBitmap)
 
             return resolveWithDedupAndCache(cacheKey) {
-                withContext(Dispatchers.IO) {
-                    val scaledBitmap = try {
+                val scaledBitmap = withContext(Dispatchers.IO) {
+                    try {
                         sourceBitmap.scaleToMaxDimension(maxDimension)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
                         null
-                    } ?: return@withContext null
-
-                    val tempFile: File = try {
-                        scaledBitmap.toFile(
-                            context = targetContext,
-                            outputPathFolder = folder,
-                            compressFormat = Bitmap.CompressFormat.JPEG,
-                            quality = JPEG_QUALITY,
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
-                    } ?: return@withContext null
-
-                    try {
-                        if (!tempFile.exists() || tempFile.length() <= 0L) {
-                            return@withContext null
-                        }
-                        kizzyRepository.uploadImage(tempFile)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
-                    } finally {
-                        deleteQuietly(tempFile)
                     }
-                }
+                } ?: return@resolveWithDedupAndCache null
+
+                uploadBitmapTempFile(
+                    context = targetContext,
+                    bitmap = scaledBitmap,
+                    folder = folder,
+                    compressFormat = Bitmap.CompressFormat.JPEG,
+                    kizzyRepository = kizzyRepository,
+                )
             }
         }
     }
@@ -284,19 +262,19 @@ sealed class RpcImage {
             if (trimmed.isEmpty()) return null
             return when {
                 trimmed.startsWith("mp:") ||
-                        trimmed.startsWith("attachments/") ||
-                        trimmed.startsWith("external/") ||
-                        trimmed.startsWith("app-assets/") -> trimmed
+                    trimmed.startsWith("attachments/") ||
+                    trimmed.startsWith("external/") ||
+                    trimmed.startsWith("app-assets/") -> trimmed
 
                 trimmed.startsWith("http://", ignoreCase = true) ||
-                        trimmed.startsWith("https://", ignoreCase = true) ->
+                    trimmed.startsWith("https://", ignoreCase = true) ->
                     withContext(Dispatchers.IO) {
                         kizzyRepository.getImage(trimmed)
                     }
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
                     normalizeExternalAsset(
-                        if (trimmed.startsWith("mp:")) trimmed else "mp:$trimmed"
+                        if (trimmed.startsWith("mp:")) trimmed else "mp:$trimmed",
                     )
                 } else {
                     "mp:$trimmed"

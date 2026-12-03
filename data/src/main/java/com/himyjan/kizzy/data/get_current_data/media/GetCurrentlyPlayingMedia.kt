@@ -12,7 +12,7 @@ class GetCurrentPlayingMedia @Inject constructor(
 ) {
 
     /**
-     * Resolves the currently active or most recent enabled media session into a [CommonRpc],
+     * Resolves the currently active or most recent media-RPC-enabled session into a [CommonRpc],
      * or returns an empty [CommonRpc] when no eligible session is available.
      */
     suspend operator fun invoke(instanceId: String? = null): CommonRpc =

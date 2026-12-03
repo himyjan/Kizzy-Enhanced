@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Manages isolated [KizzyRPC] instances and gateway WebSockets across slots, built-ins,
- * and user-created RPC clones so multiple activities can run without stomping each other[cite: 15].
+ * and user-created RPC clones so multiple activities can run without stomping each other.
  */
 @Singleton
 class MultiRpcManager @Inject constructor(
@@ -458,13 +458,13 @@ class MultiRpcManager @Inject constructor(
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
 
     private fun appIdPool(): List<String> = (
-            Prefs.getConfiguredOAuthApps().map { it.appId } +
-                    listOf(
-                        DEFAULT_OAUTH_APP_ID_1,
-                        DEFAULT_OAUTH_APP_ID_2,
-                        DEFAULT_OAUTH_APP_ID_3,
-                    )
-            ).filter { it.isNotBlank() }.distinct()
+        Prefs.getConfiguredOAuthApps().map { it.appId } +
+            listOf(
+                DEFAULT_OAUTH_APP_ID_1,
+                DEFAULT_OAUTH_APP_ID_2,
+                DEFAULT_OAUTH_APP_ID_3,
+            )
+        ).filter { it.isNotBlank() }.distinct()
 
     private fun assignAppIdLocked(instanceId: String): String {
         appIdAssignments[instanceId]?.let { return it }

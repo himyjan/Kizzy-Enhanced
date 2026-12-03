@@ -46,16 +46,61 @@ class ManualAndClonedRpcController(
      * Hides only the Media RPC (and its notification) when media pauses.
      */
     suspend fun hideMediaOnly() = mutex.withLock {
-        if (host.isMediaRpcRunning() && !mediaHiddenByPause) {
-            mediaHiddenByPause = true
-            host.pauseMediaRpcForPause()
-        }
+        hideMediaLocked()
     }
 
     /**
      * Hides only Manual RPC and (optionally) cloned RPCs (and their notifications) when media pauses.
      */
     suspend fun hideManualAndClonesOnly(includeClones: Boolean = true) = mutex.withLock {
+        hideManualAndClonesLocked(includeClones)
+    }
+
+    /**
+     * Hides Media RPC, Manual RPC, and (optionally) cloned RPCs—including their notifications.
+     * Kept for backward compatibility; equivalent to calling [hideMediaOnly] then
+     * [hideManualAndClonesOnly].
+     */
+    suspend fun hideManualAndCloned(includeClones: Boolean = true) = mutex.withLock {
+        hideMediaLocked()
+        hideManualAndClonesLocked(includeClones)
+    }
+
+    /**
+     * Restores only the Media RPC (and its notification) that was hidden by pause.
+     */
+    suspend fun restoreMediaOnly() = mutex.withLock {
+        restoreMediaLocked()
+    }
+
+    /**
+     * Restores only Manual RPC and (optionally) cloned RPCs (and their notifications)
+     * that were hidden by pause.
+     */
+    suspend fun restoreManualAndClonesOnly() = mutex.withLock {
+        restoreManualAndClonesLocked()
+    }
+
+    /**
+     * Restores Media RPC, Manual RPC, and Cloned RPCs (and their notifications)
+     * that were hidden by pause.
+     */
+    suspend fun restoreIfHiddenByPause() = mutex.withLock {
+        if (!mediaHiddenByPause && !manualHiddenByPause && hiddenCloneIds.isEmpty()) return@withLock
+
+        restoreMediaLocked()
+        restoreManualAndClonesLocked()
+    }
+
+    // Internal helpers assume `mutex` is already held (kotlinx.coroutines.Mutex is non-reentrant).
+    private suspend fun hideMediaLocked() {
+        if (host.isMediaRpcRunning() && !mediaHiddenByPause) {
+            mediaHiddenByPause = true
+            host.pauseMediaRpcForPause()
+        }
+    }
+
+    private suspend fun hideManualAndClonesLocked(includeClones: Boolean) {
         if (host.isManualRpcRunning() && !manualHiddenByPause) {
             manualHiddenByPause = true
             host.pauseManualRpcForMedia()
@@ -70,32 +115,15 @@ class ManualAndClonedRpcController(
         }
     }
 
-    /**
-     * Hides Media RPC, Manual RPC, and (optionally) cloned RPCs—including their notifications.
-     * Kept for backward compatibility; equivalent to calling [hideMediaOnly] then
-     * [hideManualAndClonesOnly].
-     */
-    suspend fun hideManualAndCloned(includeClones: Boolean = true) = mutex.withLock {
-        hideMediaOnly()
-        hideManualAndClonesOnly(includeClones)
-    }
-
-    /**
-     * Restores only the Media RPC (and its notification) that was hidden by pause.
-     */
-    suspend fun restoreMediaOnly() = mutex.withLock {
+    private suspend fun restoreMediaLocked() {
         if (mediaHiddenByPause) {
             mediaHiddenByPause = false
             host.resumeMediaRpcAfterPause()
         }
     }
 
-    /**
-     * Restores only Manual RPC and (optionally) cloned RPCs (and their notifications)
-     * that were hidden by pause.
-     */
-    suspend fun restoreManualAndClonesOnly() = mutex.withLock {
-        if (!manualHiddenByPause && hiddenCloneIds.isEmpty()) return@withLock
+    private suspend fun restoreManualAndClonesLocked() {
+        if (!manualHiddenByPause && hiddenCloneIds.isEmpty()) return
 
         val restoreManual = manualHiddenByPause
         val clonesToRestore = hiddenCloneIds.toList()
@@ -109,16 +137,5 @@ class ManualAndClonedRpcController(
         for (instanceId in clonesToRestore) {
             host.resumeClonedRpcAfterMedia(instanceId)
         }
-    }
-
-    /**
-     * Restores Media RPC, Manual RPC, and Cloned RPCs (and their notifications)
-     * that were hidden by pause.
-     */
-    suspend fun restoreIfHiddenByPause() = mutex.withLock {
-        if (!mediaHiddenByPause && !manualHiddenByPause && hiddenCloneIds.isEmpty()) return@withLock
-
-        restoreMediaOnly()
-        restoreManualAndClonesOnly()
     }
 }
