@@ -405,21 +405,22 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        if (lower.contains("streetvoice.com")) {
+        if (lower.contains("streetvoice.com") || lower.contains("streetvoice.tw")) {
             runCatching {
                 val uri = URI(trimmed)
                 val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
-                val songsIndex = segments.indexOf("songs")
-                if (songsIndex >= 1 && segments.size > songsIndex + 1) {
-                    return "https://streetvoice.com/${segments[songsIndex - 1]}/songs/${segments[songsIndex + 1]}/"
+                if (segments.isEmpty()) return@runCatching null
+                val username = segments[0]
+                if (username in listOf("music", "discovery", "activity", "search", "songs")) {
+                    return@runCatching null
                 }
-                if (segments.isNotEmpty()) {
-                    val username = segments[0]
-                    if (username !in listOf("music", "discovery", "activity", "search", "songs")) {
-                        return "https://streetvoice.com/$username/"
-                    }
+                // Preserve the full URL for songs, albums, playlists, and other profile sub-pages.
+                if (segments.size >= 2) {
+                    return normalizedStreetVoiceUrl(trimmed)
                 }
-            }
+                // Channel URL: https://streetvoice.com/{username}/
+                return "https://streetvoice.com/$username/"
+            }.getOrNull()
         }
 
         if (lower.contains("spotify.com")) {
@@ -764,21 +765,26 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupStreetVoiceAvatar(username: String): String? {
         cacheGet(streetVoiceAvatarCache, username)?.let { return it }
-        val profileUrl = "https://streetvoice.com/$username"
-        return try {
-            val body = client.get(profileUrl) {
-                headers.append("User-Agent", DESKTOP_USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
-            val matched = extractStreetVoiceAvatarFromHtml(body)
-            cachePut(streetVoiceAvatarCache, username, matched)
-            matched
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MediaImage", "StreetVoice avatar fetch failed for $username: ${e.message}")
-            null
+        val profileUrls = listOf("https://streetvoice.com/$username", "https://streetvoice.tw/$username")
+        for (profileUrl in profileUrls) {
+            val matched = try {
+                val body = client.get(profileUrl) {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+                extractStreetVoiceAvatarFromHtml(body)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.v("MediaImage", "StreetVoice avatar fetch failed for $username at $profileUrl: ${e.message}")
+                null
+            }
+            if (matched != null) {
+                cachePut(streetVoiceAvatarCache, username, matched)
+                return matched
+            }
         }
+        return null
     }
 
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
@@ -1100,6 +1106,25 @@ class MetadataResolver @Inject constructor(
             val username = segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "songs") }
             username?.let { "https://streetvoice.com/$it" }
         }.getOrNull()
+    }
+
+    /**
+     * Normalizes a StreetVoice URL to the `streetvoice.com` domain.
+     * Handles:
+     * - `streetvoice.tw` → `streetvoice.com`
+     * - `/tw/` path prefix removal (e.g. `streetvoice.com/tw/username/` → `streetvoice.com/username/`)
+     */
+    private fun normalizedStreetVoiceUrl(url: String): String {
+        var normalized = url
+        if (normalized.contains("streetvoice.tw")) {
+            normalized = normalized.replace("streetvoice.tw", "streetvoice.com")
+        }
+        // Remove stray /tw/ path segment: https://streetvoice.com/tw/username/ → https://streetvoice.com/username/
+        val twPattern = Regex("""https://streetvoice\.com/tw/""")
+        if (twPattern.containsMatchIn(normalized)) {
+            normalized = normalized.replace(twPattern, "https://streetvoice.com/")
+        }
+        return normalized
     }
 
     private fun extractPathSegmentUrl(
