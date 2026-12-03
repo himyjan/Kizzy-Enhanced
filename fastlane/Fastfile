@@ -1,0 +1,65 @@
+# frozen_string_literal: true
+
+# fastlane/Fastfile
+# IzzyOnDroid publishing lane for Kizzy Enhanced
+#
+# Best practice: shell commands only inside Ruby lane actions via `sh(...)`.
+# No Python scripts are written or invoked.
+#
+# Required environment variables (set in GitHub Actions secrets):
+#   IZZY_API_TOKEN   - IzzyOnDroid API token
+#   IZZY_REPO_URL    - Git URL of your IzzyOnDroid / F-Droid repo (optional, for git-push model)
+#   IZZY_APP_ID      - Application ID, e.g. com.himyjan.kizzy.enhanced
+
+default_platform(:android)
+
+platform :android do
+  desc "Publish Kizzy Enhanced APK to IzzyOnDroid via Fastlane (shell commands only)"
+  lane :izzy_publish do |options|
+    apk_path   = options[:apk_path]
+    api_token  = options[:api_token]  || ENV["IZZY_API_TOKEN"]
+    repo_url   = options[:repo_url]   || ENV["IZZY_REPO_URL"]
+    app_id     = options[:app_id]     || ENV["IZZY_APP_ID"]
+
+    UI.user_error!("APK path is required") unless apk_path
+    UI.user_error!("APK not found: #{apk_path}") unless File.exist?(apk_path)
+
+    UI.message("Publishing #{apk_path} to IzzyOnDroid...")
+
+    # ----------------------------------------------------------
+    # Option A: IzzyOnDroid Fastlane plugin (if installed)
+    # ----------------------------------------------------------
+    begin
+      require "fastlane/plugin/izzy"
+      UI.message("Using fastlane-plugin-izzy for publishing")
+      izzy_publish(
+        apk_path: apk_path,
+        api_token: api_token,
+        repo_url: repo_url,
+        app_id: app_id
+      )
+      UI.success("Published #{apk_path} via fastlane-plugin-izzy")
+      next
+    rescue LoadError
+      UI.message("fastlane-plugin-izzy not installed — falling back to shell upload")
+    end
+
+    # ----------------------------------------------------------
+    # Option B: Shell-based curl upload to IzzyOnDroid API
+    # ----------------------------------------------------------
+    if api_token.to_s.empty?
+      UI.user_error!("IZZY_API_TOKEN is required for shell-based upload")
+    end
+
+    upload_url = "https://izzy.softway.org/api/v1/app/#{app_id}/apk"
+
+    sh(
+      "curl -fsSL -X POST #{upload_url.shellescape} " \
+      "-H \"Authorization: Bearer #{api_token.shellescape}\" " \
+      "-F \"apk=@#{apk_path.shellescape}\"",
+      log: $stdout
+    )
+
+    UI.success("Published #{apk_path} to IzzyOnDroid via curl")
+  end
+end
