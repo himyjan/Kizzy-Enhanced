@@ -1,6 +1,6 @@
 package com.himyjan.kizzy.data.di
 
-import javax.inject.Qualifier
+import jakarta.inject.Qualifier
 import kotlin.annotation.AnnotationRetention.BINARY
 
 /**
