@@ -368,8 +368,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 multiRpc.session("3")
             }
             serviceScope.launch {
+                // No presence has been sent yet after a restart; clear() is enough until
+                // the next updatePresence() publishes a fully populated payload.
                 kizzyRPC?.clearPresence()
-                kizzyRPC?.build(forceRefresh = true, priority = 1)
             }
         }
 
@@ -472,7 +473,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             startPeriodicRefresh()
-            kizzyRPC?.build(priority = 1)
+            // build() needs a previously published payload; skip it on cold start until
+            // updatePresence() has populated the builder state.
+            if (lastHadPresence) kizzyRPC?.build(priority = 1)
         }
 
         return START_STICKY

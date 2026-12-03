@@ -423,6 +423,21 @@ class KizzyRPC @Inject constructor(
 
     fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
 
+    /** Mirrors an updateRPC payload into builder fields used by build() heartbeats. */
+    private fun applyBuilderState(commonRpc: CommonRpc, status: String?) {
+        setName(commonRpc.name.takeIf { it.isNotBlank() })
+        setDetails(commonRpc.details?.takeIf { it.isNotBlank() })
+        setState(commonRpc.state?.takeIf { it.isNotBlank() })
+        setType(commonRpc.type)
+        setPlatform(commonRpc.platform?.takeIf { it.isNotBlank() })
+        setStatus(effectiveStatus(status))
+        setStartOffsetMs(commonRpc.startOffset?.inWholeMilliseconds)
+        setEndOffsetMs(commonRpc.endOffset?.inWholeMilliseconds)
+        setLargeImage(commonRpc.largeImage, commonRpc.largeText)
+        setSmallImage(commonRpc.smallImage, commonRpc.smallText)
+        setStreamUrl(commonRpc.mediaUrl?.takeIf { it.isNotBlank() })
+    }
+
     private fun String.sanitize(): String {
         val normalized = FULLWIDTH_BRACKET_REGEX.replace(this) { match ->
             if (match.value == "【") "[" else "]"
@@ -620,6 +635,11 @@ class KizzyRPC @Inject constructor(
                 lastPresenceEndOffset = null
             }
         }
+
+        // Keep the legacy builder state in sync so services that use build() for lightweight
+        // heartbeats (Manual RPC, App Detection) can re-apply the same presence without
+        // hitting "activity name is empty" or sending a card with missing details.
+        applyBuilderState(commonRpc = commonRpc, status = status)
 
         val buttonsSnapshot = snapshotButtons()
         val hash = presenceHash(commonRpc, buttonsSnapshot)
