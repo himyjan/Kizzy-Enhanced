@@ -39,16 +39,16 @@ class ShortcutsActivity : Activity() {
     }
 
     private fun stopAllRpcServices() {
-        stopService(Intent(this, AppDetectionService::class.java))
+        stopService(Intent(this, AppDetectionRpcService::class.java))
         stopService(Intent(this, MediaRpcService::class.java))
-        stopService(Intent(this, ManualRpc::class.java))
+        stopService(Intent(this, ManualRpcService::class.java))
     }
 
     private fun handleShortcut() {
         when (intent?.action) {
             Intents.START_APP_DETECTION_SHORTCUT -> {
                 stopAllRpcServices()
-                startRpcService(AppDetectionService::class.java)
+                startRpcService(AppDetectionRpcService::class.java)
                 Toast.makeText(
                     this, getString(R.string.start_app_detection_rpc_toast), Toast.LENGTH_SHORT
                 ).show()
@@ -64,7 +64,7 @@ class ShortcutsActivity : Activity() {
 
             Intents.START_MANUAL_RPC_SHORTCUT -> {
                 stopAllRpcServices()
-                startRpcService(ManualRpc::class.java)
+                startRpcService(ManualRpcService::class.java)
                 Toast.makeText(
                     this, getString(R.string.start_manual_rpc_toast), Toast.LENGTH_SHORT
                 ).show()

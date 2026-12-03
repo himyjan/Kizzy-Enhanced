@@ -1,25 +1,15 @@
 package xyz.dead8309.feature_manual_rpc
 
 import android.content.Context
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.collectAsState
-import com.himyjan.kizzy.feature_rpc_base.RpcManager
-import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.himyjan.kizzy.ui.components.RpcField
-import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
 import android.content.Intent
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.utils.getInstalledApps
 import com.himyjan.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
-import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.Constants
-import com.himyjan.kizzy.feature_rpc_base.services.ManualRpc
+import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.preference.Prefs
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -163,7 +153,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
     private fun restartServiceIfRunning() {
         if (!AppUtils.manualRpcRunning()) return
         val targetId = instanceId ?: com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
-        val intent = Intent(context, ManualRpc::class.java).apply {
+        val intent = Intent(context, ManualRpcService::class.java).apply {
             action = Constants.ACTION_RESTART_SERVICE
             putExtra(Constants.EXTRA_INSTANCE_ID, targetId)
         }

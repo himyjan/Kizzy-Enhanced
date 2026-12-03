@@ -46,9 +46,9 @@ class KizzyTileService : TileService() {
             Tile.STATE_ACTIVE -> {
                 Prefs[Prefs.ACTIVE_RPC_TYPE] = ""
                 Prefs[Prefs.MEDIA_RPC_ENABLED] = false
-                ctx.stopService(Intent(ctx, AppDetectionService::class.java))
+                ctx.stopService(Intent(ctx, AppDetectionRpcService::class.java))
                 ctx.stopService(Intent(ctx, MediaRpcService::class.java))
-                ctx.stopService(Intent(ctx, ManualRpc::class.java))
+                ctx.stopService(Intent(ctx, ManualRpcService::class.java))
                 Toast.makeText(ctx, getString(R.string.stop_rpc_toast), Toast.LENGTH_SHORT).show()
             }
             Tile.STATE_INACTIVE -> {
@@ -105,11 +105,11 @@ class KizzyTileService : TileService() {
                         Toast.makeText(ctx, getString(R.string.start_media_rpc_toast), Toast.LENGTH_SHORT).show()
                     }
                     1 -> {
-                        startRpcService(ManualRpc::class.java)
+                        startRpcService(ManualRpcService::class.java)
                         Toast.makeText(ctx, getString(R.string.start_manual_rpc_toast), Toast.LENGTH_SHORT).show()
                     }
                     2 -> {
-                        startRpcService(AppDetectionService::class.java)
+                        startRpcService(AppDetectionRpcService::class.java)
                         Toast.makeText(ctx, getString(R.string.start_custom_rpc_toast), Toast.LENGTH_SHORT).show()
                     }
                 }

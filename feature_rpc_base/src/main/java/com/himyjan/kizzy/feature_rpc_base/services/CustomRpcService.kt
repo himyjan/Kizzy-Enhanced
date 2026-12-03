@@ -12,7 +12,6 @@
 
 package com.himyjan.kizzy.feature_rpc_base.services
 
-import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
@@ -28,17 +27,18 @@ import android.os.PowerManager.WakeLock
 import android.util.Log
 import com.himyjan.kizzy.data.get_current_data.app.GetForegroundPackage
 import com.himyjan.kizzy.data.rpc.ActiveGameTracker
+import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.ConsoleAppRegistry
 import com.himyjan.kizzy.data.rpc.ConsoleGameCatalog
-import com.himyjan.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
-import com.himyjan.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
-import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.work.WorkManagerHelper
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
+import com.himyjan.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
+import com.himyjan.kizzy.enhanced.rpc.pause.RpcTargetHost
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.CustomRpcBoardManager
@@ -58,9 +58,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
-private const val MIN_RPC_INTERVAL_MS = 500L
-private const val MAX_RPC_IDLE_INTERVAL_MS = 14_500L
+private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
+private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
+private val CONSOLE_DETECTION_INTERVAL: Duration = 5.seconds
+private val NOTIFICATION_THROTTLE_WINDOW: Duration = 1.seconds
 
 @AndroidEntryPoint
 class CustomRpcService : Service(), RpcTargetHost {
@@ -89,8 +94,8 @@ class CustomRpcService : Service(), RpcTargetHost {
     private fun pacerFor(instanceId: String): RpcPacer =
         instancePacers.getOrPut(instanceId) {
             RpcPacer(
-                minIntervalMs = MIN_RPC_INTERVAL_MS,
-                maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL_MS,
+                minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
+                maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
             )
         }
 
@@ -379,8 +384,15 @@ class CustomRpcService : Service(), RpcTargetHost {
             config.copy(name = "Custom RPC", details = "Kizzy Enhanced")
         } else config
         val previousConfig = lastSentConfigs[instanceId]
+
+        // Only preserve the previously sent start timestamp when timestamps themselves were not edited
+        // and no explicit refresh was requested.
+        val timestampsChanged = previousConfig != null &&
+            (baseData.timestampsStart != previousConfig.timestampsStart ||
+                baseData.timestampsStop != previousConfig.timestampsStop)
         val preservedStart = if (
             !forceRefresh &&
+            !timestampsChanged &&
             previousConfig != null &&
             baseData.name == previousConfig.name &&
             baseData.details == previousConfig.details &&
@@ -437,9 +449,17 @@ class CustomRpcService : Service(), RpcTargetHost {
             }
         }
         if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
-            val now = System.currentTimeMillis()
-            data.timestampsStart.toLongOrNull()?.let { rpc.setStartOffsetMs(now - it) }
-            data.timestampsStop.toLongOrNull()?.let { rpc.setEndOffsetMs(it - now) }
+            // Normalize positive offset strings into non-negative Duration values before unwrapping to ms.
+            val startOffsetDuration: Duration? = data.timestampsStart.trim().toLongOrNull()
+                ?.takeIf { it > 0L }
+                ?.milliseconds
+                ?.coerceAtLeast(Duration.ZERO)
+            val endOffsetDuration: Duration? = data.timestampsStop.trim().toLongOrNull()
+                ?.takeIf { it > 0L }
+                ?.milliseconds
+                ?.coerceAtLeast(Duration.ZERO)
+            startOffsetDuration?.let { rpc.setStartOffsetMs(it.inWholeMilliseconds) }
+            endOffsetDuration?.let { rpc.setEndOffsetMs(it.inWholeMilliseconds) }
         }
         rpc.setButton1(data.button1.ifEmpty { null }, data.button1link.ifEmpty { null })
         rpc.setButton2(data.button2.ifEmpty { null }, data.button2link.ifEmpty { null })
@@ -468,7 +488,6 @@ class CustomRpcService : Service(), RpcTargetHost {
 
     private suspend fun showInstanceNotification(instanceId: String, data: RpcConfig) {
         val instanceNotificationId = notificationIdFor(instanceId)
-        val isBuiltIn = instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc"
         val stopIntent = Intent(this@CustomRpcService, CustomRpcService::class.java).apply {
             action = Constants.ACTION_STOP_SERVICE
             putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
@@ -518,7 +537,8 @@ class CustomRpcService : Service(), RpcTargetHost {
             .build()
 
         val now = System.currentTimeMillis()
-        if (now - (lastNotificationUpdateMs[instanceId] ?: 0L) < 1000) return
+        val elapsedSinceLastNotify = (now - (lastNotificationUpdateMs[instanceId] ?: 0L)).coerceAtLeast(0L).milliseconds
+        if (elapsedSinceLastNotify < NOTIFICATION_THROTTLE_WINDOW) return
         lastNotificationUpdateMs[instanceId] = now
 
         notificationManager.notify(instanceNotificationId, notification)
@@ -528,7 +548,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         if (presenceRefreshJob?.isActive == true) return
         presenceRefreshJob = serviceScope.launch {
             while (isActive) {
-                delay(MAX_RPC_IDLE_INTERVAL_MS)
+                delay(MAX_RPC_IDLE_INTERVAL)
                 try {
                     customRpcs.forEach { (id, rpc) ->
                         sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced"), forceRefresh = false)
@@ -556,7 +576,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     throw e
                 } catch (_: Exception) {
                 }
-                delay(CONSOLE_DETECTION_INTERVAL_MS)
+                delay(CONSOLE_DETECTION_INTERVAL)
             }
         }
     }
@@ -680,66 +700,27 @@ class CustomRpcService : Service(), RpcTargetHost {
     // RpcTargetHost implementation — hide-RPC-on-pause coordination
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    /**
-     * Custom RPC service does not run Media RPC, so this always returns false.
-     * Media RPC pause/resume is handled by [MediaRpcService.kt].
-     */
     override fun isMediaRpcRunning(): Boolean = false
 
-    /**
-     * No-op: Custom RPC service does not own Media RPC presence.
-     * See [MediaRpcService.pauseMediaRpcForPause] for the actual implementation.
-     */
     override suspend fun pauseMediaRpcForPause() {}
 
-    /**
-     * No-op: Custom RPC service does not own Media RPC presence.
-     * See [MediaRpcService.resumeMediaRpcAfterPause] for the actual implementation.
-     */
     override suspend fun resumeMediaRpcAfterPause() {}
 
-    /**
-     * Custom RPC service does not run Manual RPC, so this always returns false.
-     * Manual RPC pause/resume on media is handled by [ManualRpc.kt].
-     */
     override fun isManualRpcRunning(): Boolean = false
 
-    /**
-     * No-op: Custom RPC service does not own Manual RPC presence.
-     * See [ManualRpc.pauseManualRpcForMedia] for the actual implementation.
-     */
     override suspend fun pauseManualRpcForMedia() {}
 
-    /**
-     * No-op: Custom RPC service does not own Manual RPC presence.
-     * See [ManualRpc.resumeManualRpcAfterMedia] for the actual implementation.
-     */
     override suspend fun resumeManualRpcAfterMedia() {}
 
-    /**
-     * Returns the set of active cloned Custom RPC instance IDs (excluding the built-in
-     * `custom_rpc` and `console_rpc` instances). Used to hide/show clones on media pause.
-     */
     override fun getActiveClonedInstanceIds(): Set<String> =
         customRpcs.keys.filter { it != RPC_INSTANCE_CUSTOM && it != "console_rpc" }.toSet()
 
-    /**
-     * Pauses a cloned Custom RPC instance when media starts playing.
-     *
-     * Clears the cloned instance's Discord presence so media playback takes over the status.
-     */
     override suspend fun pauseClonedRpcForMedia(instanceId: String) {
         serviceScope.launch {
             customRpcs[instanceId]?.clearPresence()
         }
     }
 
-    /**
-     * Resumes a cloned Custom RPC instance after media stops playing.
-     *
-     * Re-sends the cloned instance's presence with a forced refresh so Discord
-     * immediately reflects the custom activity again.
-     */
     override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
         serviceScope.launch {
             customConfigs[instanceId]?.let { config ->
@@ -754,7 +735,5 @@ class CustomRpcService : Service(), RpcTargetHost {
         const val WAKELOCK = "kizzy:CustomRPC"
 
         const val EXTRA_CONSOLE_RPC = "CONSOLE_RPC"
-
-        private const val CONSOLE_DETECTION_INTERVAL_MS = 5000L
     }
 }
