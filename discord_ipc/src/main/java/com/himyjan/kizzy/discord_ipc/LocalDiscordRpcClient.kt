@@ -85,6 +85,7 @@ class LocalDiscordRpcClient(
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            Log.d(TAG, "onServiceConnected: name=$name")
             rpcService = IDiscordRpcService.Stub.asInterface(service)
             val applicationId = pendingApplicationId
             if (applicationId == null) {
@@ -104,14 +105,15 @@ class LocalDiscordRpcClient(
                 }
                 rpcConnection = connection
                 _state.value = RpcConnectionState.CONNECTING
+                Log.d(TAG, "RPC handshake accepted, state=CONNECTING")
                 notifyConnected()
             } catch (e: RemoteException) {
-                fail("Failed to connect to Discord: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
+                fail("Failed to connect to Discord: " + e.message, SocialSdkConsts.CLOSE_ABNORMAL)
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            // The binding is still alive here; Android may reconnect shortly.
+            Log.d(TAG, "onServiceDisconnected: name=$name")
             handleDisconnected(SocialSdkConsts.CLOSE_ABNORMAL, "Discord service disconnected")
         }
     }
@@ -270,6 +272,7 @@ class LocalDiscordRpcClient(
     private fun onReady() {
         readyTimeout?.cancel()
         _state.value = RpcConnectionState.READY
+        Log.d(TAG, "RPC READY - Discord local connection established")
         notifyReady()
         // Flush frames that were queued before the handshake completed.
         scope.launch {
@@ -328,11 +331,19 @@ class LocalDiscordRpcClient(
         callbacks.remove(nonce)?.invoke(result)
     }
 
-    private fun resolveServiceIntent(): Intent? =
-        SocialSdkConsts.DISCORD_PACKAGES.firstNotNullOfOrNull { pkg ->
-            Intent(SocialSdkConsts.INTENT_ACTION).apply { setPackage(pkg) }
-                .takeIf { appContext.packageManager.resolveService(it, 0) != null }
+    private fun resolveServiceIntent(): Intent? {
+        for (pkg in SocialSdkConsts.DISCORD_PACKAGES) {
+            val intent = Intent(SocialSdkConsts.INTENT_ACTION).apply { setPackage(pkg) }
+            val service = appContext.packageManager.resolveService(intent, 0)
+            Log.d(TAG, "Checking Discord package: $pkg, service found: ${service != null}")
+            if (service != null) {
+                Log.d(TAG, "Using Discord package: $pkg")
+                return intent
+            }
         }
+        Log.w(TAG, "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}")
+        return null
+    }
 
     private fun notifyConnected() = synchronized(handlers) { handlers.toList() }
         .forEach { safeCall { it.onConnected() } }
