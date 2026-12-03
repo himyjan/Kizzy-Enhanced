@@ -1,8 +1,9 @@
 @file:Suppress("DEPRECATION")
 package com.himyjan.kizzy.feature_profile.ui.user
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -136,58 +137,54 @@ fun UserScreen(
     }
 
     // Handle Gateway WebView login result (kizzy://oauth2/callback deep link)
-    DisposableEffect(webViewLauncher) {
-        val launcher = rememberUpdatedState(webViewLauncher)
-        val resultLauncher = remember(activity) {
-            activity?.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                val data = result.data ?: return@registerForActivityResult
-                val uri = data.data ?: return@registerForActivityResult
-                val code = uri.getQueryParameter("code")
-                if (code.isNullOrBlank()) {
-                    gatewayError = "Missing authorization code in callback"
-                    isGatewayAuthorizing = false
-                    return@registerForActivityResult
+    val gatewayLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            gatewayError = "Gateway login cancelled"
+            isGatewayAuthorizing = false
+            return@rememberLauncherForActivityResult
+        }
+        val uri = result.data?.data
+        if (uri == null) {
+            gatewayError = "Missing callback data"
+            isGatewayAuthorizing = false
+            return@rememberLauncherForActivityResult
+        }
+        val code = uri.getQueryParameter("code")
+        if (code.isNullOrBlank()) {
+            gatewayError = "Missing authorization code in callback"
+            isGatewayAuthorizing = false
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            try {
+                val clientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+                    .ifBlank { "1571063796418744412" }
+                // Gateway WebView login does not use PKCE verifier
+                val tokenResult = discordAuth.exchangeCodeForToken(
+                    code = code,
+                    verifier = "",
+                    redirectUri = "kizzy://oauth2/callback",
+                    clientId = clientId,
+                )
+                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                val user = fetchDiscordUser(tokenResult.accessToken)
+                if (user != null) {
+                    val profileBio = fetchDiscordUserProfile(tokenResult.accessToken)
+                    persistDiscordUser(
+                        user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
+                    )
+                    onRefreshUser()
+                } else {
+                    gatewayError = "Failed to load user profile"
                 }
-                scope.launch {
-                    try {
-                        val clientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
-                            .ifBlank { "1571063796418744412" }
-                        val result = discordAuth.exchangeCodeForToken(
-                            code = code,
-                            verifier = "", // Gateway WebView login does not use PKCE verifier
-                            redirectUri = "kizzy://oauth2/callback",
-                            clientId = clientId,
-                        )
-                        Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = result.accessToken
-                        Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                        Prefs[Prefs.IS_FIRST_LAUNCHED] = false
-                        if (result.refreshToken.isNotEmpty()) {
-                            Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN] = result.refreshToken
-                        }
-                        if (result.expiresInSec > 0) {
-                            Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] =
-                                System.currentTimeMillis() + result.expiresInSec * 1000
-                        }
-                        val user = fetchDiscordUser(result.accessToken)
-                        if (user != null) {
-                            val profileBio = fetchDiscordUserProfile(result.accessToken)
-                            persistDiscordUser(
-                                user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
-                            )
-                            onRefreshUser()
-                        } else {
-                            gatewayError = "Failed to load user profile"
-                        }
-                    } catch (e: Exception) {
-                        gatewayError = "Gateway login failed: ${e.message ?: "Unknown error"}"
-                    } finally {
-                        isGatewayAuthorizing = false
-                    }
-                }
+            } catch (e: Exception) {
+                gatewayError = "Gateway login failed: ${e.message ?: "Unknown error"}"
+            } finally {
+                isGatewayAuthorizing = false
             }
         }
-        launcher.value?.let { launcher.invoke(resultLauncher) }
-        onDispose { }
     }
 
     fun startOAuth() {
@@ -240,14 +237,9 @@ fun UserScreen(
             return
         }
         isGatewayAuthorizing = true
-        // Use WebView for Discord login (no AuthTab/CustomTabs)
-        val intent = android.content.Intent(hostActivity, com.himyjan.kizzy.feature_settings.rpc_settings.WebViewActivity::class.java)
+        val intent = Intent(hostActivity, WebViewActivity::class.java)
             .putExtra("url", "https://discord.com/login")
-        hostActivity.startActivity(intent)
-        // Note: result is handled via the ActivityResultLauncher above if registered,
-        // otherwise WebViewActivity finishes and user sees result via state restoration.
-        // For simplicity, we rely on WebViewActivity's setResult + this launcher.
-        isGatewayAuthorizing = false
+        gatewayLauncher.launch(intent)
     }
 
     fun startLocalLogin() {
