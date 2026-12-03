@@ -179,7 +179,10 @@ jobs:
           KEYSTORE_PASSWORD: kizzyfork
           KEY_ALIAS: kizzyfork
           KEY_PASSWORD: kizzyfork
-        run: ./gradlew --no-daemon --max-workers=2 clean :data:kspGithubReleaseKotlin :feature_rpc_base:kspGithubReleaseKotlin :app:assembleGithubRelease -PenableAbiSplits=true
+        # Only :app defines the github flavor; library modules use the plain
+        # release variant, so their KSP tasks are invoked transitively by the
+        # assemble task (kspReleaseKotlin on :data / :feature_rpc_base).
+        run: ./gradlew --no-daemon --max-workers=2 clean :app:assembleGithubRelease -PenableAbiSplits=true
 
       - name: Build Play Release App Bundle (no sensitive permissions)
         env:
