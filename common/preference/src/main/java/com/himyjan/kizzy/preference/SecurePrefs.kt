@@ -18,6 +18,7 @@ import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import com.google.crypto.tink.aead.AeadConfig
 import kotlinx.coroutines.Dispatchers
@@ -139,7 +140,7 @@ object SecurePrefs {
             .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
             .build()
             .keysetHandle
-        return keysetHandle.getPrimitive(Aead::class.java)
+        return keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
 
     /**

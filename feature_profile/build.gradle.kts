@@ -10,6 +10,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.foundation)
     implementation(projects.theme)
     implementation(projects.gateway)
     implementation(projects.common.navigation)

@@ -1,5 +1,5 @@
-@file:Suppress("DEPRECATION")
 package com.himyjan.kizzy.feature_profile.ui.user
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -60,7 +60,7 @@ import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.discord_ipc.LocalDiscordRpcClient
 import com.himyjan.kizzy.discord_ipc.LocalRpcException
-import com.himyjan.kizzy.discord_ipc.RpcConnectionState
+import com.himyjan.kizzy.discord_ipc.LocalRpcReadyResult
 import com.himyjan.kizzy.discord_ipc.SocialSdkConsts
 import com.himyjan.kizzy.feature_profile.fetchDiscordUser
 import com.himyjan.kizzy.feature_profile.fetchDiscordUserProfile
@@ -78,7 +78,8 @@ import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
 import com.himyjan.kizzy.ui.components.shimmer.ShimmerProfileCard
 import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
 import android.util.Log
-import kotlinx.coroutines.delay
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import kotlinx.coroutines.launch
 
 /*
@@ -92,9 +93,6 @@ import kotlinx.coroutines.launch
  *
  *
  */
-
-
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,6 +131,13 @@ fun UserScreen(
             discordAuth.onActivityResult(resultCode, callbackIntent)
         }
         onDispose { onBindAuthTabCallback?.invoke { _, _ -> } }
+    }
+
+    // Close the local RPC client when leaving UserScreen so coroutines and service bindings do not leak.
+    DisposableEffect(localRpcClient) {
+        onDispose {
+            localRpcClient.close()
+        }
     }
 
     // Handle Gateway WebView login result (Discord token extracted via JS hooks from cookies/localStorage)
@@ -232,40 +237,57 @@ fun UserScreen(
 
     fun startLocalLogin() {
         localLoginError = ""
-        val hostActivity = activity
-        if (hostActivity == null) {
+        if (activity == null) {
             localLoginError = "Unable to launch local Discord login from current context"
             return
         }
+
+        // Resolve service availability once up front to avoid redundant PackageManager lookups.
+        val installed = localRpcClient.isDiscordInstalled()
+        Log.d("LocalDiscordLogin", "Discord installed: $installed")
+        if (!installed) {
+            localLoginError = "Discord app or RPC service not found on device"
+            return
+        }
+
         isLocalAuthorizing = true
         scope.launch {
             try {
-                // Use local Discord app connection (no OAuth/token required)
+                // Temporarily select local RPC method while attempting the local binder handshake.
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
                 val appId = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
                     .takeIf { it.isNotBlank() } ?: Constants.APPLICATION_ID
                 Log.d("LocalDiscordLogin", "Starting local Discord login with appId=$appId")
-                Log.d("LocalDiscordLogin", "Discord installed: ${localRpcClient.isDiscordInstalled()}")
+
                 localRpcClient.connect(appId)
-                // Wait for the connection to become ready (match RPC_READY_TIMEOUT_MS = 15s)
-                var ready = false
-                for (i in 1..150) {
-                    val state = localRpcClient.state.value
-                    if (state == RpcConnectionState.READY) {
-                        ready = true
-                        Log.d("LocalDiscordLogin", "Local Discord RPC READY after ${i * 100}ms")
-                        break
+
+                // Fail fast on onClose / disconnect (such as code=1000 reason=Not authenticated)
+                // instead of polling every 5s up to RPC_READY_TIMEOUT_MS.
+                when (val readyResult = localRpcClient.awaitReady(SocialSdkConsts.RPC_READY_TIMEOUT_MS)) {
+                    is LocalRpcReadyResult.Ready -> {
+                        Log.d("LocalDiscordLogin", "Local Discord RPC READY")
                     }
-                    if (i % 50 == 0) {
-                        Log.d("LocalDiscordLogin", "Waiting for READY... state=$state (${i * 100}ms elapsed)")
+
+                    is LocalRpcReadyResult.Disconnected -> {
+                        localRpcClient.disconnect()
+                        val detail = if (readyResult.code == 1000 && readyResult.reason == "Not authenticated") {
+                            "Discord rejected local RPC (Not authenticated). Try OAuth2, Gateway, or Token login."
+                        } else {
+                            "Discord RPC closed (${readyResult.code}): ${readyResult.reason ?: "Disconnected"}"
+                        }
+                        throw LocalRpcException(detail, readyResult.code)
                     }
-                    delay(100L)
+
+                    is LocalRpcReadyResult.Timeout -> {
+                        localRpcClient.disconnect()
+                        throw LocalRpcException(
+                            "Local Discord app did not respond within ${SocialSdkConsts.RPC_READY_TIMEOUT_MS / 1000}s",
+                            SocialSdkConsts.CLOSE_ABNORMAL,
+                        )
+                    }
                 }
-                if (!ready) {
-                    val finalState = localRpcClient.state.value
-                    throw LocalRpcException("Local Discord app did not respond (state=$finalState after 15s)", SocialSdkConsts.CLOSE_ABNORMAL)
-                }
-                // Fetch the Discord user profile using the gateway token (if available)
+
+                // Fetch the Discord user profile using the gateway/OAuth token if already stored.
                 val token = Prefs[Prefs.TOKEN, ""]
                     .takeIf { it.isNotBlank() }
                     ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
@@ -279,15 +301,18 @@ fun UserScreen(
                     persistDiscordUser(
                         user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
                     )
-                    onRefreshUser()
-                } else {
-                    // Even without a token, local RPC connection is established
-                    onRefreshUser()
                 }
+                onRefreshUser()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Propagate coroutine cancellation rather than treating disposal as a login error.
+                throw e
             } catch (e: LocalRpcException) {
+                Log.w("LocalDiscordLogin", "Local Discord login failed: ${e.message} (code=${e.code})")
                 localLoginError = e.message ?: "Local Discord login failed"
+                // Restore non-local connection method when local RPC cannot authenticate.
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
             } catch (e: Exception) {
+                Log.w("LocalDiscordLogin", "Unexpected local Discord login error: ${e.message}")
                 localLoginError = "Unexpected error: ${e.message ?: "Unknown error"}"
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
             } finally {
@@ -544,7 +569,8 @@ fun UserScreen(
 private fun TokenLoginSection(
     onLoginSuccess: () -> Unit = {},
 ) {
-    var token by remember { mutableStateOf("") }
+    // State-based text field state replaces mutableStateOf(String) for OutlinedTextField(state = ...).
+    val tokenState = rememberTextFieldState()
     var isSubmitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -562,18 +588,17 @@ private fun TokenLoginSection(
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            value = token,
-            onValueChange = { token = it },
+            state = tokenState,
             label = { Text("Account Token") },
             placeholder = { Text("Paste your Discord account token here") },
-            singleLine = true,
-            maxLines = 1,
+            // TextFieldLineLimits.SingleLine replaces singleLine = true and maxLines = 1.
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = {
-                val value = token.trim()
+                val value = tokenState.text.toString().trim()
                 if (value.isBlank()) {
                     error = "Please paste a valid Discord account token"
                     return@Button
