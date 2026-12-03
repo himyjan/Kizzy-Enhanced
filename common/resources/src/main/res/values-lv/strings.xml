@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Izvēlieties, kā Kizzy savienojas ar Discord</string>
     <string name="currently_using">Pašlaik izmanto: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (jūsu Discord konts)</string>
+    <string name="rpc_connection_method_local">Vietējā Discord lietotne (bez pieteikšanās)</string>
     <string name="discord_oauth2_authorize">Savienoties ar Discord</string>
     <string name="discord_oauth2_authorize_desc">Atļaujiet Kizzy rādīt jūsu aktivitāti savā Discord profilā</string>
     <string name="discord_oauth2_client_id">Discord OAuth klienta ID</string>

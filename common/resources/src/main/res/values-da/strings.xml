@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Vælg, hvordan Kizzy forbinder til Discord</string>
     <string name="currently_using">Bruger i øjeblikket: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (din Discord-konto)</string>
+    <string name="rpc_connection_method_local">Lokal Discord-app (ingen login)</string>
     <string name="discord_oauth2_authorize">Forbind til Discord</string>
     <string name="discord_oauth2_authorize_desc">Tillad Kizzy at vise din aktivitet på din Discord-profil</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>

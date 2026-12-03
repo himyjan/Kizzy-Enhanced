@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Ընտրեք, թե ինչպես է Kizzy-ն միանում Discord-ին</string>
     <string name="currently_using">Ընթացիկում օգտագործվում է՝ %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ձեր Discord հաշվին)</string>
+    <string name="rpc_connection_method_local">Տեղային Discord հավելված (առանց մուտք գործելու)</string>
     <string name="discord_oauth2_authorize">Միանալ Discord-ին</string>
     <string name="discord_oauth2_authorize_desc">Թույլ տվեք Kizzy-ին ցույց տալ ձեր ակտիվությունը ձեր Discord պրոֆիլում</string>
     <string name="discord_oauth2_client_id">Discord OAuth հաճախորդի ID</string>

@@ -11,6 +11,8 @@
 
 package com.himyjan.kizzy.data.rpc
 
+import android.content.Context
+import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.OAuthAppCredential
@@ -19,8 +21,10 @@ import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_1
 import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_2
 import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_3
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
+import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +39,7 @@ import kotlinx.coroutines.launch
  */
 @Singleton
 class MultiRpcManager @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val kizzyRepository: KizzyRepository,
     private val logger: Logger,
 ) : CoroutineScope {
@@ -49,7 +54,7 @@ class MultiRpcManager @Inject constructor(
 
     private data class BuiltSession(
         val rpc: KizzyRPC,
-        val socket: DiscordWebSocketImpl,
+        val socket: DiscordWebSocket,
     )
 
     private val lock = Any()
@@ -356,7 +361,7 @@ class MultiRpcManager @Inject constructor(
             appId
         }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
-        val socket = createSocket(credential, instanceId)
+        val socket = createSocket(credential, instanceId, resolvedAppId)
         val rpc = KizzyRPC(
             token = formattedToken,
             kizzyRepository = kizzyRepository,
@@ -370,7 +375,7 @@ class MultiRpcManager @Inject constructor(
         return BuiltSession(rpc = rpc, socket = socket)
     }
 
-    private suspend fun connectSocketSafely(socket: DiscordWebSocketImpl, instanceId: String) {
+    private suspend fun connectSocketSafely(socket: DiscordWebSocket, instanceId: String) {
         try {
             socket.connect()
         } catch (e: CancellationException) {
@@ -479,7 +484,18 @@ class MultiRpcManager @Inject constructor(
         else -> "slot_$slotId"
     }
 
-    private fun createSocket(credential: OAuthAppCredential, instanceId: String): DiscordWebSocketImpl {
+    /**
+     * Creates the transport for a session. When the user selects the local
+     * connection method, presence is delivered through Discord's installed app
+     * over binder IPC (no token). Otherwise the remote gateway socket is used.
+     */
+    private fun createSocket(credential: OAuthAppCredential, instanceId: String, appId: String): DiscordWebSocket {
+        if (Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL
+        ) {
+            return LocalDiscordWebSocket(context, appId)
+        }
+
         val token = Prefs.formatIdentifyToken(credential.token)
         val browser = "Discord Android"
         val os = "Android"

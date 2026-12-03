@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord सोबत कसे जोडते याचे निवडा</string>
     <string name="currently_using">सध्या वापरात: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (तुमचा Discord खाते)</string>
+    <string name="rpc_connection_method_local">स्थानिक Discord ऐप (कोणताही लॉगिन नाही)</string>
     <string name="discord_oauth2_authorize">Discord सोबत जोडा</string>
     <string name="discord_oauth2_authorize_desc">तुमच्या Discord प्रोफाइलवर तुमची क्रिया दाखवण्यासाठी Kizzy ला परवानगी द्या</string>
     <string name="discord_oauth2_client_id">Discord OAuth क्लायंट ID</string>

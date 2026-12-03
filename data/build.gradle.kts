@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.hilt.work)
     implementation(projects.common.resources)
     implementation(projects.gateway)
+    implementation(projects.discordIpc)
     testImplementation(libs.junit)
 
     // Hilt annotation processor

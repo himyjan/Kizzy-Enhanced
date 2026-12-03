@@ -371,6 +371,7 @@
     <string name="rpc_connection_method_desc">ជ្រើសរើសថា Kizzy តាស់ភ្ជាប់ទៅ Discord យ៉ាងណា</string>
     <string name="currently_using">កំពុងប្រើបច្ចុប្បន្ន៖ %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (គណនី Discord របស់អ្នក)</string>
+    <string name="rpc_connection_method_local">កម្មវិធី Discord ក្នុងស្រុក (គ្មានការចូល)</string>
     <string name="discord_oauth2_authorize">តាស់ភ្ជាប់ទៅ Discord</string>
     <string name="discord_oauth2_authorize_desc">អនុញ្ញាតឱ្យ Kizzy បង្ហាញសកម្មភាពរបស់អ្នកនៅលើប្រូបហ្វីល Discord របស់អ្នក</string>
     <string name="discord_oauth2_client_id">លេខសម្គាល់អតិថិជន Discord OAuth</string>

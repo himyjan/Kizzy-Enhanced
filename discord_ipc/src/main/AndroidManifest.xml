@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        Targeted package visibility for Android 11+ (API 30+). Required so
+        resolveService() can find Discord's local RPC service even in the Play
+        flavor where QUERY_ALL_PACKAGES is removed. Only the packages that ship
+        Discord's Social SDK RPC service are declared.
+    -->
+    <queries>
+        <intent>
+            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
+        </intent>
+        <package android:name="com.discord" />
+        <package android:name="app.revenge" />
+        <package android:name="cocobo1.pupu.app" />
+    </queries>
+</manifest>

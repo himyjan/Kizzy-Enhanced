@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Kizzy သည် Discord ကို မည်လိုချိတ်မည်ကို ရွေးပါ</string>
     <string name="currently_using">လက်ရှိ အသုံးပြုနေသည်: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (သင့် Discord အကောင့်)</string>
+    <string name="rpc_connection_method_local">ဒေသတွင်း Discord အက်ပ် (လော်ဂင်မရှိ)</string>
     <string name="discord_oauth2_authorize">Discord နှင့် ချိတ်ပါ</string>
     <string name="discord_oauth2_authorize_desc">သင့် Discord အမှာတစ်ခုတွင် လှုပ်ရှားမှုကို ပြသို့ Kizzy ကို ခွင့်ပြုပါ</string>
     <string name="discord_oauth2_client_id">Discord OAuth ကလိုင့် ID</string>

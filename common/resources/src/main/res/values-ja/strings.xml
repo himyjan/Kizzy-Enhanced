@@ -365,6 +365,7 @@
     <string name="rpc_connection_method_desc">Kizzy が Discord に接続する方式を選択します</string>
     <string name="currently_using">現在使用中: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth（Discord アカウント）</string>
+    <string name="rpc_connection_method_local">ローカル Discord アプリ（ログイン不要）</string>
     <string name="discord_oauth2_authorize">Discord に接続</string>
     <string name="discord_oauth2_authorize_desc">Kizzy が Discord プロフィールにアクティビティを表示できるように許可します</string>
     <string name="discord_oauth2_client_id">Discord OAuthクライアントID</string>

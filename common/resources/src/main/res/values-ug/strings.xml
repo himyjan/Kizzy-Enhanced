@@ -364,6 +364,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord قا ئۇلايدىغان ئۇسۇلنى تاللاڭ</string>
     <string name="currently_using">نۆۋەتتە ئىشلىتىلىۋاتقىنى: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (سىزنىڭ Discord ھېساباتىڭىز)</string>
+    <string name="rpc_connection_method_local">يەرلىك Discord ئەپى (كىرىش يوق)</string>
     <string name="discord_oauth2_authorize">Discord قا ئۇلىنىش</string>
     <string name="discord_oauth2_authorize_desc">Kizzy غا سىزنىڭ Discord پروفايلىڭىزدىكى ئېشغىلىڭىزنى كۆرسىتىشكە رۇخسەت بېرىڭ</string>
     <string name="discord_oauth2_client_id">Discord OAuth خېرىدار كىملىكى</string>

@@ -367,6 +367,7 @@
     <string name="rpc_connection_method_desc">ਚੁਣੋ ਕਿ Kizzy Discord ਨਾਲ ਕਿਵੇਂ ਜੁੰਦਾ ਹੈ</string>
     <string name="currently_using">ਹੁਣ ਵਰਤ ਰਿਹਾ: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ਤੁਹਾਡਾ Discord ਖਾਤਾ)</string>
+    <string name="rpc_connection_method_local">ਸਥਾਨਕ Discord ਐਪ (ਕੋਈ ਲੌਗਇਨ ਨਹੀਂ)</string>
     <string name="discord_oauth2_authorize">Discord ਨਾਲ ਜੋੜੋ</string>
     <string name="discord_oauth2_authorize_desc">"Kizzy ਨੂੰ ਆਪਣੀ Discord ਪ੍ਰੋਫਾਈਲ \'ਤੇ ਆਪਣੀ ਸਰਗਰਮੀ ਦਿਖਾਉਣ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ"</string>
     <string name="discord_oauth2_client_id">Discord OAuth ਕਲਾਇੰਟ ID</string>

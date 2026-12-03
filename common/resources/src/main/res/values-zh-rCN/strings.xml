@@ -364,6 +364,7 @@
     <string name="rpc_connection_method_desc">选择 Kizzy 如何连接到 Discord</string>
     <string name="currently_using">当前使用：%1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth（你的 Discord 账号）</string>
+    <string name="rpc_connection_method_local">本地 Discord 应用（无需登录）</string>
     <string name="discord_oauth2_authorize">连接到 Discord</string>
     <string name="discord_oauth2_authorize_desc">允许 Kizzy 在你的 Discord 个人资料上显示你的活动状态</string>
     <string name="discord_oauth2_client_id">Discord OAuth 客户端 ID</string>

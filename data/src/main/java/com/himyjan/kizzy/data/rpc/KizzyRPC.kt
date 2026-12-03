@@ -325,7 +325,15 @@ class KizzyRPC @Inject constructor(
 
     fun isRpcRunning(): Boolean = discordWebSocket.isWebSocketConnected()
 
-    private fun isUserTokenValid(): Boolean = token.isNotBlank()
+    /**
+     * The local transport talks to the installed Discord app over binder IPC and
+     * needs no token; remote gateway sessions still require a valid token.
+     */
+    private fun isUserTokenValid(): Boolean {
+        val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL
+        return isLocal || token.isNotBlank()
+    }
 
     fun isOAuth2TokenAvailable(): Boolean =
         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty()

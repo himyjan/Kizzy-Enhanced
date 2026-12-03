@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Kies hoe Kizzy met Discord verbindt</string>
     <string name="currently_using">Huidig gebruikt: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (je Discord-account)</string>
+    <string name="rpc_connection_method_local">Lokale Discord-app (geen aanmelding)</string>
     <string name="discord_oauth2_authorize">Verbinden met Discord</string>
     <string name="discord_oauth2_authorize_desc">Sta Kizzy toe je activiteit op je Discord-profiel te tonen</string>
     <string name="discord_oauth2_client_id">Discord OAuth-client-ID</string>

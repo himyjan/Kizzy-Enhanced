@@ -369,6 +369,7 @@
     <string name="rpc_connection_method_desc">Kizzy-niň Discord-y nähili birikdirýändigi saýlaň</string>
     <string name="currently_using">Häzir ulanylyar: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (siziň Discord hasabyňyz)</string>
+    <string name="rpc_connection_method_local">Ýerli Discord programmasy (giriş ýok)</string>
     <string name="discord_oauth2_authorize">Discord-a birik</string>
     <string name="discord_oauth2_authorize_desc">Kizzy-niň siziň hereketiňizi Discord profiliňizde görkezmegine rugsat beriň</string>
     <string name="discord_oauth2_client_id">Discord OAuth Mijiz ID</string>

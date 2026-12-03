@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">चिनो Kizzy Discord सङ्गः कथं सम्बद्धवति</string>
     <string name="currently_using">वर्तमान-प्रयोगः: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (भवतः Discord खाता)</string>
+    <string name="rpc_connection_method_local">स्थानीय Discord अनुप्रयोग (कोई लॉगिन नहि)</string>
     <string name="discord_oauth2_authorize">Discord सङ्गः सम्बद्धवतु</string>
     <string name="discord_oauth2_authorize_desc">Kizzy एतत् भवतः Discord प्रोफैले आपदाम् दर्शयितुम् अनुमन्यताम्</string>
     <string name="discord_oauth2_client_id">Discord OAuth-क्लाएण्ट्-ID</string>

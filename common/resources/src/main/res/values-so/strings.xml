@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Dooro sida Kizzy ugu xiriiro Discord</string>
     <string name="currently_using">Waxa hadda la isticmaalayo: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (miisaankaada Discord)</string>
+    <string name="rpc_connection_method_local">App-ka Discord ee deegaanka (gelitaan la\'aan)</string>
     <string name="discord_oauth2_authorize">Ku xiriir Discord</string>
     <string name="discord_oauth2_authorize_desc">U oggolow in Kizzy uu muujinayo dhaqdhaqaaqiiintaada profilkaaga Discord</string>
     <string name="discord_oauth2_client_id">Lambarka Macmiilka Discord OAuth</string>
