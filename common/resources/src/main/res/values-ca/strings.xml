@@ -352,7 +352,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Inicia sessió amb Discord</string>
+    <string name="login_with_discord">Inicia sessió amb el Discòrdia Gateway</string>
+    <string name="login_with_local_discord_app">Inicia sessió amb l\'aplicació local de Discòrdia</string>
     <string name="paste_account_token">Enganxa manualment el teu testimoni de compte</string>
     <string name="logged_in">Sessió iniciada</string>
     <string name="logout">Tanca la sessió</string>

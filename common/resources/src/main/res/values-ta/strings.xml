@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord மூலம் உள்ளே setzten</string>
+    <string name="login_with_discord">டிஸ்கார்ட் گیட்வே வழி லாக் இன் பண்ணுங்க</string>
+    <string name="login_with_local_discord_app">ஊரேன் டிஸ்கார்ட் ऍப்பை வழி லாக் இன் பண்ணுங்க</string>
     <string name="paste_account_token">உங்கள் கணக்கு டோக்கன் கைமுறையில் ஒட்டுங்கள்</string>
     <string name="logged_in">உள்ளே நுழைந்தது</string>
     <string name="logout">லாக்ஔட்டே</string>

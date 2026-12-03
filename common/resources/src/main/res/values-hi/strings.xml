@@ -350,7 +350,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">डिस्कॉर्ड से लॉग इन करें</string>
+    <string name="login_with_discord">डिस्कॉर्ड गेटवे से लॉग इन करें</string>
+    <string name="login_with_local_discord_app">स्थानीय Discord ऐप से लॉग इन करें</string>
     <string name="paste_account_token">अपने खाते का टोकन मैन्युअल रूप से पेस्ट करें</string>
     <string name="logged_in">लॉग इन</string>
     <string name="logout">लॉगआउट</string>

@@ -409,14 +409,16 @@ class ManualRpc : Service(), RpcTargetHost {
                 contentText = getString(R.string.rich_presence_active),
             )
             try {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
-                } else {
+                // Android 14+ (API 34 / UPSIDE_DOWN_CAKE) requires explicit FGS type specification matching Manifest declaration.
+                // SPECIAL_USE was introduced in API 34; passing it on API 29-33 causes IllegalArgumentException.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     startForeground(
                         Constants.NOTIFICATION_ID_MANUAL_RPC,
                         foregroundNotification,
                         FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                     )
+                } else {
+                    startForeground(Constants.NOTIFICATION_ID_MANUAL_RPC, foregroundNotification)
                 }
             } catch (e: Exception) {
                 logger.e(TAG, "Failed to start foreground service: ${e.message}")

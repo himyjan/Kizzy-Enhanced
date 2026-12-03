@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Ingia kwa Discord</string>
+    <string name="login_with_discord">Ingia kwa Diskadi Gateway</string>
+    <string name="login_with_local_discord_app">Ingia kwa programu ya Diskadi ya eneo</string>
     <string name="paste_account_token">Bandika kwa mikono tokeni ya akaunti yako</string>
     <string name="logged_in">Imeingia</string>
     <string name="logout">Ondoka</string>

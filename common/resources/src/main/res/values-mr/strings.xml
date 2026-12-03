@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord सह लॉग इन करा</string>
+    <string name="login_with_discord">डिस्कॉर्ड गेटेव्हा द्वारे लॉग इन करा</string>
+    <string name="login_with_local_discord_app">स्थळ Discord ऍप द्वारे लॉग इन करा</string>
     <string name="paste_account_token">खात्याचा टोकन मॅन्युअली पेस्ट करा</string>
     <string name="logged_in">लॉग इन केले</string>
     <string name="logout">लॉगआउट</string>

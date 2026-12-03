@@ -19,6 +19,7 @@ import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.preference.PreferenceConfig
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.initializeThemePrefs
 import dagger.hilt.android.HiltAndroidApp
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -92,14 +93,15 @@ class App : Application(), Configuration.Provider {
         } catch (_: Exception) {
         }
 
-        // NOTE: PreferenceConfig.apply(this) is intentionally NOT called here.
-        // Prefs.initDataStore(context) (which touches DataStore + SecurePrefs/Keystore)
-        // is deferred to a background coroutine below to avoid blocking the main thread
-        // during cold start.
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
+                    // Initialize PreferenceConfig (ThemePrefs) first - fast, no disk I/O.
+                    PreferenceConfig.apply(applicationContext)
+                    // Then initialize DataStore + SecurePrefs (disk I/O) in background.
                     Prefs.initDataStore(applicationContext)
+                    // Initialize ThemePrefs theme state - requires DataStore to be ready.
+                    initializeThemePrefs()
                 }
             } catch (e: Exception) {
                 Log.e(LogTags.APP, "Failed to initialize Prefs DataStore", e)

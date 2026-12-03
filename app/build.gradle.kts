@@ -43,16 +43,18 @@ android {
     productFlavors {
         create("play") {
             dimension = "distribution"
-            // Play 商店版：不直接安装 APK，走 Play 商店更新机制
+            // Play Store Variant:
+            // Package Name: com.himyjan.kizzy.play
+            // ADB Launch: adb shell am start -n com.himyjan.kizzy.play/com.himyjan.kizzy.MainActivity
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
-            // 与 GitHub 版使用不同的 applicationId，避免在同一设备冲突
             applicationIdSuffix = ".play"
         }
         create("github") {
             dimension = "distribution"
-            // GitHub 版：可直接下载安装 APK
+            // GitHub Release Variant:
+            // Package Name: com.himyjan.kizzy.github
+            // ADB Launch: adb shell am start -n com.himyjan.kizzy.github/com.himyjan.kizzy.MainActivity
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "true")
-            // 与 Play 商店版使用不同的 applicationId，避免在同一设备冲突
             applicationIdSuffix = ".github"
         }
     }

@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Pierakstīties ar Discord</string>
+    <string name="login_with_discord">Pieslēgties ar Discord Gateway</string>
+    <string name="login_with_local_discord_app">Pieslēgties ar vietējo Discord lietotni</string>
     <string name="paste_account_token">Ielīmē savu konta toķenu manuāli</string>
     <string name="logged_in">Pieslēdzies</string>
     <string name="logout">Iziet no konta</string>

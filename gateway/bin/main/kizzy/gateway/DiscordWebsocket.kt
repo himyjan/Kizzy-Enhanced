@@ -7,7 +7,7 @@ import kotlinx.coroutines.CoroutineScope
  * Contract for a Discord Gateway WebSocket session capable of managing connection lifecycle,
  * sending presence updates, and notifying callers when active presence is lost or replaced.
  */
-sealed interface DiscordWebSocket : CoroutineScope {
+interface DiscordWebSocket : CoroutineScope {
     /**
      * Opens or re-opens the gateway connection.
      */

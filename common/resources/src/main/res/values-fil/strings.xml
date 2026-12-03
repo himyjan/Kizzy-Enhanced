@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Mag-login gamit ang Discord</string>
+    <string name="login_with_discord">Mag-log in sa pamamagitan ng Discord Gateway</string>
+    <string name="login_with_local_discord_app">Mag-log in sa pamamagitan ng lokal na Discord app</string>
     <string name="paste_account_token">I-paste nang manwal ang token ng account mo</string>
     <string name="logged_in">Nakapasok</string>
     <string name="logout">Mag-logout</string>

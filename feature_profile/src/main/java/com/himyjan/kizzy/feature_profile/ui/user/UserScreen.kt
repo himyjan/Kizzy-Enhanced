@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,7 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.model.user.User
+import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.discord_ipc.LocalDiscordRpcClient
+import com.himyjan.kizzy.discord_ipc.LocalRpcException
+import com.himyjan.kizzy.discord_ipc.RpcConnectionState
+import com.himyjan.kizzy.discord_ipc.SocialSdkConsts
 import com.himyjan.kizzy.feature_profile.fetchDiscordUser
 import com.himyjan.kizzy.feature_profile.fetchDiscordUserProfile
 import com.himyjan.kizzy.feature_profile.fetchUserInfo
@@ -69,6 +75,7 @@ import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
 import com.himyjan.kizzy.ui.components.shimmer.ShimmerProfileCard
 import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /*
@@ -104,9 +111,15 @@ fun UserScreen(
     var clearScrobblingOnLogout by remember { mutableStateOf(false) }
     var oauth2Error by remember { mutableStateOf("") }
     var isAuthorizing by remember { mutableStateOf(false) }
+    var localLoginError by remember { mutableStateOf("") }
+    var isLocalAuthorizing by remember { mutableStateOf(false) }
 
     val discordAuth = remember(ctx, authTabLauncher) {
         DiscordOAuth2Auth(context = ctx, authTabLauncher = authTabLauncher)
+    }
+
+    val localRpcClient = remember(ctx) {
+        LocalDiscordRpcClient(ctx.applicationContext)
     }
 
     DisposableEffect(discordAuth, onBindAuthTabCallback) {
@@ -153,6 +166,64 @@ fun UserScreen(
                 oauth2Error = "Unexpected error: ${e.message ?: "Unknown error"}"
             } finally {
                 isAuthorizing = false
+            }
+        }
+    }
+
+    fun startLocalLogin() {
+        localLoginError = ""
+        val hostActivity = activity
+        if (hostActivity == null) {
+            localLoginError = "Unable to launch local Discord login from current context"
+            return
+        }
+        isLocalAuthorizing = true
+        scope.launch {
+            try {
+                // Use local Discord app connection (no OAuth/token required)
+                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
+                val appId = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
+                    .takeIf { it.isNotBlank() } ?: Constants.APPLICATION_ID
+                localRpcClient.connect(appId)
+                // Wait briefly for the connection to become ready
+                var ready = false
+                for (i in 1..30) {
+                    if (localRpcClient.state.value == RpcConnectionState.READY) {
+                        ready = true
+                        break
+                    }
+                    delay(100L)
+                }
+                if (!ready) {
+                    throw LocalRpcException("Local Discord app did not respond", SocialSdkConsts.CLOSE_ABNORMAL)
+                }
+                // Fetch the Discord user profile using the gateway token (if available)
+                val token = Prefs[Prefs.TOKEN, ""]
+                    .takeIf { it.isNotBlank() }
+                    ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+                val user = if (token.isNotBlank()) {
+                    fetchDiscordUser(token)
+                } else {
+                    null
+                }
+                if (user != null) {
+                    val profileBio = fetchDiscordUserProfile(token)
+                    persistDiscordUser(
+                        user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
+                    )
+                    onRefreshUser()
+                } else {
+                    // Even without a token, local RPC connection is established
+                    onRefreshUser()
+                }
+            } catch (e: LocalRpcException) {
+                localLoginError = e.message ?: "Local Discord login failed"
+                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+            } catch (e: Exception) {
+                localLoginError = "Unexpected error: ${e.message ?: "Unknown error"}"
+                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+            } finally {
+                isLocalAuthorizing = false
             }
         }
     }
@@ -282,13 +353,51 @@ fun UserScreen(
                             )
                         }
                         Spacer(Modifier.height(24.dp))
-                        DiscordLoginButton(
-                            onClick = { startOAuth() },
-                            enabled = !isAuthorizing
-                        )
-                        if (oauth2Error.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(text = oauth2Error, color = MaterialTheme.colorScheme.error)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            DiscordLoginButton(
+                                onClick = { startOAuth() },
+                                enabled = !isAuthorizing && !isLocalAuthorizing,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.login_with_discord_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (oauth2Error.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(text = oauth2Error, color = MaterialTheme.colorScheme.error)
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            ElevatedButton(
+                                onClick = { startLocalLogin() },
+                                enabled = !isAuthorizing && !isLocalAuthorizing,
+                                colors = ButtonDefaults.elevatedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = if (isLocalAuthorizing) "Connecting..." else stringResource(
+                                        id = R.string.login_with_local_discord_app
+                                    ),
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.login_with_local_discord_app_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (localLoginError.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(text = localLoginError, color = MaterialTheme.colorScheme.error)
+                            }
                         }
                         Spacer(Modifier.height(16.dp))
                         TokenLoginSection(onLoginSuccess = onRefreshUser)

@@ -65,7 +65,7 @@
         </provider>
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.himyjan.kizzy.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustNothing">

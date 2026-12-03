@@ -349,7 +349,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Se connecter avec Discord</string>
+    <string name="login_with_discord">Se connecter avec Discord Gateway</string>
+    <string name="login_with_local_discord_app">Se connecter avec l\'application Discord locale</string>
     <string name="paste_account_token">Collez votre jeton de compte manuellement</string>
     <string name="logged_in">Connecté</string>
     <string name="logout">Déconnexion</string>

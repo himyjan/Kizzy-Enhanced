@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord арқылы кіру</string>
+    <string name="login_with_discord">Discord Gateway арқылы кіріңіз</string>
+    <string name="login_with_local_discord_app">Орындақ Discord бағдарламасы арқылы кіріңіз</string>
     <string name="paste_account_token">Оралу токеніңізді қолмен күшіріңіз</string>
     <string name="logged_in">Кірген</string>
     <string name="logout">Шығу</string>

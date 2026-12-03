@@ -350,7 +350,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Login dengan Discord</string>
+    <string name="login_with_discord">Masuk melalui Discord Gateway</string>
+    <string name="login_with_local_discord_app">Masuk melalui aplikasi Discord lokal</string>
     <string name="paste_account_token">Tempel token akun secara manual</string>
     <string name="logged_in">Sudah masuk</string>
     <string name="logout">Keluar</string>

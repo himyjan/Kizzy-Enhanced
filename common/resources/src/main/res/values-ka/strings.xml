@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord-ით შესვლა</string>
+    <string name="login_with_discord">შესვლა Discord Gateway-ით</string>
+    <string name="login_with_local_discord_app">შესვლა ადგილური Discord აპლიკაცი</string>
     <string name="paste_account_token">ანგარიშის ტოკენი ხელით ჩასვით</string>
     <string name="logged_in">შესულია</string>
     <string name="logout">გამოსვლა</string>

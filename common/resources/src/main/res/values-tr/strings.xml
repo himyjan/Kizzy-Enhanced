@@ -349,7 +349,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord ile Giriş Yap</string>
+    <string name="login_with_discord">Discord Gateway ile giriş yapın</string>
+    <string name="login_with_local_discord_app">Yerel Discord uygulamasıyla giriş yapın</string>
     <string name="paste_account_token">Hesap jetonunu elle yapıştırın</string>
     <string name="logged_in">Oturum açıldı</string>
     <string name="logout">Çıkış yap</string>

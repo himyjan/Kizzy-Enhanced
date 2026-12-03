@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Logige sisse Discordi kaudu</string>
+    <string name="login_with_discord">Logi sisse Discord Gateway\'i kaudu</string>
+    <string name="login_with_local_discord_app">Logi sisse kohaliku Discord rakenduse kaudu</string>
     <string name="paste_account_token">Kleepi kontotoken käsitsi</string>
     <string name="logged_in">Sisse logitud</string>
     <string name="logout">Logi välja</string>

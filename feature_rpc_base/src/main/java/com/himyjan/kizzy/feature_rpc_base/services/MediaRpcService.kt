@@ -504,7 +504,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             .build()
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 10+ (API 29 / Q) introduced FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK.
+            // Android 14+ (API 34) strictly enforces matching the FOREGROUND_SERVICE_MEDIA_PLAYBACK permission.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
                     com.himyjan.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
                     basicNotification,

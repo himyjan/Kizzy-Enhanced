@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Kirjaudu sisään Discordilla</string>
+    <string name="login_with_discord">Kirjaudu sisään Discord Gatewayn kautta</string>
+    <string name="login_with_local_discord_app">Kirjaudu sisään paikallisen Discord-sovelluksen kautta</string>
     <string name="paste_account_token">Liitä tilisi tunniste manuaalisesti</string>
     <string name="logged_in">Kirjautunut sisään</string>
     <string name="logout">Kirjaudu ulos</string>

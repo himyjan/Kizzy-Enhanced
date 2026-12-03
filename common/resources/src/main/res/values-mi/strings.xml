@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Takiuru ki a Discord</string>
+    <string name="login_with_discord">Hono ki te Discord Gateway</string>
+    <string name="login_with_local_discord_app">Hono ki te app Discord ā-rohe</string>
     <string name="paste_account_token">Whakapirihia tō tohu o te kaute ā-ringa</string>
     <string name="logged_in">Kua takiuru</string>
     <string name="logout">Takahi</string>
