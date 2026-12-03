@@ -135,7 +135,7 @@ fun UserScreen(
         onDispose { onBindAuthTabCallback?.invoke { _, _ -> } }
     }
 
-    // Handle Gateway WebView login result (kizzy://oauth2/callback deep link)
+    // Handle Gateway WebView login result (Discord token extracted via JS hooks from cookies/localStorage)
     val gatewayLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -144,33 +144,22 @@ fun UserScreen(
             isGatewayAuthorizing = false
             return@rememberLauncherForActivityResult
         }
-        val uri = result.data?.data
-        if (uri == null) {
-            gatewayError = "Missing callback data"
+        val token = result.data?.getStringExtra("discord_token")
+        if (token.isNullOrBlank()) {
+            gatewayError = "Missing Discord token from WebView login"
             isGatewayAuthorizing = false
             return@rememberLauncherForActivityResult
         }
-        val code = uri.getQueryParameter("code")
-        if (code.isNullOrBlank()) {
-            gatewayError = "Missing authorization code in callback"
-            isGatewayAuthorizing = false
-            return@rememberLauncherForActivityResult
-        }
+        Log.d("GatewayLogin", "Discord token received via WebView JS hooks")
         scope.launch {
             try {
-                val clientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
-                    .ifBlank { "1571063796418744412" }
-                // Gateway WebView login does not use PKCE verifier
-                val tokenResult = discordAuth.exchangeCodeForToken(
-                    code = code,
-                    verifier = "",
-                    redirectUri = "kizzy://oauth2/callback",
-                    clientId = clientId,
-                )
+                // Use the token directly (no OAuth2 code exchange)
+                Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                val user = fetchDiscordUser(tokenResult.accessToken)
+                Prefs[Prefs.IS_FIRST_LAUNCHED] = false
+                val user = fetchDiscordUser(token)
                 if (user != null) {
-                    val profileBio = fetchDiscordUserProfile(tokenResult.accessToken)
+                    val profileBio = fetchDiscordUserProfile(token)
                     persistDiscordUser(
                         user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
                     )

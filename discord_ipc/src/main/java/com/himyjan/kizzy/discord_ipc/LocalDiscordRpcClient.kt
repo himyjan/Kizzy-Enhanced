@@ -177,15 +177,19 @@ class LocalDiscordRpcClient(
             "Discord app not installed or RPC service not available",
             SocialSdkConsts.INVALID_CLIENT_ID,
         )
+        Log.d(TAG, "Resolved Discord RPC service intent: " + intent.toString())
 
         pendingApplicationId = applicationId
         _state.value = RpcConnectionState.BINDING
-        isBound = try {
+        val bindResult = try {
             appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
         } catch (e: SecurityException) {
             pendingApplicationId = null
-            throw LocalRpcException("bindService denied: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
+            Log.e(TAG, "bindService denied: " + e.message)
+            throw LocalRpcException("bindService denied: " + e.message, SocialSdkConsts.CLOSE_ABNORMAL)
         }
+        Log.d(TAG, "bindService result: " + bindResult)
+        isBound = bindResult
         if (!isBound) {
             pendingApplicationId = null
             _state.value = RpcConnectionState.DISCONNECTED

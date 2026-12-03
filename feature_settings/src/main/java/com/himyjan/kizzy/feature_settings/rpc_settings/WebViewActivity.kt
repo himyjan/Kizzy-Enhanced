@@ -14,7 +14,8 @@ package com.himyjan.kizzy.feature_settings.rpc_settings
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
-import android.webkit.WebResourceRequest
+import android.util.Log
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
@@ -23,12 +24,24 @@ import com.himyjan.kizzy.feature_settings.R
 /**
  * WebViewActivity for gateway login.
  *
- * In some network environments, the system browser cannot access Discord OAuth pages.
- * This activity uses Android WebView to render Discord account authorization login.
+ * Loads Discord's login page in a WebView. After the user logs in, uses JS hooks
+ * to extract Discord's session token from localStorage/cookies (no OAuth2 flow).
+ * Returns the token via activity result.
  */
 class WebViewActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private var tokenResult: String? = null
+
+    /**
+     * JavaScript bridge that receives the Discord token extracted from the page.
+     */
+    private class TokenBridge(private val callback: (String) -> Unit) {
+        @JavascriptInterface
+        fun onTokenReceived(token: String) {
+            callback(token)
+        }
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,16 +52,26 @@ class WebViewActivity : ComponentActivity() {
         webView.settings.domStorageEnabled = true
         webView.settings.javaScriptCanOpenWindowsAutomatically = true
 
-        webView.webViewClient = object : WebViewClient() {
-            @SuppressLint("NewApi")
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val url = request.url.toString()
-                android.util.Log.d("WebViewActivity", "Loading URL: $url")
+        // Register JS bridge so Discord's page can send the extracted token back to Android
+        webView.addJavascriptInterface(TokenBridge { token ->
+            Log.d("WebViewActivity", "Token received via JS bridge: ${token.takeIf { it.isNotBlank() } ?: "empty"}")
+            tokenResult = token.takeIf { it.isNotBlank() }
+            if (tokenResult != null) {
+                val intent = Intent()
+                intent.putExtra("discord_token", tokenResult)
+                setResult(android.app.Activity.RESULT_OK, intent)
+                finish()
+            }
+        }, "Android")
 
-                // When redirecting back to kizzy://oauth2/callback, login is complete
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                Log.d("WebViewActivity", "Loading URL: $url")
+
+                // OAuth2 callback redirect (used when authorize URL is loaded)
                 if (url.startsWith("kizzy://oauth2/callback")) {
                     val intent = Intent()
-                    intent.data = request.url
+                    intent.data = android.net.Uri.parse(url)
                     setResult(android.app.Activity.RESULT_OK, intent)
                     finish()
                     return true
@@ -58,17 +81,61 @@ class WebViewActivity : ComponentActivity() {
                 return false
             }
 
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-                android.util.Log.e("WebViewActivity", "WebView error: ${error.description} (code=${error.errorCode})")
+            override fun onReceivedError(view: WebView, errorCode: Int, description: String, failingUrl: String) {
+                Log.e("WebViewActivity", "WebView error: $description (code=$errorCode, url=$failingUrl)")
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                android.util.Log.d("WebViewActivity", "Page loaded: $url")
+                Log.d("WebViewActivity", "Page loaded: $url")
+                // After login, Discord redirects away from /login. Inject JS to extract the token.
+                url?.let { pageUrl ->
+                    if (pageUrl.contains("discord.com") && !pageUrl.contains("/login") && !pageUrl.contains("/logout")) {
+                        injectTokenExtractor(view)
+                    }
+                }
             }
         }
 
         val url = intent.getStringExtra("url") ?: "https://discord.com/login"
+        Log.d("WebViewActivity", "Loading: $url")
         webView.loadUrl(url)
+    }
+
+    /**
+     * Injects JavaScript into the WebView to read Discord's session token from
+     * localStorage and send it back to Android via the JS bridge.
+     */
+    private fun injectTokenExtractor(view: WebView?) {
+        view ?: return
+        // Avoid injecting multiple times
+        if (tokenResult != null) return
+
+        val js = """
+            (function() {
+                try {
+                    var token = localStorage.getItem('token');
+                    if (token && token.startsWith('MFA.')) {
+                        // MFA token, not the main session token
+                        return;
+                    }
+                    if (token) {
+                        Android.onTokenReceived(token);
+                        return;
+                    }
+                    // Fallback: try reading from Discord's webpack chunks or cookie
+                    var cookieToken = document.cookie.match(/token=([^;]+)/);
+                    if (cookieToken) {
+                        Android.onTokenReceived(cookieToken[1]);
+                    }
+                } catch (e) {
+                    console.error("Token extraction failed:", e);
+                }
+            })();
+        """.trimIndent()
+
+        view.evaluateJavascript(js) { result ->
+            Log.d("WebViewActivity", "JS token extraction result: $result")
+        }
     }
 
     override fun onDestroy() {

@@ -746,10 +746,12 @@ class MetadataResolver @Inject constructor(
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
                 ?.takeIf { it.contains("streetvoice.com") }
+        logger.d("StreetVoice", "getStreetVoiceChannelAvatarUrl: artist=$artist sourceUrl=$sourceUrl")
         val username = extractStreetVoiceUsername(sourceUrl)
             ?: extractStreetVoiceUsername(artist)
             ?: extractStreetVoiceUsername(streetVoiceArtistUrl(sourceUrl))
             ?: return searchStreetVoiceAvatarByArtist(artist)
+        logger.d("StreetVoice", "getStreetVoiceChannelAvatarUrl: username=$username")
         return lookupStreetVoiceAvatar(username)
     }
 
