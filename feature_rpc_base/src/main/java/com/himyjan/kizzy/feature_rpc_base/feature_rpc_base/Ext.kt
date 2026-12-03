@@ -10,13 +10,20 @@ import com.himyjan.kizzy.data.utils.toBitmap
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.statement.bodyAsBytes
 import kotlinx.coroutines.CancellationException
 
 // Reuse a single HttpClient instance across requests for connection pooling.
 private val httpClient = HttpClient(OkHttp) {
+    install(HttpTimeout) {
+        connectTimeoutMillis = 10_000
+        requestTimeoutMillis = 30_000
+        socketTimeoutMillis = 30_000
+    }
     engine {
         config {
+            followRedirects(true)
             retryOnConnectionFailure(true)
         }
     }

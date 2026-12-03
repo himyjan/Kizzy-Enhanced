@@ -6,7 +6,6 @@ import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import jakarta.inject.Inject
@@ -23,6 +22,7 @@ import kotlinx.coroutines.CancellationException
  */
 class MetadataResolver @Inject constructor(
     private val logger: Logger,
+    private val client: HttpClient,
 ) {
 
     companion object {
@@ -52,13 +52,6 @@ class MetadataResolver @Inject constructor(
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/120.0.0.0 Safari/537.36"
-    }
-
-    private val client by lazy {
-        HttpClient(OkHttp) {
-            expectSuccess = false
-            followRedirects = true
-        }
     }
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, AvatarCacheEntry>()
