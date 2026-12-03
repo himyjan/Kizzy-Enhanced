@@ -83,6 +83,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val MEDIA_RPC = "MediaRPC"
 private const val MIN_RPC_INTERVAL_MS = 500L
@@ -1320,13 +1321,22 @@ class MediaRpcService : Service(), RpcTargetHost {
         val finalLargeUrl = largeUrl ?: smallUrl
 
         // When timestamps are enabled but the media source didn't provide an offset,
-        // fall back to Duration.ZERO so Discord shows a timeline starting now.
+        // fall back to currentMediaProgressSec / currentMediaDurationSec so Discord
+        // shows a correct timeline (elapsed time / total duration).
         // We also update commonRpc in place so presenceHash detects the change
         // and the pacer doesn't skip the update thinking content is unchanged.
         val mediaStartOffset = if (enableTimestamps && !isPaused) playingMedia.startOffset else null
         val mediaEndOffset = if (enableTimestamps && !isPaused) playingMedia.endOffset else null
-        val startOffsetVal = if (enableTimestamps && !isPaused) playingMedia.startOffset ?: Duration.ZERO else null
-        val endOffsetVal = if (enableTimestamps && !isPaused) playingMedia.endOffset else null
+        val startOffsetVal = if (enableTimestamps && !isPaused) {
+            playingMedia.startOffset
+                ?: currentMediaProgressSec.coerceAtLeast(0).seconds
+        } else null
+        val endOffsetVal = if (enableTimestamps && !isPaused) {
+            playingMedia.endOffset
+                ?: if (currentMediaDurationSec > 0) {
+                    (currentMediaDurationSec - currentMediaProgressSec).coerceAtLeast(0).seconds
+                } else null
+        } else null
         val commonRpc = CommonRpc(
             name = rpcActivityName,
             type = resolveActivityType(playingMedia, instanceId),
