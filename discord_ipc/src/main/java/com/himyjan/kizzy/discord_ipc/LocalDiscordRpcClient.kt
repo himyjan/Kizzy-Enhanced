@@ -121,6 +121,7 @@ class LocalDiscordRpcClient(
     private val rpcCallback = object : IDiscordRpcCallback.Stub() {
         override fun onFrame(frame: String?) {
             if (frame.isNullOrBlank()) return
+            Log.d(TAG, "onFrame: $frame")
             try {
                 val payload = json.decodeFromString<RpcPayload>(frame)
                 when (payload.command) {
@@ -149,6 +150,7 @@ class LocalDiscordRpcClient(
         }
 
         override fun onClose(code: Int, reason: String?) {
+            Log.d(TAG, "Discord onClose: code=$code reason=$reason")
             handleDisconnected(code, reason)
         }
     }
