@@ -130,5 +130,7 @@ git clone https://github.com/himyjan/Kizzy-Enhanced.git
 
 ✨ [Metrolist](https://github.com/MetrolistGroup/Metrolist) สำหรับการผสานรวม OAuth2 RPC และการสคัม Last.fm
 
+✨ [antisocialcord-kt](https://github.com/Nightdavisao/antisocialcord-kt) สำหรับการเข้าสู่ระบบแอป Discord ในเครื่อง
+
 ## สิทธิ์การใช้งาน (License)
 **Kizzy** เป็นโครงการโอเพน소스ภายใต้สัญญาอนุญาต GNU GPL 3.0 ซึ่งอนุญาตให้คุณใช้งาน อ้างอิง และแก้ไขซอร์สโค้ดได้ฟรี แต่วิพากษ์วิจารณ์ไม่อนุญาตให้นำโค้ดที่แก้ไขและดัดแปลงไปเผยแพร่หรือจำหน่ายเป็นซอฟต์แวร์เชิงพาณิชย์แบบปิดซอร์ส

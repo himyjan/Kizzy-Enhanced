@@ -127,5 +127,7 @@ git clone https://github.com/himyjan/Kizzy-Enhanced.git
 
 ✨ [Metrolist](https://github.com/MetrolistGroup/Metrolist) — интеграция OAuth2 RPC и скробблинг Last.fm
 
+✨ [antisocialcord-kt](https://github.com/Nightdavisao/antisocialcord-kt) — локальный вход в приложение Discord
+
 ## Лицензия
 **Kizzy** — проект с открытым исходным кодом под лицензией GNU GPL 3.0, которая позволяет свободно использовать, изучать и изменять код, но не разрешает распространять изменённый код как закрытое коммерческое ПО.

@@ -130,5 +130,7 @@ Buka proyek di Android Studio, impor, lalu Build dan Run. Build rilis dihasilkan
 
 ✨ [Metrolist](https://github.com/MetrolistGroup/Metrolist) untuk integrasi OAuth2 RPC dan Last.fm scrobbling.
 
+✨ [antisocialcord-kt](https://github.com/Nightdavisao/antisocialcord-kt) untuk login lokal ke aplikasi Discord.
+
 ## Lisensi
 **Kizzy** adalah proyek sumber terbuka di bawah Lisensi Sumber Terbuka GNU GPL 3.0, yang memungkinkan Anda menggunakan, mereferensikan, dan memodifikasi kode sumber secara gratis, tetapi tidak mengizinkan kode yang dimodifikasi dan diturunkan untuk didistribusikan dan dijual sebagai perangkat lunak komersial sumber tertutup.
