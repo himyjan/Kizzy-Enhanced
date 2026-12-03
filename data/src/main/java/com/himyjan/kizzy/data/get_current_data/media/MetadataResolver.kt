@@ -804,7 +804,7 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupStreetVoiceAvatar(username: String): String? {
         cacheGet(streetVoiceAvatarCache, username)?.let { return it }
-        val profileUrl = "https://streetvoice.com/$username"
+        val profileUrl = "https://streetvoice.com/$username/"
         return try {
             val body = client.get(profileUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
@@ -816,7 +816,7 @@ class MetadataResolver @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.v("MediaImage", "StreetVoice avatar fetch failed for $username: ${e.message}")
+            logger.v("MediaImage", "StreetVoice avatar fetch failed for $username at $profileUrl: ${e.message}")
             null
         }
     }
