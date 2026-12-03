@@ -801,25 +801,9 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupStreetVoiceAvatar(username: String): String? {
         cacheGet(streetVoiceAvatarCache, username)?.let { return it }
-        val profileUrl = "https://streetvoice.com/$username"
-        val matched = try {
-            val body = client.get(profileUrl) {
-                headers.append("User-Agent", DESKTOP_USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
-            extractStreetVoiceAvatarFromHtml(body)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MediaImage", "StreetVoice avatar fetch failed for $username at $profileUrl: ${e.message}")
-            null
-        }
-        if (matched != null) {
-            cachePut(streetVoiceAvatarCache, username, matched)
-            return matched
-        }
-        return null
-    }
+        // Try both streetvoice.com and streetvoice.tw as profile hosts
+        val profileUrls = listOf("https://streetvoice.com/$username", "https://streetvoice.tw/$username")
+        for (profileUrl in profileUrls) {
             val matched = try {
                 val body = client.get(profileUrl) {
                     headers.append("User-Agent", DESKTOP_USER_AGENT)
@@ -839,7 +823,6 @@ class MetadataResolver @Inject constructor(
         }
         return null
     }
-
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
         val patterns = listOf(
             Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+"""),
