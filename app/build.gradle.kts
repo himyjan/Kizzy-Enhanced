@@ -62,21 +62,26 @@ android {
     signingConfigs {
         create("release") {
             // Populated from environment variables in CI (see .github/workflows/release.yml).
-            // Left unconfigured for local debug builds.
-            System.getenv("KEYSTORE_FILE")?.let { ksPath ->
-                storeFile = file(ksPath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            } ?: run {
-                // Fallback to debug keystore for local release builds
-                val debugKeystore = file(System.getProperty("user.home") + "/.android/debug.keystore")
-                if (debugKeystore.exists()) {
-                    storeFile = debugKeystore
-                    storePassword = "android"
-                    keyAlias = "androiddebugkey"
-                    keyPassword = "android"
-                }
+            // Strict mode: all four env vars are REQUIRED for release builds.
+            // No debug keystore fallback — accidentally signing release with debug key
+            // would cause INSTALL_FAILED_UPDATE_INCOMPATIBLE for existing users.
+            // Only validate env vars when a release task is actually being executed,
+            // so debug builds can configure without them.
+            val releaseTasks = gradle.startParameter.taskNames.any { it.contains("Release") }
+            if (releaseTasks) {
+                val ksFile = System.getenv("KEYSTORE_FILE")
+                    ?: error("KEYSTORE_FILE environment variable is required for release builds")
+                val ksPassword = System.getenv("KEYSTORE_PASSWORD")
+                    ?: error("KEYSTORE_PASSWORD environment variable is required for release builds")
+                val ksAlias = System.getenv("KEY_ALIAS")
+                    ?: error("KEY_ALIAS environment variable is required for release builds")
+                val ksKeyPassword = System.getenv("KEY_PASSWORD")
+                    ?: error("KEY_PASSWORD environment variable is required for release builds")
+
+                storeFile = file(ksFile)
+                storePassword = ksPassword
+                keyAlias = ksAlias
+                keyPassword = ksKeyPassword
             }
         }
     }

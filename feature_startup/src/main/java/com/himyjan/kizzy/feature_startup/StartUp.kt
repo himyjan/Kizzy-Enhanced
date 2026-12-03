@@ -81,6 +81,7 @@ fun StartUp(
     usageAccessStatus: MutableState<Boolean>,
     mediaControlStatus: MutableState<Boolean>,
     batteryOptimizationStatus: MutableState<Boolean>,
+    enableDirectApkInstall: Boolean = false,
     navigateToLanguages: () -> Unit = {},
     navigateToLogin: () -> Unit = {},
     navigateToHome: () -> Unit = {},
@@ -255,17 +256,21 @@ fun StartUp(
                         description = stringResource(id = R.string.battery_optimization_desc),
                         status = batteryOptimizationStatus.value,
                     ) {
-                        val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        try {
-                            context.startActivity(directIntent)
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                },
-                            )
+                        // Play Store variant does not declare REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        // so skip the battery optimization settings shortcut on Play variant.
+                        if (enableDirectApkInstall) {
+                            val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            }
+                            try {
+                                context.startActivity(directIntent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.fromParts("package", context.packageName, null)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
