@@ -5,77 +5,78 @@ import kotlinx.serialization.Serializable
 
 /**
  * Navigation 3 destination keys for Kizzy.
- * Every key implements [NavKey] and is [@Serializable] so `rememberNavBackStack`
- * can save and restore the back stack across configuration changes and process death.
+ *
+ * Best practices applied:
+ * - Every key implements [NavKey] and is [@Serializable] so [rememberNavBackStack]
+ *   can save and restore the back stack across configuration changes and process death.
+ * - Route keys are grouped by feature area below. When adding a new feature,
+ *   consider moving its route keys into that feature module and assembling them
+ *   here in [entryProvider] (see Kizzy.kt) to keep module coupling low.
+ * - [contentKey] is derived automatically from `key.toString() + key::class.toString()`.
+ *   Avoid giving two routes the same simple name in different packages to prevent
+ *   contentKey collisions.
+ *
+ * Route ownership guide:
+ *   Setup, Home                    -> :app (core app flow)
+ *   MediaRpc, ManualRpc, CustomRpc -> :feature_media_rpc / :feature_manual_rpc / :feature_custom_rpc
+ *   AppsDetection                  -> :feature_apps_rpc
+ *   Profile, RpcPreview            -> :feature_profile
+ *   StyleAndAppearance, Languages, About, RpcSettings, LogsScreen,
+ *   DarkTheme, CustomRpcBoard, Leaderboard, Credits -> :feature_settings
  */
 @Serializable
 sealed interface AppRoute : NavKey {
 
-    // Setup / onboarding destination
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Core app flow — owned by :app                                           │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
-    data object Setup : AppRoute
+    object Setup : AppRoute
 
-    // Primary Home screen destination
     @Serializable
-    data object Home : AppRoute
+    object Home : AppRoute
 
-    // Media RPC screen; pass a non-null [instanceId] when opening a cloned instance
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Media RPC — owned by :feature_media_rpc                        │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
     data class MediaRpc(val instanceId: String? = null) : AppRoute
 
     @Serializable
     data class MediaRpcInstance(val instanceId: String) : AppRoute
 
-    // Manual RPC screen; pass a non-null [instanceId] when opening a cloned instance
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Manual RPC — owned by :feature_manual_rpc                      │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
     data class ManualRpc(val instanceId: String? = null) : AppRoute
 
     @Serializable
     data class ManualRpcInstance(val instanceId: String) : AppRoute
 
-    // Custom RPC screen; pass a non-null [instanceId] when opening a cloned instance
+    @Serializable
+    data class ManualRpcApps(val instanceId: String? = null) : AppRoute
+
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Custom RPC — owned by :feature_custom_rpc                      │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
     data class CustomRpc(val instanceId: String? = null) : AppRoute
 
     @Serializable
     data class CustomRpcInstance(val instanceId: String) : AppRoute
 
-    // Settings drawer and top-bar destinations
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: App Detection — owned by :feature_apps_rpc                     │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
-    data object Profile : AppRoute
+    object AppsDetection : AppRoute
 
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Profile & Account — owned by :feature_profile                  │
+    // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
-    data object StyleAndAppearance : AppRoute
-
-    @Serializable
-    data object Languages : AppRoute
-
-    @Serializable
-    data object About : AppRoute
-
-    @Serializable
-    data object RpcSettings : AppRoute
-
-    @Serializable
-    data object LogsScreen : AppRoute
-
-    @Serializable
-    data object AppsDetection : AppRoute
-
-    @Serializable
-    data object DarkTheme : AppRoute
-
-    @Serializable
-    data object CustomRpcBoard : AppRoute
-
-    @Serializable
-    data object Leaderboard : AppRoute
-
-    @Serializable
-    data object Credits : AppRoute
-
-    @Serializable
-    data class ManualRpcApps(val instanceId: String? = null) : AppRoute
+    object Profile : AppRoute
 
     @Serializable
     data class RpcPreview(
@@ -83,4 +84,34 @@ sealed interface AppRoute : NavKey {
         val avatarUrl: String,
         val instanceId: String? = null,
     ) : AppRoute
+
+    // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Settings — owned by :feature_settings                          │
+    // └─────────────────────────────────────────────────────────────────────────┘
+    @Serializable
+    object StyleAndAppearance : AppRoute
+
+    @Serializable
+    object Languages : AppRoute
+
+    @Serializable
+    object About : AppRoute
+
+    @Serializable
+    object RpcSettings : AppRoute
+
+    @Serializable
+    object LogsScreen : AppRoute
+
+    @Serializable
+    object DarkTheme : AppRoute
+
+    @Serializable
+    object CustomRpcBoard : AppRoute
+
+    @Serializable
+    object Leaderboard : AppRoute
+
+    @Serializable
+    object Credits : AppRoute
 }
