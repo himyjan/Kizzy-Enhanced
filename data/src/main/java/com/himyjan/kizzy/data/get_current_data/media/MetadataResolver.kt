@@ -411,7 +411,7 @@ class MetadataResolver @Inject constructor(
                 val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
                 if (segments.isEmpty()) return@runCatching null
                 val username = segments[0]
-                if (username in listOf("music", "discovery", "activity", "search", "songs")) {
+                if (username in listOf("music", "discovery", "activity", "search", "songs", "tw")) {
                     return@runCatching null
                 }
                 // Preserve the full URL for songs, albums, playlists, and other profile sub-pages.
