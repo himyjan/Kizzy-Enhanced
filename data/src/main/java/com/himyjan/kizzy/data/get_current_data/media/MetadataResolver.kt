@@ -795,7 +795,8 @@ class MetadataResolver @Inject constructor(
         return runCatching {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
-            segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "search", "songs") }
+            // Skip excluded leading segments (locale, category, etc.) to find the actual username.
+            segments.firstOrNull { it !in setOf("music", "discovery", "activity", "search", "songs") }
         }.getOrNull()
     }
 
@@ -1132,7 +1133,7 @@ class MetadataResolver @Inject constructor(
         return runCatching {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
-            val username = segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "search", "songs") }
+            val username = segments.firstOrNull { it !in setOf("music", "discovery", "activity", "search", "songs") }
             username?.let { "https://streetvoice.com/$it" }
         }.getOrNull()
     }
