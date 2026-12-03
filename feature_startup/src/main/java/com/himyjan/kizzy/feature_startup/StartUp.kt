@@ -338,7 +338,7 @@ fun StartUp(
                                             ?: "",
                                     )
                                     ?: stringResource(id = R.string.logged_in)
-                            else -> stringResource(id = R.string.login_with_discord)
+                            else -> stringResource(id = R.string.login_with_discord_gateway)
                         },
                     ) {
                         navigateToLogin()

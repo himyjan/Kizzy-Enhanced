@@ -373,7 +373,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Ngena nge-Discord Gateway</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">Ngena nge-Discord Gateway</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">Ngena ngaphandle kwalokhu i-App ye-Discord yezakhiwo</string>
     <string name="paste_account_token">Namathisela ithokhini ye-akhawunti yakho ngokwesandla</string>
     <string name="logged_in">Ungenile</string>

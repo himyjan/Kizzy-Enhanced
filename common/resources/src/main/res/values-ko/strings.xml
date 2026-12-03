@@ -349,7 +349,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord 게이트웨이로 로그인</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">Discord 게이트웨이로 로그인</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">로컬 Discord 앱으로 로그인</string>
     <string name="paste_account_token">계정 토큰을 수동으로 붙여넣으세요</string>
     <string name="logged_in">로그인됨</string>

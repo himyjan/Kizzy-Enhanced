@@ -348,7 +348,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">డిస్కార్డ్ گیట్వే ద్వారా లాగ్ ఇన్ చేయండి</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">డిస్కార్డ్ گیట్వే ద్వారా లాగ్ ఇన్ చేయండి</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">స్థానిక డిస్కార్డ్ అప్లికేషన్ ద్వారా లాగ్ ఇన్ చేయండి</string>
     <string name="paste_account_token">మీ ఖాతా టోకెన్‌ని మాన్యువల్‌గా అతికించండి</string>
     <string name="logged_in">లాగిన్ అయ్యారు</string>

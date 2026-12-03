@@ -348,7 +348,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">ເຂົ້າລະບົບຜ່ານ Discord Gateway</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">ເຂົ້າລະບົບຜ່ານ Discord Gateway</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">ເຂົ້າລະບົບຜ່ານແອັບ Discord ໃນສະຖານີ</string>
     <string name="paste_account_token">ວາງໂທເກັນບັນຊີຂອງທ່ານດ້ວຍຕົນເອງ</string>
     <string name="logged_in">ເຂົ້າສູ່ລະບົບແລ້ວ</string>
