@@ -45,7 +45,7 @@ fun DiscordUserLoginDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.login_with_discord)) },
+        title = { Text(text = stringResource(R.string.login_with_discord_gateway)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),

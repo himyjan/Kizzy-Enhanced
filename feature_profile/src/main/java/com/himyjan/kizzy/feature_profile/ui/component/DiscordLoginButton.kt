@@ -103,7 +103,7 @@ internal fun DiscordLoginButton(
                 contentDescription = "discord_login",
                 modifier = Modifier.padding(end = 5.dp)
             )
-            Text(text = stringResource(id = R.string.login_with_discord))
+            Text(text = stringResource(id = R.string.login_with_discord_gateway))
         }
     }
 }

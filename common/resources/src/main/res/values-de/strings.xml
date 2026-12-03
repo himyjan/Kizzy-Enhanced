@@ -350,7 +350,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Mit Discord Gateway anmelden</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">Mit Discord Gateway anmelden</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">Mit lokaler Discord-App anmelden</string>
     <string name="paste_account_token">Füge deinen Account-Token manuell ein</string>
     <string name="logged_in">Angemeldet</string>

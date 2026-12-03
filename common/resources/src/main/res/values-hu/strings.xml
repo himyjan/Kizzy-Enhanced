@@ -348,7 +348,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Bejelentkezés Discord Gatewayen keresztül</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">Bejelentkezés Discord Gatewayen keresztül</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">Bejelentkezés helyi Discord alkalmazáson keresztül</string>
     <string name="paste_account_token">Illeszd be a fióktokened kézzel</string>
     <string name="logged_in">Bejelentkezve</string>

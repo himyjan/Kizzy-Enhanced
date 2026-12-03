@@ -348,7 +348,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">透過 Discord 網關登入</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">透過 Discord 網關登入</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">使用本機 Discord 應用程式登入</string>
     <string name="paste_account_token">手動貼上您的帳戶權杖</string>
     <string name="logged_in">已登入</string>

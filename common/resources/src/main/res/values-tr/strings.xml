@@ -349,7 +349,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord Gateway ile giriş yapın</string>
+    <!-- Login via Discord Gateway (WebView; no token required upfront) -->
+    <string name="login_with_discord_gateway">Discord Gateway ile giriş yapın</string>
+    <!-- Login via Discord OAuth2 (AuthTabIntent; requires Discord OAuth2 authorization) -->
+    <string name="login_with_discord_oauth2">Login with Discord OAuth2</string>
     <string name="login_with_local_discord_app">Yerel Discord uygulamasıyla giriş yapın</string>
     <string name="paste_account_token">Hesap jetonunu elle yapıştırın</string>
     <string name="logged_in">Oturum açıldı</string>
