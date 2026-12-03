@@ -475,7 +475,10 @@ class AppDetectionRpcService : Service() {
     private fun isAppDetectionEnabled(): Boolean {
         // The App Detection RPC is enabled while its own RPC type is active. The Media RPC
         // "Show Apps & Games" setting is a separate feature and must not gate this service.
-        return RpcManager.RpcType.AppDetectionRpc in rpcManager.activeRpc.value
+        // Check persisted instance IDs too: the in-memory flow can be stale when the service
+        // is started from a shortcut/tile rather than through RpcManager.switchTo().
+        return RpcManager.RpcType.AppDetectionRpc in rpcManager.activeRpc.value ||
+            Prefs.getActiveRpcInstanceIds().contains(DEFAULT_INSTANCE_ID)
     }
 
     private fun loadEnabledApps(): List<String> {
