@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -115,7 +113,7 @@ fun UserScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var clearScrobblingOnLogout by remember { mutableStateOf(false) }
     var oauth2Error by remember { mutableStateOf("") }
-    var isAuthorizing by remember { mutableStateOf(false) }
+    var isOAuth2Authorizing by remember { mutableStateOf(false) }
     var gatewayError by remember { mutableStateOf("") }
     var isGatewayAuthorizing by remember { mutableStateOf(false) }
     var localLoginError by remember { mutableStateOf("") }
@@ -187,14 +185,14 @@ fun UserScreen(
         }
     }
 
-    fun startOAuth() {
+    fun startOAuth2() {
         oauth2Error = ""
         val hostActivity = activity
         if (hostActivity == null) {
             oauth2Error = "Unable to launch authorization from current context"
             return
         }
-        isAuthorizing = true
+        isOAuth2Authorizing = true
         scope.launch {
             try {
                 val result = discordAuth.authorize(hostActivity)
@@ -224,7 +222,7 @@ fun UserScreen(
             } catch (e: Exception) {
                 oauth2Error = "Unexpected error: ${e.message ?: "Unknown error"}"
             } finally {
-                isAuthorizing = false
+                isOAuth2Authorizing = false
             }
         }
     }
@@ -430,10 +428,10 @@ fun UserScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             DiscordLoginButton(
-                                onClick = { startOAuth() },
-                                enabled = !isAuthorizing && !isLocalAuthorizing,
+                                text = stringResource(R.string.login_with_discord_oauth2),
+                                onClick = { startOAuth2() },
+                                enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
                             )
-                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = stringResource(R.string.login_with_discord_oauth2_desc),
                                 style = MaterialTheme.typography.bodySmall,
@@ -443,10 +441,25 @@ fun UserScreen(
                                 Spacer(Modifier.height(8.dp))
                                 Text(text = oauth2Error, color = MaterialTheme.colorScheme.error)
                             }
+                            DiscordLoginButton(
+                                text = stringResource(R.string.login_with_discord_gateway),
+                                onClick = { startGatewayLogin() },
+                                enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.login_with_discord_gateway_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (gatewayError.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(text = gatewayError, color = MaterialTheme.colorScheme.error)
+                            }
                             Spacer(Modifier.height(16.dp))
                             ElevatedButton(
                                 onClick = { startLocalLogin() },
-                                enabled = !isAuthorizing && !isLocalAuthorizing,
+                                enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
                                 colors = ButtonDefaults.elevatedButtonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
