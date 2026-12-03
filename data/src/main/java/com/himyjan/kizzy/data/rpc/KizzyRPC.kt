@@ -608,6 +608,15 @@ class KizzyRPC @Inject constructor(
             party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
         }
 
+        // Discord renders only the "Playing" header when Activity.name is blank. Fall back to
+        // the detected app name, its package, or a stable default so a presence card is never
+        // sent without a name (another instance with no context must not hide this one).
+        val presenceName = commonRpc.name.takeIf { it.isNotBlank() }
+            ?: commonRpc.appName.takeIf { it.isNotBlank() }
+            ?: commonRpc.packageName.takeIf { it.isNotBlank() }
+            ?: "Kizzy Enhanced"
+        val payload = commonRpc.copy(name = presenceName)
+
         refreshFromPrefs()
 
         if (!isUserTokenValid()) {
@@ -639,10 +648,10 @@ class KizzyRPC @Inject constructor(
         // Keep the legacy builder state in sync so services that use build() for lightweight
         // heartbeats (Manual RPC, App Detection) can re-apply the same presence without
         // hitting "activity name is empty" or sending a card with missing details.
-        applyBuilderState(commonRpc = commonRpc, status = status)
+        applyBuilderState(commonRpc = payload, status = status)
 
         val buttonsSnapshot = snapshotButtons()
-        val hash = presenceHash(commonRpc, buttonsSnapshot)
+        val hash = presenceHash(payload, buttonsSnapshot)
 
         val waitMs: Long = presenceSendMutex.withLock {
             val currentOwner = activeRpcPriority
@@ -716,7 +725,7 @@ class KizzyRPC @Inject constructor(
         val builtPresence = Presence(
             activities = listOf(
                 Activity(
-                    name = commonRpc.name.sanitize(),
+                    name = presenceName.sanitize(),
                     details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
                     state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
                     detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl),
@@ -765,7 +774,7 @@ class KizzyRPC @Inject constructor(
 
         if (rememberLastPresence) {
             rememberLastPresence(
-                commonRpc = commonRpc,
+                commonRpc = payload,
                 buttonsSnapshot = buttonsSnapshot,
                 startOffset = resolvedStartOffset,
                 endOffset = resolvedEndOffset,
