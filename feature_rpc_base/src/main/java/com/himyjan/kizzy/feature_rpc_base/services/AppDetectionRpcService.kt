@@ -96,6 +96,10 @@ class AppDetectionRpcService : Service() {
     private var lastSentPresenceKey: String? = null
     private var lastHadPresence: Boolean = false
 
+    // Cached payload for heartbeats. This service sends presence via updateRPC(), which builds
+    // directly from CommonRpc, so KizzyRPC.build() cannot be used (its activityName is unset).
+    private var lastPublishedAppRpc: CommonRpc? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -308,7 +312,9 @@ class AppDetectionRpcService : Service() {
         }
 
         val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
-        val presenceName = buildPresenceName(appLabel)
+        // Use the detected app name as the activity title, with a collision-safe suffix so
+        // Discord does not merge this card with another instance showing the same app.
+        val presenceName = multiRpc.uniqueActivityName(buildPresenceName(appLabel), currentInstanceId)
         val details = when {
             isGameApp -> "Playing game"
             isAiApp -> "Chatting with AI"
@@ -332,6 +338,8 @@ class AppDetectionRpcService : Service() {
                 type = 0, // Playing activity
                 details = details,
                 state = state,
+                // Pass the resolved app icon so Discord shows the game/app artwork.
+                largeImage = runningApp.largeImage,
                 startOffset = elapsedOffset,
                 endOffset = null,
                 statusDisplayType = null,
@@ -349,6 +357,7 @@ class AppDetectionRpcService : Service() {
 
             lastSentPresenceKey = presenceKey
             lastHadPresence = true
+            lastPublishedAppRpc = commonRpc
 
             // Record the current RpcConfig snapshot so UI/state observers stay synchronized.
             val rpcConfig = RpcConfig(
@@ -365,8 +374,19 @@ class AppDetectionRpcService : Service() {
             rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
         } else if (lastHadPresence) {
             if (rpc.isRpcRunning()) {
-                // Lightweight heartbeat while the same app stays active on a running RPC session.
-                rpc.build(forceRefresh = false, priority = APP_DETECTION_PRIORITY)
+                // Re-apply the cached app presence with a refreshed elapsed offset. build() skips
+                // because this service never populates KizzyRPC's builder activityName.
+                lastPublishedAppRpc?.let { cached ->
+                    val freshStartMs = detectedAppStartMs?.let { start -> (nowMs - start).coerceAtLeast(0L) }
+                    rpc.updateRPC(
+                        commonRpc = if (freshStartMs != null) {
+                            cached.copy(startOffset = freshStartMs.milliseconds)
+                        } else cached,
+                        enableTimestamps = true,
+                        forceRefresh = false,
+                        priority = APP_DETECTION_PRIORITY,
+                    )
+                }
             } else {
                 // Clear cached key if the session was recreated/stopped so the next tick pushes fresh state.
                 lastSentPresenceKey = null
@@ -401,6 +421,7 @@ class AppDetectionRpcService : Service() {
         } finally {
             lastHadPresence = false
             lastSentPresenceKey = null
+            lastPublishedAppRpc = null
         }
     }
 
@@ -420,6 +441,7 @@ class AppDetectionRpcService : Service() {
         activeRpc = null
         lastHadPresence = false
         lastSentPresenceKey = null
+        lastPublishedAppRpc = null
         resetTrackedAppState()
     }
 
@@ -428,6 +450,7 @@ class AppDetectionRpcService : Service() {
         detectedAppPackage = null
         detectedAppStartMs = null
         lastSentPresenceKey = null
+        lastPublishedAppRpc = null
     }
 
     @Suppress("DEPRECATION")
@@ -450,7 +473,9 @@ class AppDetectionRpcService : Service() {
     }
 
     private fun isAppDetectionEnabled(): Boolean {
-        return Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]
+        // The App Detection RPC is enabled while its own RPC type is active. The Media RPC
+        // "Show Apps & Games" setting is a separate feature and must not gate this service.
+        return RpcManager.RpcType.AppDetectionRpc in rpcManager.activeRpc.value
     }
 
     private fun loadEnabledApps(): List<String> {
