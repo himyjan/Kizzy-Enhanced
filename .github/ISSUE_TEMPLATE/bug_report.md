@@ -26,8 +26,8 @@ If applicable, add screenshots to help explain your problem.
 
 **Please complete the following information:**
  - Device: [e.g. Samsung Tab s9 fe]
- - OS: [e.g. android 17 OneUI 8.5]
- - Kizzy Enhance Version [6.2]
+ - OS: [e.g. android 17 OneUI 9.0]
+ - Kizzy Enhance Version [6.2-enhanced-2027xxxxxx]
 
 **Additional context**
 Add any other context about the problem here.
