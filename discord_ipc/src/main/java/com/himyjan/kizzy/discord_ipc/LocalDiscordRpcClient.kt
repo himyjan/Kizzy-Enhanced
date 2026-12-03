@@ -191,7 +191,7 @@ class LocalDiscordRpcClient(
             _state.value = RpcConnectionState.DISCONNECTED
             throw LocalRpcException("Failed to bind to Discord RPC service", SocialSdkConsts.CLOSE_ABNORMAL)
         }
-        startReadyTimeout()
+        // startReadyTimeout() is called in onServiceConnected() after successful bind
     }
 
     /** Convenience overload accepting a numeric application id string. */
