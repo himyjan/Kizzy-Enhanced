@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <!-- Cloud backup is disabled via android:allowBackup="false"; keep this rule
-         explicit so the encrypted preferences file is never backed up. -->
+    <!-- Cloud backup is disabled via android:allowBackup="false"; keep these rules
+         explicit so the encrypted preferences file and keyset are never backed up. -->
     <cloud-backup>
+        <!-- Legacy plaintext prefs file - no longer used but kept for safety. -->
         <exclude domain="sharedpref" path="com.himyjan.kizzy_preferences.xml" />
+        <!-- AndroidKeysetManager keyset SharedPreferences - encrypted key material must not leave device. -->
+        <exclude domain="sharedpref" path="kizzy_secure_prefs.xml" />
+        <!-- Encrypted DataStore file - ciphertext must not be backed up/restored across devices. -->
+        <exclude domain="files" path="datastore/app_preferences.pb" />
     </cloud-backup>
-    <!-- Device transfer: exclude the encrypted preferences file so the ListenBrainz
-         token and other secrets are not transferred to another device. -->
+    <!-- Device transfer: exclude the encrypted preferences file and keyset so secrets
+         are not transferred to another device. -->
     <device-transfer>
         <exclude domain="sharedpref" path="com.himyjan.kizzy_preferences.xml" />
+        <exclude domain="sharedpref" path="kizzy_secure_prefs.xml" />
+        <exclude domain="files" path="datastore/app_preferences.pb" />
     </device-transfer>
 </data-extraction-rules>
