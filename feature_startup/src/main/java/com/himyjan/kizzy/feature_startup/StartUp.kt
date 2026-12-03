@@ -112,20 +112,6 @@ fun StartUp(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    var storagePermissionGranted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            ) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-    val storageLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = { isGranted ->
-                storagePermissionGranted = isGranted
-            },
-        )
     var notificationPostingPerm by remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             mutableStateOf(
@@ -307,18 +293,6 @@ fun StartUp(
                             status = notificationPostingPerm,
                         ) {
                             launcher.launch(POST_NOTIFICATIONS)
-                        }
-                    }
-                } else {
-                    item {
-                        SetupCard(
-                            title = stringResource(id = R.string.storage_access),
-                            description = stringResource(id = R.string.request_for_storage_access),
-                            status = storagePermissionGranted,
-                        ) {
-                            if (!storagePermissionGranted) {
-                                storageLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            }
                         }
                     }
                 }

@@ -34,7 +34,6 @@ sealed interface UiEvent {
         data object TriggerSaveDialog : SheetEvent
         data object TriggerDeleteDialog : SheetEvent
         data object TriggerPreviewDialog : SheetEvent
-        data object TriggerStoragePermissionRequest : SheetEvent
         data object ClearAllFields : SheetEvent
     }
 }

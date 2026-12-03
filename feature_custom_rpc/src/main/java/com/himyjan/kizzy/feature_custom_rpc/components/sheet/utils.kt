@@ -18,7 +18,6 @@ import androidx.compose.ui.res.vectorResource
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.utils.getFileName
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
@@ -32,18 +31,9 @@ internal val FILE_FILTER = FilenameFilter { _: File?, f: String ->
 }
 
 internal fun Context.dir() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-        File(this.filesDir, "Configs")
-    else {
-        val selected = Prefs[Prefs.CONFIGS_DIRECTORY, Constants.DOWNLOADS_DIRECTORY]
-        if (selected == Constants.DOWNLOADS_DIRECTORY)
-            File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "Kizzy"
-            )
-        else
-            File(this.filesDir, "Configs")
-    }
+    // App-scoped storage: filesDir is private to this app, no storage permission needed on any Android version.
+    // Covered by <files-path name="files" path="." /> in provider_paths.xml.
+    File(this.filesDir, "Configs")
 
 internal fun Context.handleUriResult(uri: Uri?, onSuccess: (json: String) -> Unit) {
     if (uri == null)

@@ -374,9 +374,11 @@ private fun launchInstaller(context: Context, downloadId: Long, dm: DownloadMana
         }
     }
 
+    // App-scoped storage: cacheDir/ota_updates is private to this app, no storage permission needed.
+    // Covered by <cache-path name="ota" path="ota_updates/" /> in provider_paths.xml.
     val file = java.io.File(
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        "kizzy-enhanced-update.apk",
+        context.cacheDir,
+        "ota_updates/kizzy-enhanced-update.apk",
     )
 
     val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

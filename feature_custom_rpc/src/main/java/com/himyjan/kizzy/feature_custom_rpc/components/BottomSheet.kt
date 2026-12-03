@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.himyjan.kizzy.resources.R
 import androidx.compose.ui.res.vectorResource
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,9 +68,6 @@ fun BottomSheet(
                 icon = ImageVector.vectorResource(R.drawable.ic_edit),
                 onClick = {
                     dismissAndRun {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            onEvent(UiEvent.SheetEvent.TriggerStoragePermissionRequest)
-                        }
                         onEvent(UiEvent.SheetEvent.TriggerLoadDialog)
                     }
                 },

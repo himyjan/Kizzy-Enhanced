@@ -180,15 +180,6 @@ class CustomScreenViewModel @AssistedInject constructor(
             }
 
             // Sheet Events
-            UiEvent.SheetEvent.TriggerStoragePermissionRequest -> {
-                _uiState.update {
-                    it.copy(
-                        showStoragePermissionRequestDialog = !it.showStoragePermissionRequestDialog,
-                        showBottomSheet = false
-                    )
-                }
-            }
-
             UiEvent.SheetEvent.TriggerDeleteDialog -> {
                 _uiState.update {
                     it.copy(
