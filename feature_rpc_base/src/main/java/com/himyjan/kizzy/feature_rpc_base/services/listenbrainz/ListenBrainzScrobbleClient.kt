@@ -8,8 +8,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import javax.inject.Inject
-import javax.inject.Singleton
+import jakarta.inject.Inject
+import jakarta.inject.Singleton
 
 private const val SUBMIT_LISTENS_URL = "https://api.listenbrainz.org/1/submit-listens"
 private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
