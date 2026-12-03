@@ -77,6 +77,7 @@ import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
 import com.himyjan.kizzy.ui.components.shimmer.ShimmerProfileCard
 import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
+import android.util.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -254,18 +255,26 @@ fun UserScreen(
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
                 val appId = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
                     .takeIf { it.isNotBlank() } ?: Constants.APPLICATION_ID
+                Log.d("LocalDiscordLogin", "Starting local Discord login with appId=$appId")
+                Log.d("LocalDiscordLogin", "Discord installed: ${localRpcClient.isDiscordInstalled()}")
                 localRpcClient.connect(appId)
-                // Wait briefly for the connection to become ready
+                // Wait for the connection to become ready (match RPC_READY_TIMEOUT_MS = 15s)
                 var ready = false
-                for (i in 1..30) {
-                    if (localRpcClient.state.value == RpcConnectionState.READY) {
+                for (i in 1..150) {
+                    val state = localRpcClient.state.value
+                    if (state == RpcConnectionState.READY) {
                         ready = true
+                        Log.d("LocalDiscordLogin", "Local Discord RPC READY after ${i * 100}ms")
                         break
+                    }
+                    if (i % 50 == 0) {
+                        Log.d("LocalDiscordLogin", "Waiting for READY... state=$state (${i * 100}ms elapsed)")
                     }
                     delay(100L)
                 }
                 if (!ready) {
-                    throw LocalRpcException("Local Discord app did not respond", SocialSdkConsts.CLOSE_ABNORMAL)
+                    val finalState = localRpcClient.state.value
+                    throw LocalRpcException("Local Discord app did not respond (state=$finalState after 15s)", SocialSdkConsts.CLOSE_ABNORMAL)
                 }
                 // Fetch the Discord user profile using the gateway token (if available)
                 val token = Prefs[Prefs.TOKEN, ""]
