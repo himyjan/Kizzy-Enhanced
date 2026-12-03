@@ -48,53 +48,93 @@ import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.ui.theme.DISCORD_GREEN
 import java.util.Locale
-import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 
 private val MEDIA_ELAPSED_GREEN = DISCORD_GREEN
-private const val SEVEN_DAYS_MS = 7L * 24 * 60 * 60 * 1000
+private val SEVEN_DAYS: Duration = 7.days
 
-private fun computeTimeline(cfg: RpcConfig?, nowMs: Long): Pair<Float, String> {
+/**
+ * Computes Discord timeline progress and formatted elapsed time for media RPC.
+ *
+ * Best practice: Uses [kotlin.time.Duration] instead of raw [Long] milliseconds.
+ * [RpcConfig.timestampsStart] stores the elapsed offset (ms since activity started)
+ * and [RpcConfig.timestampsStop] stores the remaining offset (ms until activity ends).
+ * Both are Duration offsets from "now", NOT epoch timestamps.
+ *
+ * @param cfg the RPC config containing timestampsStart/timestampsStop as Duration offsets
+ * @param now the current time as an [Instant] (obtained via [Clock.System.now])
+ * @return [Pair] of (progress 0.0-1.0, formatted elapsed time string)
+ */
+private fun computeTimeline(cfg: RpcConfig?, now: kotlin.time.Instant): Pair<Float, String> {
     val type = cfg?.type?.toIntOrNull()
     val isMedia = type == 2 || type == 3
-    val start = cfg?.timestampsStart?.toLongOrNull()
-    val stop = cfg?.timestampsStop?.toLongOrNull()
 
-    if (cfg != null && isMedia && start != null && stop != null) {
-        val difference = stop - start
+    // Read timestamps as Duration offsets from "now", not epoch timestamps.
+    val startOffset: Duration = cfg?.timestampsStart?.toLongOrNull()?.milliseconds ?: Duration.ZERO
+    val endOffset: Duration = cfg?.timestampsStop?.toLongOrNull()?.milliseconds ?: Duration.ZERO
+
+    if (cfg != null && isMedia) {
+        val totalDuration = startOffset + endOffset
+
         if (cfg.paused) {
-            val position = (cfg.pausedPositionMs ?: 0L)
-                .coerceIn(0L, difference.coerceAtLeast(0L))
-            val progress = if (difference > 0L) {
-                position.toFloat() / difference.toFloat()
+            val position = (cfg.pausedPositionMs ?: 0L).milliseconds
+                .coerceIn(Duration.ZERO, totalDuration.coerceAtLeast(Duration.ZERO))
+            val progress = if (totalDuration > Duration.ZERO) {
+                position.inWholeMilliseconds.toFloat() / totalDuration.inWholeMilliseconds.toFloat()
             } else {
                 0f
             }
-            return progress to getFormatFromMs(position)
+            return progress to getFormatFromDuration(position)
         }
-        val elapsed = nowMs - start
-        val progress = if (difference > 0L) {
-            (elapsed.toFloat() / difference.toFloat()).coerceIn(0f, 1f)
+
+        // Elapsed time is the start offset (how long ago the activity started)
+        val elapsed = startOffset
+        val progress = if (totalDuration > Duration.ZERO) {
+            (elapsed.inWholeMilliseconds.toFloat() / totalDuration.inWholeMilliseconds.toFloat())
+                .coerceIn(0f, 1f)
         } else {
             0f
         }
-        val text = if (elapsed >= 0L && elapsed < difference) {
-            getFormatFromMs(elapsed)
+
+        // Show elapsed time if within valid range; otherwise show total duration
+        val text = if (elapsed >= Duration.ZERO && elapsed <= totalDuration) {
+            getFormatFromDuration(elapsed)
         } else {
-            getFormatFromMs(difference.coerceAtLeast(0))
+            getFormatFromDuration(totalDuration.coerceAtLeast(Duration.ZERO))
         }
         return progress to text
     }
 
     val text = when {
         cfg?.paused == true && cfg.pausedPositionMs != null ->
-            getFormatFromMs((cfg.pausedPositionMs ?: 0L).coerceAtLeast(0L))
-        isMedia && start != null && nowMs - start in 0..SEVEN_DAYS_MS ->
-            getFormatFromMs(nowMs - start)
+            getFormatFromDuration((cfg.pausedPositionMs ?: 0L).milliseconds.coerceAtLeast(Duration.ZERO))
+        isMedia && startOffset >= Duration.ZERO && startOffset <= SEVEN_DAYS ->
+            getFormatFromDuration(startOffset)
         else -> "00:00"
     }
     return 0f to text
+}
+
+/**
+ * Formats start/end [Duration] offsets as a relative time string.
+ *
+ * @param startOffset elapsed time since activity started (Duration), or null
+ * @param endOffset remaining time until activity ends (Duration), or null
+ * @return formatted time string, or empty string if no valid offsets
+ */
+private fun formatTime(startOffset: Duration?, endOffset: Duration? = null): String {
+    val start = startOffset ?: return ""
+    val end = endOffset ?: return ""
+
+    val difference = end - start
+    if (difference < Duration.ZERO) return "00:00"
+
+    return getFormatFromDuration(difference)
 }
 
 /**
@@ -125,7 +165,7 @@ private fun TimelineTicker(
     // Initialize on config change
     LaunchedEffect(rpcConfig) {
         val cfg = configRef.value
-        val initial = computeTimeline(cfg, System.currentTimeMillis())
+        val initial = computeTimeline(cfg, kotlin.time.Clock.System.now())
         sliderPosition = initial.first
         elapsedText = initial.second
     }
@@ -137,14 +177,14 @@ private fun TimelineTicker(
             val cfg = configRef.value
             if (!showTs || cfg == null) continue
             if (isPlayingMedia && !showSlider && !showFormattedTime) continue
-            val next = computeTimeline(cfg, System.currentTimeMillis())
+            val next = computeTimeline(cfg, kotlin.time.Clock.System.now())
             sliderPosition = next.first
             elapsedText = next.second
         }
     }
 
-    val startMs = rpcConfig?.timestampsStart?.toLongOrNull()
-    val stopMs = rpcConfig?.timestampsStop?.toLongOrNull()
+    val startOffset: Duration = rpcConfig?.timestampsStart?.toLongOrNull()?.milliseconds ?: Duration.ZERO
+    val endOffset: Duration = rpcConfig?.timestampsStop?.toLongOrNull()?.milliseconds ?: Duration.ZERO
 
     if (showSlider) {
         // Full slider bar with start/stop times
@@ -174,7 +214,7 @@ private fun TimelineTicker(
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                text = getFormatFromMs((stopMs ?: 0L) - (startMs ?: 0L)),
+                text = getFormatFromDuration(endOffset),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -183,12 +223,12 @@ private fun TimelineTicker(
         // Formatted time-left / elapsed text (changes every second but only
         // the displayed text changes, so this recomposes only the text)
         val timeText = remember(rpcConfig) {
-            mutableStateOf(formatTime(startMs, stopMs))
+            mutableStateOf(formatTime(startOffset, endOffset))
         }
         LaunchedEffect(rpcConfig) {
             while (true) {
                 delay(1000)
-                timeText.value = formatTime(startMs, stopMs)
+                timeText.value = formatTime(startOffset, endOffset)
             }
         }
         Text(
@@ -285,10 +325,10 @@ val renderedDetails = rpcConfig?.details?.takeIf { it.isNotEmpty() }
         cfg?.playlistUrl?.takeIf { it.isNotBlank() },
         cfg?.largeUrl?.takeIf { it.isNotBlank() },
     ).firstOrNull()
-    val startMs = cfg?.timestampsStart?.toLongOrNull()
-    val stopMs = cfg?.timestampsStop?.toLongOrNull()
+    val startOffset: Duration = cfg?.timestampsStart?.toLongOrNull()?.milliseconds ?: Duration.ZERO
+    val endOffset: Duration = cfg?.timestampsStop?.toLongOrNull()?.milliseconds ?: Duration.ZERO
     val hasTimeline = cfg != null && showTs && isPlayingMedia &&
-            startMs != null && stopMs != null
+            startOffset >= Duration.ZERO && endOffset >= Duration.ZERO
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -482,27 +522,19 @@ private fun resolveDiscordImageUrl(rawUrl: String?, strippedUrl: String?): Strin
     }
 }
 
-private fun getFormatFromMs(ms: Long): String {
-    var remainingMs = ms
+/**
+ * Formats a [Duration] as a MM:SS or HH:MM:SS string for Discord timeline display.
+ *
+ * Best practice: Uses [kotlin.time.Duration] component functions (inWholeMinutes,
+ * inWholeSeconds) instead of legacy [java.util.concurrent.TimeUnit].
+ */
+private fun getFormatFromDuration(duration: Duration): String {
+    val totalSeconds = duration.inWholeSeconds.coerceAtLeast(0)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
 
-    val daysDifference = TimeUnit.MILLISECONDS.toDays(remainingMs)
-    remainingMs -= TimeUnit.DAYS.toMillis(daysDifference)
-    val hoursDifference = TimeUnit.MILLISECONDS.toHours(remainingMs)
-    remainingMs -= TimeUnit.HOURS.toMillis(hoursDifference)
-    val minutesDifference = TimeUnit.MILLISECONDS.toMinutes(remainingMs)
-    remainingMs -= TimeUnit.MINUTES.toMillis(minutesDifference)
-    val secondsDifference = TimeUnit.MILLISECONDS.toSeconds(remainingMs)
-
-    return (if (hoursDifference >= 1) String.format(Locale.US, "%02d:", hoursDifference) else "") +
-            String.format(Locale.US, "%02d:%02d", minutesDifference, secondsDifference)
+    return (if (hours >= 1) String.format(Locale.US, "%02d:", hours) else "") +
+            String.format(Locale.US, "%02d:%02d", minutes, seconds)
 }
 
-private fun formatTime(start: Long?, end: Long? = null): String {
-    val startTime = end ?: start ?: return ""
-    val endTime = System.currentTimeMillis()
-
-    val difference = if (end != null) (startTime - endTime) else (endTime - startTime)
-    if (difference < 0) return "00:00"
-
-    return getFormatFromMs(difference)
-}
