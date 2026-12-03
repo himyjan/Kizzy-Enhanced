@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.data)
     implementation(projects.discordIpc)
 
+    implementation(libs.activity.compose)
     implementation(libs.bundles.network.ktor)
     implementation(libs.ktor.client.okhttp.android)
     implementation(libs.kotlinx.serialization.json)

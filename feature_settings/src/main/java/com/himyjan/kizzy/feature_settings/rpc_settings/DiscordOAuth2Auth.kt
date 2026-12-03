@@ -294,6 +294,26 @@ class DiscordOAuth2Auth(
         return performTokenExchange(params, slot)
     }
 
+    /**
+     * Exchanges an authorization code for tokens and persists them to encrypted Preferences.
+     * Used by the Gateway WebView login flow where PKCE verifier may be absent.
+     */
+    suspend fun exchangeCodeForToken(
+        code: String,
+        verifier: String = "",
+        redirectUri: String = REDIRECT_URI,
+        clientId: String = "",
+    ): DiscordOAuth2Result {
+        val resolvedClientId = clientId.ifBlank { resolveClientId("1") }
+        return exchangeAuthorizationCode(
+            code = code,
+            verifier = verifier,
+            redirectUri = redirectUri,
+            clientId = resolvedClientId,
+            slot = "1"
+        )
+    }
+
     suspend fun refresh(refreshToken: String, slot: String = "1"): DiscordOAuth2Result {
         val clientId = resolveClientId(slot)
         val params = mapOf(
