@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,13 +58,11 @@ fun SwitchBar(
             color = textColor,
             overflow = TextOverflow.Ellipsis
         )
-        KSwitch(
+        Switch(
             modifier = Modifier.padding(start = 8.dp, end = 6.dp),
             checked = isChecked,
-            enable = enabled
-        ) {
-            if (enabled) onClick()
-        }
+            onCheckedChange = { if (enabled) onClick() }
+        )
     }
 }
 

@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,7 +100,7 @@ fun UploadDialog(
                     Text(text = stringResource(R.string.confirm))
                     if (showProgress) {
                         Spacer(modifier = Modifier.width(2.dp))
-                        CircularProgressIndicator(Modifier.size(20.dp))
+                        CircularWavyProgressIndicator(progress = { Float.NaN }, Modifier.size(20.dp))
                     }
                 }
             }

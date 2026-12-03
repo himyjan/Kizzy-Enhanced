@@ -212,6 +212,11 @@ internal fun Kizzy(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+            // NOTE: Material 3 Navigation 3 transitions (HorizontalSharedAxisNavigationTransitions
+            // / FadeThroughNavigationTransitions) are not available in navigation3 1.3.0-alpha06.
+            // When upgrading to a version that provides androidx.navigation3.ui.transitions,
+            // wire enterTransition/exitTransition/popEnterTransition/popExitTransition here for
+            // predictive-back motion that matches M3 specs.
             entryProvider = entryProvider {
                 // ┌─────────────────────────────────────────────────────────┐
                 // │ Feature: Core — Setup / Onboarding                      │

@@ -15,8 +15,11 @@ package com.himyjan.kizzy.preference
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -25,7 +28,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.tink.AeadSerializer
 import com.himyjan.kizzy.domain.model.release.Release
 import com.himyjan.kizzy.domain.model.user.User
 import kotlin.math.abs
@@ -89,7 +92,9 @@ object Prefs {
     /** Suspends until the initial disk read has completed. */
     suspend fun awaitInitialized() = _initialized.await()
 
-    // Sensitive credentials and OAuth configurations are encrypted at rest via SecurePrefs.
+    // Sensitive credentials and OAuth configurations are encrypted at rest via SecurePrefs
+    // (Tink AEAD with Android Keystore, using AeadConfig2026.get() for deterministic
+    // primitive resolution).
     private val SENSITIVE_KEYS = setOf(
         TOKEN,
         DISCORD_OAUTH2_ACCESS_TOKEN,
@@ -252,12 +257,17 @@ object Prefs {
         try {
             val appContext = context.applicationContext
             this.appContext = appContext
+            // Initialize SecurePrefs (Android Keystore / Tink Aead) before creating
+            // the DataStore so AeadSerializer has an Aead primitive available.
             SecurePrefs.init(appContext)
-            val store = appContext.appPreferencesDataStore
+            // Single-process singleton: only one DataStore is ever built per file.
+            val store = buildEncryptedDataStore(appContext)
             dataStore = store
 
             prefsScope.launch {
                 try {
+                    // One-time migration from the legacy plaintext DataStore file.
+                    migrateLegacyPreferences(appContext, store)
                     val snapshot = store.data.first().asMap()
                     val decoded = buildMap<String, Any?>(snapshot.size) {
                         for ((key, value) in snapshot) {
@@ -284,14 +294,80 @@ object Prefs {
         }
     }
 
-    private val Context.appPreferencesDataStore: DataStore<Preferences> by
-    preferencesDataStore(
-        name = "app_preferences",
-        corruptionHandler = ReplaceFileCorruptionHandler { ex ->
-            Log.w(TAG, "Corrupted app_preferences DataStore; resetting to empty preferences", ex)
-            emptyPreferences()
+    // Encrypted DataStore file name. Associated data binds ciphertext to this file so
+    // encrypted bytes cannot be swapped between different DataStore files.
+    private const val ENCRYPTED_PREFS_FILE = "app_preferences.pb"
+
+    /**
+     * One-time migration of the legacy plaintext DataStore ("app_preferences.preferences_pb")
+     * into the new Tink-encrypted store. Sensitive values were previously encrypted per-key
+     * by [SecurePrefs] (the "enc:" prefix), so they are copied as-is. After a successful
+     * migration the legacy file is deleted to prevent repeated migration.
+     */
+    private suspend fun migrateLegacyPreferences(appContext: Context, store: DataStore<Preferences>) {
+        val legacyFile = appContext.filesDir.resolve("datastore/app_preferences.preferences_pb")
+        if (!legacyFile.exists()) return
+        try {
+            @Suppress("BlockingMethodInNonBlockingContext")
+            val legacy = PreferencesFileSerializer.readFrom(legacyFile.inputStream())
+            val legacyMap = legacy.asMap()
+            if (legacyMap.isEmpty()) {
+                legacyFile.delete()
+                return
+            }
+            store.edit { target ->
+                for ((key, value) in legacyMap) {
+                    @Suppress("UNCHECKED_CAST")
+                    when (value) {
+                        is String -> target[key as Preferences.Key<String>] = value
+                        is Int -> target[key as Preferences.Key<Int>] = value
+                        is Boolean -> target[key as Preferences.Key<Boolean>] = value
+                        is Float -> target[key as Preferences.Key<Float>] = value
+                        is Long -> target[key as Preferences.Key<Long>] = value
+                        is Set<*> -> target[key as Preferences.Key<Set<String>>] = value as Set<String>
+                    }
+                }
+            }
+            legacyFile.delete()
+            Log.d(TAG, "Migrated ${legacyMap.size} preferences to the encrypted DataStore")
+        } catch (e: Exception) {
+            // Leave the legacy file in place so migration can be retried on next launch.
+            Log.w(TAG, "Failed to migrate legacy preferences; will retry next launch", e)
         }
-    )
+    }
+
+    /**
+     * Builds the Tink-encrypted Preferences DataStore (Jetpack DataStore 1.3.0 AeadSerializer).
+     *
+     * - Wraps [PreferencesFileSerializer] with [AeadSerializer] so the entire file is
+     *   AEAD-encrypted/integrity-checked at rest using Android Keystore-backed Tink.
+     * - Passes the filename as associated data to prevent ciphertext swapping.
+     * - Uses an application-scoped [SupervisorJob] + [Dispatchers.IO] context.
+     * - [ReplaceFileCorruptionHandler] resets to empty preferences on decryption failure
+     *   (e.g., Keystore key invalidation) so startup never crashes.
+     */
+    private fun buildEncryptedDataStore(appContext: Context): DataStore<Preferences> {
+        val serializer = if (SecurePrefs.isEncryptionAvailable()) {
+            AeadSerializer(
+                SecurePrefs.getAead(appContext),
+                PreferencesFileSerializer,
+                ENCRYPTED_PREFS_FILE.encodeToByteArray(),
+            )
+        } else {
+            // Encryption unavailable (restricted device / Keystore reset): use plain
+            // serializer so preferences remain usable rather than crashing.
+            PreferencesFileSerializer
+        }
+        return DataStoreFactory.create(
+            serializer = serializer,
+            corruptionHandler = ReplaceFileCorruptionHandler { ex ->
+                Log.w(TAG, "Corrupted encrypted app_preferences DataStore; resetting to empty", ex)
+                emptyPreferences()
+            },
+            scope = prefsScope,
+            produceFile = { appContext.filesDir.resolve("datastore/$ENCRYPTED_PREFS_FILE") },
+        )
+    }
 
     private fun decodeStringList(rawJson: String): MutableList<String> = try {
         json.decodeFromString<List<String>>(rawJson).toMutableList()

@@ -50,6 +50,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -495,7 +497,11 @@ fun ToolBarContent(
                             text = {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(text = stringResource(id = R.string.auto_scroll), style = MaterialTheme.typography.bodyLarge)
-                                    KSwitch(checked = uiState.autoScroll, onClick = onToggleAutoScroll, modifier = Modifier.padding(start = 20.dp))
+                                    Switch(
+                                    checked = uiState.autoScroll,
+                                    onCheckedChange = { onToggleAutoScroll() },
+                                    modifier = Modifier.padding(start = 20.dp)
+                                )
                                 }
                             }
                         )
@@ -512,7 +518,11 @@ fun ToolBarContent(
                             text = {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(text = stringResource(R.string.developer_mode), style = MaterialTheme.typography.bodyLarge)
-                                    KSwitch(checked = uiState.developerMode, onClick = onToggleDeveloperMode, modifier = Modifier.padding(start = 20.dp))
+                                    Switch(
+                                    checked = uiState.developerMode,
+                                    onCheckedChange = { onToggleDeveloperMode() },
+                                    modifier = Modifier.padding(start = 20.dp)
+                                )
                                 }
                             }
                         )
@@ -521,7 +531,11 @@ fun ToolBarContent(
                             text = {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(text = stringResource(R.string.compact_mode), style = MaterialTheme.typography.bodyLarge)
-                                    KSwitch(checked = uiState.showCompat, onClick = onToggleShowCompat, modifier = Modifier.padding(start = 20.dp))
+                                    Switch(
+                                    checked = uiState.showCompat,
+                                    onCheckedChange = { onToggleShowCompat() },
+                                    modifier = Modifier.padding(start = 20.dp)
+                                )
                                 }
                             }
                         )

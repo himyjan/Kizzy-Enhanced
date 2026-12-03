@@ -185,6 +185,9 @@ dependencies {
     // WorkManager + Hilt Work
     implementation(libs.work.runtime.ktx)
     implementation(libs.hilt.work)
+    // WorkManager execution/scheduling telemetry (debug only) to diagnose OS kills,
+    // network-constraint stops, and timeouts without shipping it in release.
+    debugImplementation(libs.work.analytics)
 
     // Hilt annotation processor
     ksp(libs.hilt.compiler)

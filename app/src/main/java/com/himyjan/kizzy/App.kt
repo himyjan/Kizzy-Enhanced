@@ -11,6 +11,11 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.ExperimentalEventsApi
+import androidx.work.ExecutionEventListener
+import androidx.work.ListenableWorker
+import androidx.work.ScheduleEventListener
+import androidx.work.WorkInfo
 import com.google.android.material.color.DynamicColors
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.work.WorkManagerHelper
@@ -49,9 +54,42 @@ class App : Application(), Configuration.Provider {
                 Dispatchers.Main.immediate
     )
 
+    @OptIn(ExperimentalEventsApi::class)
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    // WorkManager 2.12.0 experimental telemetry: log worker execution and
+                    // scheduling events so Doze/network-constraint stops are visible in logcat.
+                    setExecutionEventListener(object : ExecutionEventListener {
+                        override suspend fun onStarted(workInfo: WorkInfo) {
+                            Log.d(LogTags.APP, "Work started: ${workInfo.tags.firstOrNull()}")
+                        }
+
+                        override suspend fun onStopped(stopReason: Int, workInfo: WorkInfo) {
+                            Log.d(LogTags.APP, "Work stopped: reason=$stopReason tags=${workInfo.tags.firstOrNull()}")
+                        }
+
+                        override suspend fun onFinished(result: ListenableWorker.Result, workInfo: WorkInfo) {
+                            Log.d(LogTags.APP, "Work finished: result=$result tags=${workInfo.tags.firstOrNull()}")
+                        }
+
+                        override suspend fun onException(throwable: Throwable, workInfo: WorkInfo) {
+                            Log.w(LogTags.APP, "Work exception: ${throwable.message}", throwable)
+                        }
+                    })
+                    setScheduleEventListener(object : ScheduleEventListener {
+                        override suspend fun onEnqueued(workInfo: WorkInfo) {
+                            Log.d(LogTags.APP, "Work enqueued: ${workInfo.tags.firstOrNull()}")
+                        }
+
+                        override suspend fun onCancelled(workInfo: WorkInfo) {
+                            Log.d(LogTags.APP, "Work cancelled: ${workInfo.tags.firstOrNull()}")
+                        }
+                    })
+                }
+            }
             .build()
 
     override fun onCreate() {
