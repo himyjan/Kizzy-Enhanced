@@ -190,18 +190,14 @@ class LocalDiscordRpcClient(
         )
         Log.d(TAG, "Resolved Discord RPC service intent: " + intent.toString())
 
-        // Start the Discord RPC service explicitly before binding
-        val startResult = appContext.startService(intent)
-        Log.d(TAG, "startService result: " + startResult)
-
         pendingApplicationId = applicationId
         _state.value = RpcConnectionState.BINDING
         val bindResult = try {
             appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-        } catch (e: SecurityException) {
+        } catch (e: Exception) {
             pendingApplicationId = null
-            Log.e(TAG, "bindService denied: " + e.message)
-            throw LocalRpcException("bindService denied: " + e.message, SocialSdkConsts.CLOSE_ABNORMAL)
+            Log.e(TAG, "bindService exception: " + e.message)
+            throw LocalRpcException("bindService exception: " + e.message, SocialSdkConsts.CLOSE_ABNORMAL)
         }
         Log.d(TAG, "bindService result: " + bindResult)
         isBound = bindResult
