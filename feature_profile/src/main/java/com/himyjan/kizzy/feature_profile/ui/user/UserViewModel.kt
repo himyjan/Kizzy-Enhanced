@@ -46,6 +46,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import org.slf4j.LoggerFactory
 
 /**
@@ -78,7 +81,8 @@ class UserViewModel @Inject constructor(
 
     private companion object {
         // Refresh full user profile metadata at most once every 6 hours unless forced.
-        const val IDENTITY_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
+        // Best practice: Uses kotlin.time.Duration instead of raw Long milliseconds.
+        val IDENTITY_REFRESH_INTERVAL: Duration = 6.hours
     }
 
     init {
@@ -143,10 +147,14 @@ class UserViewModel @Inject constructor(
 
     /**
      * Checks whether the cached user profile has exceeded the periodic sync interval.
+     *
+     * Best practice: Compares [kotlin.time.Duration] instead of raw Long millis.
+     * Converts stored epoch-ms to [kotlin.time.Instant] for comparison with [Clock.System.now].
      */
     private fun shouldRefreshIdentity(): Boolean {
-        val lastSyncedAt = Prefs[Prefs.USER_PROFILE_SYNCED_AT, 0L]
-        return System.currentTimeMillis() - lastSyncedAt >= IDENTITY_REFRESH_INTERVAL_MS
+        val lastSyncedAtMs = Prefs[Prefs.USER_PROFILE_SYNCED_AT, 0L]
+        val lastSyncedAt = lastSyncedAtMs.milliseconds.toInstant()
+        return (Clock.System.now() - lastSyncedAt) >= IDENTITY_REFRESH_INTERVAL
     }
 
     /**
@@ -160,7 +168,7 @@ class UserViewModel @Inject constructor(
 
         viewModelScope.launch {
             val fresh = fetchUserInfo(token) ?: return@launch
-            Prefs[Prefs.USER_PROFILE_SYNCED_AT] = System.currentTimeMillis()
+            Prefs[Prefs.USER_PROFILE_SYNCED_AT] = Clock.System.now().toEpochMilliseconds()
 
             val currentUser = currentUserOrNull() ?: baseUser
             val merged = fresh.copy(
