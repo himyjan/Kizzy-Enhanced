@@ -352,7 +352,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">ডিস্কর্ড দিয়ে লগইন করুন</string>
+    <string name="login_with_discord">Discord গেটওয়ে দিয়ে লগ ইন করুন</string>
+    <string name="login_with_local_discord_app">স্থানীয় Discord অ্যাপের মাধ্যমে লগ ইন করুন</string>
     <string name="paste_account_token">আপনার অ্যাকাউন্ট টোকেন ম্যানুয়ালি পেস্ট করুন</string>
     <string name="logged_in">লগ ইন করা আছে</string>
     <string name="logout">লগআউট</string>

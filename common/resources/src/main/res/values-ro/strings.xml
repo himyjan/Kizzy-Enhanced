@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Autentifică-te cu Discord</string>
+    <string name="login_with_discord">Conectați-vă prin Discord Gateway</string>
+    <string name="login_with_local_discord_app">Conectați-vă prin aplicația locală Discord</string>
     <string name="paste_account_token">Lipește manual jetonul contului</string>
     <string name="logged_in">Conectat</string>
     <string name="logout">Deconectare</string>

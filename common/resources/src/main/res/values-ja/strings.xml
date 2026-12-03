@@ -350,7 +350,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discordでログイン</string>
+    <string name="login_with_discord">Discord ゲートウェイでログイン</string>
+    <string name="login_with_local_discord_app">ローカル Discord アプリでログイン</string>
     <string name="paste_account_token">アカウントトークンを手動で貼り付けてください</string>
     <string name="logged_in">ログイン済み</string>
     <string name="logout">ログアウト</string>

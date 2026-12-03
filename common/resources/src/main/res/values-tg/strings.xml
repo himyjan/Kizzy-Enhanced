@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Воридшавӣ тавассути Discord</string>
+    <string name="login_with_discord">Ворид кардан бо Discord Gateway</string>
+    <string name="login_with_local_discord_app">Ворид кардан бо дискорд-и шаҳр</string>
     <string name="paste_account_token">Нишонаи ҳисобро ба таврии дастӣ часп кунед</string>
     <string name="logged_in">Даромадааст</string>
     <string name="logout">Баромадан</string>

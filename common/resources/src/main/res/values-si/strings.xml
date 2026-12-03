@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord මගින් පිවිසින් වීම</string>
+    <string name="login_with_discord">Discord Gateway මගින් පිවිසීම කරන්න</string>
+    <string name="login_with_local_discord_app">ප්‍රදේශයේ Discord අයිප් මගින් පිවිසීම කරන්න</string>
     <string name="paste_account_token">ඔබගේ ගිණුම් ටෝකනය අතින් අලවන්න</string>
     <string name="logged_in">පුරනය වී ඇත</string>
     <string name="logout">ඉවත් වීම</string>

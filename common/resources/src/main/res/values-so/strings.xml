@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Kaga gal Discord</string>
+    <string name="login_with_discord">Galmo Discord Gateway</string>
+    <string name="login_with_local_discord_app">Galmo applicationka Discord-ka ku xiran</string>
     <string name="paste_account_token">Ku dheji akoon tokenkaaga si gacmeed</string>
     <string name="logged_in">Galay</string>
     <string name="logout">Ka bax</string>

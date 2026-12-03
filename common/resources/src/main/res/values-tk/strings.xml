@@ -354,7 +354,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord arkaly girmek</string>
+    <string name="login_with_discord">Diskodiň Gateway арylança girip</string>
+    <string name="login_with_local_discord_app">Ozgyň Diskodiň applikasyna girip</string>
     <string name="paste_account_token">Hesap belgisini el bilen goýuň</string>
     <string name="logged_in">Içeri girdi</string>
     <string name="logout">Hasapdan çykmak</string>

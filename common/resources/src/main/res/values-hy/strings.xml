@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Մտնել Discord-ով</string>
+    <string name="login_with_discord">Մուտք Discord Gateway-ի միջոցով</string>
+    <string name="login_with_local_discord_app">Մուտք տեղական Discord ծրագրի միջոցով</string>
     <string name="paste_account_token">Տեղադրեք ձեր հաշվի տոկենը ձեռքով</string>
     <string name="logged_in">Մուտք գործված է</string>
     <string name="logout">Ելք</string>

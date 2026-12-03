@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">เข้าสู่ระบบด้วย Discord</string>
+    <string name="login_with_discord">เข้าสู่ระบบผ่าน Discord Gateway</string>
+    <string name="login_with_local_discord_app">เข้าสู่ระบบผ่านแอป Discord ในเครื่อง</string>
     <string name="paste_account_token">วางโทเค็นบัญชีของคุณด้วยตนเอง</string>
     <string name="logged_in">เข้าสู่ระบบแล้ว</string>
     <string name="logout">ออกจากระบบ</string>

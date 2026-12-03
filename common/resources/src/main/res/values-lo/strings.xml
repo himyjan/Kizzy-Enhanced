@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">ເຂົ້າສູ່ Discord</string>
+    <string name="login_with_discord">ເຂົ້າລະບົບຜ່ານ Discord Gateway</string>
+    <string name="login_with_local_discord_app">ເຂົ້າລະບົບຜ່ານແອັບ Discord ໃນສະຖານີ</string>
     <string name="paste_account_token">ວາງໂທເກັນບັນຊີຂອງທ່ານດ້ວຍຕົນເອງ</string>
     <string name="logged_in">ເຂົ້າສູ່ລະບົບແລ້ວ</string>
     <string name="logout">ອອກຈາກລະບົບ</string>

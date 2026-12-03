@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Iniciar Sesión con Discord</string>
+    <string name="login_with_discord">Inicia sesión con Discord Gateway</string>
+    <string name="login_with_local_discord_app">Inicia sesión con la aplicación local de Discord</string>
     <string name="paste_account_token">Pegue su token de cuenta manualmente</string>
     <string name="logged_in">Sesión iniciada</string>
     <string name="logout">Cerrar sesión</string>

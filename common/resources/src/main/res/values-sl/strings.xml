@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Prijavi se preko Discorda</string>
+    <string name="login_with_discord">Prijava prek Discord Gateway-a</string>
+    <string name="login_with_local_discord_app">Prijava prek lokalne Discord aplikacije</string>
     <string name="paste_account_token">Lepi žeton računa ročno</string>
     <string name="logged_in">Prijavljen</string>
     <string name="logout">Odjava</string>

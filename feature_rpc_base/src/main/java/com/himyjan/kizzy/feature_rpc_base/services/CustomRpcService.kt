@@ -142,10 +142,16 @@ class CustomRpcService : Service(), RpcTargetHost {
             .setContentIntent(appPendingIntent)
             .build()
         try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
+            // Android 14+ (API 34 / UPSIDE_DOWN_CAKE) requires explicit FGS type specification matching Manifest declaration.
+            // SPECIAL_USE was introduced in API 34; passing it on API 29-33 causes IllegalArgumentException.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    Constants.NOTIFICATION_ID_CUSTOM_RPC,
+                    initialNotification,
+                    FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                )
             } else {
-                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
             }
         } catch (e: Exception) {
             Log.e(LogTags.CUSTOM_RPC, "Failed to start foreground service: ${e.message}")

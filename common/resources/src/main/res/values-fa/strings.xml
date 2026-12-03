@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">ورود با Discord</string>
+    <string name="login_with_discord">ورود از طریق درگاه Discord</string>
+    <string name="login_with_local_discord_app">ورود از طریق برنامه discord محلی</string>
     <string name="paste_account_token">توکن حساب خود را به صورت دستی بچسبانید</string>
     <string name="logged_in">وارد شدید</string>
     <string name="logout">خروج</string>

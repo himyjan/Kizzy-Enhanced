@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">په Discord کې ننوتل</string>
+    <string name="login_with_discord">DL Discord Gateway وړاندې کول</string>
+    <string name="login_with_local_discord_app">DL tele Discord application وړاندې کول</string>
     <string name="paste_account_token">خپل حساب ټوکن په لاسه پیست کړئ</string>
     <string name="logged_in">ننوتل شوی</string>
     <string name="logout">وتل</string>

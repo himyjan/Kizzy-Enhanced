@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">በዲስኮርድ ይግቡ</string>
+    <string name="login_with_discord">በ Discord Gateway ይገባእላል</string>
+    <string name="login_with_local_discord_app">በ ውስጥ Discord ፕሮግራም ይገባእላል</string>
     <string name="paste_account_token">የመለያ ቁልፍን በእጅ አድርግ</string>
     <string name="logged_in">ገብቷል</string>
     <string name="logout">ውጣ</string>

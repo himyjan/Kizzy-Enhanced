@@ -349,7 +349,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Logga in med Discord</string>
+    <string name="login_with_discord">Logga in med Discord Gateway</string>
+    <string name="login_with_local_discord_app">Logga in med lokal Discord-app</string>
     <string name="paste_account_token">Klistra in ditt kontotoken manuellt</string>
     <string name="logged_in">Inloggad</string>
     <string name="logout">Logga ut</string>

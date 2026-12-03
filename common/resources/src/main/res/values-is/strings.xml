@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Skrá inn með Discord</string>
+    <string name="login_with_discord">Innskráning í Discord Gateway</string>
+    <string name="login_with_local_discord_app">Innskráning í staðbundnum Discord forriti</string>
     <string name="paste_account_token">Límdu auðkenni reiknings handvirkt</string>
     <string name="logged_in">Innskráð</string>
     <string name="logout">Skrá út</string>

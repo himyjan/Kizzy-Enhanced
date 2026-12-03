@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Prihlásiť cez Discord</string>
+    <string name="login_with_discord">Prihlásiť sa cez Discord Gateway</string>
+    <string name="login_with_local_discord_app">Prihlásiť sa cez lokálnu aplikáciu Discord</string>
     <string name="paste_account_token">Ručne prilepte token účtu</string>
     <string name="logged_in">Prihlásený</string>
     <string name="logout">Odhlásiť</string>

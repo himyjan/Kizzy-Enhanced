@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Đăng nhập bằng Discord</string>
+    <string name="login_with_discord">Đăng nhập bằng Discord Gateway</string>
+    <string name="login_with_local_discord_app">Đăng nhập bằng ứng dụng Discord cục bộ</string>
     <string name="paste_account_token">Dán mã thông báo tài khoản của bạn thủ công</string>
     <string name="logged_in">Đã đăng nhập</string>
     <string name="logout">Đăng xuất</string>

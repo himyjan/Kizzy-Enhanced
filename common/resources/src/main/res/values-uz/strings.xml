@@ -349,7 +349,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord orqali kirish</string>
+    <string name="login_with_discord">Discord Gateway orqali kiring</string>
+    <string name="login_with_local_discord_app">Mahalliy Discord ilovasidan kiring</string>
     <string name="paste_account_token">Hisob tokeningizni qo\'lda kiriting</string>
     <string name="logged_in">Kirildi</string>
     <string name="logout">Chiqish</string>

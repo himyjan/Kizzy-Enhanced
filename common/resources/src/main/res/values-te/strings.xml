@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord ద్వారా లాగిన్ అవ్వండి</string>
+    <string name="login_with_discord">డిస్కార్డ్ گیట్వే ద్వారా లాగ్ ఇన్ చేయండి</string>
+    <string name="login_with_local_discord_app">స్థానిక డిస్కార్డ్ అప్లికేషన్ ద్వారా లాగ్ ఇన్ చేయండి</string>
     <string name="paste_account_token">మీ ఖాతా టోకెన్‌ని మాన్యువల్‌గా అతికించండి</string>
     <string name="logged_in">లాగిన్ అయ్యారు</string>
     <string name="logout">లాగౌట్</string>

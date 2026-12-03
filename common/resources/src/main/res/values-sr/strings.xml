@@ -349,7 +349,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Увајди преко Discorda</string>
+    <string name="login_with_discord">Упишите се преко Discord Gateway</string>
+    <string name="login_with_local_discord_app">Упишите се преко локалне Discord апликације</string>
     <string name="paste_account_token">Налепи токен налога ручно</string>
     <string name="logged_in">Пријављен</string>
     <string name="logout">Одјава</string>

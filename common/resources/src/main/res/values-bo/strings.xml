@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord དང་ལྟོས་འཛུལ།</string>
+    <string name="login_with_discord">དིསྐོར་དེ་སྐྱེན་གཞི་ནས་འགྱུར་འགྲོ</string>
+    <string name="login_with_local_discord_app">ས་ཁུལ་དིསྐོར་དེ་འགྱུར་འགྲོ</string>
     <string name="paste_account_token">ཁྱེད་ཀྱི་ཐགས་ལས་བསྐོར་པ་རང་བྱེད།</string>
     <string name="logged_in">དབང་འཛུལ་ཟིན།</string>
     <string name="logout">ལས་འཕྲེང་།</string>

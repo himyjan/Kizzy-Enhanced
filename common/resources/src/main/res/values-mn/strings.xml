@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord-аар нэвтэрэх</string>
+    <string name="login_with_discord">Discord Gateway-р нэвтрэнэ</string>
+    <string name="login_with_local_discord_app">Өмнөх Discord апп-р нэвтрэнэ</string>
     <string name="paste_account_token">Дансны токеныг гараар буулгана уу</string>
     <string name="logged_in">Нэвтэрсэн</string>
     <string name="logout">Гарах</string>

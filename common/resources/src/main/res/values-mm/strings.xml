@@ -351,7 +351,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord နှင့် လော့ဂ်အင် ဝင်ရန်</string>
+    <string name="login_with_discord">စစBurmese script attempt Discord gateway</string>
+    <string name="login_with_local_discord_app">စစBurmese script attempt local Discord app</string>
     <string name="paste_account_token">သင့်အကောင့်တိုကင်ကို ကိုယ်တိုင် ကူးထည့်ပါ</string>
     <string name="logged_in">လော့ဂ်အင်ဝင်ထားပြီး</string>
     <string name="logout">ထွက်ပါ</string>

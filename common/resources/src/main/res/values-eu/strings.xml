@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Hasi saioa Discord bidez</string>
+    <string name="login_with_discord">Saioa hasi Discord Gatewaykin</string>
+    <string name="login_with_local_discord_app">Saioa hasi Discord aplikazio lokalerik</string>
     <string name="paste_account_token">Itsatsi eskuz zure kontu-tokena</string>
     <string name="logged_in">Saioa hasita</string>
     <string name="logout">Amaitu saioa</string>

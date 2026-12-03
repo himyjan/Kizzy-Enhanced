@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.featureLogs)
     implementation(projects.featureSettings)
     implementation(projects.data)
+    implementation(projects.discordIpc)
 
     implementation(libs.bundles.network.ktor)
     implementation(libs.ktor.client.okhttp.android)

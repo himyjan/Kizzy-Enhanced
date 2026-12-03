@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Bi Discord re Têkeve</string>
+    <string name="login_with_discord">bijîne bitarîne Discord Gateway</string>
+    <string name="login_with_local_discord_app">bijîne bitarîne programê Discordê herêma</string>
     <string name="paste_account_token">Koda hesabê xwe bi destan bixin</string>
     <string name="logged_in">Têketî</string>
     <string name="logout">Derkeve</string>

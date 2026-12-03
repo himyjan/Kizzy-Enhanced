@@ -350,7 +350,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Přihlásit se pomocí Diskordu</string>
+    <string name="login_with_discord">Přihlásit se přes Discord Gateway</string>
+    <string name="login_with_local_discord_app">Přihlásit se přes místní aplikaci Discord</string>
     <string name="paste_account_token">Vložte svůj token účtu ručně</string>
     <string name="logged_in">Přihlášen</string>
     <string name="logout">Odhlásit</string>

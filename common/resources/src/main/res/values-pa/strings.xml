@@ -352,7 +352,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord ਰਾਹੀਂ ਲੌਗਇਨ ਕਰੋ</string>
+    <string name="login_with_discord">ਡਿਸਕੌਰਡ ਗੇਟਵੇ ਰਾਹੀਂ ਲੌਗਇਨ ਕਰੋ</string>
+    <string name="login_with_local_discord_app">ਸਥਾਨੀ Discord ਐਪ ਰਾਹੀਂ ਲੌਗਇਨ ਕਰੋ</string>
     <string name="paste_account_token">ਖਾਤੇ ਦਾ ਟੋਕਨ ਮੈਨੂਅਲੀ ਪੇਸਟ ਕਰੋ</string>
     <string name="logged_in">ਲਾਗਿਨ ਹੈ</string>
     <string name="logout">ਲੌਗਆਉਟ</string>

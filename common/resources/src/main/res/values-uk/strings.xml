@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Увійти через Discord</string>
+    <string name="login_with_discord">Увійти через Discord Gateway</string>
+    <string name="login_with_local_discord_app">Увійти через локальний додаток Discord</string>
     <string name="paste_account_token">Вставте токен облікового запису вручну</string>
     <string name="logged_in">Вхід виконано</string>
     <string name="logout">Вийти</string>

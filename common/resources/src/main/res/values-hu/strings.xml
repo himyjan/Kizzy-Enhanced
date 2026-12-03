@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Bejelentkezés Discorddal</string>
+    <string name="login_with_discord">Bejelentkezés Discord Gatewayen keresztül</string>
+    <string name="login_with_local_discord_app">Bejelentkezés helyi Discord alkalmazáson keresztül</string>
     <string name="paste_account_token">Illeszd be a fióktokened kézzel</string>
     <string name="logged_in">Bejelentkezve</string>
     <string name="logout">Kijelentkezés</string>

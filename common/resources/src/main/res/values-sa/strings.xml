@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord मार्गत लगइन</string>
+    <string name="login_with_discord">Discord Gatewayena agamanaṃ karotu</string>
+    <string name="login_with_local_discord_app">sthānīya Discord applicationena agamanaṃ karotu</string>
     <string name="paste_account_token">खाताको टोकन म्यानुअली पेस्ट गर्नुहोस्</string>
     <string name="logged_in">प्रविष्टः</string>
     <string name="logout">लगआउट</string>

@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord ରେ ଲଗଇନ କରନ୍ତୁ</string>
+    <string name="login_with_discord">ଡିସ୍କୋର୍ଡ ଗେଟୱେ ଦ୍ୱାରା ଲଗଇନ କରନ୍ତୁ</string>
+    <string name="login_with_local_discord_app">ସ୍ଥାନୀୟ Discord ଆପ୍ ଦ୍ୱାରା ଲଗଇନ କରନ୍ତୁ</string>
     <string name="paste_account_token">ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ଟୋକନ୍ ହାତରେ ପେଷ୍ଟ କରନ୍ତୁ</string>
     <string name="logged_in">ପ୍ରବେଶ ହୋଇଛି</string>
     <string name="logout">ଲଗଆଉଟ</string>

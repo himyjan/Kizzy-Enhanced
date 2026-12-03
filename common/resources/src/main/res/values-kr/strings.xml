@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord로 로그인</string>
+    <string name="login_with_discord">ಡಿಸ್‌ಕರ್ಡ್ ಗೇಟ್‌ುವೇ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ</string>
+    <string name="login_with_local_discord_app">ಸ್ಥಳೀಯ ಡಿಸ್‌ಕರ್ಡ್ ಆಪ್ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ</string>
     <string name="paste_account_token">계정 토큰을 수동으로 붙여넣기하세요</string>
     <string name="logged_in">ಲಾಗಿನ್ ಆಗಿದೆ</string>
     <string name="logout">로그아웃</string>

@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Discord വഴി ലോഗ് ഇൻ ചെയ്യുക</string>
+    <string name="login_with_discord">ഡിസ്‌കോർഡ് ഗേറ്റവേ വഴി ലോഗിൻ ചെയ്യുക</string>
+    <string name="login_with_local_discord_app">സ്ഥലീയ Discord ആപ്പ് വഴി ലോഗിൻ ചെയ്യുക</string>
     <string name="paste_account_token">നിങ്ങളുടെ അക്കൗണ്ട് ടോക്കണ്‍ കൈകൊണ്ട് പേസ്റ്റ് ചെയ്യുക</string>
     <string name="logged_in">പ്രവേശിച്ചു</string>
     <string name="logout">ലോഗ് ഔട്ട് ചെയ്യുക</string>

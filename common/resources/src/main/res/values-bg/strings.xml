@@ -357,7 +357,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Вход с Discord</string>
+    <string name="login_with_discord">Влизане чрез Discord шлюз</string>
+    <string name="login_with_local_discord_app">Влизане чрез локално Discord приложение</string>
     <string name="paste_account_token">Поставете токена на акаунта си ръчно</string>
     <string name="logged_in">Влязъл</string>
     <string name="logout">Изход</string>

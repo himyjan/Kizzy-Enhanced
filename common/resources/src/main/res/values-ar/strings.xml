@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">تسجيل الدخول عبر Discord</string>
+    <string name="login_with_discord">تسجيل الدخول عبر بوابة Discord</string>
+    <string name="login_with_local_discord_app">تسجيل الدخول عبر تطبيق Discord المحلي</string>
     <string name="paste_account_token">الصق رمز حسابك يدوياً</string>
     <string name="logged_in">تم تسجيل الدخول</string>
     <string name="logout">تسجيل الخروج</string>

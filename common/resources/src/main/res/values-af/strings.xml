@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Meld aan met Discord</string>
+    <string name="login_with_discord">Meld aan met Discord Gateway</string>
+    <string name="login_with_local_discord_app">Meld aan met plaaslike Discord-app</string>
     <string name="paste_account_token">Plak jou rekeningtoken met die hand</string>
     <string name="logged_in">Aangemeld</string>
     <string name="logout">Meld af</string>

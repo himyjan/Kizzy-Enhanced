@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Hyr me Discord</string>
+    <string name="login_with_discord">Kyçu përmes Discord Gateway</string>
+    <string name="login_with_local_discord_app">Kyçu përmes aplikacionit lokal Discord</string>
     <string name="paste_account_token">Ngjitë manualisht tokenin e llogarisë</string>
     <string name="logged_in">Hyrë</string>
     <string name="logout">Dil</string>

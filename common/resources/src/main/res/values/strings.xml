@@ -374,7 +374,10 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Login With Discord</string>
+    <string name="login_with_discord">Login with Discord</string>
+    <string name="login_with_discord_desc">Sign in via browser or WebView; requires Discord account authorization</string>
+    <string name="login_with_local_discord_app">Login with Local Discord App</string>
+    <string name="login_with_local_discord_app_desc">Use the Discord app installed on your device; no token or OAuth login required</string>
     <string name="paste_account_token">Paste your account token manually</string>
     <string name="logged_in">Logged in</string>
     <string name="logout">Logout</string>

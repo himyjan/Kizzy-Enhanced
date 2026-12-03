@@ -348,7 +348,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">Prisijunkite per Discord</string>
+    <string name="login_with_discord">Prisijunkite per Discord Gateway</string>
+    <string name="login_with_local_discord_app">Prisijunkite per vietinę Discord programą</string>
     <string name="paste_account_token">Įklijuokite paskyros žetoną rankiniu būdu</string>
     <string name="logged_in">Prisijungęs</string>
     <string name="logout">Atsijungti</string>

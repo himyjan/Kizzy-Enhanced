@@ -356,7 +356,8 @@
     <!-- ===================================================================== -->
 
     <!-- Auth, logout, and Discord application IDs -->
-    <string name="login_with_discord">ចូលដោយ Discord</string>
+    <string name="login_with_discord">ចូលប្រើ Discord Gateway</string>
+    <string name="login_with_local_discord_app">ចូលប្រើក្រុមហ៊ុន Discord នៅក្នុង</string>
     <string name="paste_account_token">បិទភ្ជាប់និមិត្តសញ្ញាគណនីរបស់អ្នកដោយដៃ</string>
     <string name="logged_in">បានចូល</string>
     <string name="logout">ចាកចេញ</string>
