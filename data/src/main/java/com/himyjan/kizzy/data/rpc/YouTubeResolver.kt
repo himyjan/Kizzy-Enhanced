@@ -75,8 +75,8 @@ object YouTubeResolver {
     private const val PLAYLIST_URL_PREFIX = "https://www.youtube.com/playlist?list="
     private const val CANONICAL_YT_ORIGIN = "https://www.youtube.com"
 
-    // Standard YouTube video IDs are 11 URL-safe base64 characters.
-    private const val VIDEO_ID_LENGTH = 11
+    private const val MIN_VIDEO_ID_LENGTH = 10
+    private const val MAX_VIDEO_ID_LENGTH = 12
     private const val CHANNEL_ID_PREFIX = "UC"
     private const val CHANNEL_ID_LENGTH = 24
     private const val MIN_CHANNEL_ID_LENGTH = 22
@@ -90,7 +90,7 @@ object YouTubeResolver {
     private const val POSITIVE_CACHE_TTL_MS = 30L * 60L * 1_000L
 
     // IntRange cannot be `const val` in Kotlin; use `val` for range checks.
-    private val VIDEO_ID_LENGTH_RANGE: IntRange = VIDEO_ID_LENGTH..VIDEO_ID_LENGTH
+    private val VIDEO_ID_LENGTH_RANGE: IntRange = MIN_VIDEO_ID_LENGTH..MAX_VIDEO_ID_LENGTH
     private val HANDLE_LENGTH_RANGE: IntRange = MIN_HANDLE_LENGTH..MAX_HANDLE_LENGTH
 
     private val YOUTUBE_FAMILY_DOMAINS = listOf("youtube.com", "youtu.be", "ymusicapp.com")
@@ -133,7 +133,7 @@ object YouTubeResolver {
     )
 
     private val ymusicHostRegex = Regex("(?i)^(?:https?://)?(?:www\\.)?ymusicapp\\.com")
-    private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
+    private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{10,12}$")
     private val HANDLE_REGEX = Regex("^[A-Za-z0-9._-]+$")
     private val COLLAB_SEPARATOR_REGEX = Regex("""\b(feat\.?|ft\.?|x|vs\.?)\b|[&,]""", RegexOption.IGNORE_CASE)
 
@@ -184,7 +184,7 @@ object YouTubeResolver {
     }
 
     /**
-     * Returns `true` if [id] looks like a valid 11-character YouTube video identifier while
+     * Returns `true` if [id] looks like a valid YouTube video identifier while
      * rejecting blank values, placeholder strings, or sentinel tokens.
      */
     fun isValidVideoId(id: String?): Boolean {
@@ -214,7 +214,7 @@ object YouTubeResolver {
 
     /**
      * Converts a YouTube/YMusic URL into its canonical RPC link:
-     * - Video -> `https://youtu.be/<11-char-id>` (only when the video ID is valid)
+     * - Video -> `https://youtu.be/<id>` (only when the video ID is valid)
      * - Channel -> `https://www.youtube.com/channel/<id>` or `https://www.youtube.com/@<handle>`
      * - Playlist -> `https://www.youtube.com/playlist?list=<id>`
      *
