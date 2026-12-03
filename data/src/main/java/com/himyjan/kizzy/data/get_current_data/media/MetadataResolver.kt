@@ -745,7 +745,10 @@ class MetadataResolver @Inject constructor(
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
                 ?.takeIf { it.contains("streetvoice.com") || it.contains("streetvoice.tw") }
-        val username = extractStreetVoiceUsername(sourceUrl) ?: extractStreetVoiceUsername(artist) ?: return null
+        val username = extractStreetVoiceUsername(sourceUrl)
+            ?: extractStreetVoiceUsername(artist)
+            ?: extractStreetVoiceUsername(streetVoiceArtistUrl(sourceUrl))
+            ?: return null
         return lookupStreetVoiceAvatar(username)
     }
 
@@ -755,7 +758,7 @@ class MetadataResolver @Inject constructor(
         return runCatching {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
-            segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "search") }
+            segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "search", "songs") }
         }.getOrNull()
     }
 
@@ -781,7 +784,9 @@ class MetadataResolver @Inject constructor(
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
         val patterns = listOf(
             Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>]+"""),
+            Regex("""https://akstatic\.streetvoice\.tw/profile_images/[^\s"'<>]+"""),
             Regex("""https://streetvoice\.com/profile_images/[^\s"'<>]+"""),
+            Regex("""https://streetvoice\.tw/profile_images/[^\s"'<>]+"""),
             Regex("""["'](/profile_images/[^"']+)["']"""),
         )
         for (pattern in patterns) {
@@ -800,7 +805,10 @@ class MetadataResolver @Inject constructor(
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() }
                 ?.takeIf { it.contains("soundcloud.com") }
-        val username = extractSoundCloudUsername(sourceUrl) ?: extractSoundCloudUsername(artist) ?: return null
+        val username = extractSoundCloudUsername(sourceUrl)
+            ?: extractSoundCloudUsername(artist)
+            ?: extractSoundCloudUsername(extractPathSegmentUrl(sourceUrl, "soundcloud.com", 0, "https://soundcloud.com/"))
+            ?: return null
         return lookupSoundCloudAvatar(username)
     }
 
@@ -821,7 +829,7 @@ class MetadataResolver @Inject constructor(
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
             }.bodyAsText()
-            val matched = Regex("""https://i1\.sndcdn\.com/avatars-[^\s"'<>]+""").find(body)?.value?.substringBefore('?')
+            val matched = extractSoundCloudAvatarFromHtml(body)
             cachePut(soundCloudAvatarCache, username, matched)
             matched
         } catch (e: CancellationException) {
@@ -829,6 +837,20 @@ class MetadataResolver @Inject constructor(
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun extractSoundCloudAvatarFromHtml(html: String): String? {
+        val patterns = listOf(
+            Regex("""https://i[12]\.sndcdn\.com/avatars-[^\s"'<>]+"""),
+            Regex("""https://a[12]\.sndcdn\.com/avatars-[^\s"'<>]+"""),
+            Regex("""https://[a-z]\.sndcdn\.com/avatars-[^\s"'<>]+"""),
+            Regex("""["'](https://[^"']*sndcdn\.com/avatars-[^"']+)["']"""),
+        )
+        for (pattern in patterns) {
+            val rawUrl = pattern.find(html)?.value ?: continue
+            return rawUrl.substringBefore('?')
+        }
+        return null
     }
 
     private fun browserPageUrl(metadata: MediaMetadata, extraValues: List<String> = emptyList()): String? {
@@ -1072,10 +1094,10 @@ class MetadataResolver @Inject constructor(
 
     private fun streetVoiceArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl ?: return null
-        if (!url.contains("streetvoice.com")) return null
+        if (!url.contains("streetvoice.com") && !url.contains("streetvoice.tw")) return null
         return runCatching {
             val segments = (URI(url).path ?: "").split("/").filter { it.isNotEmpty() }
-            val username = segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity") }
+            val username = segments.firstOrNull()?.takeIf { it !in setOf("music", "discovery", "activity", "songs") }
             username?.let { "https://streetvoice.com/$it" }
         }.getOrNull()
     }

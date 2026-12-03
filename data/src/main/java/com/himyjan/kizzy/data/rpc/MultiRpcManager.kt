@@ -63,9 +63,41 @@ class MultiRpcManager @Inject constructor(
     private val appIdAssignments = LinkedHashMap<String, String>()
     private val instanceNameSuffixes = LinkedHashMap<String, String>()
 
+    // Activity titles claimed by each instance. Discord merges activities that share a title,
+    // so a collision gets an instance-specific suffix to keep the cards separate.
+    private val activityNameOwners = LinkedHashMap<String, String>()
+
     /** Returns the display name suffix assigned to [instanceId], or an empty string. */
     fun instanceNameSuffix(instanceId: String): String =
         synchronized(lock) { instanceNameSuffixes[instanceId].orEmpty() }
+
+    /**
+     * Returns an activity title unique to [instanceId]. If another instance already claimed
+     * [baseName], an instance label/id suffix is appended so Discord does not combine them.
+     */
+    fun uniqueActivityName(baseName: String, instanceId: String): String = synchronized(lock) {
+        if (baseName.isBlank()) return@synchronized baseName
+        val owner = activityNameOwners[baseName]
+        if (owner == null || owner == instanceId) {
+            activityNameOwners[baseName] = instanceId
+            return@synchronized baseName
+        }
+        val suffix = instanceNameSuffixes[instanceId]
+            ?.removePrefix(" • ")
+            ?.takeIf { it.isNotBlank() }
+            ?: instanceId.take(12)
+        val unique = "$baseName • $suffix"
+        activityNameOwners[unique] = instanceId
+        unique
+    }
+
+    /** Releases all activity titles owned by [instanceId]; must be called under [lock]. */
+    private fun releaseActivityNamesLocked(instanceId: String) {
+        val iterator = activityNameOwners.entries.iterator()
+        while (iterator.hasNext()) {
+            if (iterator.next().value == instanceId) iterator.remove()
+        }
+    }
 
     /** Returns or lazily creates the built-in [KizzyRPC] session for [slotId]. */
     fun session(slotId: String): KizzyRPC? {
@@ -185,6 +217,7 @@ class MultiRpcManager @Inject constructor(
         val removed = synchronized(lock) {
             appIdAssignments.remove(instanceId)
             instanceNameSuffixes.remove(instanceId)
+            releaseActivityNamesLocked(instanceId)
             customSessions.remove(instanceId)
         } ?: return
         launch { closeRpcSafely(removed) }
@@ -297,6 +330,7 @@ class MultiRpcManager @Inject constructor(
         val rpc = synchronized(lock) {
             appIdAssignments.remove(instanceId)
             instanceNameSuffixes.remove(instanceId)
+            releaseActivityNamesLocked(instanceId)
             groups[slotId]?.instances?.remove(instanceId)
         } ?: return
         launch { closeRpcSafely(rpc) }
@@ -319,9 +353,11 @@ class MultiRpcManager @Inject constructor(
             val builtInId = builtInInstanceId(slotId)
             appIdAssignments.remove(builtInId)
             instanceNameSuffixes.remove(builtInId)
+            releaseActivityNamesLocked(builtInId)
             group.instances.keys.forEach { id ->
                 appIdAssignments.remove(id)
                 instanceNameSuffixes.remove(id)
+                releaseActivityNamesLocked(id)
             }
             group.instances.values.toList()
         }

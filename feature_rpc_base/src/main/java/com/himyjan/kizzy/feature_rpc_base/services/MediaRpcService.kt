@@ -355,7 +355,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             return false
         }
 
-        if (!Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]) {
+        // Use the same per-instance key as the app detection loop so cloned Media RPC
+        // instances honour their own "Show Apps & Games" toggle instead of the global one.
+        if (!readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)) {
             if (activeAppOverride) {
                 activeAppOverride = false
                 detectedAppPackage = null

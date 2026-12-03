@@ -423,11 +423,14 @@ class CustomRpcService : Service(), RpcTargetHost {
                 ?.label
                 ?.takeIf { it.isNotBlank() }
         }
-        val presenceName = if (cloneLabel != null && !data.name.contains(cloneLabel)) {
+        val basePresenceName = if (cloneLabel != null && !data.name.contains(cloneLabel)) {
             "${data.name} • $cloneLabel"
         } else {
             data.name
         }
+        // Keep the configured Custom RPC name, but make it unique across instances so
+        // Discord does not combine activities that share the same title.
+        val presenceName = multiRpc.uniqueActivityName(basePresenceName, instanceId)
 
         rpc.clearButtons()
         rpc.setName(presenceName)

@@ -75,8 +75,8 @@ object YouTubeResolver {
     private const val PLAYLIST_URL_PREFIX = "https://www.youtube.com/playlist?list="
     private const val CANONICAL_YT_ORIGIN = "https://www.youtube.com"
 
-    private const val MIN_VIDEO_ID_LENGTH = 10
-    private const val MAX_VIDEO_ID_LENGTH = 12
+    // Standard YouTube video IDs are 11 URL-safe base64 characters.
+    private const val VIDEO_ID_LENGTH = 11
     private const val CHANNEL_ID_PREFIX = "UC"
     private const val CHANNEL_ID_LENGTH = 24
     private const val MIN_CHANNEL_ID_LENGTH = 22
@@ -90,7 +90,7 @@ object YouTubeResolver {
     private const val POSITIVE_CACHE_TTL_MS = 30L * 60L * 1_000L
 
     // IntRange cannot be `const val` in Kotlin; use `val` for range checks.
-    private val VIDEO_ID_LENGTH_RANGE: IntRange = MIN_VIDEO_ID_LENGTH..MAX_VIDEO_ID_LENGTH
+    private val VIDEO_ID_LENGTH_RANGE: IntRange = VIDEO_ID_LENGTH..VIDEO_ID_LENGTH
     private val HANDLE_LENGTH_RANGE: IntRange = MIN_HANDLE_LENGTH..MAX_HANDLE_LENGTH
 
     private val YOUTUBE_FAMILY_DOMAINS = listOf("youtube.com", "youtu.be", "ymusicapp.com")
@@ -133,7 +133,7 @@ object YouTubeResolver {
     )
 
     private val ymusicHostRegex = Regex("(?i)^(?:https?://)?(?:www\\.)?ymusicapp\\.com")
-    private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{10,12}$")
+    private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
     private val HANDLE_REGEX = Regex("^[A-Za-z0-9._-]+$")
     private val COLLAB_SEPARATOR_REGEX = Regex("""\b(feat\.?|ft\.?|x|vs\.?)\b|[&,]""", RegexOption.IGNORE_CASE)
 
@@ -184,8 +184,8 @@ object YouTubeResolver {
     }
 
     /**
-     * Returns `true` if [id] looks like a valid YouTube video identifier while rejecting
-     * placeholder strings or sentinel tokens.
+     * Returns `true` if [id] looks like a valid 11-character YouTube video identifier while
+     * rejecting blank values, placeholder strings, or sentinel tokens.
      */
     fun isValidVideoId(id: String?): Boolean {
         if (id.isNullOrBlank()) return false
@@ -214,9 +214,11 @@ object YouTubeResolver {
 
     /**
      * Converts a YouTube/YMusic URL into its canonical RPC link:
-     * - Video -> `https://youtu.be/<id>`
+     * - Video -> `https://youtu.be/<11-char-id>` (only when the video ID is valid)
      * - Channel -> `https://www.youtube.com/channel/<id>` or `https://www.youtube.com/@<handle>`
      * - Playlist -> `https://www.youtube.com/playlist?list=<id>`
+     *
+     * Returns `null` when a `youtu.be` URL is missing a valid video ID or malformed.
      */
     fun toRpcUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
@@ -225,8 +227,16 @@ object YouTubeResolver {
 
         val unwrapped = unwrapYmusicUrl(trimmed)
 
-        extractVideoId(unwrapped)?.let { return "$SHORT_URL_PREFIX$it" }
-        extractVideoId(trimmed)?.let { return "$SHORT_URL_PREFIX$it" }
+        // Check video ID first; reject malformed youtu.be URLs rather than emitting broken links.
+        extractVideoId(unwrapped)?.let { id ->
+            if (isValidVideoId(id)) return "$SHORT_URL_PREFIX$id"
+        }
+        extractVideoId(trimmed)?.let { id ->
+            if (isValidVideoId(id)) return "$SHORT_URL_PREFIX$id"
+        }
+        if (isMalformedShortUrl(trimmed) || isMalformedShortUrl(unwrapped)) {
+            return null
+        }
 
         extractChannelUrl(unwrapped)?.let { return it }
         extractChannelUrl(trimmed)?.let { return it }
@@ -235,6 +245,16 @@ object YouTubeResolver {
         extractPlaylistId(trimmed)?.let { return "$PLAYLIST_URL_PREFIX$it" }
 
         return null
+    }
+
+    /**
+     * Returns `true` when [url] targets the `youtu.be` short domain without a valid video ID.
+     */
+    private fun isMalformedShortUrl(url: String): Boolean {
+        val candidate = normalizeScheme(url.trim())
+        val host = runCatching { URI(candidate).host?.lowercase() }.getOrNull() ?: return false
+        if (host != "youtu.be" && !host.endsWith(".youtu.be")) return false
+        return extractShortVideoId(url) == null
     }
 
     /**
@@ -260,6 +280,9 @@ object YouTubeResolver {
             val handle = trimmed.removePrefix("@")
             if (isValidHandle(handle)) return "$HANDLE_URL_PREFIX$handle"
         }
+
+        // If a youtu.be URL is malformed, return null immediately instead of falling through.
+        if (isMalformedShortUrl(trimmed)) return null
 
         toRpcUrl(trimmed)?.let { return sanitizeHttpsUrl(it) }
 
@@ -293,6 +316,22 @@ object YouTubeResolver {
     ): String? = directUrl(albumUrl) ?: directUrl(playlistUrl) ?: directUrl(mediaUrl)
 
     /**
+     * Extracts and validates the video ID from a `youtu.be/<id>` URL.
+     */
+    private fun extractShortVideoId(url: String): String? {
+        if (!url.contains("youtu.be/", ignoreCase = true)) return null
+        val afterShort = url.substringAfterLast("youtu.be/", "")
+            .trimStart('/')
+        val candidate = afterShort
+            .substringBefore('?')
+            .substringBefore('&')
+            .substringBefore('#')
+            .trim()
+        val idSegment = candidate.substringBefore('/')
+        return idSegment.takeIf(::isValidVideoId)
+    }
+
+    /**
      * Extracts a valid YouTube video ID from a bare ID, watch URL (`?v=`), short link (`youtu.be/`),
      * or path segment (`/shorts/`, `/live/`, `/embed/`, `/watch/`).
      */
@@ -312,11 +351,8 @@ object YouTubeResolver {
             if (isValidVideoId(clean)) return clean
         }
 
-        val shortIndex = unwrapped.indexOf("youtu.be/", ignoreCase = true)
-        if (shortIndex != -1) {
-            val id = segmentAfter(unwrapped, "youtu.be/")
-            if (isValidVideoId(id)) return id
-        }
+        extractShortVideoId(unwrapped)?.let { return it }
+        extractShortVideoId(trimmed)?.let { return it }
 
         for (marker in VIDEO_PATH_MARKERS) {
             if (unwrapped.contains(marker, ignoreCase = true)) {
