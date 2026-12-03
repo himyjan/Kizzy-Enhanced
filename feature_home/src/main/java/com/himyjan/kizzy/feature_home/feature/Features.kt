@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -325,10 +326,10 @@ private fun FeatureCard(
         )
         if (feature.showSwitch) {
             Spacer(modifier = Modifier.width(12.dp))
-            KSwitch(
+            Switch(
                 checked = feature.isChecked,
+                onCheckedChange = { onToggle() },
                 modifier = Modifier.padding(start = 12.dp),
-                onClick = onToggle
             )
         }
         if (isDeletable && !feature.isAddButton) {

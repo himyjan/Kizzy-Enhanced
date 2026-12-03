@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalAbsoluteTonalElevation
@@ -151,7 +151,8 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
                     }
 
                     CreditScreenState.Loading -> {
-                        CircularProgressIndicator(
+                        CircularWavyProgressIndicator(
+                            progress = { Float.NaN },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
                         )
                     }

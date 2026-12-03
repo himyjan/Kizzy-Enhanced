@@ -55,7 +55,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -64,6 +64,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -748,15 +749,16 @@ fun Home(
                                     text = stageText,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
-                                val progress = ota.totalBytes?.let { total -> ota.bytesRead.toFloat() / total.toFloat() }
-                                if (progress != null) {
-                                    LinearProgressIndicator(
-                                        progress = { progress.coerceIn(0f, 1f) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                }
+                                // Best practice: a single LinearWavyProgressIndicator handles both
+                                // states. Float.NaN signals indeterminate (wavy animation), and a
+                                // concrete 0..1 value transitions smoothly to determinate progress.
+                                val progress = ota.totalBytes?.let { total ->
+                                    ota.bytesRead.toFloat() / total.toFloat()
+                                }?.coerceIn(0f, 1f) ?: Float.NaN
+                                LinearWavyProgressIndicator(
+                                    progress = { progress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         },
                         confirmButton = {},
@@ -973,9 +975,9 @@ private fun FeatureCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.height(48.dp),
             ) {
-                KSwitch(
+                Switch(
                     checked = feature.isChecked,
-                    onClick = onToggle,
+                    onCheckedChange = { onToggle() },
                 )
             }
         }

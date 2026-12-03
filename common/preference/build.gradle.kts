@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.common.resources)
     implementation(libs.material3.core)
     implementation(libs.datastore.preferences)
+    implementation(libs.datastore.tink)
     implementation(libs.tink.android)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.ui)

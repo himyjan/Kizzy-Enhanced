@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -136,9 +136,9 @@ fun ListenBrainzTokenSetupSection(
                 enabled = uiState.tokenInput.isNotBlank() && !uiState.isValidating,
             ) {
                 if (uiState.isValidating) {
-                    CircularProgressIndicator(
+                    CircularWavyProgressIndicator(
+                        progress = { Float.NaN },
                         modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
                     )
                 } else {
                     Text(stringResource(R.string.verify_and_save))
