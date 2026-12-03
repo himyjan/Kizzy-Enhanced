@@ -181,6 +181,10 @@ class LocalDiscordRpcClient(
         )
         Log.d(TAG, "Resolved Discord RPC service intent: " + intent.toString())
 
+        // Start the Discord RPC service explicitly before binding
+        val startResult = appContext.startService(intent)
+        Log.d(TAG, "startService result: " + startResult)
+
         pendingApplicationId = applicationId
         _state.value = RpcConnectionState.BINDING
         val bindResult = try {
