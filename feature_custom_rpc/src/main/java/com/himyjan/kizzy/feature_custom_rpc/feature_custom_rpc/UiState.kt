@@ -28,7 +28,6 @@ data class UiState(
     val showSaveDialog: Boolean = false,
     val showDeleteDialog: Boolean = false,
     val showPreviewDialog: Boolean = false,
-    val showStoragePermissionRequestDialog: Boolean = false,
     val showStartTimeStampsPickerDialog: Boolean = false,
     val showStopTimeStampsPickerDialog: Boolean = false,
     val statusIsExpanded: Boolean = false,

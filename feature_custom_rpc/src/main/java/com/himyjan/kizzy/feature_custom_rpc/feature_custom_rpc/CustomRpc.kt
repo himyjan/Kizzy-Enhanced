@@ -85,7 +85,6 @@ import com.himyjan.kizzy.feature_custom_rpc.components.ImagePicker
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.DeleteConfigDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.LoadConfig
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.PreviewDialog
-import com.himyjan.kizzy.feature_custom_rpc.components.sheet.RequestStoragePermissionDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.SaveConfigDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.ShareConfig
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
@@ -133,12 +132,6 @@ fun CustomRPC(
             onDismiss = {
                 onEvent(UiEvent.SheetEvent.TriggerShareDialog)
             }
-        )
-    }
-    if (state.showStoragePermissionRequestDialog) {
-        RequestStoragePermissionDialog(
-            onDismiss = { onEvent(UiEvent.SheetEvent.TriggerStoragePermissionRequest) },
-            context = LocalContext.current
         )
     }
     if (state.showSaveDialog) {
