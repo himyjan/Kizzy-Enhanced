@@ -776,8 +776,9 @@ fun ManualRpcScreen(
                     else
                         ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_down)
                     val statuses = Constants.ACTIVITY_STATUS
-                    val statusLabel = statuses.entries
-                        .firstOrNull { it.value == state.status }?.let { stringResource(it.key) } ?: state.status
+                    val statusIdx = (0 until statuses.size())
+                        .firstOrNull { i -> statuses.valueAt(i) == state.status }
+                    val statusLabel = statusIdx?.let { idx -> stringResource(statuses.keyAt(idx)) } ?: state.status
                     RpcField(
                         value = statusLabel,
                         label = R.string.custom_activity_status,
@@ -799,7 +800,9 @@ fun ManualRpcScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                statuses.forEach { (label, value) ->
+                                (0 until statuses.size()).forEach { i ->
+                                    val label = statuses.keyAt(i)
+                                    val value = statuses.valueAt(i)
                                     DropdownMenuItem(
                                         text = { Text(text = stringResource(label)) },
                                         onClick = { onEvent(UiEvent.SetStatus(value)) },

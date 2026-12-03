@@ -384,8 +384,8 @@ private fun RpcTextFieldsColumn(
     }
 
     fun buildConsoleConfig(): RpcConfig {
-        val startTs = if (consoleEnableTimestamps) System.currentTimeMillis().toString() else ""
-        val endTs = if (consoleEnableTimestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
+        val startTs = if (consoleEnableTimestamps) "0" else ""
+        val endTs = if (consoleEnableTimestamps) "3600000" else ""
         return RpcConfig(
             name = "Console RPC",
             details = "Console RPC running",
@@ -422,8 +422,8 @@ private fun RpcTextFieldsColumn(
         consoleEnableTimestamps = preset.timestamps
         consoleShowCoverArt = preset.coverArt
 
-        val startTs = if (preset.timestamps) System.currentTimeMillis().toString() else ""
-        val endTs = if (preset.timestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
+        val startTs = if (preset.timestamps) "0" else ""
+        val endTs = if (preset.timestamps) "3600000" else ""
         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(
             name = presetName,
             // Do not overwrite Activity Details — keep the user's existing value.
