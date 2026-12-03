@@ -18,7 +18,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 |---|---|---|---|
 | **Best for** | Modern Discord RPC with multiple simultaneous activities | Clean base architecture | Feature-rich social app (chat, voice, wear) |
 | **Capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
-| **Modern toolchain** | ✅ Gradle 9 + Kotlin 2 + KSP | ❌ Gradle 8 + Kotlin 1.9 + Kapt | ⚠️ Partial |
+| **Modern toolchain** | ✅ Gradle 9 + Kotlin 2 + KSP | ❌ Gradle 8 + Kotlin 1.9 + Kapt | ⚠️ Partial Gradle 8 + Kotlin 2.0 + Kapt |
 | **Encrypted tokens** | ✅ Tink + DataStore | ❌ Plain text | ❌ Plain text |
 | **Full localization** | ✅ 87+ locales | ✅ 23 locales | ✅ 24 locales |
 | **Multiple RPCs at once** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
