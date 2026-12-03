@@ -170,9 +170,18 @@ class LocalDiscordRpcClient(
      */
     fun connect(applicationId: Long) {
         if (_state.value == RpcConnectionState.READY && rpcConnection != null) return
-        if (isBound) {
+        if (isBound && _state.value != RpcConnectionState.DISCONNECTED) {
             pendingApplicationId = applicationId
             return
+        }
+        // If previously bound but disconnected, unbind first to allow clean reconnect
+        if (isBound && _state.value == RpcConnectionState.DISCONNECTED) {
+            try {
+                appContext.unbindService(serviceConnection)
+            } catch (_: IllegalArgumentException) {
+            }
+            isBound = false
+            Log.d(TAG, "Unbound stale connection before reconnect")
         }
 
         val intent = resolveServiceIntent() ?: throw LocalRpcException(
@@ -304,13 +313,6 @@ class LocalDiscordRpcClient(
     private fun fail(message: String, code: Int) {
         Log.w(TAG, "$code - $message")
         handleDisconnected(code, message)
-        if (isBound) {
-            try {
-                appContext.unbindService(serviceConnection)
-            } catch (_: IllegalArgumentException) {
-            }
-            isBound = false
-        }
         pendingApplicationId = null
     }
 
@@ -324,6 +326,14 @@ class LocalDiscordRpcClient(
         rpcService = null
         pendingApplicationId = null
         _state.value = RpcConnectionState.DISCONNECTED
+        if (isBound) {
+            try {
+                appContext.unbindService(serviceConnection)
+            } catch (_: IllegalArgumentException) {
+            }
+            isBound = false
+            Log.d(TAG, "Unbound from Discord RPC service")
+        }
         // Fail all pending callbacks so callers never hang.
         callbacks.values.forEach { it(Result.failure(LocalRpcException(reason ?: "Disconnected", code))) }
         callbacks.clear()
