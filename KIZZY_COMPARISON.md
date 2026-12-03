@@ -12,7 +12,7 @@ This document compares the three Kizzy-related repositories found in `~/Download
 
 ---
 
-## 🏆 Quick Summary
+## 🏆 Quick Summary && 📊 Capability Summary
 
 | | **Kizzy-Enhanced** | **Kizzy** | **Kizzey** |
 |---|---|---|---|
@@ -22,6 +22,13 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | **Encrypted tokens** | ✅ Tink + DataStore | ❌ Plain text | ❌ Plain text |
 | **Full localization** | ✅ 87+ locales | ✅ 23 locales | ✅ 24 locales |
 | **Multiple RPCs at once** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
+
+ **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
+| **Full localization (87+ locales)** | ✅ Yes | ✅ Yes (23 locales) | ✅ Yes (24 locales) |
+| **RTL language support (ar/he/fa)** | ✅ | ✅ | ✅ |
+| **Wear OS support** | ❌ No | ❌ No | ✅ Yes |
+| **Chat / Social / Voice** | ❌ No | ❌ No | ✅ Yes |
+| **Home screen widgets** | ❌ No | ❌ No | ✅ Yes |
 
 ---
 
@@ -91,22 +98,6 @@ This document compares the three Kizzy-related repositories found in `~/Download
 | 58 | Status (Online/Idle/DND/Invisible) | ✅ Per-RPC control | ✅ | ✅ |
 | 59 | AFK Toggle | ✅ | ✅ | ✅ |
 | 60 | Release APK Splits (ABI) | ✅ arm64-v8a, armeabi-v7a, x86_64, x86, universal | ❌ | ✅ |
-
----
-
-## 📊 Capability Summary
-
-| Metric | Kizzy-Enhanced | Kizzy | Kizzey |
-|---|---|---|---|
-| **Total capabilities** | **54 / 60** ✅ | **~22 / 60** ⚠️ | **~28 / 60** ⚠️ |
-| **Multiple RPCs simultaneously** | ✅ Yes (separate WebSocket per instance) | ❌ No | ✅ Yes (Simultaneous Presence) |
-| **Modern toolchain | ✅ Gradle 9 + Kotlin 2.5 | ❌ Gradle 8 + Kotlin 1.9 | ⚠️ Gradle 8 + Kotlin 2.0 |
-| **Encrypted token storage** | ✅ Yes (Tink + DataStore) | ❌ No | ❌ No |
-| **Full localization (87+ locales)** | ✅ Yes | ✅ Yes (23 locales) | ✅ Yes (24 locales) |
-| **RTL language support (ar/he/fa)** | ✅ | ✅ | ✅ |
-| **Wear OS support** | ❌ No | ❌ No | ✅ Yes |
-| **Chat / Social / Voice** | ❌ No | ❌ No | ✅ Yes |
-| **Home screen widgets** | ❌ No | ❌ No | ✅ Yes |
 
 ---
 
