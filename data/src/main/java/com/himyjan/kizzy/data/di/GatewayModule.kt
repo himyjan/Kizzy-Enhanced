@@ -2,11 +2,13 @@ package com.himyjan.kizzy.data.di
 
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.rpc.KizzyRPC
+import android.content.Context
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import dagger.Module
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -71,9 +73,11 @@ object GatewayModule {
     @Provides
     @Singleton
     fun provideMultiRpcManager(
+        @ApplicationContext context: Context,
         kizzyRepository: KizzyRepository,
         logger: Logger,
     ): MultiRpcManager = MultiRpcManager(
+        context = context,
         kizzyRepository = kizzyRepository,
         logger = logger,
     ).apply {

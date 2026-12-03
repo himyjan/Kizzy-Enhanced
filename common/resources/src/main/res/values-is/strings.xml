@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">Veldu hvernig Kizzy tengist Discord</string>
     <string name="currently_using">Nota nú: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord aðgangurinn þinn)</string>
+    <string name="rpc_connection_method_local">Staðbundin Discord-app (án innskráningar)</string>
     <string name="discord_oauth2_authorize">Tengjast Discord</string>
     <string name="discord_oauth2_authorize_desc">Leyfðu Kizzy að sýna virkni þína á Discord profilinu þínu</string>
     <string name="discord_oauth2_client_id">Discord OAuth auðkenni biðlara</string>

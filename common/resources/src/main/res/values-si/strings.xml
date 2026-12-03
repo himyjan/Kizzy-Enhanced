@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord සමඟ කොහොමද සම්බන්ධ වන්නා යන්න තෝරන්න</string>
     <string name="currently_using">දැන් භාවිත වන්නේ: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ඔබගේ Discord ගිණුම)</string>
+    <string name="rpc_connection_method_local">දේශීය Discord යෙදුම (පිවිසුමක් නැත)</string>
     <string name="discord_oauth2_authorize">Discord සමඟ සම්බන්ධ වන්න</string>
     <string name="discord_oauth2_authorize_desc">ඔබගේ Discord ප්‍රොෆයිල තුළ ඔබගේ ක්‍රියාවලිය පෙන්වීමට Kizzy ට ඉඩ දෙන්න</string>
     <string name="discord_oauth2_client_id">Discord OAuth සේවාදායක හැඳුනුම්කරු</string>

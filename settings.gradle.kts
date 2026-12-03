@@ -40,6 +40,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(
     ":app",
     ":gateway",
+    ":discord_ipc",
     ":color",
     ":common:preference",
     ":common:resources",

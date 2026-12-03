@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Kizzy ከ Discord ጋር እንዴት ለመገናኝ ይምረጡ</string>
     <string name="currently_using">አሁን የሚጠቀሙት: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (የእርስዎ ዲስካርድ መለያ)</string>
+    <string name="rpc_connection_method_local">የአካባቢ Discord መተግበሪያ (መግባት የለም)</string>
     <string name="discord_oauth2_authorize">ከ Discord ጋር ይገናኙ</string>
     <string name="discord_oauth2_authorize_desc">የእርስዎን እንድቤት በዲስካርድ መገልጫ ላይ የKizzy ንብር ይሰጡ</string>
     <string name="discord_oauth2_client_id">የDiscord OAuth ደንበኛ ID</string>

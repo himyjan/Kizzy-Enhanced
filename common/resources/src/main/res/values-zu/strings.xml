@@ -388,6 +388,7 @@
     <string name="rpc_connection_method_desc">Khetha ukuthi Kizzy luxhumana ne-Discord</string>
     <string name="currently_using">Okusetshenziswa manje: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (i-akhawni lakho le-Discord)</string>
+    <string name="rpc_connection_method_local">Ithuluzi le-Discord lendawo (akukho ukungena)</string>
     <string name="discord_oauth2_authorize">Xhumana ne-Discord</string>
     <string name="discord_oauth2_authorize_desc">Vumela i-Kizzy ukubonisa umsebenzi wakho ku-profaili yakho ye-Discord</string>
     <string name="discord_oauth2_client_id">I-Discord OAuth Client ID</string>

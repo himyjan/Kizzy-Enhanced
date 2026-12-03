@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">ເລືອກວ່າ Kizzy ຕໍ່າຮ່ວມຕໍ່ Discord ແນວໃດ</string>
     <string name="currently_using">ກຳລັງໃຊ້ຢູ່: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ບັນຊີ Discord ຂອງທ່ານ)</string>
+    <string name="rpc_connection_method_local">ແອັບ Discord ທ້ອງຖິ່ນ (ບໍ່ມີການເຂົ້າສູ່ລະບົບ)</string>
     <string name="discord_oauth2_authorize">ເຊື່ອມຕໍ່ Discord</string>
     <string name="discord_oauth2_authorize_desc">ອະນຸຍໃຫ້ Kizzy ສະແດງກິດຈະກຳຂອງທ່ານໃນໂປໄຟລ໌ Discord</string>
     <string name="discord_oauth2_client_id">ID ລູກຄ້າ Discord OAuth</string>

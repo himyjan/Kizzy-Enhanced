@@ -371,6 +371,7 @@
     <string name="rpc_connection_method_desc">Chagua jinsi Kizzy inavyounganisha na Discord</string>
     <string name="currently_using">Inatumika sasa: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (akaunti yako ya Discord)</string>
+    <string name="rpc_connection_method_local">Programu ya Discord ya hapa (bila kuingia)</string>
     <string name="discord_oauth2_authorize">Unganisha na Discord</string>
     <string name="discord_oauth2_authorize_desc">Ruhusu Kizzy kuonyesha shughuli zako kwenye wasifu wako wa Discord</string>
     <string name="discord_oauth2_client_id">ID ya Mteja wa Discord OAuth</string>

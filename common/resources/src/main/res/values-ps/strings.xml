@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">وټاکړئ چې Kizzy څنګه له Discord سره اړتیا ده</string>
     <string name="currently_using">اوس کاروی: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ستاسو Discord حساب)</string>
+    <string name="rpc_connection_method_local">محلي Discord اپلیکیشن (پرته له ننوتل)</string>
     <string name="discord_oauth2_authorize">له Discord سره اړتیا</string>
     <string name="discord_oauth2_authorize_desc">اجازه ورکړئ چې Kizzy ستاسو فعالیت ستاسو پروفایل کې ښودلی شي</string>
     <string name="discord_oauth2_client_id">د Discord OAuth مراجع ID</string>

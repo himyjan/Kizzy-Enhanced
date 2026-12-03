@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord-қа қалай қосылатынын таңдаңыз</string>
     <string name="currently_using">Қазір қолданылуда: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (сіздің Discord аккаунтыңыз)</string>
+    <string name="rpc_connection_method_local">Жергілікті Discord қолданбасы (кіру жоқ)</string>
     <string name="discord_oauth2_authorize">Discord-қа қосылу</string>
     <string name="discord_oauth2_authorize_desc">Kizzy-ға Discord профиліңіздегі әрекетіңізді көрсетуге рұқсат беріңіз</string>
     <string name="discord_oauth2_client_id">Discord OAuth клиент ID-сі</string>

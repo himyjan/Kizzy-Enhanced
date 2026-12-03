@@ -364,6 +364,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord\'ga qanday ulanishini tanlang</string>
     <string name="currently_using">Hozir ishlatilmoqda: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (sizning Discord hisobingiz)</string>
+    <string name="rpc_connection_method_local">Mahalliy Discord ilovasi (kirish yo\'q)</string>
     <string name="discord_oauth2_authorize">Discord\'ga ulanish</string>
     <string name="discord_oauth2_authorize_desc">Kizzy\'ga Discord profilingizda faolligingizni ko\'rsatishga ruxsat bering</string>
     <string name="discord_oauth2_client_id">Discord OAuth Mijoz ID</string>

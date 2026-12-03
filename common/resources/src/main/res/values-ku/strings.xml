@@ -371,6 +371,7 @@
     <string name="rpc_connection_method_desc">Hilbijardine Kizzy çawa bi Discordê têkev</string>
     <string name="currently_using">Di heta niha de bikar tîne: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (hesaba Discord ya te)</string>
+    <string name="rpc_connection_method_local">Separa Discord a herêmî (bê têketin)</string>
     <string name="discord_oauth2_authorize">Bi Discordê ve</string>
     <string name="discord_oauth2_authorize_desc">Kizzy bê xwe bibeşê bibe ku egirtekên te di profîla Discord ya te de nîşan bide</string>
     <string name="discord_oauth2_client_id">Nasnameya xerîdar a Discord OAuth</string>

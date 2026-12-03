@@ -365,6 +365,7 @@
     <string name="rpc_connection_method_desc">Pilih cara Kizzy terhubung ke Discord</string>
     <string name="currently_using">Sedang menggunakan: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (akun Discord Anda)</string>
+    <string name="rpc_connection_method_local">Aplikasi Discord lokal (tanpa login)</string>
     <string name="discord_oauth2_authorize">Hubungkan ke Discord</string>
     <string name="discord_oauth2_authorize_desc">Izinkan Kizzy menampilkan aktivitas Anda di profil Discord Anda</string>
     <string name="discord_oauth2_client_id">ID Klien Discord OAuth</string>

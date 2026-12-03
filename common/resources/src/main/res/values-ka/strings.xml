@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">აირჩიეთ, როგორ აკავშირებს Kizzy Discord-ს</string>
     <string name="currently_using">ამჟამად გამოიყენება: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (თქვენი Discord ანგანტი)</string>
+    <string name="rpc_connection_method_local">ადგილობრივი Discord აპი (შესვლის გარეშე)</string>
     <string name="discord_oauth2_authorize">დაკავშირება Discord-თან</string>
     <string name="discord_oauth2_authorize_desc">მიეცალით Kizzy-გან აჩვენეთ თქვენი აქტივობა თქვენს Discord პროფილზე</string>
     <string name="discord_oauth2_client_id">Discord OAuth კლიენტის ID</string>

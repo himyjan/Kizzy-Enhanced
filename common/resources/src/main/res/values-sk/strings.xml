@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Vyberte, ako sa Kizzy pripája k Discordu</string>
     <string name="currently_using">Momentálne sa používa: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (váš Discord účet)</string>
+    <string name="rpc_connection_method_local">Miestna aplikácia Discord (bez prihlásenia)</string>
     <string name="discord_oauth2_authorize">Pripojiť sa k Discordu</string>
     <string name="discord_oauth2_authorize_desc">Umožnite Kizzy zobrazovať vašu aktivitu na vašom Discord profile</string>
     <string name="discord_oauth2_client_id">Discord OAuth ID klienta</string>

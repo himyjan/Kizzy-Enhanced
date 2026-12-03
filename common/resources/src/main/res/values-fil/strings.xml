@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">Piliin kung paano nakokonekta ang Kizzy sa Discord</string>
     <string name="currently_using">Kasalukuyang ginagamit: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (iyong Discord account mo)</string>
+    <string name="rpc_connection_method_local">Lokal na Discord app (walang pag-login)</string>
     <string name="discord_oauth2_authorize">Kumonekta sa Discord</string>
     <string name="discord_oauth2_authorize_desc">Payagan ang Kizzy na ipakita ang iyong aktibidad sa iyong Discord profile</string>
     <string name="discord_oauth2_client_id">ID ng Kliyente ng Discord OAuth</string>

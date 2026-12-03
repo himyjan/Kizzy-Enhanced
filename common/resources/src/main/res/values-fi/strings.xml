@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Valitse, miten Kizzy yhdistää Discordiin</string>
     <string name="currently_using">Käytetään parhaillaan: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (Discord-tilisi)</string>
+    <string name="rpc_connection_method_local">Paikallinen Discord-sovellus (ei kirjautumista)</string>
     <string name="discord_oauth2_authorize">Yhdistä Discordiin</string>
     <string name="discord_oauth2_authorize_desc">Salli Kizzy:n näyttää aktiivisuutesi Discord-profiilissasi</string>
     <string name="discord_oauth2_client_id">Discord OAuth -asiakkaan ID</string>

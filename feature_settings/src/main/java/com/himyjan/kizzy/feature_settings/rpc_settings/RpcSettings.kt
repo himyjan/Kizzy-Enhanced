@@ -237,7 +237,11 @@ fun RpcSettings(
                 }
             }
             item(key = "connection_method") {
-                val currentMethod = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) "OAuth2" else "Gateway"
+                val currentMethod = when (connectionMethod) {
+                    Prefs.RPC_CONNECTION_METHOD_OAUTH2 -> stringResource(R.string.rpc_connection_method_oauth2)
+                    Prefs.RPC_CONNECTION_METHOD_LOCAL -> stringResource(R.string.rpc_connection_method_local)
+                    else -> stringResource(R.string.rpc_connection_method_gateway)
+                }
                 SettingItem(
                     title = stringResource(id = R.string.rpc_connection_method),
                     description = stringResource(id = R.string.rpc_connection_method_desc) + "  •  " + stringResource(R.string.currently_using, currentMethod),
@@ -713,6 +717,14 @@ fun RpcSettings(
                         ) {
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                            showConnectionMethodDialog = false
+                        }
+                        SingleChoiceItem(
+                            text = stringResource(id = R.string.rpc_connection_method_local),
+                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL
+                        ) {
+                            connectionMethod = Prefs.RPC_CONNECTION_METHOD_LOCAL
+                            Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             showConnectionMethodDialog = false
                         }
                     }

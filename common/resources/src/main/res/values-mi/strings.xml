@@ -366,6 +366,7 @@
     <string name="rpc_connection_method_desc">Whiriwhiri te manner Kizzy e hono ki Discord</string>
     <string name="currently_using">E whakamahia ana ināianei: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (tou kōtuitanga Discord)</string>
+    <string name="rpc_connection_method_local">Taupānga Discord rohe (kahore he takiuru)</string>
     <string name="discord_oauth2_authorize">Hono ki Discord</string>
     <string name="discord_oauth2_authorize_desc">Tuku Kizzy ki te whakaatu i tō mahi ki tō kōtuitanga Discord</string>
     <string name="discord_oauth2_client_id">ID Kiritaki OAuth a Discord</string>

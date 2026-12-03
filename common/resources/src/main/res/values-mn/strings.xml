@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Kizzy Discord-тай хэрхэн холбогдохыг сонгоно уу</string>
     <string name="currently_using">Одоогоор ашиглаж байна: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (таны Discord аккаунт)</string>
+    <string name="rpc_connection_method_local">Орон нутгийн Discord апп (нэвтрэхгүй)</string>
     <string name="discord_oauth2_authorize">Discord-тай холбох</string>
     <string name="discord_oauth2_authorize_desc">Discord профилдээ хөдөлмөрийг харуулахыг Kizzy-д зөвшөөрнө үү</string>
     <string name="discord_oauth2_client_id">Discord OAuth Клиент ID</string>

@@ -390,6 +390,7 @@
     <string name="currently_using">Currently using: %1$s</string>
     <string name="rpc_connection_method_gateway" translatable="false">Gateway (Bot Token)</string>
     <string name="rpc_connection_method_oauth2">OAuth (Your Discord Account)</string>
+    <string name="rpc_connection_method_local">Local Discord App (No Login)</string>
     <string name="discord_oauth2_authorize">Connect to Discord</string>
     <string name="discord_oauth2_authorize_desc">Authorize Kizzy to display your activity on your Discord profile.</string>
     <string name="discord_oauth2_client_id">Discord OAuth Client ID</string>

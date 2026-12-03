@@ -363,6 +363,7 @@
     <string name="rpc_connection_method_desc">Válassza ki, hogyan kapcsolódik a Kizzy a Discordhoz</string>
     <string name="currently_using">Jelenleg használt: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (a Discord-fiókja)</string>
+    <string name="rpc_connection_method_local">Helyi Discord alkalmazás (bejelentkezés nélkül)</string>
     <string name="discord_oauth2_authorize">Kapcsolódás a Discordhoz</string>
     <string name="discord_oauth2_authorize_desc">Engedélyezze a Kizzy-nek, hogy megjelenítse a tevékenységét a Discord-profilján</string>
     <string name="discord_oauth2_client_id">Discord OAuth kliensazonosító</string>

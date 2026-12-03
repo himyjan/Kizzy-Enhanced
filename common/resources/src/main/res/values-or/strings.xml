@@ -372,6 +372,7 @@
     <string name="rpc_connection_method_desc">ଚାରୁ କି Kizzy Discord ସହ କିପରେ ଯୋଡ଼ିବ ବାଛି ବାହାର ବାଛନ୍ତା ଚାରୁ କରନ୍ତୁ</string>
     <string name="currently_using">ବର୍ତ୍ତମାନ ବ୍ୟବହାର ହେଉଛି: %1$s</string>
     <string name="rpc_connection_method_oauth2">OAuth (ଆପଣଙ୍କ Discord ଖାତା)</string>
+    <string name="rpc_connection_method_local">ସ୍ଥାନୀୟ Discord ଆପ୍ (କୌଣସି ଲଗଇନ୍ ନାହିଁ)</string>
     <string name="discord_oauth2_authorize">Discord ସହ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="discord_oauth2_authorize_desc">ଆପଣଙ୍କ Discord ପ୍ରୋଫାଇଲରେ ଆପଣଙ୍କ କାର୍ଯ୍ୟକଳପ ଦେଖାଇବାକୁ Kizzy କୁ ଅନୁମତି ଦିଅନ୍ତୁ</string>
     <string name="discord_oauth2_client_id">Discord OAuth କ୍ଲାଏଣ୍ଟ ID</string>
