@@ -14,6 +14,7 @@ package com.himyjan.kizzy
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -142,6 +143,7 @@ internal fun Kizzy(
                         usageAccessStatus = usageAccessStatus,
                         mediaControlStatus = notificationListenerAccess,
                         batteryOptimizationStatus = batteryOptimizationStatus,
+                        enableDirectApkInstall = BuildConfig.ENABLE_DIRECT_APK_INSTALL,
                         navigateToLanguages = { navigateTo(AppRoute.Languages) },
                         navigateToHome = {
                             Prefs[Prefs.IS_FIRST_LAUNCHED] = false
@@ -194,12 +196,20 @@ internal fun Kizzy(
                             viewModel.dismissUpdateState()
                         },
                         onInstallApk = { apkFile, activity ->
-                            // If the staged APK is missing (e.g. cache was cleared after a
-                            // process restart), re-trigger update preparation with force to
-                            // bypass the cooldown and re-download before installing.
-                            if (release != null
+                            // Play Store variant must not call direct APK install.
+                            // GitHub variant can install directly; Play variant should
+                            // redirect to Google Play Store page instead.
+                            if (!BuildConfig.ENABLE_DIRECT_APK_INSTALL) {
+                                val playStoreUrl = "https://play.google.com/store/apps/details?id=com.himyjan.kizzy.play"
+                                activity?.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(playStoreUrl)),
+                                )
+                            } else if (release != null
                                 && (!apkFile.exists() || !apkFile.isFile || apkFile.length() <= 0L))
                             {
+                                // If the staged APK is missing (e.g. cache was cleared after a
+                                // process restart), re-trigger update preparation with force to
+                                // bypass the cooldown and re-download before installing.
                                 viewModel.downloadAndPrepareUpdate(
                                     release = release,
                                     hostActivity = activity,
