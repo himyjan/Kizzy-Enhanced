@@ -18,7 +18,6 @@ import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.LastPresence
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
-import kotlin.time.Duration.Companion.milliseconds
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.Constants
@@ -41,13 +40,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Foreground RPC service that detects the current foreground Android app and drives
  * Discord Rich Presence updates and keepalives for one or more `app_detection_rpc` instances.
  */
 @AndroidEntryPoint
-class AppDetectionService : Service() {
+class AppDetectionRpcService : Service() {
 
     @Inject
     lateinit var json: Json
@@ -69,7 +71,7 @@ class AppDetectionService : Service() {
     private val serviceJob = SupervisorJob()
 
     // Main.immediate ensures deterministic coroutine launch/cancellation on the main thread,
-    // while blocking UsageStats/PackageManager/network work is explicitly offloaded to IO.
+    // while blocking UsageStats/PackageManager/preference/network work is offloaded to IO.
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
     // Serializes state transitions and RPC calls across onStartCommand, onDestroy, and the poll loop
@@ -88,6 +90,8 @@ class AppDetectionService : Service() {
     // and use build(forceRefresh = false) as a lightweight heartbeat while unchanged.
     private var activeAppOverride: Boolean = false
     private var detectedAppPackage: String? = null
+
+    // Epoch start timestamp (ms) kept as Long so startMs can anchor presenceKey and RpcConfig.timestampsStart.
     private var detectedAppStartMs: Long? = null
     private var lastSentPresenceKey: String? = null
     private var lastHadPresence: Boolean = false
@@ -240,7 +244,8 @@ class AppDetectionService : Service() {
                 } catch (e: Exception) {
                     Log.w(LogTags.APP_DETECTION, "Detection loop error: ${e.message.orEmpty()}")
                 }
-                delay(POLL_INTERVAL_MS)
+                // Pass a typed Duration directly to coroutine delay rather than raw milliseconds.
+                delay(POLL_INTERVAL)
             }
         }
     }
@@ -275,14 +280,15 @@ class AppDetectionService : Service() {
             return
         }
 
-        // Determine if the foreground package matches a game, AI app, or user-enabled app.
-        val isGameApp = withContext(Dispatchers.IO) {
-            dynamicActivityDetectionEngine.identifyGame(runningApp.packageName) != null
+        // Determine if the foreground package matches a game, AI app, or user-enabled app,
+        // offloading preference reads/JSON parsing to Dispatchers.IO as well.
+        val (isGameApp, isAiApp, enabledApps) = withContext(Dispatchers.IO) {
+            Triple(
+                dynamicActivityDetectionEngine.identifyGame(runningApp.packageName) != null,
+                dynamicActivityDetectionEngine.identifyAiApp(runningApp.packageName) != null,
+                loadEnabledApps(),
+            )
         }
-        val isAiApp = withContext(Dispatchers.IO) {
-            dynamicActivityDetectionEngine.identifyAiApp(runningApp.packageName) != null
-        }
-        val enabledApps = loadEnabledApps()
         val shouldShowPresence = isGameApp || isAiApp || runningApp.packageName in enabledApps
 
         if (!shouldShowPresence) {
@@ -293,10 +299,11 @@ class AppDetectionService : Service() {
             return
         }
 
+        val nowMs = System.currentTimeMillis()
         val appChanged = runningApp.packageName != detectedAppPackage || !activeAppOverride
         if (appChanged) {
             detectedAppPackage = runningApp.packageName
-            detectedAppStartMs = System.currentTimeMillis()
+            detectedAppStartMs = nowMs
             activeAppOverride = true
         }
 
@@ -312,7 +319,10 @@ class AppDetectionService : Service() {
             isAiApp -> "Thinking..."
             else -> null
         }
-        val startMs = detectedAppStartMs ?: System.currentTimeMillis()
+        val startMs = detectedAppStartMs ?: nowMs
+
+        // Derive elapsed time since foreground start as a non-negative Duration for CommonRpc.startOffset.
+        val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
         val presenceKey = "$currentInstanceId|${runningApp.packageName}|$presenceName|$details|$state|$startMs"
 
         if (appChanged || presenceKey != lastSentPresenceKey) {
@@ -322,7 +332,7 @@ class AppDetectionService : Service() {
                 type = 0, // Playing activity
                 details = details,
                 state = state,
-                startOffset = (System.currentTimeMillis() - startMs).milliseconds,
+                startOffset = elapsedOffset,
                 endOffset = null,
                 statusDisplayType = null,
                 packageName = runningApp.packageName,
@@ -353,10 +363,14 @@ class AppDetectionService : Service() {
             )
             LastPresence.rememberExperimental(rpcConfig)
             rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
-        } else if (lastHadPresence && rpc.isRpcRunning()) {
-            // When the same app stays in the foreground, call build() with forceRefresh = false
-            // to maintain the active RPC session/heartbeat without redundant full updates.
-            rpc.build(forceRefresh = false, priority = APP_DETECTION_PRIORITY)
+        } else if (lastHadPresence) {
+            if (rpc.isRpcRunning()) {
+                // Lightweight heartbeat while the same app stays active on a running RPC session.
+                rpc.build(forceRefresh = false, priority = APP_DETECTION_PRIORITY)
+            } else {
+                // Clear cached key if the session was recreated/stopped so the next tick pushes fresh state.
+                lastSentPresenceKey = null
+            }
         }
     }
 
@@ -416,6 +430,7 @@ class AppDetectionService : Service() {
         lastSentPresenceKey = null
     }
 
+    @Suppress("DEPRECATION")
     private fun hasUsageStatsPermission(): Boolean {
         val appOps = getSystemService(AppOpsManager::class.java) ?: return false
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -425,7 +440,6 @@ class AppDetectionService : Service() {
                 packageName,
             )
         } else {
-            @Suppress("DEPRECATION")
             appOps.checkOpNoThrow(
                 AppOpsManager.OPSTR_GET_USAGE_STATS,
                 Process.myUid(),
@@ -447,7 +461,7 @@ class AppDetectionService : Service() {
     }
 
     private fun startForegroundNotification(notificationId: Int) {
-        val stopIntent = Intent(this, AppDetectionService::class.java).apply {
+        val stopIntent = Intent(this, AppDetectionRpcService::class.java).apply {
             action = Constants.ACTION_STOP_SERVICE
         }
         val pendingStop = PendingIntent.getService(
@@ -511,7 +525,7 @@ class AppDetectionService : Service() {
     }
 
     companion object {
-        private const val POLL_INTERVAL_MS = 2_000L
+        private val POLL_INTERVAL: Duration = 2.seconds
         private const val DEFAULT_INSTANCE_ID = "app_detection_rpc"
         private const val APP_DETECTION_PRIORITY = 4
         val EXCLUDED_APPS: Set<String> = emptySet()

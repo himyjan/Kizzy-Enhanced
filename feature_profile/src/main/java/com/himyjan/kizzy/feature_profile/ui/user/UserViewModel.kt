@@ -17,10 +17,10 @@ import com.himyjan.kizzy.feature_profile.persistDiscordUser
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.feature_rpc_base.security.KizzyStateRepository
-import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionService
+import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
-import com.himyjan.kizzy.feature_rpc_base.services.ManualRpc
+import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
@@ -256,8 +256,8 @@ class UserViewModel @Inject constructor(
             listOf(
                 MediaRpcService::class.java,
                 CustomRpcService::class.java,
-                ManualRpc::class.java,
-                AppDetectionService::class.java,
+                ManualRpcService::class.java,
+                AppDetectionRpcService::class.java,
                 DiscordOAuth2RpcService::class.java,
             ).forEach { serviceClass ->
                 tryStopService(ctx, serviceClass)

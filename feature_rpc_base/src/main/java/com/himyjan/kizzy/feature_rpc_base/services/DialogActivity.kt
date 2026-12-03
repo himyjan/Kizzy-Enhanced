@@ -55,7 +55,7 @@ class DialogActivity : Activity() {
                 finishingFromSelection = true
                 when (which) {
                     0 -> startRpcService(MediaRpcService::class.java)
-                    1 -> startRpcService(ManualRpc::class.java)
+                    1 -> startRpcService(ManualRpcService::class.java)
                     2 -> startRpcService(CustomRpcService::class.java)
                 }
                 dialogInterface.dismiss()

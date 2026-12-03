@@ -19,9 +19,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
-import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionService
+import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
-import com.himyjan.kizzy.feature_rpc_base.services.ManualRpc
+import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService
 import com.himyjan.kizzy.preference.Prefs
 import java.util.concurrent.ConcurrentHashMap
@@ -99,7 +99,7 @@ object AppUtils {
         cachedRunningServicesAtMs = 0L
     }
 
-    fun appDetectionRunning(): Boolean = isServiceClassRunning(AppDetectionService::class.java.name)
+    fun appDetectionRunning(): Boolean = isServiceClassRunning(AppDetectionRpcService::class.java.name)
 
     fun mediaRpcRunning(): Boolean = isServiceClassRunning(MediaRpcService::class.java.name)
 
@@ -111,7 +111,7 @@ object AppUtils {
         isServiceClassRunning(CustomRpcService::class.java.name) &&
                 Prefs[Prefs.CUSTOM_RPC_CONSOLE_MODE, false]
 
-    fun manualRpcRunning(): Boolean = isServiceClassRunning(ManualRpc::class.java.name)
+    fun manualRpcRunning(): Boolean = isServiceClassRunning(ManualRpcService::class.java.name)
 
     fun isServiceClassRunning(className: String): Boolean {
         if (className in activeRpcServices) return true

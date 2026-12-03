@@ -48,7 +48,6 @@ import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.Logger
-import kotlin.time.Duration.Companion.milliseconds
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
 import com.himyjan.kizzy.enhanced.rpc.pause.RpcTargetHost
@@ -61,9 +60,6 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
-import java.util.Calendar
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,15 +70,20 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "ManualRPC"
-private const val MIN_RPC_INTERVAL_MS = 500L
-private const val MAX_RPC_IDLE_INTERVAL_MS = 14_500L
-private const val NOTIFICATION_MIN_INTERVAL_MS = 1_000L
-private const val MEDIA_RETRY_BASE_DELAY_MS = 500L
+private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
+private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
+private val NOTIFICATION_MIN_INTERVAL: Duration = 1.seconds
+private val MEDIA_RETRY_BASE_DELAY: Duration = 500.milliseconds
 private const val MAX_MEDIA_RETRY_ATTEMPTS = 4
-private const val APP_DETECTION_INTERVAL_MS = 2_000L
-private const val APP_DETECTION_MAX_IDLE_INTERVAL_MS = 10_000L
+private val APP_DETECTION_INTERVAL: Duration = 2.seconds
+private val APP_DETECTION_MAX_IDLE_INTERVAL: Duration = 10.seconds
+private val METADATA_CALLBACK_DEBOUNCE: Duration = 200.milliseconds
 
 /**
  * Foreground service driving Manual RPC presence from active media sessions,
@@ -90,7 +91,7 @@ private const val APP_DETECTION_MAX_IDLE_INTERVAL_MS = 10_000L
  */
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
-class ManualRpc : Service(), RpcTargetHost {
+class ManualRpcService : Service(), RpcTargetHost {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -130,8 +131,8 @@ class ManualRpc : Service(), RpcTargetHost {
     private var isPaused: Boolean = false
 
     private val rpcPacer = RpcPacer(
-        minIntervalMs = MIN_RPC_INTERVAL_MS,
-        maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL_MS,
+        minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
+        maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
     )
 
     private var detectedAppPackage: String? = null
@@ -171,7 +172,7 @@ class ManualRpc : Service(), RpcTargetHost {
             logger.w(
                 TAG,
                 "Usage Access permission not granted - app detection will not work. " +
-                        "Grant it in Settings > Apps > Kizzy > Usage access.",
+                    "Grant it in Settings > Apps > Kizzy > Usage access.",
             )
         }
         return granted
@@ -206,7 +207,7 @@ class ManualRpc : Service(), RpcTargetHost {
         if (periodicRefreshJob?.isActive == true) return
         periodicRefreshJob = serviceScope.launch {
             while (isActive) {
-                delay(MAX_RPC_IDLE_INTERVAL_MS)
+                delay(MAX_RPC_IDLE_INTERVAL)
                 try {
                     val richMediaData = getCurrentPlayingMediaAll.invoke()
                     if (richMediaData.appName != null) {
@@ -236,16 +237,16 @@ class ManualRpc : Service(), RpcTargetHost {
         title: String,
         contentText: String,
         largeImage: RpcImage? = null,
-        progressMaxSec: Int = 0,
-        progressSec: Int = 0,
+        progressMax: Duration = Duration.ZERO,
+        progress: Duration = Duration.ZERO,
     ): Notification {
-        val stopIntent = Intent(this, ManualRpc::class.java).apply {
+        val stopIntent = Intent(this, ManualRpcService::class.java).apply {
             action = Constants.ACTION_STOP_SERVICE
         }
         val stopPendingIntent = PendingIntent.getService(
             this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE
         )
-        val restartIntent = Intent(this, ManualRpc::class.java).apply {
+        val restartIntent = Intent(this, ManualRpcService::class.java).apply {
             action = Constants.ACTION_RESTART_SERVICE
         }
         val restartPendingIntent = PendingIntent.getService(
@@ -258,10 +259,13 @@ class ManualRpc : Service(), RpcTargetHost {
             .setContentText(contentText)
 
         if (largeImage != null) {
-            builder.setLargeIcon(largeImage, this@ManualRpc)
+            builder.setLargeIcon(largeImage, this@ManualRpcService)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && progressMaxSec > 0) {
-            builder.setProgress(progressMaxSec, progressSec, false)
+        val safeMaxSec = progressMax.coerceAtLeast(Duration.ZERO).inWholeSeconds.toInt()
+        val safeProgressSec = progress.coerceAtLeast(Duration.ZERO).inWholeSeconds.toInt()
+            .coerceAtMost(safeMaxSec)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && safeMaxSec > 0) {
+            builder.setProgress(safeMaxSec, safeProgressSec, false)
         }
 
         return builder
@@ -272,7 +276,8 @@ class ManualRpc : Service(), RpcTargetHost {
 
     private suspend fun notifyIdleIfNeeded() {
         val now = System.currentTimeMillis()
-        if (now - lastNotificationUpdateMs < NOTIFICATION_MIN_INTERVAL_MS) return
+        val elapsedSinceNotify = (now - lastNotificationUpdateMs).coerceAtLeast(0L).milliseconds
+        if (elapsedSinceNotify < NOTIFICATION_MIN_INTERVAL) return
         lastNotificationUpdateMs = now
 
         notificationManager.notify(
@@ -292,7 +297,7 @@ class ManualRpc : Service(), RpcTargetHost {
                 TAG,
                 "fetchPlayingMediaWithRetry attempt $attempt: appName=${richMediaData.appName}, title=${richMediaData.title}, pkg=${richMediaData.packageName}"
             )
-            delay((MEDIA_RETRY_BASE_DELAY_MS * attempt).milliseconds)
+            delay(MEDIA_RETRY_BASE_DELAY * attempt)
             richMediaData = getCurrentPlayingMediaAll.invoke()
             attempt++
         }
@@ -379,9 +384,9 @@ class ManualRpc : Service(), RpcTargetHost {
                 multiRpc.addInstance("3", instanceId, oauthIndex)
                 if (instanceId != RPC_INSTANCE_MANUAL) {
                     CloneNotificationHelper.show(
-                        context = this@ManualRpc,
+                        context = this@ManualRpcService,
                         notificationManager = notificationManager,
-                        serviceClass = ManualRpc::class.java,
+                        serviceClass = ManualRpcService::class.java,
                         instanceId = instanceId,
                         label = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }?.label
                             ?: getString(R.string.manual_rpc),
@@ -428,7 +433,7 @@ class ManualRpc : Service(), RpcTargetHost {
 
             val initialMediaSessions = try {
                 mediaSessionManager.getActiveSessions(
-                    ComponentName(this@ManualRpc, NotificationListener::class.java)
+                    ComponentName(this@ManualRpcService, NotificationListener::class.java)
                 )
             } catch (e: SecurityException) {
                 logger.e(TAG, "No notification access, skipping media sessions: ${e.message}")
@@ -439,7 +444,7 @@ class ManualRpc : Service(), RpcTargetHost {
             if (useMediaRpc && initialMediaSessions.isNotEmpty()) {
                 val firstActiveMediaController = initialMediaSessions.firstOrNull {
                     enabledExperimentalApps.contains(it.packageName) ||
-                            Prefs.isMediaAppEnabled(it.packageName)
+                        Prefs.isMediaAppEnabled(it.packageName)
                 }
                 if (firstActiveMediaController != null) {
                     mediaActiveInitially = true
@@ -491,8 +496,8 @@ class ManualRpc : Service(), RpcTargetHost {
 
         appDetectionJob = serviceScope.launch {
             var currentPackageName = ""
-            // Back off gradually when idle (2s -> 4s -> 8s -> 10s) to reduce CPU and binder wakeups.
-            var nextDelayMs = APP_DETECTION_INTERVAL_MS
+            // Back off gradually when idle (2s -> 4s -> 8s -> 10s) using Duration arithmetic.
+            var nextDelay: Duration = APP_DETECTION_INTERVAL
 
             while (isActive) {
                 var presenceChanged = false
@@ -502,8 +507,8 @@ class ManualRpc : Service(), RpcTargetHost {
 
                     // Skip disk/UsageStats queries when app RPC is disabled or usage stats access is missing.
                     if (!useAppsRpc || !hasUsageAccess()) {
-                        nextDelayMs = nextDelayMs.saturatingBackoffMs()
-                        delay(nextDelayMs.milliseconds)
+                        nextDelay = nextDelay.saturatingBackoff(APP_DETECTION_MAX_IDLE_INTERVAL)
+                        delay(nextDelay)
                         continue
                     }
 
@@ -523,10 +528,12 @@ class ManualRpc : Service(), RpcTargetHost {
                             currentPackageName = currentApp.packageName
                             presenceChanged = true
                             val displayName = (aiApp ?: gameApp)?.displayName
+                            val nowMs = System.currentTimeMillis()
                             val startMs = resolveAppStartTimestamp(currentApp.packageName)
+                            val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
                             val appInfo = currentApp.copy(
                                 name = displayName?.takeIf { it.isNotBlank() } ?: currentApp.name,
-                                startOffset = (System.currentTimeMillis() - startMs).milliseconds,
+                                startOffset = elapsedOffset,
                             )
                             updatePresence(appInfo = appInfo, forceRefresh = true)
                         } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {
@@ -551,19 +558,21 @@ class ManualRpc : Service(), RpcTargetHost {
                 }
 
                 // Reset to fast polling on state transitions; otherwise back off up to the idle cap.
-                nextDelayMs = if (presenceChanged) {
-                    APP_DETECTION_INTERVAL_MS
+                nextDelay = if (presenceChanged) {
+                    APP_DETECTION_INTERVAL
                 } else {
-                    nextDelayMs.saturatingBackoffMs()
+                    nextDelay.saturatingBackoff(APP_DETECTION_MAX_IDLE_INTERVAL)
                 }
-                delay(nextDelayMs.milliseconds)
+                delay(nextDelay)
             }
         }
     }
 
-    private fun Long.saturatingBackoffMs(): Long {
-        val doubled = if (this > Long.MAX_VALUE / 2L) Long.MAX_VALUE else this * 2L
-        return doubled.coerceAtMost(APP_DETECTION_MAX_IDLE_INTERVAL_MS)
+    private fun Duration.saturatingBackoff(maxCap: Duration): Duration {
+        val safeSelf = coerceAtLeast(Duration.ZERO)
+        if (safeSelf >= maxCap) return maxCap
+        val doubled = safeSelf * 2
+        return if (doubled < safeSelf || doubled > maxCap) maxCap else doubled
     }
 
     private suspend fun updatePresence(
@@ -600,7 +609,7 @@ class ManualRpc : Service(), RpcTargetHost {
         if (richMediaInfo != null &&
             Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, RPC_INSTANCE_MANUAL), false] &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
-                    richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
+                richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
             if (currentUseAppsRpc) {
                 startAppDetectionCoroutine()
@@ -635,17 +644,25 @@ class ManualRpc : Service(), RpcTargetHost {
         val finalLargeText: String?
         val finalSmallText: String?
         val finalTimestamps: Duration?
+        val finalEndOffset: Duration?
         val effectivePackageName: String?
+        var totalDuration: Duration = Duration.ZERO
+        var positionDuration: Duration = Duration.ZERO
 
         if (currentContextIsMedia) {
             effectivePackageName = richMediaInfo.packageName
-            currentMediaProgressSec = (richMediaInfo.position / 1000).toInt()
-                .coerceIn(0, (richMediaInfo.duration / 1000).toInt().coerceAtLeast(0))
-            currentMediaDurationSec = (richMediaInfo.duration / 1000).toInt().coerceAtLeast(0)
-            currentMediaPositionMs = richMediaInfo.position.coerceAtLeast(0L)
+            // Compute total and elapsed durations using Duration primitives before deriving scalar fields.
+            totalDuration = richMediaInfo.duration.milliseconds.coerceAtLeast(Duration.ZERO)
+            positionDuration = richMediaInfo.position.milliseconds
+                .coerceAtLeast(Duration.ZERO)
+                .let { pos -> if (totalDuration > Duration.ZERO) pos.coerceAtMost(totalDuration) else pos }
+
+            currentMediaProgressSec = positionDuration.inWholeSeconds.toInt()
+            currentMediaDurationSec = totalDuration.inWholeSeconds.toInt()
+            currentMediaPositionMs = positionDuration.inWholeMilliseconds
             isPaused = richMediaInfo.playbackState != PlaybackState.STATE_PLAYING &&
-                    richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING &&
-                    richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
+                richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING &&
+                richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
 
             if (Prefs[Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false]) {
                 val titleSource = Prefs[Prefs.MANUAL_RPC_TITLE_SOURCE, "title"]
@@ -705,7 +722,14 @@ class ManualRpc : Service(), RpcTargetHost {
                 else -> null
             }
 
-            finalTimestamps = resolveTimestamps(richMediaInfo.startOffset)
+            // Fall back to positionDuration when richMediaInfo.startOffset is absent so Discord renders a live timeline.
+            val rawStartOffset: Duration = (richMediaInfo.startOffset ?: positionDuration).coerceAtLeast(Duration.ZERO)
+            finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset) else null
+            finalEndOffset = if (!isPaused && finalTimestamps != null && totalDuration > Duration.ZERO) {
+                (totalDuration - finalTimestamps).coerceAtLeast(Duration.ZERO)
+            } else {
+                null
+            }
         } else if (currentContextIsApp) {
             effectivePackageName = appInfo.packageName
             finalName = resolveTemplateValue(processor.process(currentTemplateName), appInfo.name)
@@ -716,6 +740,7 @@ class ManualRpc : Service(), RpcTargetHost {
             finalLargeText = appInfo.largeText
             finalSmallText = appInfo.smallText
             finalTimestamps = resolveTimestamps(appInfo.startOffset)
+            finalEndOffset = null
         } else {
             finalName = null
             finalDetails = null
@@ -725,6 +750,7 @@ class ManualRpc : Service(), RpcTargetHost {
             finalLargeText = null
             finalSmallText = null
             finalTimestamps = null
+            finalEndOffset = null
             effectivePackageName = null
         }
 
@@ -799,6 +825,7 @@ class ManualRpc : Service(), RpcTargetHost {
             finalSmallImage?.toUrlString() ?: finalSmallImage?.toString(),
             finalSmallImageChannelUrl,
             finalTimestamps?.inWholeMilliseconds?.toString(),
+            finalEndOffset?.inWholeMilliseconds?.toString(),
             effectivePackageName,
             richMediaInfo?.playbackState?.toString(),
             currentActivityType,
@@ -859,6 +886,7 @@ class ManualRpc : Service(), RpcTargetHost {
             largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
             smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
             startOffset = finalTimestamps,
+            endOffset = finalEndOffset,
             packageName = effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
             mediaUrl = rawMediaMetadata?.let {
@@ -929,7 +957,7 @@ class ManualRpc : Service(), RpcTargetHost {
             state = finalState.orEmpty(),
             type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.inWholeMilliseconds?.toString().orEmpty(),
-            timestampsStop = "",
+            timestampsStop = finalEndOffset?.inWholeMilliseconds?.toString().orEmpty(),
             largeText = finalLargeText.orEmpty(),
             smallText = finalSmallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
@@ -951,12 +979,13 @@ class ManualRpc : Service(), RpcTargetHost {
         rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
 
         val now = System.currentTimeMillis()
-        if (now - lastNotificationUpdateMs >= NOTIFICATION_MIN_INTERVAL_MS) {
+        val elapsedSinceNotify = (now - lastNotificationUpdateMs).coerceAtLeast(0L).milliseconds
+        if (elapsedSinceNotify >= NOTIFICATION_MIN_INTERVAL) {
             lastNotificationUpdateMs = now
             val notifTitle = finalName.takeIf { !it.isNullOrEmpty() } ?: getString(R.string.app_name_full)
-            val notifText = if (currentMediaDurationSec > 0) {
-                val currentStr = formatDuration(currentMediaProgressSec * 1000L)
-                val totalStr = formatDuration(currentMediaDurationSec * 1000L)
+            val notifText = if (totalDuration > Duration.ZERO) {
+                val currentStr = formatDuration(positionDuration)
+                val totalStr = formatDuration(totalDuration)
                 val label = listOfNotNull(finalDetails, finalState).joinToString(" · ")
                 if (label.isEmpty()) "$currentStr / $totalStr" else "$label ($currentStr / $totalStr)"
             } else {
@@ -970,8 +999,8 @@ class ManualRpc : Service(), RpcTargetHost {
                     title = notifTitle,
                     contentText = notifText,
                     largeImage = finalLargeImage,
-                    progressMaxSec = currentMediaDurationSec,
-                    progressSec = currentMediaProgressSec,
+                    progressMax = totalDuration,
+                    progress = positionDuration,
                 )
             )
         }
@@ -1045,12 +1074,12 @@ class ManualRpc : Service(), RpcTargetHost {
             if (!Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) return
 
             launchPresenceUpdate {
-                delay(200.milliseconds)
+                delay(METADATA_CALLBACK_DEBOUNCE)
                 val richMediaData = getCurrentPlayingMediaAll.invoke()
                 if (richMediaData.appName != null && Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) {
                     val freshController = try {
                         mediaSessionManager
-                            .getActiveSessions(ComponentName(this@ManualRpc, NotificationListener::class.java))
+                            .getActiveSessions(ComponentName(this@ManualRpcService, NotificationListener::class.java))
                             .firstOrNull { it.packageName == richMediaData.packageName }
                     } catch (_: SecurityException) {
                         null
@@ -1096,21 +1125,18 @@ class ManualRpc : Service(), RpcTargetHost {
 
     private fun resolveTimestamps(contextTimestamps: Duration?): Duration? {
         if (!Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) return null
+        val sanitizedContext = contextTimestamps?.coerceAtLeast(Duration.ZERO)
         return when (Prefs[Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default"]) {
-            "current" -> {
-                val cal = Calendar.getInstance()
-                val midnightMs = System.currentTimeMillis() -
-                        (cal.get(Calendar.HOUR_OF_DAY) * 3600L +
-                                cal.get(Calendar.MINUTE) * 60L +
-                                cal.get(Calendar.SECOND)) * 1000L
-                midnightMs.milliseconds
-            }
+            "current" -> sanitizedContext
             "custom" -> {
-                val start = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""].toLongOrNull()
-                val end = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_END, ""].toLongOrNull()
-                if (start == null && end == null) null else start!!.milliseconds
+                // Avoid dereferencing a nullable start when only custom end is set.
+                val customStart = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""]
+                    .toLongOrNull()
+                    ?.milliseconds
+                    ?.coerceAtLeast(Duration.ZERO)
+                customStart
             }
-            else -> contextTimestamps
+            else -> sanitizedContext
         }
     }
 
@@ -1169,40 +1195,18 @@ class ManualRpc : Service(), RpcTargetHost {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // RpcTargetHost implementation — hide-RPC-on-pause coordination
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    /**
-     * Manual RPC service does not run Media RPC, so this always returns false.
-     * Media RPC pause/resume is handled by [MediaRpcService.kt].
-     */
     override fun isMediaRpcRunning(): Boolean = false
 
-    /**
-     * No-op: Manual RPC service does not own Media RPC presence.
-     * See [MediaRpcService.pauseMediaRpcForPause] for the actual implementation.
-     */
     override suspend fun pauseMediaRpcForPause() {}
 
-    /**
-     * No-op: Manual RPC service does not own Media RPC presence.
-     * See [MediaRpcService.resumeMediaRpcAfterPause] for the actual implementation.
-     */
     override suspend fun resumeMediaRpcAfterPause() {}
 
-    /**
-     * Returns true when the Manual RPC session is currently sending presence.
-     * Used by [ManualAndClonedRpcController] to decide whether to hide Manual RPC on media pause.
-     */
     override fun isManualRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
-    /**
-     * Pauses Manual RPC presence when media playback starts.
-     *
-     * Stops periodic refresh, cancels the app-detection job, clears Discord presence,
-     * and dismisses the foreground notification so media playback takes over the status.
-     */
     override suspend fun pauseManualRpcForMedia() {
         stopPeriodicRefresh()
         appDetectionJob?.cancel()
@@ -1215,12 +1219,6 @@ class ManualRpc : Service(), RpcTargetHost {
         } catch (_: Exception) {}
     }
 
-    /**
-     * Resumes Manual RPC presence after media playback stops.
-     *
-     * Restarts periodic refresh and immediately pushes a fresh presence update
-     * with priority so Discord reflects the manual activity again.
-     */
     override suspend fun resumeManualRpcAfterMedia() {
         startPeriodicRefresh()
         serviceScope.launch {
@@ -1230,17 +1228,8 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
-    /**
-     * Returns the set of active cloned Manual RPC instance IDs.
-     * Used to hide/show cloned instances on media pause/resume.
-     */
     override fun getActiveClonedInstanceIds(): Set<String> = manualCloneInstanceIds.toSet()
 
-    /**
-     * Pauses a cloned Manual RPC instance when media starts playing.
-     *
-     * Clears the cloned instance's Discord presence so media playback takes over the status.
-     */
     override suspend fun pauseClonedRpcForMedia(instanceId: String) {
         serviceScope.launch {
             multiRpc.customSession(instanceId)?.let { rpc ->
@@ -1249,12 +1238,6 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
-    /**
-     * Resumes a cloned Manual RPC instance after media stops playing.
-     *
-     * Re-sends the cloned instance's presence with a forced refresh and priority
-     * so Discord immediately reflects the manual activity again.
-     */
     override suspend fun resumeClonedRpcAfterMedia(instanceId: String) {
         serviceScope.launch {
             multiRpc.customSession(instanceId)?.let { rpc ->
@@ -1263,15 +1246,14 @@ class ManualRpc : Service(), RpcTargetHost {
         }
     }
 
-    private fun formatDuration(durationMs: Long): String {
-        val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
-        val hours = totalSeconds / 3600L
-        val minutes = (totalSeconds % 3600L) / 60L
-        val seconds = totalSeconds % 60L
-        return if (hours > 0) {
-            String.format("%02d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            String.format("%02d:%02d", minutes, seconds)
+    private fun formatDuration(duration: Duration): String {
+        val safe = duration.coerceAtLeast(Duration.ZERO)
+        return safe.toComponents { hours, minutes, seconds, _ ->
+            if (hours > 0) {
+                String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
+            } else {
+                String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
+            }
         }
     }
 }

@@ -5,10 +5,10 @@ import android.content.Intent
 import android.util.Log
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
-import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionService
+import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
-import com.himyjan.kizzy.feature_rpc_base.services.ManualRpc
+import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private typealias PresenceConfigMap = Map<String, RpcConfig>
@@ -443,8 +442,8 @@ class RpcManager @Inject constructor(
                 putExtra("RPC", rpcData)
                 putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, resolvedType == RpcType.ConsoleRpc)
             }
-            RpcType.ManualRpc -> Intent(context, ManualRpc::class.java)
-            RpcType.AppDetectionRpc -> Intent(context, AppDetectionService::class.java)
+            RpcType.ManualRpc -> Intent(context, ManualRpcService::class.java)
+            RpcType.AppDetectionRpc -> Intent(context, AppDetectionRpcService::class.java)
             RpcType.DiscordOAuth2Rpc -> Intent(context, DiscordOAuth2RpcService::class.java)
             RpcType.None -> return
         }
@@ -466,8 +465,8 @@ class RpcManager @Inject constructor(
     private fun serviceClassFor(type: RpcType): Class<*>? = when (type) {
         RpcType.MediaRpc -> MediaRpcService::class.java
         RpcType.CustomRpc, RpcType.ConsoleRpc -> CustomRpcService::class.java
-        RpcType.ManualRpc -> ManualRpc::class.java
-        RpcType.AppDetectionRpc -> AppDetectionService::class.java
+        RpcType.ManualRpc -> ManualRpcService::class.java
+        RpcType.AppDetectionRpc -> AppDetectionRpcService::class.java
         RpcType.DiscordOAuth2Rpc -> DiscordOAuth2RpcService::class.java
         RpcType.None -> null
     }
@@ -498,11 +497,11 @@ class RpcManager @Inject constructor(
             }
             RpcType.ManualRpc -> {
                 Log.d(LogTags.RPC_MANAGER, "Starting ManualRpc")
-                Intent(context, ManualRpc::class.java)
+                Intent(context, ManualRpcService::class.java)
             }
             RpcType.AppDetectionRpc -> {
                 Log.d(LogTags.RPC_MANAGER, "Starting AppDetectionService")
-                Intent(context, AppDetectionService::class.java)
+                Intent(context, AppDetectionRpcService::class.java)
             }
             RpcType.DiscordOAuth2Rpc -> {
                 Log.d(LogTags.RPC_MANAGER, "Starting DiscordOAuth2RpcService")
