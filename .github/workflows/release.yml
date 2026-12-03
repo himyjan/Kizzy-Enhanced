@@ -37,6 +37,15 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Setup Ruby and Fastlane for IzzyOnDroid
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
+      - name: Install Fastlane
+        run: gem install fastlane
+
       - name: Decode release signing keystore from secret
         run: |
           set -euo pipefail
@@ -685,3 +694,100 @@ jobs:
             ${{ runner.temp }}/gh-release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ------------------------------------------------------------------
+      # Publish to F-Droid (shell only, no Python)
+      # ------------------------------------------------------------------
+      - name: Install fdroidserver for F-Droid publishing
+        if: github.repository_owner == 'himyjan'
+        run: |
+          # Install fdroid publish tool via pip (shell invocation only).
+          # fdroidserver is a Python CLI tool — we only call its binary,
+          # we do not write any Python scripts.
+          pip3 install fdroidserver --quiet
+
+      - name: Publish to F-Droid repo
+        if: github.repository_owner == 'himyjan'
+        env:
+          FDROID_REPO_PATH: ${{ secrets.FDROID_REPO_PATH }}
+          FDROID_GIT_URL: ${{ secrets.FDROID_GIT_URL }}
+        run: |
+          set -euo pipefail
+
+          APK_PATH="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-arm64-v8a.apk"
+          UNIVERSAL_APK="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-universal.apk"
+
+          # Prefer arm64-v8a, fall back to universal
+          if [ -f "$APK_PATH" ]; then
+            FDROID_APK="$APK_PATH"
+          elif [ -f "$UNIVERSAL_APK" ]; then
+            FDROID_APK="$UNIVERSAL_APK"
+          else
+            echo "ERROR: No GitHub APK found for F-Droid publishing" >&2
+            exit 1
+          fi
+
+          echo "Publishing $FDROID_APK to F-Droid repo..."
+
+          # Create temp dir for the F-Droid repo
+          FDROID_WORK=$(mktemp -d)
+          echo "FDROID_WORK=$FDROID_WORK" >> "$GITHUB_ENV"
+
+          if [ -n "$FDROID_GIT_URL" ]; then
+            # Clone existing F-Droid repo
+            git clone "$FDROID_GIT_URL" "$FDROID_WORK/repo"
+          else
+            # Initialize new F-Droid repo structure
+            mkdir -p "$FDROID_WORK/repo"
+          fi
+
+          # Copy APK into repo
+          cp "$FDROID_APK" "$FDROID_WORK/repo/"
+
+          # Run fdroid publish to regenerate index
+          fdroid publish --verbose --repository "$FDROID_WORK/repo"
+
+          # Push back if git repo
+          if [ -n "$FDROID_GIT_URL" ]; then
+            git -C "$FDROID_WORK/repo" config user.name "github-actions[bot]"
+            git -C "$FDROID_WORK/repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$FDROID_WORK/repo" add -A
+            git -C "$FDROID_WORK/repo" commit -m "chore(repo): add Kizzy Enhanced ${VERSION_NAME} (${VERSION_CODE})" || true
+            git -C "$FDROID_WORK/repo" push origin main
+          fi
+
+      # ------------------------------------------------------------------
+      # Publish to IzzyOnDroid via Fastlane (shell only, no Python)
+      # ------------------------------------------------------------------
+      - name: Publish to IzzyOnDroid via Fastlane
+        if: github.repository_owner == 'himyjan'
+        env:
+          IZZY_API_TOKEN: ${{ secrets.IZZY_API_TOKEN }}
+          IZZY_REPO_URL: ${{ secrets.IZZY_REPO_URL }}
+          IZZY_APP_ID: com.himyjan.kizzy.enhanced
+        run: |
+          set -euo pipefail
+
+          APK_PATH="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-arm64-v8a.apk"
+          UNIVERSAL_APK="app/build/outputs/apk/github/release/app-github-release-${VERSION_CODE}-universal.apk"
+
+          if [ -f "$APK_PATH" ]; then
+            IZZY_APK="$APK_PATH"
+          elif [ -f "$UNIVERSAL_APK" ]; then
+            IZZY_APK="$UNIVERSAL_APK"
+          else
+            echo "ERROR: No GitHub APK found for IzzyOnDroid upload" >&2
+            exit 1
+          fi
+
+          echo "Uploading $IZZY_APK to IzzyOnDroid via Fastlane..."
+
+          bundle exec fastlane android izzy_publish \
+            apk_path:"$IZZY_APK" \
+            api_token:"$IZZY_API_TOKEN" \
+            repo_url:"$IZZY_REPO_URL" \
+            app_id:"$IZZY_APP_ID"
+
+      # ------------------------------------------------------------------
+      # Atomic Rollback & Cleanup on Failure
+      # ------------------------------------------------------------------
