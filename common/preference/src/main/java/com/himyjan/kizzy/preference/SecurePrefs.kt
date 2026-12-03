@@ -18,12 +18,13 @@ import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.aead.AeadConfig2026
+import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.text.Charsets.UTF_8
+import java.io.IOException
 
 /**
  * Provides authenticated encryption (AEAD) for sensitive credentials stored in [Prefs].
@@ -87,8 +88,15 @@ object SecurePrefs {
                     .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
                     .build()
 
-                aead = keysetManager.getKeysetHandle().getPrimitive(Aead::class.java)
+                // Use explicit AeadConfig2026.get() instead of RegistryConfiguration.get()
+                // so primitive resolution is deterministic and only includes AEAD algorithms.
+                aead = keysetManager.getKeysetHandle().getPrimitive(AeadConfig2026.get(), Aead::class.java)
                 encryptionUnavailable = false
+            } catch (e: IOException) {
+                // Corrupted or truncated keyset — fail cleanly instead of unchecked runtime crash.
+                Log.w(TAG, "Keyset read failed (corrupted/truncated keyset); encryption unavailable", e)
+                encryptionUnavailable = true
+                aead = null
             } catch (e: Exception) {
                 // Record initialization failure explicitly so logcat shows why AEAD is unavailable.
                 Log.w(TAG, "Android Keystore / Tink initialization failed; falling back", e)
@@ -134,13 +142,47 @@ object SecurePrefs {
 
     private fun buildAead(appContext: Context): Aead {
         AeadConfig.register()
-        val keysetHandle: KeysetHandle = AndroidKeysetManager.Builder()
-            .withSharedPref(appContext, PREF_FILE_NAME, KEYSET_NAME)
-            .withMasterKeyUri(MASTER_KEY_URI)
-            .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
-            .build()
-            .keysetHandle
-        return keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+        val keysetHandle: KeysetHandle = try {
+            AndroidKeysetManager.Builder()
+                .withSharedPref(appContext, PREF_FILE_NAME, KEYSET_NAME)
+                .withMasterKeyUri(MASTER_KEY_URI)
+                .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
+                .build()
+                .keysetHandle
+        } catch (e: IOException) {
+            // Corrupted or truncated keyset — fail cleanly instead of unchecked runtime crash.
+            Log.w(TAG, "Keyset read failed (corrupted/truncated keyset); encryption unavailable", e)
+            encryptionUnavailable = true
+            return object : Aead {
+                override fun encrypt(plaintext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+                override fun decrypt(ciphertext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+            }
+        }
+        // Use explicit AeadConfig2026.get() instead of RegistryConfiguration.get()
+        // so primitive resolution is deterministic and only includes AEAD algorithms.
+        return try {
+            keysetHandle.getPrimitive(AeadConfig2026.get(), Aead::class.java)
+        } catch (e: IOException) {
+            Log.w(TAG, "Keyset read failed (corrupted/truncated keyset); encryption unavailable", e)
+            encryptionUnavailable = true
+            object : Aead {
+                override fun encrypt(plaintext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+                override fun decrypt(ciphertext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Tink primitive creation failed; encryption unavailable", e)
+            encryptionUnavailable = true
+            object : Aead {
+                override fun encrypt(plaintext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+                override fun decrypt(ciphertext: ByteArray, aad: ByteArray): ByteArray =
+                    throw IllegalStateException("Encryption unavailable")
+            }
+        }
     }
 
     /**
