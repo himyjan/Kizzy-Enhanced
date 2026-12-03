@@ -111,6 +111,7 @@ object ConsoleGameCatalog {
         val needle = title?.trim()?.lowercase() ?: return null
         if (needle.length < MIN_MATCH_TITLE_LENGTH) return null
 
+        // Capture a local reference so concurrent updates see a consistent snapshot.
         val snapshot = games
         return snapshot
             .mapNotNull { game ->
@@ -145,6 +146,8 @@ data class ActiveGame(
  */
 object ActiveGameTracker {
 
+    private val lock = Any()
+
     @Volatile
     private var entry: ActiveGame? = null
 
@@ -156,17 +159,19 @@ object ActiveGameTracker {
         val cleanPackage = packageName.trim()
         if (cleanPackage.isEmpty()) return
         val cleanedTitle = title?.trim()?.takeIf { it.isNotEmpty() } ?: return
-        entry = ActiveGame(
-            packageName = cleanPackage,
-            title = cleanedTitle,
-            updatedAt = nowMs,
-        )
+        synchronized(lock) {
+            entry = ActiveGame(
+                packageName = cleanPackage,
+                title = cleanedTitle,
+                updatedAt = nowMs,
+            )
+        }
     }
 
     /**
      * Clears the tracked game if it belongs to [packageName].
      */
-    fun clearIfPackage(packageName: String) {
+    fun clearIfPackage(packageName: String) = synchronized(lock) {
         if (entry?.packageName == packageName) {
             entry = null
         }
@@ -175,7 +180,7 @@ object ActiveGameTracker {
     /**
      * Clears any tracked active game entry.
      */
-    fun clear() {
+    fun clear() = synchronized(lock) {
         entry = null
     }
 

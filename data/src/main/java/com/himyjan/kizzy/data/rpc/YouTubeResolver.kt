@@ -472,7 +472,6 @@ object YouTubeResolver {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
                 headers.append("Cookie", CONSENT_COOKIE)
-                headers.append("Cookie", CONSENT_COOKIE)
             }
             if (response.status.value !in 200..299) {
                 putCached(failedLookups, videoId, true, NEGATIVE_CACHE_TTL_MS)

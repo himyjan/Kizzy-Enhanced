@@ -12,16 +12,17 @@
 
 package com.himyjan.kizzy.data.rpc
 
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A simple, pure-Kotlin/JVM bounded LRU cache.
+ * A pure-Kotlin/JVM bounded LRU cache.
  *
  * Uses an access-ordered [LinkedHashMap] for eviction and synchronized blocks for
  * thread safety, so it can be used in plain JVM unit tests without Robolectric
@@ -117,6 +118,7 @@ class DiscordAssetKeyResolver(
         return normalizeExternalKey(fallback, normalizedUrl)
     }
 
+    /** Clears both the resolved attachment cache and any in-flight upload futures. */
     suspend fun clearCache() {
         mutex.withLock {
             cache.evictAll()
@@ -126,7 +128,13 @@ class DiscordAssetKeyResolver(
 
     private suspend fun uploadWithTimeout(sourceUrl: String): String? {
         val rawKey = withTimeoutOrNull(uploadTimeoutMs) {
-            runCatching { uploadToWorker(sourceUrl) }.getOrNull()
+            try {
+                uploadToWorker(sourceUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         } ?: return null
         return normalizeAttachmentKey(rawKey, sourceUrl)
     }
@@ -136,7 +144,7 @@ class DiscordAssetKeyResolver(
         // attachment. Earlier placeholder images were caused by stripping them.
         val key = raw?.trim().orEmpty()
         if (key.isEmpty()) return null
-        // Reject malformed keys that have the raw source URL appended or lack mp:attachments/
+        // Reject malformed keys that have the raw source URL appended or lack mp:attachments/.
         if (key.contains("http://", ignoreCase = true) ||
             key.contains("https://", ignoreCase = true) ||
             key.contains(sourceUrl, ignoreCase = true)

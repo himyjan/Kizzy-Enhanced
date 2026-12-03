@@ -19,7 +19,7 @@ import kotlinx.coroutines.CancellationException
 /**
  * Resolves media metadata fields, cover art, collaborating artists, and canonical
  * track/album/playlist/artist/watch URLs from Android [MediaMetadata] across
- * streaming apps, YouTube clients, and web browsers[cite: 21].
+ * streaming apps, YouTube clients, and web browsers.
  */
 class MetadataResolver @Inject constructor(
     private val logger: Logger,
@@ -98,14 +98,14 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /** Returns album or track cover bitmap, intentionally avoiding DISPLAY_ICON[cite: 21]. */
+    /** Returns album or track cover bitmap, intentionally avoiding DISPLAY_ICON. */
     fun getCoverArt(metadata: MediaMetadata): Bitmap? {
         val albumArt = runCatching { metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) }.getOrNull()
         val art = runCatching { metadata.getBitmap(MediaMetadata.METADATA_KEY_ART) }.getOrNull()
         return albumArt ?: art
     }
 
-    /** Checks standard artwork URI fields in priority order[cite: 21]. */
+    /** Checks standard artwork URI fields in priority order. */
     fun getArtworkUri(metadata: MediaMetadata): String? {
         val keys = listOf(
             MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
@@ -119,22 +119,22 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Reads ARTIST first and falls back to AUTHOR if ARTIST is blank or absent[cite: 21]. */
+    /** Reads ARTIST first and falls back to AUTHOR if ARTIST is blank or absent. */
     fun getArtistOrAuthor(metadata: MediaMetadata): String? =
         safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_AUTHOR)?.takeIf { it.isNotBlank() }
 
-    /** Splits combined artist strings into distinct artist names[cite: 21]. */
+    /** Splits combined artist strings into distinct artist names. */
     fun getAllArtists(metadata: MediaMetadata): List<String> {
         val artist = getArtistOrAuthor(metadata) ?: return emptyList()
         return splitArtists(artist)
     }
 
-    /** Returns the first parsed artist name, or `null` if none is available[cite: 21]. */
+    /** Returns the first parsed artist name, or `null` if none is available. */
     fun getPrimaryArtist(metadata: MediaMetadata): String? =
         getAllArtists(metadata).firstOrNull()
 
-    /** Joins distinct artist names into a comma-separated string capped at [maxLength][cite: 21]. */
+    /** Joins distinct artist names into a comma-separated string capped at [maxLength]. */
     fun formatArtists(metadata: MediaMetadata, maxLength: Int = 128): String {
         val artists = getAllArtists(metadata)
         return when {
@@ -156,11 +156,11 @@ class MetadataResolver @Inject constructor(
         return result.distinct()
     }
 
-    /** Returns the non-blank ALBUM string if present[cite: 21]. */
+    /** Returns the non-blank ALBUM string if present. */
     fun getAlbum(metadata: MediaMetadata): String? =
         safeGetString(metadata, MediaMetadata.METADATA_KEY_ALBUM)?.takeIf { it.isNotBlank() }
 
-    /** Best-effort playlist name from custom non-URL metadata keys[cite: 21]. */
+    /** Best-effort playlist name from custom non-URL metadata keys. */
     fun getPlaylistName(metadata: MediaMetadata): String? {
         val customKeys = listOf(
             "playlist_name", "playlist_title", "playlistName", "playlist",
@@ -187,12 +187,12 @@ class MetadataResolver @Inject constructor(
         }.getOrNull()
     }
 
-    /** Reads ALBUM_ARTIST or falls back to [getArtistOrAuthor][cite: 21]. */
+    /** Reads ALBUM_ARTIST or falls back to [getArtistOrAuthor]. */
     fun getAlbumArtists(metadata: MediaMetadata): String? =
         safeGetString(metadata, MediaMetadata.METADATA_KEY_ALBUM_ARTIST)?.takeIf { it.isNotBlank() }
             ?: getArtistOrAuthor(metadata)
 
-    /** Detects channel layout or spatial audio format from metadata or album text[cite: 21]. */
+    /** Detects channel layout or spatial audio format from metadata or album text. */
     fun getAudioChannels(metadata: MediaMetadata): String? {
         val channelKeys = listOf("audio_channels", "audio_channel_count", "channel_count", "surround", "audio_format")
         for (key in channelKeys) {
@@ -211,7 +211,7 @@ class MetadataResolver @Inject constructor(
         return channelMatch?.value?.replaceFirstChar { it.uppercase() }
     }
 
-    /** Resolves and normalizes the primary media URL for Discord Rich Presence[cite: 21]. */
+    /** Resolves and normalizes the primary media URL for Discord Rich Presence. */
     fun getMediaUrl(
         metadata: MediaMetadata,
         packageName: String?,
@@ -284,7 +284,7 @@ class MetadataResolver @Inject constructor(
         return MediaServiceResolver.mediaSearchUrl(packageName, title)
     }
 
-    /** Resolves a canonical track URL from sourceUrl, media URI/ID, or custom metadata keys[cite: 21]. */
+    /** Resolves a canonical track URL from sourceUrl, media URI/ID, or custom metadata keys. */
     fun getTrackUrl(metadata: MediaMetadata, packageName: String?): String? {
         val candidateKeys = listOf(
             METADATA_KEY_SOURCE_URL,
@@ -310,7 +310,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves a canonical album URL from source/media URI/ID or custom metadata keys[cite: 21]. */
+    /** Resolves a canonical album URL from source/media URI/ID or custom metadata keys. */
     fun getAlbumUrl(metadata: MediaMetadata, packageName: String?): String? {
         val candidateKeys = listOf(
             METADATA_KEY_SOURCE_URL,
@@ -337,7 +337,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves a canonical playlist URL from source/media URI/ID or custom metadata keys[cite: 21]. */
+    /** Resolves a canonical playlist URL from source/media URI/ID or custom metadata keys. */
     fun getPlaylistUrl(metadata: MediaMetadata, packageName: String?): String? {
         val candidateKeys = listOf(
             METADATA_KEY_SOURCE_URL,
@@ -675,7 +675,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves a direct media/watch URL for YouTube sessions or falls back to track URL resolution[cite: 21]. */
+    /** Resolves a direct media/watch URL for YouTube sessions or falls back to track URL resolution. */
     suspend fun getDirectMediaUrl(metadata: MediaMetadata, packageName: String?): String? {
         if (MediaServiceResolver.isYouTube(packageName)) {
             findVideoIdInMetadata(metadata)?.let { return "https://youtu.be/$it" }
@@ -706,7 +706,7 @@ class MetadataResolver @Inject constructor(
         return getTrackUrl(metadata, packageName)
     }
 
-    /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata[cite: 21]. */
+    /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata. */
     suspend fun resolveYouTubeVideo(metadata: MediaMetadata): YouTubeResolver.Video? {
         val sourceUrl = firstMetadataUrl(metadata)
         if (!sourceUrl.isNullOrEmpty() && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl)) {
@@ -718,7 +718,7 @@ class MetadataResolver @Inject constructor(
         return YouTubeResolver.lookupByTitle(title, artist)
     }
 
-    /** Resolves the channel avatar URL for YouTube sessions[cite: 21]. */
+    /** Resolves the channel avatar URL for YouTube sessions. */
     suspend fun getChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         if (!MediaServiceResolver.isYouTube(packageName)) return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
@@ -737,7 +737,7 @@ class MetadataResolver @Inject constructor(
         return avatar
     }
 
-    /** Resolves the user avatar URL for StreetVoice sessions[cite: 21]. */
+    /** Resolves the user avatar URL for StreetVoice sessions. */
     suspend fun getStreetVoiceChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         if (!MediaServiceResolver.isStreetVoice(packageName)) return null
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
@@ -792,7 +792,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves the profile avatar URL for SoundCloud sessions[cite: 21]. */
+    /** Resolves the profile avatar URL for SoundCloud sessions. */
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         if (!MediaServiceResolver.isSoundCloud(packageName)) return null
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
@@ -965,7 +965,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves a platform-specific artist or channel URL, falling back to search[cite: 21]. */
+    /** Resolves a platform-specific artist or channel URL, falling back to search. */
     suspend fun getArtistUrl(metadata: MediaMetadata, packageName: String?): String? {
         val artist = getArtistOrAuthor(metadata)
         if (artist.isNullOrEmpty()) return null

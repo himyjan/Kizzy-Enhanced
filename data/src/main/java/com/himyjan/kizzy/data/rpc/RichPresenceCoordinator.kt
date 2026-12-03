@@ -12,6 +12,8 @@
 package com.himyjan.kizzy.data.rpc
 
 import com.himyjan.kizzy.domain.model.rpc.DesiredPresence
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,18 +25,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Non-blocking coordinator for Discord Rich Presence updates.
  *
- * Manages dual-phase presence updates with a fast 120ms resolution window:
- * 1. Immediate Fast Path: If asset key resolution takes longer than [resolutionTimeoutMs] (120ms),
- *    an immediate fallback update with external keys or un-resolved assets is emitted so presence updates stay instant.
- * 2. Async Refinement: When background asset resolution completes, if no newer track skip or state update has occurred
- *    (validated by [generationCounter]), a second refined presence update with `mp:attachments/...` keys is emitted.
- * 3. Track Skip Isolation: Every incoming presence change increments [generationCounter]. Delayed resolution tasks
- *    belonging to stale generations are automatically discarded.
+ * Manages dual-phase presence updates with a fast resolution window ([resolutionTimeoutMs]):
+ * 1. Immediate Fast Path: If asset key resolution finishes within [resolutionTimeoutMs], a refined
+ *    presence with resolved asset keys is emitted right away.
+ * 2. Fallback + Async Refinement: If asset resolution exceeds [resolutionTimeoutMs], the current
+ *    presence is emitted immediately so updates stay responsive, and a follow-up update is emitted
+ *    when background resolution finishes—provided [generationCounter] is still current.
+ * 3. Track Skip Isolation: Every incoming presence change increments [generationCounter] so stale
+ *    background resolution tasks are discarded.
  */
 class RichPresenceCoordinator(
     private val resolver: DiscordAssetKeyResolver,
@@ -73,58 +75,57 @@ class RichPresenceCoordinator(
 
         val gen = generationCounter.incrementAndGet()
 
-        // 1. Dual async resolution for large and small artwork keys
+        // Resolve large and small artwork concurrently so neither blocks the other.
         val largeJob = scope.async { resolver.resolve(presence.assets?.largeImage) }
         val smallJob = scope.async { resolver.resolve(presence.assets?.smallImage) }
 
-        // 2. Attempt quick resolution within 120ms resolution window
-        val timedOut = withTimeoutOrNull(resolutionTimeoutMs) {
-            val largeKey = largeJob.await()
-            val smallKey = smallJob.await()
-            Pair(largeKey, smallKey)
+        val resolvedWithinWindow = withTimeoutOrNull(resolutionTimeoutMs) {
+            Pair(largeJob.await(), smallJob.await())
         }
 
-        if (timedOut != null) {
-            // Fast Path: Assets resolved within 120ms! Emit refined presence immediately.
-            val largeKey = timedOut.first
-            val smallKey = timedOut.second
+        if (resolvedWithinWindow != null) {
             if (gen == generationCounter.get()) {
-                val updated = presence.copy(
-                    assets = presence.assets?.copy(
-                        largeImage = largeKey ?: presence.assets?.largeImage,
-                        smallImage = smallKey ?: presence.assets?.smallImage,
-                    ),
+                _resolvedPresence.value = presence.withResolvedAssets(
+                    largeKey = resolvedWithinWindow.first,
+                    smallKey = resolvedWithinWindow.second,
                 )
-                _resolvedPresence.value = updated
             }
         } else {
-            // Fallback Path: Resolution exceeded 120ms. Emit current presence immediately.
             if (gen == generationCounter.get()) {
                 _resolvedPresence.value = presence
             }
 
-            // Await full background resolution and push second update if generation is still current
             scope.launch {
                 try {
                     val largeKey = largeJob.await()
                     val smallKey = smallJob.await()
 
                     if (gen == generationCounter.get()) {
-                        val updated = presence.copy(
-                            assets = presence.assets?.copy(
-                                largeImage = largeKey ?: presence.assets?.largeImage,
-                                smallImage = smallKey ?: presence.assets?.smallImage,
-                            ),
+                        _resolvedPresence.value = presence.withResolvedAssets(
+                            largeKey = largeKey,
+                            smallKey = smallKey,
                         )
-                        _resolvedPresence.value = updated
                     }
-                } catch (e: kotlinx.coroutines.CancellationException) {
+                } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    // Ignore resolution errors
+                    // Ignore background asset resolution errors after fallback emission.
                 }
             }
         }
+    }
+
+    private fun DesiredPresence.withResolvedAssets(
+        largeKey: String?,
+        smallKey: String?,
+    ): DesiredPresence {
+        val currentAssets = assets ?: return this
+        return copy(
+            assets = currentAssets.copy(
+                largeImage = largeKey ?: currentAssets.largeImage,
+                smallImage = smallKey ?: currentAssets.smallImage,
+            ),
+        )
     }
 
     /**

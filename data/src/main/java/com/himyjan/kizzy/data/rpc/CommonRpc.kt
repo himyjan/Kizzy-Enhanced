@@ -16,6 +16,7 @@ import com.himyjan.kizzy.domain.model.rpc.ActivityAssets
 import com.himyjan.kizzy.domain.model.rpc.ActivityButton
 import com.himyjan.kizzy.domain.model.rpc.ActivityParty
 import com.himyjan.kizzy.domain.model.rpc.ActivitySecrets
+import com.himyjan.kizzy.domain.model.rpc.DesiredPresence
 import kotlin.time.Duration
 
 /**
@@ -24,11 +25,9 @@ import kotlin.time.Duration
  *
  * Every field maps 1:1 to Discord's `discordpp::Activity` / gateway payload fields.
  *
- * Every field maps 1:1 to Discord's `discordpp::Activity` / gateway payload fields.
- *
  * Image fields ([largeImage], [smallImage]) hold unresolved [RpcImage] sources that are
- * resolved to Discord asset keys at the gateway layer ([KizzyRPC.resolveImage]).
- * Use [assets] when artwork is already resolved to string keys.
+ * resolved to Discord asset keys at the gateway layer. Use [assets] when artwork is already
+ * resolved to string keys.
  *
  * @property name Primary activity name displayed on the presence. → `SetName`
  * @property type Discord activity type ID (`0` = Playing, `1` = Streaming, `2` = Listening,
@@ -39,8 +38,8 @@ import kotlin.time.Duration
  * @property stateUrl Optional URL that makes the [state] text clickable. → `SetStateUrl`
  * @property applicationId Application ID associated with the activity. → `application_id`
  * @property parentApplicationId Parent application ID (for embedded activities). → `parent_application_id`
- * @property startOffset Elapsed offset from now for the timestamps start field (Duration). → `SetTimestamps`
- * @property endOffset Remaining offset from now for the timestamps end field (Duration). → `SetTimestamps`
+ * @property startOffset Elapsed offset from now for the timestamps start field ([Duration]). → `SetTimestamps`
+ * @property endOffset Remaining offset from now for the timestamps end field ([Duration]). → `SetTimestamps`
  * @property assets Pre-resolved artwork and hover-label object. → `SetAssets`
  * @property party Party/group info (id, current/max capacity). → `SetParty`
  * @property secrets Join/spectate tokens for game invites and party joins. → `SetSecrets`
@@ -52,8 +51,8 @@ import kotlin.time.Duration
  * user's status display text (`0` = name, `1` = details, `2` = state). → `SetStatusDisplayType`
  * @property status Discord member-list status (online / idle / dnd / invisible).
  * @property source Originating detection source (for logging / debugging).
- * @property largeImage Unresolved large artwork source (RpcImage). Resolved at gateway layer.
- * @property smallImage Unresolved small artwork source (RpcImage). Resolved at gateway layer.
+ * @property largeImage Unresolved large artwork source ([RpcImage]). Resolved at gateway layer.
+ * @property smallImage Unresolved small artwork source ([RpcImage]). Resolved at gateway layer.
  * @property largeText Hover/tooltip text for the large image. → `SetLargeText`
  * @property smallText Hover/tooltip text for the small image. → `SetSmallText`
  * @property largeUrl Click target URL associated with the large image. → `large_url`
@@ -95,9 +94,9 @@ data class CommonRpc(
     val statusDisplayType: Int? = null,
     val status: String? = null,
     val source: String = "unknown",
-    /** Unresolved large artwork source (RpcImage). Resolved at gateway layer. */
+    /** Unresolved large artwork source ([RpcImage]). Resolved at gateway layer. */
     val largeImage: RpcImage? = null,
-    /** Unresolved small artwork source (RpcImage). Resolved at gateway layer. */
+    /** Unresolved small artwork source ([RpcImage]). Resolved at gateway layer. */
     val smallImage: RpcImage? = null,
     /** Hover/tooltip text for the large image. → `SetLargeText` */
     val largeText: String? = null,
@@ -131,9 +130,9 @@ data class CommonRpc(
     /** `true` when media session metadata indicates a music track. */
     val isMusicMetadata: Boolean = false,
 ) {
-    /** Converts this [CommonRpc] into a domain-level [com.himyjan.kizzy.domain.model.rpc.DesiredPresence]. */
-    fun toDesiredPresence(): com.himyjan.kizzy.domain.model.rpc.DesiredPresence =
-        com.himyjan.kizzy.domain.model.rpc.DesiredPresence(
+    /** Converts this [CommonRpc] into a domain-level [DesiredPresence]. */
+    fun toDesiredPresence(): DesiredPresence =
+        DesiredPresence(
             name = name,
             type = type,
             details = details,
@@ -157,11 +156,9 @@ data class CommonRpc(
             updatedAt = System.currentTimeMillis(),
         )
 
-    /** Converts a domain-level [com.himyjan.kizzy.domain.model.rpc.DesiredPresence] into this [CommonRpc]. */
     companion object {
-        fun fromDesiredPresence(
-            desired: com.himyjan.kizzy.domain.model.rpc.DesiredPresence,
-        ): CommonRpc =
+        /** Converts a domain-level [DesiredPresence] into a [CommonRpc]. */
+        fun fromDesiredPresence(desired: DesiredPresence): CommonRpc =
             CommonRpc(
                 name = desired.name,
                 type = desired.type,
