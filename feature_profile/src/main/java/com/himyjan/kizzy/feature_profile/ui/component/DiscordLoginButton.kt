@@ -16,6 +16,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.telephony.TelephonyManager
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -42,17 +43,33 @@ import java.util.Locale
 
 private val NON_ACCESSIBLE_COUNTRIES = listOf("TR", "RU")
 
+/**
+ * Reusable Discord login button with regional VPN notice dialog support.
+ *
+ * @param onClick Invoked when the user clicks the button (or confirms the VPN dialog).
+ * @param enabled Controls whether the button is rendered.
+ * @param text Button label; defaults to [R.string.login_with_discord_gateway].
+ * @param modifier Optional [Modifier] applied to the [ElevatedButton].
+ * @param iconRes Drawable resource ID for the leading icon, or `null` to omit the icon.
+ * @param containerColor Background color of the button.
+ */
 @Composable
 internal fun DiscordLoginButton(
     onClick: () -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
+    text: String = stringResource(id = R.string.login_with_discord_gateway),
+    modifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = R.drawable.ic_discord,
+    containerColor: Color = DISCORD_GREY,
 ) {
     val context = LocalContext.current
+    val isRestrictedCountry = remember(context) {
+        getUserCountry(context) in NON_ACCESSIBLE_COUNTRIES
+    }
     var showVpnDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        val country = getUserCountry(context)
-        if (country in NON_ACCESSIBLE_COUNTRIES) {
+    LaunchedEffect(isRestrictedCountry) {
+        if (isRestrictedCountry) {
             showVpnDialog = true
         }
     }
@@ -85,25 +102,28 @@ internal fun DiscordLoginButton(
     if (enabled) {
         ElevatedButton(
             onClick = {
-                if (showVpnDialog) {
+                if (isRestrictedCountry) {
                     showVpnDialog = true
                 } else {
                     onClick()
                 }
             },
+            modifier = modifier,
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = DISCORD_GREY,
+                containerColor = containerColor,
                 contentColor = Color.White.copy(alpha = 0.8f)
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_discord),
-                tint = Color.Unspecified,
-                contentDescription = "discord_login",
-                modifier = Modifier.padding(end = 5.dp)
-            )
-            Text(text = stringResource(id = R.string.login_with_discord_gateway))
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    tint = Color.Unspecified,
+                    contentDescription = text,
+                    modifier = Modifier.padding(end = 5.dp)
+                )
+            }
+            Text(text = text)
         }
     }
 }
@@ -118,8 +138,8 @@ private fun getUserCountry(context: Context): String {
     val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
     val country = tm?.networkCountryIso
     return if (country.isNullOrEmpty()) {
-        Locale.getDefault().country.uppercase()
+        Locale.getDefault().country.uppercase(Locale.ROOT)
     } else {
-        country.uppercase()
+        country.uppercase(Locale.ROOT)
     }
 }
