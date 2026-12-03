@@ -8,13 +8,13 @@
         <!-- AndroidKeysetManager keyset SharedPreferences - encrypted key material must not leave device. -->
         <exclude domain="sharedpref" path="kizzy_secure_prefs.xml" />
         <!-- Encrypted DataStore file - ciphertext must not be backed up/restored across devices. -->
-        <exclude domain="files" path="datastore/app_preferences.pb" />
+        <exclude domain="file" path="datastore/app_preferences.pb" />
     </cloud-backup>
     <!-- Device transfer: exclude the encrypted preferences file and keyset so secrets
          are not transferred to another device. -->
     <device-transfer>
         <exclude domain="sharedpref" path="com.himyjan.kizzy_preferences.xml" />
         <exclude domain="sharedpref" path="kizzy_secure_prefs.xml" />
-        <exclude domain="files" path="datastore/app_preferences.pb" />
+        <exclude domain="file" path="datastore/app_preferences.pb" />
     </device-transfer>
 </data-extraction-rules>
