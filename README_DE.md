@@ -130,5 +130,7 @@ git clone https://github.com/himyjan/Kizzy-Enhanced.git
 
 ✨ [Metrolist](https://github.com/MetrolistGroup/Metrolist) für OAuth2 RPC und Last.fm-Scrobbling-Integration.
 
+✨ [antisocialcord-kt](https://github.com/Nightdavisao/antisocialcord-kt) für die lokale Anmeldung in der Discord-App.
+
 ## Lizenz
 **Kizzy** ist ein Open-Source-Projekt unter der GNU GPL 3.0 Open Source Lizenz, die es Ihnen erlaubt, den Quellcode kostenlos zu nutzen, zu referenzieren und zu ändern, aber nicht erlaubt, den modifizierten und abgeleiteten Code als geschlossene kommerzielle Software zu vertreiben und zu verkaufen.

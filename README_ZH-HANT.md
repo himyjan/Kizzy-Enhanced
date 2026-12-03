@@ -132,5 +132,7 @@ git clone https://github.com/himyjan/Kizzy-Enhanced.git
 
 ✨ [Metrolist](https://github.com/MetrolistGroup/Metrolist) — OAuth2 RPC 與 Last.fm scrobbling 整合
 
+✨ [antisocialcord-kt](https://github.com/Nightdavisao/antisocialcord-kt) — 用於本機 Discord 應用程式登入
+
 ## 授權
 **Kizzy** 是一個 GNU GPL 3.0 開放原始碼專案，允許你免費使用、參考和修改原始碼，但不允許將修改後和衍生的程式碼作為閉原始碼商業軟體分發和銷售。
