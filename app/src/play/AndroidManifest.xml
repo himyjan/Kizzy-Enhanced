@@ -31,7 +31,7 @@
          main manifest so the subtype wording is neutral for play builds.
          ============================================================ -->
     <service
-        android:name=".feature_rpc_base.services.AppDetectionRpcService"
+        android:name="com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
         android:foregroundServiceType="specialUse"
         android:exported="false"
         tools:node="replace">
@@ -40,7 +40,7 @@
             android:value="Discord Rich Presence" />
     </service>
     <service
-        android:name=".feature_rpc_base.services.CustomRpcService"
+        android:name="com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService"
         android:foregroundServiceType="specialUse"
         android:exported="false"
         tools:node="replace">
@@ -49,7 +49,7 @@
             android:value="Discord Rich Presence" />
     </service>
     <service
-        android:name=".feature_rpc_base.services.ManualRpcService"
+        android:name="com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService"
         android:foregroundServiceType="specialUse"
         android:exported="false"
         tools:node="replace">
@@ -58,7 +58,7 @@
             android:value="Discord Rich Presence" />
     </service>
     <service
-        android:name=".feature_rpc_base.services.DiscordOAuth2RpcService"
+        android:name="com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService"
         android:foregroundServiceType="specialUse"
         android:exported="false"
         tools:node="replace">
