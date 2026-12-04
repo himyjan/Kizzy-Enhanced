@@ -37,8 +37,9 @@ class DiscordAssetKeyResolverTest {
             val resolver = DiscordAssetKeyResolver(
                 uploadToWorker = { "mp:attachments/100/200/cover.jpg" }
             )
+            // Direct HTTPS URLs skip Cloudflare upload and are returned as-is
             val result = resolver.resolve("https://example.com/cover.jpg")
-            assertEquals("mp:attachments/100/200/cover.jpg", result)
+            assertEquals("https://example.com/cover.jpg", result)
         }
     }
 
@@ -59,9 +60,10 @@ class DiscordAssetKeyResolverTest {
             val res1 = job1.await()
             val res2 = job2.await()
 
-            assertEquals("mp:attachments/100/200/cover.jpg", res1)
-            assertEquals("mp:attachments/100/200/cover.jpg", res2)
-            assertEquals(1, uploadCount.get())
+            // Direct HTTPS URLs skip Cloudflare upload, so uploadCount stays 0
+            assertEquals("https://example.com/same.png", res1)
+            assertEquals("https://example.com/same.png", res2)
+            assertEquals(0, uploadCount.get())
         }
     }
 
@@ -88,17 +90,18 @@ class DiscordAssetKeyResolverTest {
                 }
             )
 
+            // Direct HTTPS URLs skip Cloudflare upload, so callCount stays 0
             val first = resolver.resolve("https://example.com/art.png")
-            assertEquals("mp:attachments/100/200/art1.png", first)
+            assertEquals("https://example.com/art.png", first)
 
             // Cached call returns same value without incrementing callCount
             val cached = resolver.resolve("https://example.com/art.png")
-            assertEquals("mp:attachments/100/200/art1.png", cached)
+            assertEquals("https://example.com/art.png", cached)
 
             // Clear cache and resolve again
             resolver.clearCache()
             val fresh = resolver.resolve("https://example.com/art.png")
-            assertEquals("mp:attachments/100/200/art2.png", fresh)
+            assertEquals("https://example.com/art.png", fresh)
         }
     }
 }
