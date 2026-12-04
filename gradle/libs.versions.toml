@@ -2,7 +2,7 @@
 # AndroidX & Compose
 activity-compose = "1.14.0-alpha03"
 # Build & language toolchain
-agp = "9.6.0-alpha07"
+agp = "9.6.0-alpha08"
 androidx-browser = "1.10.0"
 androidx-test-ext-junit = "1.8.0-alpha04"
 androidx-test-uiautomator = "2.4.1"
