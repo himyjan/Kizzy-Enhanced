@@ -119,7 +119,7 @@ val languages: SparseArray<String> = sparseArrayOf(
     INDONESIAN to "in",
     SIMPLIFIED_CHINESE to "zh-hans",
     TRADITIONAL_CHINESE to "zh-hant",
-    BURMESE to "mm",
+    BURMESE to "my",
     VIETNAMESE to "vi",
     ITALIAN to "it",
     FILIPINO to "fil",
@@ -230,7 +230,7 @@ fun getLanguageDesc(language: Int = getLanguageNumber()): String {
             DUTCH -> R.string.locale_nl
             POLISH -> R.string.locale_pl
             PORTUGUESE -> R.string.locale_pt
-            BURMESE -> R.string.locale_mm
+            BURMESE -> R.string.locale_my
             VIETNAMESE -> R.string.locale_vi
             ITALIAN -> R.string.locale_it
             FILIPINO -> R.string.locale_fil

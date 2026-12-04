@@ -9,7 +9,7 @@
     <locale android:name="in" />
     <locale android:name="zh-hans" />
     <locale android:name="zh-hant" />
-    <locale android:name="mm" />
+    <locale android:name="my" />
     <locale android:name="vi" />
     <locale android:name="it" />
     <locale android:name="fil" />
