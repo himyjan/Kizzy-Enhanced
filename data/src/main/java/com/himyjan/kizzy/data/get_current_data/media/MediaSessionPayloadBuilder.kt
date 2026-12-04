@@ -361,9 +361,22 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null to null
         }
 
-        val artworkUri = metadataResolver.getArtworkUri(metadata)
         val cacheTitle = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
 
+        // Prefer track-specific embedded cover art (METADATA_KEY_ALBUM_ART / METADATA_KEY_ART)
+        // over artwork URI, since the URI may point to album/playlist-wide art rather than the
+        // currently playing track's cover — which causes the "wrong image" issue in playlists.
+        val embedded = metadataResolver.getCoverArt(metadata)
+        if (embedded != null) {
+            return RpcImage.BitmapImage(
+                context = context,
+                bitmap = embedded,
+                packageName = pkg,
+                title = cacheTitle,
+            ) to embedded
+        }
+
+        val artworkUri = metadataResolver.getArtworkUri(metadata)
         if (artworkUri != null) {
             val parsedUri = artworkUri.toUri()
             // Decode local content/file/resource artwork into a BitmapImage so Coil/RPC uploads
@@ -384,16 +397,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
                 }
             }
             return artworkUri.toRpcImage() to null
-        }
-
-        val embedded = metadataResolver.getCoverArt(metadata)
-        if (embedded != null) {
-            return RpcImage.BitmapImage(
-                context = context,
-                bitmap = embedded,
-                packageName = pkg,
-                title = cacheTitle,
-            ) to embedded
         }
 
         return null to null
