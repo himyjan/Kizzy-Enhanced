@@ -65,6 +65,8 @@ dependencies {
     implementation(projects.gateway)
     implementation(projects.discordIpc)
     testImplementation(libs.junit)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Hilt annotation processor
     ksp(libs.hilt.compiler)
