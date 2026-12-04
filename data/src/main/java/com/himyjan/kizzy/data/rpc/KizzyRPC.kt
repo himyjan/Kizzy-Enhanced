@@ -465,10 +465,11 @@ class KizzyRPC @Inject constructor(
 
     /** Builds a Rich Presence payload from builder properties and sends it over the gateway. */
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
-        if (activityName.isNullOrBlank()) {
-            logger.w(logTag, "Skipping presence: activity name is empty")
-            return
-        }
+        // Fall back to details or a default name so presence is never sent with a blank title
+        // (Discord renders just "Playing"/"Listening" when name is empty).
+        val effectiveName = activityName?.takeIf { it.isNotBlank() }
+            ?: details?.takeIf { it.isNotBlank() }
+            ?: "Kizzy Enhanced"
 
         val currentOwner = activeRpcPriority
         if (currentOwner != null && priority > currentOwner && !forceRefresh) {
@@ -493,7 +494,7 @@ class KizzyRPC @Inject constructor(
         val built = Presence(
             activities = listOf(
                 Activity(
-                    name = activityName?.sanitize().orEmpty(),
+                    name = effectiveName.sanitize(),
                     state = state?.sanitize(),
                     details = details?.sanitize(),
                     detailsUrl = if (type != 1) sanitizeFieldUrl(url) else null,
