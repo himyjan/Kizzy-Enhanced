@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Play Store compliant: app identity -->
+    <string name="app_name" translatable="false">Kizzy Enhanced (Unofficial)</string>
+    <string name="app_name_full" translatable="false">Kizzy Enhanced (Unofficial)</string>
+    <string name="qs_tile_label">Kizzy Quickie</string>
+
     <!-- Play Store compliant: generic, non-trademarked platform labels -->
     <string name="platform_xbox" translatable="false">Console</string>
     <string name="platform_playstation" translatable="false">Console</string>

@@ -4,6 +4,7 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
@@ -120,7 +121,18 @@ open class DiscordWebSocketImpl(
     internal var lastSentActivityName: String? = null
 
     private val client: HttpClient = HttpClient(OkHttp) {
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
         install(WebSockets)
+        engine {
+            config {
+                followRedirects(true)
+                retryOnConnectionFailure(true)
+            }
+        }
     }
 
     private val json = Json {
