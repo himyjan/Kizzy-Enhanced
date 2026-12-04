@@ -47,8 +47,9 @@ class RichPresenceCoordinatorTest {
             coordinator.onNewPresence(input)
             val resolved = coordinator.resolvedPresence.value
 
+            // Direct HTTPS URLs skip Cloudflare upload and are returned as-is
             assertEquals("Test Track", resolved?.name)
-            assertEquals("mp:attachments/1/2/art.png", resolved?.assets?.largeImage)
+            assertEquals("https://example.com/art.png", resolved?.assets?.largeImage)
         }
     }
 
