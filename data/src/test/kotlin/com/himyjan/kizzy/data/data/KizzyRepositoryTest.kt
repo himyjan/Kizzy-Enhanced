@@ -16,8 +16,7 @@ import com.himyjan.kizzy.data.remote.ApiService
 import com.himyjan.kizzy.data.remote.Imgur
 import com.himyjan.kizzy.data.remote.ImgurApiService
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
-import com.himyjan.kizzy.data.rpc.Constants
-import com.himyjan.kizzy.domain.repository.KizzyRepository
+import com.himyjan.kizzy.data.repository.KizzyRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -87,7 +86,7 @@ class KizzyRepositoryTest {
 
     @Test
     fun `Get an Image Through Api`() = runBlocking {
-        val response = kizzyRepository.getImage(Constants.NINTENDO_LINK)
+        val response = kizzyRepository.getImage("https://wsrv.nl/?url=example.com/test.svg&w=512&h=512&output=png")
         assert(!response.isNullOrEmpty())
     }
 

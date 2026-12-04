@@ -7,7 +7,17 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.feature_about"
-
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            matchingFallbacks.add("play")
+        }
+        create("github") {
+            dimension = "distribution"
+            matchingFallbacks.add("github")
+        }
+    }
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")

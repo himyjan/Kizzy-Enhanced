@@ -8,6 +8,19 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.data"
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
+            buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
+        }
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
+            buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
+        }
+    }
     defaultConfig {
         buildConfigFieldFromGradleProperty("BASE_URL", "BASE_URL")
         buildConfigFieldFromGradleProperty("GAMES_API_URL", "GAMES_API_URL")

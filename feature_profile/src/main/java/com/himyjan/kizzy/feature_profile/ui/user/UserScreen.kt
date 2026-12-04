@@ -144,6 +144,7 @@ fun UserScreen(
     val gatewayLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        if (!ENABLE_GATEWAY_RPC) return@rememberLauncherForActivityResult
         if (result.resultCode != Activity.RESULT_OK) {
             gatewayError = "Gateway login cancelled"
             isGatewayAuthorizing = false
@@ -223,6 +224,7 @@ fun UserScreen(
     }
 
     fun startGatewayLogin() {
+        if (!ENABLE_GATEWAY_RPC) return
         gatewayError = ""
         val hostActivity = activity
         if (hostActivity == null) {
@@ -455,6 +457,7 @@ fun UserScreen(
                                 onClick = { startOAuth2() },
                                 enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
                             )
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = stringResource(R.string.login_with_discord_oauth2_desc),
                                 style = MaterialTheme.typography.bodySmall,
@@ -464,20 +467,22 @@ fun UserScreen(
                                 Spacer(Modifier.height(8.dp))
                                 Text(text = oauth2Error, color = MaterialTheme.colorScheme.error)
                             }
-                            DiscordLoginButton(
-                                text = stringResource(R.string.login_with_discord_gateway),
-                                onClick = { startGatewayLogin() },
-                                enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.login_with_discord_gateway_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (gatewayError.isNotBlank()) {
-                                Spacer(Modifier.height(8.dp))
-                                Text(text = gatewayError, color = MaterialTheme.colorScheme.error)
+                            if (ENABLE_GATEWAY_RPC) {
+                                DiscordLoginButton(
+                                    text = stringResource(R.string.login_with_discord_gateway),
+                                    onClick = { startGatewayLogin() },
+                                    enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.login_with_discord_gateway_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (gatewayError.isNotBlank()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(text = gatewayError, color = MaterialTheme.colorScheme.error)
+                                }
                             }
                             Spacer(Modifier.height(16.dp))
                             ElevatedButton(

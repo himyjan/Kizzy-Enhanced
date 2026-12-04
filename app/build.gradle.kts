@@ -49,6 +49,7 @@ android {
                 isUniversalApk = true
             }
         }
+        missingDimensionStrategy("distribution", "play")
     }
 
     flavorDimensions += "distribution"
@@ -61,6 +62,7 @@ android {
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
+            matchingFallbacks.add("play")
             applicationIdSuffix = ".play"
         }
         create("github") {
@@ -70,6 +72,7 @@ android {
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "true")
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
+            matchingFallbacks.add("github")
             applicationIdSuffix = ".github"
         }
     }

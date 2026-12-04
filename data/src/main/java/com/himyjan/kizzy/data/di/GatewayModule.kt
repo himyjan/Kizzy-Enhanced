@@ -1,6 +1,6 @@
 package com.himyjan.kizzy.data.di
 
-import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.data.rpc.PlatformIcons
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import android.content.Context
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
@@ -39,7 +39,7 @@ object GatewayModule {
                 .trim()
                 .takeIf { it.isNotEmpty() }
                 ?: DEFAULT_PLATFORM
-            Constants.spoofIdentifyProperties(platform)
+            PlatformIcons.spoofIdentifyProperties(platform)
         } else {
             Triple("Discord Client", "Windows", "ktor")
         }

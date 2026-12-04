@@ -173,7 +173,7 @@ class KizzyRPC @Inject constructor(
         // Gateway spoof platforms (SPOOF_PLATFORMS) only apply to a raw Gateway IDENTIFY.
         // OAuth2 / Local do not spoof IDENTIFY client properties.
         val (browser, os, spooferDevice) = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            Constants.spoofIdentifyProperties(platformValue)
+            PlatformIcons.spoofIdentifyProperties(platformValue)
         } else {
             Triple("Discord Client", "Windows", "ktor")
         }

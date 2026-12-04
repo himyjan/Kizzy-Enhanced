@@ -700,16 +700,18 @@ fun RpcSettings(
                 title = { Text(stringResource(R.string.rpc_connection_method)) },
                 text = {
                     Column {
-                        SingleChoiceItem(
-                            text = stringResource(R.string.rpc_connection_method_gateway),
-                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                        ) {
-                            connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                            Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                            showConnectionMethodDialog = false
-                            gatewayTokenMode = true
-                            showUserLogin = true
-                            activity?.let { discordAuth.launchGatewayLogin(it) }
+                        if (ENABLE_GATEWAY_RPC) {
+                            SingleChoiceItem(
+                                text = stringResource(R.string.rpc_connection_method_gateway),
+                                selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                            ) {
+                                connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                                showConnectionMethodDialog = false
+                                gatewayTokenMode = true
+                                showUserLogin = true
+                                activity?.let { discordAuth.launchGatewayLogin(it) }
+                            }
                         }
                         SingleChoiceItem(
                             text = stringResource(id = R.string.rpc_connection_method_oauth2),
@@ -1031,7 +1033,7 @@ fun RpcSettings(
                     gatewayTokenMode = false
                 },
                 onConfirm = { token ->
-                    if (gatewayTokenMode) {
+                    if (ENABLE_GATEWAY_RPC && gatewayTokenMode) {
                         Prefs[Prefs.TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
