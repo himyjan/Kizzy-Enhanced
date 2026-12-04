@@ -38,7 +38,7 @@ jobs:
         run: ./gradlew check --no-daemon --max-workers=2
 
       - name: Run Data Module Unit Tests
-        run: ./gradlew :data:testDebugUnitTest --no-daemon --max-workers=2
+        run: ./gradlew :data:testGithubDebugUnitTest :data:testPlayDebugUnitTest --no-daemon --max-workers=2
 
       - name: Run Feature RPC Base Unit Tests
         run: ./gradlew :feature_rpc_base:testDebugUnitTest --no-daemon --max-workers=2
