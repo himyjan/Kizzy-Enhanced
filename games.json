@@ -161,6 +161,11 @@
   },
   {
     "label": "xbox",
+    "title": "Forza Horizon 6",
+    "link": "https://wsrv.nl/?url=https://cdn.forza.net/strapi-uploads/assets/massive_Forza_Horizon_6_3840_VERT_Final_7ee5f22b95.webp?akim=1%26imdensity=1%26imwidth=3840&w=2160&h=2160&fit=cover&a=center"
+  },
+  {
+    "label": "xbox",
     "title": "Halo Infinite",
     "link": "https://www.tierragamer.com/wp-content/uploads/2020/07/halo-portada.jpg"
   },
@@ -1188,5 +1193,20 @@
     "label": "android",
     "title": "Blue Archive",
     "link": "https://play-lh.googleusercontent.com/GnRkc6gDw7cPYrK1AvQNy7S_R4B7Atq6ncuJGf14CGaG0K8j_ayp0jrkIzuIfMHjP2Mb6ku5yeph3hHA6MLt7b0=w240-h480-rw"
+  },
+  {
+    "label": "nintendo",
+    "title": "The Legend of Zelda: Ocarina of Time",
+    "link": "https://i.ytimg.com/vi/T4Eh0M-Sh_g/hq720.jpg?sqp=-oaymwEnCNAFEJQDSFryq4qpAxkIARUAAIhCGAHYAQHiAQoIGBACGAY4AUAB&rs=AOn4CLCbhaNNrHHE_pfg3uZf5feSWWGJCQ"
+  },
+  {
+    "label": "nintendo",
+    "title": "Just Dance: Decades of Hits",
+    "link": "https://i.ytimg.com/vi/AFclxMTQ2hI/hq720.jpg?sqp=-oaymwEnCNAFEJQDSFryq4qpAxkIARUAAIhCGAHYAQHiAQoIGBACGAY4AUAB&rs=AOn4CLAsLIOHGxJhs6c5MFoofjJjj0tR9w"
+  },
+  {
+    "label": "nintendo",
+    "title": "Forza Horizon 6",
+    "link": "https://wsrv.nl/?url=https://cdn.forza.net/strapi-uploads/assets/massive_Forza_Horizon_6_3840_VERT_Final_7ee5f22b95.webp?akim=1%26imdensity=1%26imwidth=3840&w=2160&h=2160&fit=cover&a=center"
   }
 ]

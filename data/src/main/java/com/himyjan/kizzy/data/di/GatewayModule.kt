@@ -29,11 +29,20 @@ object GatewayModule {
     ): DiscordWebSocket {
         val rawToken = Prefs[Prefs.TOKEN, ""]
         val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
-        val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
-            .trim()
-            .takeIf { it.isNotEmpty() }
-            ?: DEFAULT_PLATFORM
-        val (browser, os, device) = Constants.spoofIdentifyProperties(platform)
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+
+        // Gateway spoof platforms (SPOOF_PLATFORMS / spoofIdentifyProperties) only affect a raw
+        // Gateway IDENTIFY (Opcode 2). OAuth2 and Local connections do not send a spoofed IDENTIFY,
+        // so they fall back to the socket defaults (Discord Client / Windows / ktor).
+        val (browser, os, device) = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?: DEFAULT_PLATFORM
+            Constants.spoofIdentifyProperties(platform)
+        } else {
+            Triple("Discord Client", "Windows", "ktor")
+        }
 
         return DiscordWebSocketImpl(
             token = token,
