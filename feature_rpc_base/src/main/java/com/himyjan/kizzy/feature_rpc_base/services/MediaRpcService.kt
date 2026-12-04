@@ -1306,6 +1306,25 @@ class MediaRpcService : Service(), RpcTargetHost {
         )
     }
 
+    /** Returns true when [url] is a direct media link (not a search/results page). */
+    private fun isDirectMediaUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val lower = url.lowercase()
+        return !(
+            lower.contains("/results?") ||
+                lower.contains("/search?") ||
+                lower.contains("/search/") ||
+                lower.endsWith("/search") ||
+                lower.contains("search_query=") ||
+                lower.contains("?q=") ||
+                lower.contains("&q=") ||
+                lower.contains("?keyword=") ||
+                lower.contains("&keyword=") ||
+                lower.contains("?search=") ||
+                lower.contains("&search=")
+        )
+    }
+
     private suspend fun sendPresenceUpdate(
         playingMedia: CommonRpc,
         enableTimestamps: Boolean,
