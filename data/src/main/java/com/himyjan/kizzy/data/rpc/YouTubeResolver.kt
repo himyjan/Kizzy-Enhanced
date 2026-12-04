@@ -112,28 +112,34 @@ object YouTubeResolver {
     private const val CONSENT_COOKIE = "SOCS=CAISNQgDEitib3FfaWRlbnRpdHlmcm9udGVuZHVpX2EwMjAyMzExMDIxMklQ"
     private const val AVATAR_SIZE_SUFFIX = "=s240-c-k-c0x00ffffff-no-rj"
 
-    private val client by lazy {
-        HttpClient(OkHttp) {
-            install(HttpTimeout) {
-                connectTimeoutMillis = 10_000
-                requestTimeoutMillis = 30_000
-                socketTimeoutMillis = 30_000
-            }
-            engine {
-                config {
-                    followRedirects(true)
-                    retryOnConnectionFailure(true)
-                }
-            }
-            expectSuccess = false
+    @Volatile
+    private var client: HttpClient = HttpClient(OkHttp) {
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
         }
+        engine {
+            config {
+                followRedirects(true)
+                retryOnConnectionFailure(true)
+            }
+        }
+        expectSuccess = false
+    }
+
+    /**
+     * Replaces or attaches the shared [HttpClient] (useful for DI and unit testing so
+     * `lookupChannelAvatar` reuses a configured client instead of creating one per call).
+     */
+    fun attachClient(client: HttpClient) {
+        this.client = client
     }
 
     private data class TimedEntry<T>(val value: T, val timestamp: Long)
 
     private val videoCache = ConcurrentHashMap<String, TimedEntry<Video>>()
     private val failedLookups = ConcurrentHashMap<String, TimedEntry<Boolean>>()
-    private val avatarCache = ConcurrentHashMap<String, TimedEntry<String?>>()
     private val channelAvatarCache = ConcurrentHashMap<String, TimedEntry<String?>>()
 
     // Pre-compiled and ordered from most specific (channel owner avatar) to broader fallbacks.
@@ -582,32 +588,20 @@ object YouTubeResolver {
         }
 
     /**
-     * Attempts to extract a channel avatar URL from a video's watch page.
-     * Prefer [lookupChannelAvatarByChannelUrl] when a channel URL is already available.
+     * Looks up a YouTube channel avatar URL (`yt3.ggpht.com` / `yt3.googleusercontent.com`)
+     * for [videoId] using InnerTube first and falling back to watch/channel HTML parsing.
+     *
+     * Delegates to [YouTubeChannelAvatarLookup.lookupChannelAvatar], which reuses the shared
+     * [HttpClient] ([client]) unless overridden via [attachClient]. Returns `null` cleanly
+     * when no avatar can be resolved or the request is cancelled.
      */
-    suspend fun lookupChannelAvatar(videoId: String): String? {
-        if (!isValidVideoId(videoId)) return null
-        getCached(avatarCache, videoId, AVATAR_CACHE_TTL_MS)?.let { return it }
-        return try {
-            val body = client.get(watchUrl(videoId)) {
-                headers.append("User-Agent", USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
-                headers.append("Cookie", CONSENT_COOKIE)
-            }.bodyAsText()
-            Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: watch page body length=${body.length}")
-
-            val matched = extractAvatarFromHtml(body)
-            putCached(avatarCache, videoId, matched, AVATAR_CACHE_TTL_MS)
-            if (matched == null) {
-                Log.d(LogTags.YOUTUBE, "lookupChannelAvatar $videoId: no pattern matched")
-            }
-            matched
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
+    suspend fun lookupChannelAvatar(
+        videoId: String,
+        client: HttpClient = this.client,
+    ): String? = YouTubeChannelAvatarLookup.lookupChannelAvatar(
+        client = client,
+        videoId = videoId,
+    )
 
     /**
      * Extracts and caches a channel's avatar URL from its channel page.
