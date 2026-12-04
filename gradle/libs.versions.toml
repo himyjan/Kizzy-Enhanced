@@ -16,6 +16,7 @@ core-ktx = "1.20.0-rc01"
 datastore-preferences = "1.3.0"
 datastore-tink = "1.3.0"
 foundation = "1.14.0-alpha02"
+foundation-version = "1.14.0-alpha02"
 # Project & build metadata (keep in versionCatalogUpdate)
 gradle = "9.9.2"
 guava-listenablefuture = "9999.0-empty-to-avoid-conflict-with-guava"
@@ -78,6 +79,7 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore-preferences" }
 datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore-tink" }
+foundation = { module = "androidx.compose.foundation:foundation", version.ref = "foundation-version" }
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "guava-listenablefuture" }
 # Hilt & DI
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
@@ -112,8 +114,8 @@ slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j-nop" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink-android" }
 tracing-perfetto = { module = "androidx.tracing:tracing-perfetto", version.ref = "tracing" }
 tracing-perfetto-binary = { module = "androidx.tracing:tracing-perfetto-binary", version.ref = "tracing" }
-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workmanager" }
 work-analytics = { module = "androidx.work:work-analytics", version.ref = "workmanager" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workmanager" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
