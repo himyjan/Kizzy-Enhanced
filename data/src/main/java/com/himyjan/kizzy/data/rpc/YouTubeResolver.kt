@@ -298,11 +298,20 @@ object YouTubeResolver {
         toRpcUrl(trimmed)?.let { return sanitizeHttpsUrl(it) }
 
         val plain = sanitizeHttpsUrl(trimmed) ?: return null
-        // Reject YouTube-family search/results pages (not direct links),
-        // but allow other services' search URLs (e.g. SoundCloud search with artist+title).
-        if ((plain.contains("/results?", ignoreCase = true) ||
-                plain.contains("/search?", ignoreCase = true)) &&
-            isYoutubeFamilyUrl(plain)
+        // Reject all search/results pages (query-based or path-based) — they are not
+        // direct media links and should never be used as Discord activity URLs.
+        val lower = plain.lowercase()
+        if (lower.contains("/results?") ||
+            lower.contains("/search?") ||
+            lower.contains("/search/") ||
+            lower.endsWith("/search") ||
+            lower.contains("search_query=") ||
+            lower.contains("?q=") ||
+            lower.contains("&q=") ||
+            lower.contains("?keyword=") ||
+            lower.contains("&keyword=") ||
+            lower.contains("?search=") ||
+            lower.contains("&search=")
         ) {
             return null
         }

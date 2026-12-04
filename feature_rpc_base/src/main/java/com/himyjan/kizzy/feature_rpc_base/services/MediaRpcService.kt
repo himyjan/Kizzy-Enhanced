@@ -1366,8 +1366,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             playingMedia.mediaUrl,
             playingMedia.albumUrl,
             playingMedia.channelUrl,
-        ) ?: playingMedia.detailsUrl
-        val detailsUrl = songLink
+        )
+        val detailsUrl = songLink?.takeIf { isDirectMediaUrl(it) }
+            ?: playingMedia.detailsUrl.takeIf { isDirectMediaUrl(it) }
         val stateUrl = playingMedia.stateUrl
             ?: MediaServiceResolver.artistUrl(playingMedia.appPackage, channelName)
 
