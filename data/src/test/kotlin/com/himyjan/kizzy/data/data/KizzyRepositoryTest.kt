@@ -16,7 +16,7 @@ import com.himyjan.kizzy.data.remote.ApiService
 import com.himyjan.kizzy.data.remote.Imgur
 import com.himyjan.kizzy.data.remote.ImgurApiService
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
-import com.himyjan.kizzy.data.repository.KizzyRepository
+import com.himyjan.kizzy.domain.repository.KizzyRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
