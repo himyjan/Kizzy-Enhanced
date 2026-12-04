@@ -41,7 +41,7 @@ jobs:
         run: ./gradlew :data:testGithubDebugUnitTest :data:testPlayDebugUnitTest --no-daemon --max-workers=2
 
       - name: Run Feature RPC Base Unit Tests
-        run: ./gradlew :feature_rpc_base:testDebugUnitTest --no-daemon --max-workers=2
+        run: ./gradlew :feature_rpc_base:testGithubDebugUnitTest :feature_rpc_base:testPlayDebugUnitTest --no-daemon --max-workers=2
 
       - name: Run Gateway Unit Tests
         run: ./gradlew :gateway:test --no-daemon --max-workers=2
@@ -88,7 +88,7 @@ jobs:
         if: always()
         with:
           name: feature-rpc-base-test-report
-          path: feature_rpc_base/build/reports/tests/testDebugUnitTest/index.html
+          path: feature_rpc_base/build/reports/tests/test*DebugUnitTest/index.html
 
       - name: Upload Gateway Test Report
         uses: actions/upload-artifact@v7
