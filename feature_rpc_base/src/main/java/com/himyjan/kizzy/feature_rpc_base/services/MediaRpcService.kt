@@ -1465,13 +1465,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 ?: currentMediaController?.metadata?.let { metadata ->
                     metadataResolver.getMediaUrl(metadata, playingMedia.appPackage)
                 }
-                ?: MediaServiceResolver.mediaSearchUrl(
-                    playingMedia.appPackage,
-                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.details,
-                )
-                ?: MediaServiceResolver.browserSearchUrl(
-                    playingMedia.name.takeIf { it.isNotBlank() } ?: playingMedia.details,
-                )
             val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
             if (url != null) {
                 targetRpc?.setButton1(
