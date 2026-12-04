@@ -23,25 +23,23 @@
 
     <!-- ============================================================
          Play Store variant: remove specialUse foreground service type
-         from services that don't need it in play.
+         from services that are never started in play.
          
-         AppDetectionRpcService is disabled in play (no Gateway RPC,
-         app detection disabled). Remove specialUse so it's not a
-         foreground service.
-         
-         DiscordOAuth2RpcService declares specialUse but never calls
-         startForeground() → remove specialUse.
+         AppDetectionRpcService: disabled in play (no app detection).
+         DiscordOAuth2RpcService: never calls startForeground().
          
          CustomRpcService and ManualRpcService keep specialUse — they
          are actively started in play and call startForeground().
          ============================================================ -->
-    <service
-        android:name="com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
-        android:exported="false"
-        tools:remove="android:foregroundServiceType" />
-    <service
-        android:name="com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService"
-        android:exported="false"
-        tools:remove="android:foregroundServiceType" />
+    <application>
+        <service
+            android:name="com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
+            android:exported="false"
+            tools:remove="android:foregroundServiceType" />
+        <service
+            android:name="com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService"
+            android:exported="false"
+            tools:remove="android:foregroundServiceType" />
+    </application>
 
 </manifest>
