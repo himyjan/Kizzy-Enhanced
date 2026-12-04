@@ -52,7 +52,7 @@ class ListenBrainzAuthRepository @Inject constructor(
 
         runCatching {
             okHttpClient.newCall(request).execute().use { response ->
-                val bodyString = response.body?.string().orEmpty()
+                val bodyString = response.body.string().orEmpty()
                 if (!response.isSuccessful) {
                     return@use TokenValidationResult.Invalid(
                         "Validation failed (HTTP ${response.code})",
