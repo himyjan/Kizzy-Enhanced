@@ -7,6 +7,7 @@ import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.request
 import jakarta.inject.Inject
@@ -20,8 +21,13 @@ import kotlinx.coroutines.CancellationException
  * Resolves metadata fields, cover art, collaborating artists, and direct/canonical
  * track, album, playlist, artist, and watch URLs from Android [MediaMetadata].
  *
- * Enforces direct/canonical link resolution across all [MEDIA_HOSTS] and
- * YouTube-family identifiers without emitting or accepting search URLs.
+ * - Enforces direct/canonical link resolution across all [MEDIA_HOSTS].
+ * - Rejects search URLs, static/legal pages (such as `/pages` or `/pages/privacy`),
+ *   and non-profile hub segments across all supported platforms.
+ * - Uses StreetVoice channel IDs (`/<channelId>/songs/<trackId>`, `/<channelId>/`, etc.)
+ *   from direct URLs and never derives channel IDs from display names or search queries.
+ * - Supports SoundCloud sets, `?in=` set references, `on.soundcloud.com` short links,
+ *   and Option A lookup when no direct URL exists in metadata.
  */
 class MetadataResolver @Inject constructor(
     private val logger: Logger,
@@ -31,15 +37,17 @@ class MetadataResolver @Inject constructor(
     companion object {
         private const val METADATA_KEY_SOURCE_URL = "android.media.metadata.SOURCE_URL"
         private const val METADATA_KEY_MEDIA_URI = "android.media.metadata.MEDIA_URI"
+        private const val METADATA_KEY_MEDIA_ID = "android.media.metadata.MEDIA_ID"
 
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
+        private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val MAX_CACHE_ENTRIES = 128
         private const val CHANNEL_ID_PREFIX = "UC"
         private const val MIN_CHANNEL_ID_LENGTH = 22
         private const val MIN_PLAYLIST_ID_LENGTH = 10
 
-        // Non-string MediaMetadata keys that must never be read via getString().
+        // Non-string MediaMetadata keys that must never be passed to getString().
         private val NON_STRING_METADATA_KEYS = setOf(
             MediaMetadata.METADATA_KEY_DURATION,
             MediaMetadata.METADATA_KEY_NUM_TRACKS,
@@ -56,10 +64,22 @@ class MetadataResolver @Inject constructor(
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",
         )
 
-        // Top-level non-profile section slugs that must never be treated as a channel ID / username.
+        // Top-level non-profile / static / site section slugs across media hosts.
         private val NON_PROFILE_SECTION_SLUGS = setOf(
             "tracks", "sets", "search", "discover", "sessions",
             "music", "discovery", "activity", "songs", "playlists", "albums",
+            "you", "stream", "upload", "settings", "messages", "notifications", "pro",
+            "pages", "terms", "terms-of-use", "privacy", "cookies", "imprint",
+            "legal", "help", "support", "about", "jobs", "press", "creators",
+            "artists", "labels", "developers", "community", "charts", "popular",
+            "genres", "account", "login", "signup", "download", "apps", "feed",
+        )
+
+        // Secondary/static/legal slugs that should never be treated as a track, album, or playlist.
+        private val NON_MEDIA_SUBPAGE_SLUGS = setOf(
+            "privacy", "terms", "terms-of-use", "cookies", "imprint",
+            "legal", "help", "support", "about", "jobs", "press", "contact",
+            "policy", "policies", "faq", "status", "download", "apps",
         )
 
         // Includes ASCII and CJK/Unicode collaboration markers so multi-artist credits are split cleanly.
@@ -96,6 +116,7 @@ class MetadataResolver @Inject constructor(
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private data class CachedStringEntry(val value: String?, val timestamp: Long)
 
@@ -122,7 +143,6 @@ class MetadataResolver @Inject constructor(
     ) {
         val now = System.currentTimeMillis()
         if (map.size >= MAX_CACHE_ENTRIES) {
-            // Remove expired entries first, then evict the oldest entry if still at capacity.
             val expiredKeys = map.entries
                 .filter { now - it.value.timestamp > ttlMs }
                 .map { it.key }
@@ -281,15 +301,15 @@ class MetadataResolver @Inject constructor(
     private fun toDirectRpcMediaUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
         val decoded = decodeUrlIfNeeded(url.trim())
-        if (decoded.isSearchUrl()) return null
+        if (!decoded.isUsableDirectUrl()) return null
         val canonicalized = canonicalizeDirectMediaHostUrl(decoded) ?: return null
-        if (canonicalized.isSearchUrl()) return null
+        if (!canonicalized.isUsableDirectUrl()) return null
 
         YouTubeResolver.toRpcUrl(canonicalized)?.let { ytUrl ->
-            if (!ytUrl.isSearchUrl()) return ytUrl
+            if (ytUrl.isUsableDirectUrl()) return ytUrl
         }
 
-        return canonicalized.takeIf { it.isValidMediaUrl() && !it.isSearchUrl() }
+        return canonicalized.takeIf { it.isUsableDirectUrl() }
     }
 
     private fun resolveRawDirectMediaUrl(
@@ -306,7 +326,7 @@ class MetadataResolver @Inject constructor(
             }
         }
         val sourceUrl = firstMetadataUrl(metadata, extraValues)
-        if (sourceUrl != null && sourceUrl.isValidMediaUrl() && !sourceUrl.isSearchUrl()) {
+        if (sourceUrl != null && sourceUrl.isUsableDirectUrl()) {
             normalizeMediaUrl(sourceUrl, packageName)?.let { return it }
         }
         val customKeys = listOf(
@@ -315,16 +335,16 @@ class MetadataResolver @Inject constructor(
         )
         for (key in customKeys) {
             val value = safeGetString(metadata, key)?.trim()
-            if (value != null && value.isValidMediaUrl() && !value.isSearchUrl()) {
+            if (value != null && value.isUsableDirectUrl()) {
                 normalizeMediaUrl(value, packageName)?.let { return it }
             }
         }
         scanAllMetadataForUrl(metadata)?.let { url ->
-            if (!url.isSearchUrl()) {
+            if (url.isUsableDirectUrl()) {
                 normalizeMediaUrl(url, packageName)?.let { return it }
             }
         }
-        extraValues.firstOrNull { it.isValidMediaUrl() && !it.isSearchUrl() }?.let { url ->
+        extraValues.firstOrNull { it.isUsableDirectUrl() }?.let { url ->
             normalizeMediaUrl(url, packageName)?.let { return it }
         }
         if (MediaServiceResolver.isYouTube(packageName)) {
@@ -333,9 +353,6 @@ class MetadataResolver @Inject constructor(
             }
             return null
         }
-        // Return null when no direct URL is present; never fall back to search URLs
-        // or construct URLs from artist names (channel names cannot be derived from
-        // artist display names, e.g. SoundCloud "NCS" is channel "nocopyrightsounds").
         return null
     }
 
@@ -354,13 +371,13 @@ class MetadataResolver @Inject constructor(
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || value.isSearchUrl()) continue
+            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
             if (value.isValidMediaUrl() || value.startsWith("spotify:track:", ignoreCase = true)) {
                 resolveTrackUrl(value, packageName)?.let { return it }
             }
         }
         scanAllMetadataForUrl(metadata)?.let { url ->
-            if (!url.isSearchUrl()) {
+            if (url.isUsableDirectUrl()) {
                 resolveTrackUrl(url, packageName)?.let { return it }
             }
         }
@@ -380,7 +397,7 @@ class MetadataResolver @Inject constructor(
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || value.isSearchUrl()) continue
+            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
             val isRawAlbumId = value.startsWith("MPREb", ignoreCase = true) ||
                     value.startsWith("OLAK5uy", ignoreCase = true) ||
                     value.startsWith("spotify:album:", ignoreCase = true)
@@ -389,7 +406,7 @@ class MetadataResolver @Inject constructor(
             }
         }
         scanAllMetadataForUrl(metadata)?.let { url ->
-            if (!url.isSearchUrl()) {
+            if (url.isUsableDirectUrl()) {
                 resolveAlbumUrl(url, packageName)?.let { return it }
             }
         }
@@ -409,7 +426,7 @@ class MetadataResolver @Inject constructor(
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || value.isSearchUrl()) continue
+            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
             val isRawPlaylistId = value.startsWith("spotify:playlist:", ignoreCase = true) ||
                     value.startsWith("VLPL", ignoreCase = true) ||
                     value.startsWith("VLRDCLAK", ignoreCase = true)
@@ -418,7 +435,7 @@ class MetadataResolver @Inject constructor(
             }
         }
         scanAllMetadataForUrl(metadata)?.let { url ->
-            if (!url.isSearchUrl()) {
+            if (url.isUsableDirectUrl()) {
                 resolvePlaylistUrl(url, packageName)?.let { return it }
             }
         }
@@ -429,11 +446,12 @@ class MetadataResolver @Inject constructor(
 
     /**
      * Normalizes URLs across [MEDIA_HOSTS] into direct/canonical links and rejects
-     * bare root pages, search URLs, and unmapped non-media hosts.
+     * bare root pages, search URLs, static/legal pages (like `/pages` or `/pages/privacy`),
+     * and non-profile hub segments.
      */
     private fun canonicalizeDirectMediaHostUrl(rawUrl: String): String? {
         val trimmed = decodeUrlIfNeeded(rawUrl.trim())
-        if (!trimmed.isValidMediaUrl() || trimmed.isSearchUrl()) return null
+        if (!trimmed.isUsableDirectUrl()) return null
 
         val uri = try {
             URI(trimmed)
@@ -443,47 +461,42 @@ class MetadataResolver @Inject constructor(
 
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
         val segments = pathSegments(uri)
+        if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS }) return null
 
         return when {
-            // YouTube family: unwrap YMusic/mobile/short/watch/channel/playlist/browse links.
             host == "youtube.com" || host == "m.youtube.com" || host == "music.youtube.com" ||
                     host == "youtu.be" || host == "ymusicapp.com" ->
                 canonicalYouTubeFamilyUrl(trimmed, uri, segments)
 
-            // Spotify: keep canonical /track, /album, /playlist, /artist, /episode, or /show URLs.
             host == "open.spotify.com" || host == "play.spotify.com" ->
                 canonicalSpotifyPathUrl(segments)
 
-            // Apple Music / iTunes: preserve storefront + album (with optional ?i= track), playlist, or artist path.
             host == "music.apple.com" || host == "itunes.apple.com" ->
                 canonicalAppleMusicUrl(uri, segments)
 
             // SoundCloud short links: preserve direct short code path; expanded in suspending helpers.
             host == "on.soundcloud.com" ->
-                segments.firstOrNull()?.takeIf { it.isNotBlank() && !it.equals("search", ignoreCase = true) }
+                segments.firstOrNull()
+                    ?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
                     ?.let { "https://on.soundcloud.com/$it" }
 
-            // SoundCloud: preserve /<user>, /<user>/<track>, /<user>/sets/<set>, or /<user>/albums/<album>.
+            // SoundCloud: preserve /<creator>, /<creator>/<track>, /<creator>/sets/<set>, or /<creator>/albums/<album>.
             host == "soundcloud.com" || host == "m.soundcloud.com" ->
                 canonicalSoundCloudUrl(segments)
 
-            // StreetVoice: resolve via channel ID/slug in URL path; reject search URLs and never guess from name.
+            // StreetVoice: use actual channel ID (`/<channelId>/songs/<trackId>`, `/<channelId>/`, etc.); never display name.
             host == "streetvoice.com" || host == "m.streetvoice.com" ->
                 canonicalStreetVoiceUrl(segments)
 
-            // Bandcamp: support /album/<slug>, /track/<slug>, or <artist>.bandcamp.com.
             host == "bandcamp.com" || host.endsWith(".bandcamp.com") ->
                 canonicalBandcampUrl(trimmed, host, segments)
 
-            // Deezer: keep /track/<id>, /album/<id>, /playlist/<id>, or /artist/<id>.
             host == "deezer.com" || host.endsWith(".deezer.com") ->
                 canonicalTypeIdUrl(segments, setOf("track", "album", "playlist", "artist"), "https://www.deezer.com")
 
-            // Tidal: keep /track/<id>, /album/<id>, /playlist/<id>, or /artist/<id>.
             host == "tidal.com" || host == "listen.tidal.com" ->
                 canonicalTypeIdUrl(segments, setOf("track", "album", "playlist", "artist"), "https://tidal.com")
 
-            // Bilibili & b23.tv: normalize to canonical video or short link.
             host == "bilibili.com" || host == "m.bilibili.com" -> {
                 val videoIdx = segments.indexOf("video")
                 if (videoIdx != -1 && segments.size > videoIdx + 1) {
@@ -491,9 +504,10 @@ class MetadataResolver @Inject constructor(
                 } else null
             }
             host == "b23.tv" ->
-                segments.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "https://b23.tv/$it" }
+                segments.firstOrNull()
+                    ?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
+                    ?.let { "https://b23.tv/$it" }
 
-            // Niconico & nico.ms: normalize to canonical watch URL.
             host == "nicovideo.jp" || host == "sp.nicovideo.jp" -> {
                 val watchIdx = segments.indexOf("watch")
                 if (watchIdx != -1 && segments.size > watchIdx + 1) {
@@ -501,14 +515,16 @@ class MetadataResolver @Inject constructor(
                 } else null
             }
             host == "nico.ms" ->
-                segments.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "https://www.nicovideo.jp/watch/$it" }
+                segments.firstOrNull()
+                    ?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
+                    ?.let { "https://www.nicovideo.jp/watch/$it" }
 
-            // Remaining MEDIA_HOSTS entries: require a non-empty path.
             MEDIA_HOSTS.any { allowed ->
                 val cleanAllowed = allowed.removePrefix("www.")
                 host == cleanAllowed || host.endsWith(".$cleanAllowed") || trimmed.contains(allowed, ignoreCase = true)
             } -> {
                 if (segments.isEmpty()) return null
+                if (segments.first().lowercase() in NON_PROFILE_SECTION_SLUGS) return null
                 "https://$host/${segments.joinToString("/")}"
             }
 
@@ -517,13 +533,15 @@ class MetadataResolver @Inject constructor(
     }
 
     /**
-     * Normalizes StreetVoice URLs using the actual channel ID / path slug rather than display names,
-     * preserving sub-paths such as `songs/<id>`, `songs/album/<id>`, `albums/<id>`, or `playlists/<id>`.
-     * Rejects any URL containing `search` segments or non-profile top-level sections.
+     * Normalizes StreetVoice URLs using the channel ID (`slug`) from the path—for example
+     * `/<channelId>/songs/<trackId>`, `/<channelId>/`, `/<channelId>/songs/album/<albumId>`,
+     * or `/<channelId>/playlists/<playlistId>`. Rejects search URLs and non-profile/static sections.
      */
     private fun canonicalStreetVoiceUrl(segments: List<String>): String? {
         if (segments.isEmpty() || isSingleNonProfileSection(segments)) return null
-        if (segments.any { it.equals("search", ignoreCase = true) }) return null
+        if (segments.any { it.equals("search", ignoreCase = true) || it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS }) {
+            return null
+        }
         val channelId = segments.firstOrNull()?.takeIf {
             it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS
         } ?: return null
@@ -535,10 +553,12 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /** Normalizes SoundCloud profile, track, set, and album paths while rejecting non-profile or search hubs. */
+    /** Normalizes SoundCloud creator, track, set, and album paths while rejecting `/pages`, static pages, and search hubs. */
     private fun canonicalSoundCloudUrl(segments: List<String>): String? {
         if (segments.isEmpty() || isSingleNonProfileSection(segments)) return null
-        if (segments.any { it.equals("search", ignoreCase = true) }) return null
+        if (segments.any { it.equals("search", ignoreCase = true) || it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS }) {
+            return null
+        }
         val creator = segments.firstOrNull()?.takeIf {
             it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS
         } ?: return null
@@ -550,9 +570,10 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /** Extracts a SoundCloud `/<user>/sets/<set>` URL from `?in=...` when present on a track URL. */
+    /** Extracts a SoundCloud `/<creator>/sets/<set>` URL from `?in=...` when present on a track URL. */
     private fun extractSoundCloudSetUrlFromQuery(rawUrl: String): String? {
         val decoded = decodeUrlIfNeeded(rawUrl.trim())
+        if (!decoded.isUsableDirectUrl()) return null
         val uri = try {
             URI(decoded)
         } catch (_: Exception) {
@@ -567,14 +588,16 @@ class MetadataResolver @Inject constructor(
             ?.trim('/')
             ?: return null
         val parts = inParam.split("/").filter { it.isNotEmpty() }
-        if (parts.size >= 3 && parts[1].equals("sets", ignoreCase = true)) {
+        if (parts.size >= 3 &&
+            parts[0].lowercase() !in NON_PROFILE_SECTION_SLUGS &&
+            parts[1].equals("sets", ignoreCase = true)
+        ) {
             return "https://soundcloud.com/${parts.joinToString("/")}"
         }
         return null
     }
 
     private fun canonicalYouTubeFamilyUrl(trimmed: String, uri: URI, segments: List<String>): String? {
-        // Handle YouTube Music /browse/<id> album links first.
         val browseIdx = segments.indexOf("browse")
         if (browseIdx != -1 && segments.size > browseIdx + 1) {
             val browseId = segments[browseIdx + 1].trim()
@@ -583,10 +606,8 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        // Delegate watch/short/channel/playlist handling to YouTubeResolver and reject search URLs.
-        YouTubeResolver.toRpcUrl(trimmed)?.takeIf { !it.isSearchUrl() }?.let { return it }
+        YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
 
-        // Handle playlist-only URLs without a video ID (`list=...` in query).
         val listParam = (uri.query ?: "")
             .split("&")
             .firstOrNull { it.startsWith("list=", ignoreCase = true) }
@@ -602,7 +623,6 @@ class MetadataResolver @Inject constructor(
             return base
         }
 
-        // Handle channel URLs with UC... IDs.
         val channelId = YouTubeResolver.extractChannelId(trimmed)
         if (channelId != null && channelId.startsWith(CHANNEL_ID_PREFIX) && channelId.length >= MIN_CHANNEL_ID_LENGTH) {
             return "https://www.youtube.com/channel/$channelId"
@@ -658,6 +678,8 @@ class MetadataResolver @Inject constructor(
                 "https://$host"
             }
         }
+        val firstSlug = segments.firstOrNull()?.lowercase() ?: return null
+        if (firstSlug in NON_PROFILE_SECTION_SLUGS) return null
         return if (hasItemPath && segments.size >= 2) {
             trimmed.substringBefore('?').substringBefore('#')
         } else {
@@ -675,7 +697,7 @@ class MetadataResolver @Inject constructor(
 
     private fun resolveTrackUrl(url: String, packageName: String?): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (trimmed.isSearchUrl()) return null
+        if (!trimmed.isUsableDirectUrl()) return null
         val lower = trimmed.lowercase()
 
         if (lower.startsWith("spotify:track:")) {
@@ -684,30 +706,27 @@ class MetadataResolver @Inject constructor(
         }
 
         if (YouTubeResolver.isYoutubeFamilyUrl(trimmed)) {
-            return YouTubeResolver.toRpcUrl(trimmed)?.takeIf { !it.isSearchUrl() }
+            return YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
         }
 
-        return canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { !it.isSearchUrl() }
+        return canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
     }
 
     private fun resolveAlbumUrl(url: String, packageName: String?): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (trimmed.isSearchUrl()) return null
+        if (!trimmed.isUsableDirectUrl()) return null
         val lower = trimmed.lowercase()
 
-        // YouTube Music album browse IDs (e.g. MPREb_...).
         if (trimmed.startsWith("MPREb", ignoreCase = true)) {
             val id = trimmed.substringBefore('?').substringBefore('&').substringBefore('/')
             if (id.isNotBlank()) return "https://music.youtube.com/browse/$id"
         }
 
-        // YouTube Music album-playlist IDs (e.g. OLAK5uy_...).
         if (trimmed.startsWith("OLAK5uy", ignoreCase = true)) {
             val id = trimmed.substringBefore('?').substringBefore('&').substringBefore('/')
             if (id.isNotBlank()) return "https://music.youtube.com/playlist?list=$id"
         }
 
-        // Spotify album URI.
         if (lower.startsWith("spotify:album:")) {
             val id = trimmed.substringAfter("spotify:album:").substringBefore('?').trim()
             if (id.isNotBlank()) return "https://open.spotify.com/album/$id"
@@ -726,7 +745,7 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        val canonical = canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { !it.isSearchUrl() } ?: return null
+        val canonical = canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { it.isUsableDirectUrl() } ?: return null
         return when {
             canonical.contains("music.youtube.com/browse/", ignoreCase = true) -> canonical
             canonical.contains("open.spotify.com/album/", ignoreCase = true) -> canonical
@@ -746,17 +765,15 @@ class MetadataResolver @Inject constructor(
 
     private fun resolvePlaylistUrl(url: String, packageName: String?): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (trimmed.isSearchUrl()) return null
+        if (!trimmed.isUsableDirectUrl()) return null
         val lower = trimmed.lowercase()
 
-        // YouTube Music / YouTube VL-prefixed playlist IDs (VLPL..., VLRDCLAK...).
         if (trimmed.startsWith("VLPL", ignoreCase = true) || trimmed.startsWith("VLRDCLAK", ignoreCase = true)) {
             val listId = trimmed.removePrefix("VL").removePrefix("vl")
                 .substringBefore('?').substringBefore('&').substringBefore('/')
             if (listId.isNotBlank()) return "https://music.youtube.com/playlist?list=$listId"
         }
 
-        // Spotify playlist URI.
         if (lower.startsWith("spotify:playlist:")) {
             val id = trimmed.substringAfter("spotify:playlist:").substringBefore('?').trim()
             if (id.isNotBlank()) return "https://open.spotify.com/playlist/$id"
@@ -770,12 +787,11 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        // Support SoundCloud track-in-set URLs (`?in=<user>/sets/<set>`) when resolving a playlist URL.
         if (lower.contains("soundcloud.com")) {
-            extractSoundCloudSetUrlFromQuery(trimmed)?.takeIf { !it.isSearchUrl() }?.let { return it }
+            extractSoundCloudSetUrlFromQuery(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
 
-        val canonical = canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { !it.isSearchUrl() } ?: return null
+        val canonical = canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { it.isUsableDirectUrl() } ?: return null
         return when {
             canonical.contains("/playlist?list=", ignoreCase = true) -> canonical
             canonical.contains("open.spotify.com/playlist/", ignoreCase = true) -> canonical
@@ -788,36 +804,100 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    // --- Short-link expansion & YouTube/direct media resolution ---
+    // --- Short-link expansion, Option A SoundCloud search lookup & YouTube media resolution ---
 
     /** Expands short redirect links such as `on.soundcloud.com/...` when possible, caching results. */
     private suspend fun expandShortUrlIfNeeded(rawUrl: String?): String? {
-        val trimmed = rawUrl?.trim()?.takeIf { it.isNotEmpty() && !it.isSearchUrl() } ?: return null
+        val trimmed = rawUrl?.trim()?.takeIf { it.isNotEmpty() && it.isUsableDirectUrl() } ?: return null
         val decoded = decodeUrlIfNeeded(trimmed)
-        if (decoded.isSearchUrl()) return null
+        if (!decoded.isUsableDirectUrl()) return null
         if (!decoded.contains("on.soundcloud.com", ignoreCase = true)) {
-            return canonicalizeDirectMediaHostUrl(decoded)?.takeIf { !it.isSearchUrl() }
+            return canonicalizeDirectMediaHostUrl(decoded)?.takeIf { it.isUsableDirectUrl() }
         }
 
         cacheGet(shortUrlRedirectCache, decoded, SHORT_LINK_CACHE_TTL_MS)?.let { cached ->
-            return cached.takeIf { !it.isSearchUrl() }
+            return cached.takeIf { it.isUsableDirectUrl() }
         }
 
         return try {
             val response = client.get(decoded) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
             }
-            val finalUrl = response.request.url.toString()
-            if (finalUrl.isSearchUrl()) return null
-            val normalized = canonicalizeDirectMediaHostUrl(finalUrl)?.takeIf { !it.isSearchUrl() }
+            val finalUrl = response.request.url.toString() //
+            if (!finalUrl.isUsableDirectUrl()) return null
+            val normalized = canonicalizeDirectMediaHostUrl(finalUrl)?.takeIf { it.isUsableDirectUrl() }
             cachePut(shortUrlRedirectCache, decoded, normalized, SHORT_LINK_CACHE_TTL_MS)
             normalized
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logger.v("MetadataResolver", "Short link expansion failed for $decoded: ${e.message}")
-            canonicalizeDirectMediaHostUrl(decoded)?.takeIf { !it.isSearchUrl() }
+            canonicalizeDirectMediaHostUrl(decoded)?.takeIf { it.isUsableDirectUrl() }
         }
+    }
+
+    /**
+     * Option A lookup for SoundCloud: when no direct URL exists in [MediaMetadata], searches
+     * SoundCloud and extracts a real `/<creator>/<track>` link. Returns `null` on miss or error—
+     * never guessing slugs, returning a `/search/` URL, or picking up `/pages/...` links.
+     */
+    private suspend fun lookupSoundCloudTrackUrlByMetadata(metadata: MediaMetadata): String? {
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
+        if (title.isEmpty() && artist.isEmpty()) return null
+
+        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
+        val cacheKey = query.lowercase()
+        cacheGet(soundCloudSearchTrackCache, cacheKey, TRACK_LOOKUP_CACHE_TTL_MS)?.let { cached ->
+            return cached.takeIf { it.isUsableDirectUrl() }
+        }
+
+        return try {
+            val html = client.get("https://soundcloud.com/search/sounds") {
+                parameter("q", query)
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }.bodyAsText()
+
+            val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
+            logger.d("SoundCloud", "Option A lookup for '$query' -> ${resolvedTrack ?: "null"}")
+            cachePut(soundCloudSearchTrackCache, cacheKey, resolvedTrack, TRACK_LOOKUP_CACHE_TTL_MS)
+            resolvedTrack
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.v("MetadataResolver", "SoundCloud track lookup failed for '$query': ${e.message}")
+            null
+        }
+    }
+
+    private fun extractFirstSoundCloudTrackUrlFromHtml(html: String): String? {
+        val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
+        val matches = Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+            .findAll(cleaned)
+            .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
+            .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
+
+        for (candidate in matches) {
+            if (!candidate.isUsableDirectUrl()) continue
+            val uri = try {
+                URI(candidate)
+            } catch (_: Exception) {
+                continue
+            }
+            val segments = pathSegments(uri)
+            if (segments.size < 2) continue
+            val creator = segments[0].lowercase()
+            val trackSlug = segments[1].lowercase()
+            if (creator in NON_PROFILE_SECTION_SLUGS) continue
+            if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
+                trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")
+            ) {
+                continue
+            }
+            return "https://soundcloud.com/${segments[0]}/${segments[1]}"
+        }
+        return null
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
@@ -834,24 +914,24 @@ class MetadataResolver @Inject constructor(
         for (key in orderedKeys) {
             if (key in NON_STRING_METADATA_KEYS) continue
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || value.isSearchUrl()) continue
+            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
             val id = YouTubeResolver.extractVideoId(value) ?: continue
             if (YouTubeResolver.isValidVideoId(id)) return id
         }
         return null
     }
 
-    /** Resolves a direct watch/media URL for YouTube sessions or falls back to direct track/short resolution. */
+    /** Resolves a direct watch/media URL for YouTube, short links, or direct/looked-up track URLs. */
     suspend fun getDirectMediaUrl(metadata: MediaMetadata, packageName: String?): String? {
         if (MediaServiceResolver.isYouTube(packageName)) {
             findVideoIdInMetadata(metadata)?.let { return "https://youtu.be/$it" }
             firstMetadataUrl(metadata)?.let { url ->
-                if (YouTubeResolver.isYoutubeFamilyUrl(url) && !url.isSearchUrl()) {
+                if (YouTubeResolver.isYoutubeFamilyUrl(url) && url.isUsableDirectUrl()) {
                     toDirectRpcMediaUrl(url)?.let { return it }
                 }
             }
             val mediaId = safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.trim()
-            if (!mediaId.isNullOrEmpty() && !mediaId.isSearchUrl()) {
+            if (!mediaId.isNullOrEmpty() && mediaId.isUsableDirectUrl()) {
                 if (YouTubeResolver.isYoutubeFamilyUrl(mediaId)) {
                     toDirectRpcMediaUrl(mediaId)?.let { return it }
                 }
@@ -869,22 +949,29 @@ class MetadataResolver @Inject constructor(
             return toDirectRpcMediaUrl(video.watchUrl)
         }
 
-        val trackUrl = getTrackUrl(metadata, packageName)?.takeIf { !it.isSearchUrl() }
+        val trackUrl = getTrackUrl(metadata, packageName)?.takeIf { it.isUsableDirectUrl() }
         if (trackUrl != null) {
             if (trackUrl.contains("on.soundcloud.com", ignoreCase = true)) {
                 return expandShortUrlIfNeeded(trackUrl)?.let(::toDirectRpcMediaUrl)
             }
             return trackUrl
         }
-        // Return null when no direct URL is present; never construct URLs from
-        // artist names (channel names cannot be derived from artist display names).
+
+        val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+        if (isSoundCloudSession) {
+            return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+        }
+
+        logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName")
         return null
     }
 
     /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata. */
     suspend fun resolveYouTubeVideo(metadata: MediaMetadata): YouTubeResolver.Video? {
         val sourceUrl = firstMetadataUrl(metadata)
-        if (!sourceUrl.isNullOrEmpty() && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl) && !sourceUrl.isSearchUrl()) {
+        if (!sourceUrl.isNullOrEmpty() && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl) && sourceUrl.isUsableDirectUrl()) {
             YouTubeResolver.lookup(YouTubeResolver.unwrapYmusicUrl(sourceUrl))?.let { return it }
         }
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim()
@@ -916,13 +1003,18 @@ class MetadataResolver @Inject constructor(
 
     /** Resolves the channel/user avatar URL for StreetVoice sessions using the channel ID from the URL. */
     suspend fun getStreetVoiceChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
-        if (!MediaServiceResolver.isStreetVoice(packageName)) return null
+        val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_ID)?.contains("streetvoice.com", ignoreCase = true) == true
+        if (!isStreetVoiceSession) return null
+
         val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
-        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
                 ?.takeIf { it.contains("streetvoice.com", ignoreCase = true) }
-            ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("streetvoice.com", ignoreCase = true) && !it.isSearchUrl() }
+            ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("streetvoice.com", ignoreCase = true) && it.isUsableDirectUrl() }
         logger.d("StreetVoice", "getStreetVoiceChannelAvatarUrl: artist=$artist sourceUrl=$sourceUrl")
         val channelId = extractStreetVoiceChannelId(sourceUrl) ?: return null
         logger.d("StreetVoice", "getStreetVoiceChannelAvatarUrl: channelId=$channelId")
@@ -930,15 +1022,17 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun extractStreetVoiceChannelId(url: String?): String? {
-        if (url.isNullOrBlank() || url.isSearchUrl()) return null
+        if (url.isNullOrBlank() || !url.isUsableDirectUrl()) return null
         val decoded = decodeUrlIfNeeded(url.trim())
-        if (decoded.isSearchUrl()) return null
+        if (!decoded.isUsableDirectUrl()) return null
         return try {
             val uri = URI(decoded)
             val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
             if (host != "streetvoice.com" && host != "m.streetvoice.com") return null
             val segments = pathSegments(uri)
-            if (segments.any { it.equals("search", ignoreCase = true) }) return null
+            if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS || it.equals("search", ignoreCase = true) }) {
+                return null
+            }
             segments.firstOrNull()?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
         } catch (_: Exception) {
             null
@@ -946,7 +1040,7 @@ class MetadataResolver @Inject constructor(
     }
 
     private suspend fun lookupStreetVoiceAvatar(channelId: String): String? {
-        if (channelId.isBlank() || channelId.equals("search", ignoreCase = true)) return null
+        if (channelId.isBlank() || channelId.lowercase() in NON_PROFILE_SECTION_SLUGS) return null
         cacheGet(streetVoiceAvatarCache, channelId)?.let { return it }
         val profileUrl = "https://streetvoice.com/$channelId/"
         return try {
@@ -980,32 +1074,40 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves the profile avatar URL for SoundCloud sessions, including `on.soundcloud.com` short links. */
+    /** Resolves the profile avatar URL for SoundCloud sessions, including `on.soundcloud.com` and Option A lookup. */
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
-        if (!MediaServiceResolver.isSoundCloud(packageName)) return null
-        val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
+        val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+        if (!isSoundCloudSession) return null
+
+        val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
                 ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) }
-            ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && !it.isSearchUrl() }
+            ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
 
         val expandedUrl = expandShortUrlIfNeeded(rawSourceUrl)
-        val username = extractSoundCloudUsername(expandedUrl)
-            ?: extractSoundCloudUsername(rawSourceUrl)
-            ?: return null
+        val resolvedUrl = expandedUrl
+            ?: rawSourceUrl
+            ?: lookupSoundCloudTrackUrlByMetadata(metadata)
+
+        val username = extractSoundCloudUsername(resolvedUrl) ?: return null
         return lookupSoundCloudAvatar(username)
     }
 
     private fun extractSoundCloudUsername(url: String?): String? {
-        if (url.isNullOrBlank() || url.isSearchUrl()) return null
+        if (url.isNullOrBlank() || !url.isUsableDirectUrl()) return null
         val decoded = decodeUrlIfNeeded(url.trim())
-        if (decoded.isSearchUrl()) return null
+        if (!decoded.isUsableDirectUrl()) return null
         return try {
             val uri = URI(decoded)
             val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
             if (host != "soundcloud.com" && host != "m.soundcloud.com") return null
             val segments = pathSegments(uri)
-            if (segments.any { it.equals("search", ignoreCase = true) }) return null
+            if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS || it.equals("search", ignoreCase = true) }) {
+                return null
+            }
             segments.firstOrNull()?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
         } catch (_: Exception) {
             null
@@ -1013,7 +1115,7 @@ class MetadataResolver @Inject constructor(
     }
 
     private suspend fun lookupSoundCloudAvatar(username: String): String? {
-        if (username.isBlank() || username.equals("search", ignoreCase = true)) return null
+        if (username.isBlank() || username.lowercase() in NON_PROFILE_SECTION_SLUGS) return null
         cacheGet(soundCloudAvatarCache, username)?.let { return it }
         val profileUrl = "https://soundcloud.com/$username"
         return try {
@@ -1079,7 +1181,7 @@ class MetadataResolver @Inject constructor(
                 ?: candidate.takeIf { it.startsWith("http", ignoreCase = true) }
                 ?: continue
             val cleaned = url.trim().trimEnd(')', ',', ']', '"', '\'')
-            if (cleaned.isSearchUrl()) continue
+            if (!cleaned.isUsableDirectUrl()) continue
             if (SKIP_HOSTS.any { host -> cleaned.contains(host, ignoreCase = true) }) continue
             if (MEDIA_HOSTS.any { host -> cleaned.contains(host, ignoreCase = true) }) {
                 return toDirectRpcMediaUrl(cleaned)
@@ -1092,15 +1194,15 @@ class MetadataResolver @Inject constructor(
         metadata: MediaMetadata,
         extraValues: List<String> = emptyList(),
     ): String? {
-        extraValues.firstOrNull { it.isValidMediaUrl() && !it.isSearchUrl() }?.let { return it }
+        extraValues.firstOrNull { it.isUsableDirectUrl() }?.let { return it }
         listOf(
             METADATA_KEY_MEDIA_URI,
             METADATA_KEY_SOURCE_URL,
             MediaMetadata.METADATA_KEY_MEDIA_ID,
         ).forEach { key ->
-            safeGetString(metadata, key)?.takeIf { it.isValidMediaUrl() && !it.isSearchUrl() }?.let { return it }
+            safeGetString(metadata, key)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
-        return scanAllMetadataForUrl(metadata)?.takeIf { !it.isSearchUrl() }
+        return scanAllMetadataForUrl(metadata)?.takeIf { it.isUsableDirectUrl() }
     }
 
     private fun scanAllMetadataForUrl(metadata: MediaMetadata): String? {
@@ -1112,29 +1214,29 @@ class MetadataResolver @Inject constructor(
         )
         for (key in keys) {
             val value = safeGetString(metadata, key)?.trim()
-            if (!value.isNullOrEmpty() && value.isValidMediaUrl() && !value.isSearchUrl()) return value
+            if (!value.isNullOrEmpty() && value.isUsableDirectUrl()) return value
         }
         return null
     }
 
     private fun normalizeMediaUrl(url: String, packageName: String?): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (trimmed.isSearchUrl()) return null
+        if (!trimmed.isUsableDirectUrl()) return null
         if (trimmed.contains("/browse/")) return toDirectRpcMediaUrl(trimmed)
         if (YouTubeResolver.isYoutubeFamilyUrl(trimmed) || MediaServiceResolver.isYouTube(packageName)) {
-            return YouTubeResolver.toRpcUrl(trimmed)?.takeIf { !it.isSearchUrl() }
+            return YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
         }
-        return canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { !it.isSearchUrl() }
+        return canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
     }
 
     private fun extractDirectYouTubeUrl(metadata: MediaMetadata): String? {
         findVideoIdInMetadata(metadata)?.let { return "https://youtu.be/$it" }
 
         fun fromRaw(raw: String?): String? {
-            if (raw.isNullOrBlank() || raw.isSearchUrl()) return null
+            if (raw.isNullOrBlank() || !raw.isUsableDirectUrl()) return null
             val decoded = decodeUrlIfNeeded(raw.trim())
             if (YouTubeResolver.isYoutubeFamilyUrl(decoded)) {
-                return YouTubeResolver.toRpcUrl(decoded)?.takeIf { !it.isSearchUrl() }
+                return YouTubeResolver.toRpcUrl(decoded)?.takeIf { it.isUsableDirectUrl() }
             }
             YouTubeResolver.extractVideoId(decoded)?.let { return "https://youtu.be/$it" }
             return null
@@ -1144,7 +1246,7 @@ class MetadataResolver @Inject constructor(
         fromRaw(mediaId)?.let { return it }
         fromRaw(firstMetadataUrl(metadata))?.let { return it }
 
-        if (!mediaId.isNullOrEmpty() && !mediaId.isSearchUrl()) {
+        if (!mediaId.isNullOrEmpty() && mediaId.isUsableDirectUrl()) {
             YouTubeResolver.extractChannelId(mediaId)?.let { return "https://www.youtube.com/channel/$it" }
             YouTubeResolver.extractPlaylistId(mediaId)?.let { return "https://www.youtube.com/playlist?list=$it" }
             val id = mediaId.substringAfterLast(":").substringAfterLast("/")
@@ -1163,7 +1265,7 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Resolves a direct/canonical artist or channel URL without falling back to search URLs. */
+    /** Resolves a direct/canonical artist or channel URL using channel IDs/slugs; never search or static URLs. */
     suspend fun getArtistUrl(metadata: MediaMetadata, packageName: String?): String? {
         val artist = getArtistOrAuthor(metadata)
         if (artist.isNullOrEmpty()) return null
@@ -1176,9 +1278,9 @@ class MetadataResolver @Inject constructor(
         val isMultiArtist = artists.size > 1 || collaborators.size > 1
         val pkg = packageName?.lowercase().orEmpty()
 
-        val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
-            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && !it.isSearchUrl() }
+        val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
         val sourceUrl = if (rawSourceUrl?.contains("on.soundcloud.com", ignoreCase = true) == true) {
             expandShortUrlIfNeeded(rawSourceUrl) ?: rawSourceUrl
         } else {
@@ -1186,12 +1288,22 @@ class MetadataResolver @Inject constructor(
         }
 
         val parsedArtistUrl = when {
-            "soundcloud" in pkg -> extractPathSegmentUrl(
-                sourceUrl = sourceUrl,
-                hostMarker = "soundcloud.com",
-                segmentIndex = 0,
-                prefix = "https://soundcloud.com/",
-            )
+            "soundcloud" in pkg || rawSourceUrl?.contains("soundcloud.com", ignoreCase = true) == true -> {
+                val directCreatorUrl = extractPathSegmentUrl(
+                    sourceUrl = sourceUrl,
+                    hostMarker = "soundcloud.com",
+                    segmentIndex = 0,
+                    prefix = "https://soundcloud.com/",
+                )
+                directCreatorUrl ?: lookupSoundCloudTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
+                    extractPathSegmentUrl(
+                        sourceUrl = foundTrackUrl,
+                        hostMarker = "soundcloud.com",
+                        segmentIndex = 0,
+                        prefix = "https://soundcloud.com/",
+                    )
+                }
+            }
             "spotify" in pkg -> spotifyArtistUrl(sourceUrl)
             "bandcamp" in pkg -> bandcampArtistUrl(sourceUrl)
             "youtube" in pkg || "ymusic" in pkg || "simpmusic" in pkg ||
@@ -1203,16 +1315,17 @@ class MetadataResolver @Inject constructor(
             }
             "deezer" in pkg -> extractSlugAfterKey(sourceUrl, "deezer.com", "artist", "https://www.deezer.com/artist/")
             "apple" in pkg -> appleMusicArtistUrl(sourceUrl)
-            // StreetVoice uses channel IDs/slugs in URLs; never guess profile links or search URLs.
-            "streetvoice" in pkg -> streetVoiceArtistUrl(sourceUrl)
+            // StreetVoice uses the channel ID from the URL path; never guess from display names or search.
+            "streetvoice" in pkg || rawSourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
+                streetVoiceArtistUrl(sourceUrl)
             "tidal" in pkg -> extractSlugAfterKey(sourceUrl, "tidal.com", "artist", "https://tidal.com/artist/")
             else -> null
         }
-        if (parsedArtistUrl != null && !parsedArtistUrl.isSearchUrl()) return parsedArtistUrl
+        if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl
 
         if (MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) {
             val video = resolveYouTubeVideo(metadata)
-            if (video != null && video.channelUrl.isNotBlank() && !video.channelUrl.isSearchUrl()) {
+            if (video != null && video.channelUrl.isNotBlank() && video.channelUrl.isUsableDirectUrl()) {
                 return video.channelUrl
             }
         }
@@ -1227,13 +1340,13 @@ class MetadataResolver @Inject constructor(
 
     private fun youtubeArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl?.let { YouTubeResolver.unwrapYmusicUrl(decodeUrlIfNeeded(it)) } ?: return null
-        if (!YouTubeResolver.isYoutubeFamilyUrl(url) || url.isSearchUrl()) return null
-        return YouTubeResolver.extractChannelUrl(url)?.takeIf { !it.isSearchUrl() }
+        if (!YouTubeResolver.isYoutubeFamilyUrl(url) || !url.isUsableDirectUrl()) return null
+        return YouTubeResolver.extractChannelUrl(url)?.takeIf { it.isUsableDirectUrl() }
     }
 
     private fun spotifyArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl?.let(::decodeUrlIfNeeded) ?: return null
-        if (!url.contains("spotify.com") || url.isSearchUrl()) return null
+        if (!url.contains("spotify.com") || !url.isUsableDirectUrl()) return null
         return try {
             val segments = pathSegments(URI(url))
             val typeIndex = segments.indexOfFirst { it in listOf("artist", "album", "playlist") }
@@ -1249,7 +1362,7 @@ class MetadataResolver @Inject constructor(
 
     private fun bandcampArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl?.let(::decodeUrlIfNeeded) ?: return null
-        if (!url.contains("bandcamp.com") || url.isSearchUrl()) return null
+        if (!url.contains("bandcamp.com") || !url.isUsableDirectUrl()) return null
         return try {
             val host = URI(url).host?.lowercase() ?: return null
             if (host.endsWith(".bandcamp.com") && host != "bandcamp.com") "https://$host" else null
@@ -1260,7 +1373,7 @@ class MetadataResolver @Inject constructor(
 
     private fun appleMusicArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl?.let(::decodeUrlIfNeeded) ?: return null
-        if (!url.contains("music.apple.com") || url.isSearchUrl()) return null
+        if (!url.contains("music.apple.com") || !url.isUsableDirectUrl()) return null
         return try {
             val segments = pathSegments(URI(url))
             val artistIndex = segments.indexOf("artist")
@@ -1290,10 +1403,12 @@ class MetadataResolver @Inject constructor(
         prefix: String,
     ): String? {
         val url = sourceUrl?.let(::decodeUrlIfNeeded) ?: return null
-        if (!url.contains(hostMarker, ignoreCase = true) || url.isSearchUrl()) return null
+        if (!url.contains(hostMarker, ignoreCase = true) || !url.isUsableDirectUrl()) return null
         return try {
             val segments = pathSegments(URI(url))
-            if (segments.any { it.equals("search", ignoreCase = true) }) return null
+            if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS || it.equals("search", ignoreCase = true) }) {
+                return null
+            }
             segments.getOrNull(segmentIndex)
                 ?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
                 ?.let { "$prefix$it" }
@@ -1309,10 +1424,12 @@ class MetadataResolver @Inject constructor(
         prefix: String,
     ): String? {
         val url = sourceUrl?.let(::decodeUrlIfNeeded) ?: return null
-        if (!url.contains(hostMarker, ignoreCase = true) || url.isSearchUrl()) return null
+        if (!url.contains(hostMarker, ignoreCase = true) || !url.isUsableDirectUrl()) return null
         return try {
             val segments = pathSegments(URI(url))
-            if (segments.any { it.equals("search", ignoreCase = true) }) return null
+            if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS || it.equals("search", ignoreCase = true) }) {
+                return null
+            }
             val idx = segments.indexOf(keySegment)
             if (idx != -1 && segments.size > idx + 1) "$prefix${segments[idx + 1]}" else null
         } catch (_: Exception) {
@@ -1340,6 +1457,21 @@ class MetadataResolver @Inject constructor(
         if (this.isNullOrBlank()) return false
         val lower = lowercase()
         return lower.startsWith("http://") || lower.startsWith("https://")
+    }
+
+    private fun String.isUsableDirectUrl(): Boolean =
+        isValidMediaUrl() && !isSearchUrl() && !isNonMediaStaticPageUrl()
+
+    private fun String.isNonMediaStaticPageUrl(): Boolean {
+        val uri = try {
+            URI(decodeUrlIfNeeded(trim()))
+        } catch (_: Exception) {
+            return false
+        }
+        val segments = pathSegments(uri).map { it.lowercase() }
+        if (segments.isEmpty()) return false
+        return segments.any { it in NON_MEDIA_SUBPAGE_SLUGS } ||
+                (segments.size == 1 && segments.first() in NON_PROFILE_SECTION_SLUGS)
     }
 
     private fun String.isSearchUrl(): Boolean {
