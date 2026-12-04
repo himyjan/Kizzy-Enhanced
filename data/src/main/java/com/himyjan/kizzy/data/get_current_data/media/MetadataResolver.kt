@@ -403,15 +403,8 @@ class MetadataResolver @Inject constructor(
                 val uri = URI(trimmed)
                 val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
                 if (segments.isEmpty()) return@runCatching null
-                val username = segments[0]
-                if (username in listOf("music", "discovery", "activity", "search", "songs")) {
-                    return@runCatching null
-                }
-                // Preserve the full URL for songs, albums, playlists, and other profile sub-pages.
-                if (segments.size >= 2) {
-                    return trimmed
-                }
-                // Channel URL: https://streetvoice.com/{username}/
+                val skipSet = setOf("music", "discovery", "activity", "search", "songs")
+                val username = segments.firstOrNull { it !in skipSet } ?: return@runCatching null
                 return "https://streetvoice.com/$username/"
             }.getOrNull()
         }
@@ -467,10 +460,11 @@ class MetadataResolver @Inject constructor(
             runCatching {
                 val uri = URI(trimmed)
                 val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
-                if (segments.size >= 2) {
-                    return "https://soundcloud.com/${segments[0]}/${segments[1]}"
-                }
-            }
+                if (segments.isEmpty()) return@runCatching null
+                val skipSet = setOf("tracks", "sets", "search", "discover", "sessions")
+                val username = segments.firstOrNull { it !in skipSet } ?: return@runCatching null
+                return "https://soundcloud.com/$username/"
+            }.getOrNull()
         }
 
         if (lower.contains("bandcamp.com")) {
@@ -786,7 +780,7 @@ class MetadataResolver @Inject constructor(
 
     private fun extractStreetVoiceUsername(url: String?): String? {
         if (url.isNullOrBlank()) return null
-        if (!url.contains("streetvoice.com")) return null
+        if (!url.contains("streetvoice.com", ignoreCase = true)) return null
         return runCatching {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
@@ -1124,7 +1118,7 @@ class MetadataResolver @Inject constructor(
 
     private fun streetVoiceArtistUrl(sourceUrl: String?): String? {
         val url = sourceUrl ?: return null
-        if (!url.contains("streetvoice.com")) return null
+        if (!url.contains("streetvoice.com", ignoreCase = true)) return null
         return runCatching {
             val uri = URI(url)
             val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }

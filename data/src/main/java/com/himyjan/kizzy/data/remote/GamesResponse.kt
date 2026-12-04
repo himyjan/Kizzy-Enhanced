@@ -36,8 +36,8 @@ fun GamesResponse.toGame(): Game {
             "wii" -> Constants.WII_U
             "nintendo-3ds" -> Constants.NINTENDO_3DS
             "xbox" -> Constants.XBOX_LINK
-            "ps5" -> Constants.Play_Station_LINK
-            "ps4" -> Constants.Play_Station_LINK
+            "ps5" -> Constants.PS5_LINK
+            "ps4" -> Constants.PS4_LINK
             "android" -> Constants.ANDROID_LINK
             "ios" -> Constants.IOS_LINK
             "samsung" -> Constants.SAMSUNG_LINK
@@ -51,8 +51,8 @@ fun GamesResponse.toGame(): Game {
             "wii" -> Constants.NINTENDO_LINK
             "nintendo-3ds" -> Constants.NINTENDO_LINK
             "xbox" -> Constants.XBOX_LINK
-            "ps5" -> Constants.Play_Station_LINK
-            "ps4" -> Constants.Play_Station_LINK
+            "ps5" -> Constants.PS5_LINK
+            "ps4" -> Constants.PS4_LINK
             "android" -> Constants.ANDROID_LINK
             "ios" -> Constants.IOS_LINK
             "samsung" -> Constants.SAMSUNG_LINK

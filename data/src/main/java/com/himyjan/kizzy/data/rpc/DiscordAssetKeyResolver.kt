@@ -72,8 +72,14 @@ class DiscordAssetKeyResolver(
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
     /**
-     * Resolves [sourceUrl] to a validated `mp:attachments/...` key, falling back to
-     * `mp:external/...` (if available) or `null` on timeout/failure.
+     * Resolves [sourceUrl] to a Discord-usable asset reference.
+     *
+     * Direct HTTP(S) image URLs are passed through (or resolved via external key) without
+     * mandatory Cloudflare upload — Discord accepts direct https:// image URLs in activity
+     * assets. Cloudflare upload is only used for non-HTTP sources or when the backend
+     * needs to proxy/fetch the image.
+     *
+     * Falls back to `mp:external/...` (if available) or `null` on timeout/failure.
      */
     suspend fun resolve(sourceUrl: String?): String? {
         val normalizedUrl = sourceUrl?.trim().orEmpty()
@@ -85,7 +91,19 @@ class DiscordAssetKeyResolver(
             cache.remove(normalizedUrl)
         }
 
-        // 2. Deduplicate concurrent uploads for the exact same normalized source URL.
+        // 2. Direct HTTP(S) URLs: skip Cloudflare upload, try external key resolution,
+        //    fall back to returning the URL as-is (Discord accepts direct https:// URLs).
+        if (normalizedUrl.startsWith("http://", ignoreCase = true) ||
+            normalizedUrl.startsWith("https://", ignoreCase = true)
+        ) {
+            val fallback = resolveExternalKey?.invoke(normalizedUrl)
+            val externalResult = normalizeExternalKey(fallback, normalizedUrl)
+            val result = externalResult ?: normalizedUrl
+            cache.put(normalizedUrl, result)
+            return result
+        }
+
+        // 3. Deduplicate concurrent uploads for non-HTTP sources via Cloudflare worker.
         val deferred = coroutineScope {
             var createdHere = false
             val job = mutex.withLock {
@@ -113,9 +131,9 @@ class DiscordAssetKeyResolver(
             return deferred
         }
 
-        // 3. Fallback path: use mp:external/... if provided and valid, otherwise null.
-        val fallback = resolveExternalKey?.invoke(normalizedUrl)
-        return normalizeExternalKey(fallback, normalizedUrl)
+        // 4. Fallback path: use mp:external/... if provided and valid, otherwise null.
+        val fallback2 = resolveExternalKey?.invoke(normalizedUrl)
+        return normalizeExternalKey(fallback2, normalizedUrl)
     }
 
     /** Clears both the resolved attachment cache and any in-flight upload futures. */

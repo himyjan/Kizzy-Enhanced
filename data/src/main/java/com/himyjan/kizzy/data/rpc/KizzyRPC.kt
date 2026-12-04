@@ -45,12 +45,15 @@ import kotlinx.coroutines.withContext
 
 /**
  * Drops unresolved `mp:external/...` keys with embedded source URLs that Discord rejects,
- * while preserving valid `mp:attachments/...` and clean external keys.
+ * while preserving valid `mp:attachments/...`, clean `mp:external/...`, and direct
+ * `https://` image URLs (Discord accepts direct HTTPS image URLs in activity assets;
+ * `mp:...` media-proxy paths are optional, not required).
  */
 private fun String.safeDiscordAsset(): String? = takeIf {
     when {
         startsWith("mp:attachments/", ignoreCase = true) -> true
         startsWith("mp:external/", ignoreCase = true) -> !contains("/http", ignoreCase = true)
+        startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true) -> true
         else -> false
     }
 }

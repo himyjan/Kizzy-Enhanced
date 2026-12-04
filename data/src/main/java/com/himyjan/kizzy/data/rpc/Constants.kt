@@ -21,19 +21,52 @@ import androidx.core.util.sparseArrayOf
  * used across Discord Rich Presence components.
  */
 object Constants {
+    /**
+     * Base URL for wsrv.nl image proxy service.
+     *
+     * wsrv.nl fetches remote images (e.g. SVG from GitHub raw) and rasterizes them into
+     * Discord-compatible PNGs. Required because Discord's external media proxy supports
+     * raster PNGs but not raw SVGs, and direct hot-linking to GitHub raw can be blocked
+     * or rate-limited.
+     *
+     * Repository must be public so wsrv.nl servers can fetch the raw .svg without auth.
+     */
     private const val WSRV = "https://wsrv.nl"
+
+    /**
+     * Raw GitHub content host for platform icon SVGs.
+     *
+     * Format: https://raw.githubusercontent.com/<user>/<repo>/<branch>/<file>.svg
+     *
+     * The `https://` scheme is required (the `://...` shorthand returns HTTP 400 from wsrv.nl).
+     * Repository: himyjan/Kizzy-Enhanced, branch: master.
+     */
     private const val GH_RAW = "https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/master"
 
-    const val NINTENDO_LINK = "https://www.nintendo.com/eu/media/images/01_website_elements/icons/Nintendo_Website_icon_144x144.png"
-    const val NINTENDO_SWITCH_LINK = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Nintendo_Switch_logo%2C_square.png/960px-Nintendo_Switch_logo%2C_square.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20161020164732"
-    const val NINTENDO_SWITCH_2_LINK = "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Nintendo_Switch_2_logo.svg/960px-Nintendo_Switch_2_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20250705022719"
-    const val XBOX_LINK = "https://cms-assets.xboxservices.com/assets/88/28/882818d2-515c-48e6-b986-e7ebeed35bdd.png?n=Xbox-App_App-Icon-0_360x360.png"
-    const val Play_Station_LINK = "https://gmedia.playstation.com/is/image/SIEPDC/ps-logo-favicon?\$icon-196-196--t$"
-    const val DROIDDECK_LINK = "https://droid-deck.dev/assets/img/icon-512.png"
-    const val EDEN_LINK = "https://wsrv.nl/?url=git.eden-emu.dev/assets/img/logo.svg&output=png&w=512&h=512"
-    const val SAMSUNG_LINK = "https://developer.android.com/static/images/brand/android-head_flat.png"
-    const val IOS_LINK = "https://developer.apple.com/assets/elements/icons/ios-27-num/ios-27-num-256x256_2x.png"
-    const val ANDROID_LINK = "https://developer.android.com/static/images/brand/android-head_flat.png"
+    /**
+     * Platform icon links proxied through wsrv.nl → 512×512 PNG.
+     *
+     * Each URL resolves to:
+     *   https://wsrv.nl/?url=<GH_RAW>/<filename>.svg&w=512&h=512&output=png
+     *
+     * Force 1:1 square raster PNG so Discord's external media proxy renders them reliably
+     * as Rich Presence cover art / small images.
+     *
+     * Matching SVG files must exist in the public GitHub repo at the exact filenames below.
+     */
+    const val NINTENDO_LINK = "$WSRV/?url=$GH_RAW/nintendo.svg&w=512&h=512&output=png"
+    const val NINTENDO_SWITCH_LINK = "$WSRV/?url=$GH_RAW/nintendo.svg&w=512&h=512&output=png"
+    const val NINTENDO_SWITCH_2_LINK = "$WSRV/?url=$GH_RAW/nintendo-switch-2.svg&w=512&h=512&output=png"
+    const val WII_U_LINK = "$WSRV/?url=$GH_RAW/wii-u.svg&w=512&h=512&output=png"
+    const val N3DS_LINK = "$WSRV/?url=$GH_RAW/n3ds.svg&w=512&h=512&output=png"
+    const val XBOX_LINK = "$WSRV/?url=$GH_RAW/xbox.svg&w=512&h=512&output=png"
+    const val PS5_LINK = "$WSRV/?url=$GH_RAW/ps5.svg&w=512&h=512&output=png"
+    const val PS4_LINK = "$WSRV/?url=$GH_RAW/ps4.svg&w=512&h=512&output=png"
+    const val DROIDDECK_LINK = "$WSRV/?url=$GH_RAW/droideck.svg&w=512&h=512&output=png"
+    const val EDEN_LINK = "$WSRV/?url=$GH_RAW/eden.svg&w=512&h=512&output=png"
+    const val SAMSUNG_LINK = "$WSRV/?url=$GH_RAW/samsung.svg&w=512&h=512&output=png"
+    const val IOS_LINK = "$WSRV/?url=$GH_RAW/ios.svg&w=512&h=512&output=png"
+    const val ANDROID_LINK = "$WSRV/?url=$GH_RAW/android.svg&w=512&h=512&output=png"
 
     const val NINTENDO = "Nintendo Switch"
     const val NINTENDO_SWITCH_2 = "Nintendo Switch 2"
