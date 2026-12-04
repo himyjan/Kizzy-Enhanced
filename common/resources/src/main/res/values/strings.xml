@@ -4,8 +4,6 @@
     <!-- ===================================================================== -->
 
     <!-- App branding and launcher / tile labels -->
-    <string name="app_name" translatable="false">Kizzy</string>
-    <string name="app_name_full" translatable="false">Kizzy Enhanced</string>
     <string name="qs_tile_label">Kizzy Quickie</string>
 
     <!-- Navigation destinations and section labels -->
