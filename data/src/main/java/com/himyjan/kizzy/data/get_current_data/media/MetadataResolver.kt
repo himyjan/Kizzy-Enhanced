@@ -12,7 +12,6 @@ import io.ktor.client.statement.request
 import jakarta.inject.Inject
 import java.net.URI
 import java.net.URLDecoder
-import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -334,12 +333,9 @@ class MetadataResolver @Inject constructor(
             }
             return null
         }
-        // No direct URL in metadata: construct a direct pattern URL from artist + title
-        // instead of falling back to search URLs.
-        if (MediaServiceResolver.isSoundCloud(packageName) || MediaServiceResolver.isStreetVoice(packageName)) {
-            val host = if (MediaServiceResolver.isSoundCloud(packageName)) "soundcloud.com" else "streetvoice.com"
-            buildDirectSongUrl(metadata, host)?.let { return it }
-        }
+        // Return null when no direct URL is present; never fall back to search URLs
+        // or construct URLs from artist names (channel names cannot be derived from
+        // artist display names, e.g. SoundCloud "NCS" is channel "nocopyrightsounds").
         return null
     }
 
@@ -880,40 +876,9 @@ class MetadataResolver @Inject constructor(
             }
             return trackUrl
         }
-        // No direct track URL in metadata: construct a direct pattern URL from
-        // artist + title instead of falling back to a search page.
-        if (MediaServiceResolver.isSoundCloud(packageName)) {
-            val directUrl = buildDirectSongUrl(metadata, "soundcloud.com")
-            if (directUrl != null) return directUrl
-        }
-        if (MediaServiceResolver.isStreetVoice(packageName)) {
-            val directUrl = buildDirectSongUrl(metadata, "streetvoice.com")
-            if (directUrl != null) return directUrl
-        }
+        // Return null when no direct URL is present; never construct URLs from
+        // artist names (channel names cannot be derived from artist display names).
         return null
-    }
-
-    /**
-     * Builds a direct pattern URL for a track when no direct URL is present in MediaSession
-     * metadata: `https://{host}/{artist-slug}/{title-slug}` with both artist and title
-     * URL-encoded and lowercased for CJK/non-ASCII safety.
-     * Used as a better fallback than search URLs for SoundCloud and StreetVoice.
-     */
-    private fun buildDirectSongUrl(metadata: MediaMetadata, host: String): String? {
-        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
-        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
-        if (artist.isBlank() || title.isBlank()) return null
-        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
-        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
-        return "https://$host/$encodedArtist/$encodedTitle"
-    }
-
-    /** Lowercases a URL segment and replaces spaces/underscores with dashes, matching
-     *  how SoundCloud and StreetVoice construct artist/song URLs (e.g. becky-kinder). */
-    private fun slugifyUrlSegment(value: String): String {
-        return value.lowercase()
-            .replace(Regex("[\\s_]+"), "-")
-            .replace(Regex("[^a-z0-9\\-\\p{L}]"), "")
     }
 
     /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata. */
@@ -1249,19 +1214,6 @@ class MetadataResolver @Inject constructor(
             val video = resolveYouTubeVideo(metadata)
             if (video != null && video.channelUrl.isNotBlank() && !video.channelUrl.isSearchUrl()) {
                 return video.channelUrl
-            }
-        }
-
-        // SoundCloud / StreetVoice: construct direct channel URL from artist name
-        // instead of falling through to search URLs. Slugify + encode for CJK/non-ASCII safety.
-        if (artist.isNotBlank()) {
-            val username = artist.trim()
-            if (username.isNotBlank()) {
-                val encoded = URLEncoder.encode(slugifyUrlSegment(username), StandardCharsets.UTF_8.name())
-                when {
-                    "soundcloud" in pkg -> return "https://soundcloud.com/$encoded"
-                    "streetvoice" in pkg -> return "https://streetvoice.com/$encoded"
-                }
             }
         }
 
