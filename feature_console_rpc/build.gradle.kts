@@ -7,6 +7,17 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.feature_console_rpc"
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            matchingFallbacks.add("play")
+        }
+        create("github") {
+            dimension = "distribution"
+            matchingFallbacks.add("github")
+        }
+    }
 }
 
 dependencies {

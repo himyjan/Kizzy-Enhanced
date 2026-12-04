@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.rpc.Constants.MAX_ALLOWED_CHARACTER_LENGTH
+import com.himyjan.kizzy.data.rpc.PlatformIcons
 import com.himyjan.kizzy.data.utils.uriToFile
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.model.user.User
@@ -1650,14 +1651,14 @@ private fun coverArtPreviewUrl(url: String?): String? {
 
 /** Returns the cover art logo URL for a given platform value, or empty string if none. */
 private fun platformLogoUrl(platform: String): String = when (platform) {
-    "xbox" -> Constants.XBOX_LINK
-    "ps5" -> Constants.PS5_LINK
-    "ps4" -> Constants.PS4_LINK
-    "nintendo-switch-2" -> Constants.NINTENDO_SWITCH_2_LINK
-    "android" -> Constants.ANDROID_LINK
-    "ios" -> Constants.IOS_LINK
-    "samsung" -> Constants.SAMSUNG_LINK
-    "droideck" -> Constants.DROIDDECK_LINK
-    "eden" -> Constants.EDEN_LINK
+    "xbox" -> PlatformIcons.XBOX_LINK
+    "ps5" -> PlatformIcons.PS5_LINK
+    "ps4" -> PlatformIcons.PS4_LINK
+    "nintendo-switch-2" -> PlatformIcons.NINTENDO_SWITCH_2_LINK
+    "android" -> PlatformIcons.ANDROID_LINK
+    "ios" -> PlatformIcons.IOS_LINK
+    "samsung" -> PlatformIcons.SAMSUNG_LINK
+    "droideck" -> PlatformIcons.DROIDDECK_LINK
+    "eden" -> PlatformIcons.EDEN_LINK
     else -> ""
 }

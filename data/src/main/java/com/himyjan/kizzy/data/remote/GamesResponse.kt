@@ -13,6 +13,7 @@
 package com.himyjan.kizzy.data.remote
 
 import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.data.rpc.PlatformIcons
 import com.himyjan.kizzy.domain.model.Game
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -31,34 +32,34 @@ fun GamesResponse.toGame(): Game {
     val normalizedLabel = label.trim().lowercase()
     return Game(
         platform = when (normalizedLabel) {
-            "nintendo" -> Constants.NINTENDO
-            "nintendo-switch-2" -> Constants.NINTENDO_SWITCH_2
-            "wii" -> Constants.WII_U
-            "nintendo-3ds" -> Constants.NINTENDO_3DS
-            "xbox" -> Constants.XBOX_LINK
-            "ps5" -> Constants.PS5_LINK
-            "ps4" -> Constants.PS4_LINK
-            "android" -> Constants.ANDROID_LINK
-            "ios" -> Constants.IOS_LINK
-            "samsung" -> Constants.SAMSUNG_LINK
-            "droideck" -> Constants.DROIDDECK_LINK
-            "eden" -> Constants.EDEN_LINK
-            else -> Constants.ANDROID_LINK
+            "nintendo" -> PlatformIcons.NINTENDO
+            "nintendo-switch-2" -> PlatformIcons.NINTENDO_SWITCH_2
+            "wii" -> PlatformIcons.WII_U
+            "nintendo-3ds" -> PlatformIcons.NINTENDO_3DS
+            "xbox" -> PlatformIcons.XBOX_LINK
+            "ps5" -> PlatformIcons.PS5_LINK
+            "ps4" -> PlatformIcons.PS4_LINK
+            "android" -> PlatformIcons.ANDROID_LINK
+            "ios" -> PlatformIcons.IOS_LINK
+            "samsung" -> PlatformIcons.SAMSUNG_LINK
+            "droideck" -> PlatformIcons.DROIDDECK_LINK
+            "eden" -> PlatformIcons.EDEN_LINK
+            else -> PlatformIcons.ANDROID_LINK
         },
         small_image = when (normalizedLabel) {
-            "nintendo" -> Constants.NINTENDO_LINK
-            "nintendo-switch-2" -> Constants.NINTENDO_SWITCH_2_LINK
-            "wii" -> Constants.NINTENDO_LINK
-            "nintendo-3ds" -> Constants.NINTENDO_LINK
-            "xbox" -> Constants.XBOX_LINK
-            "ps5" -> Constants.PS5_LINK
-            "ps4" -> Constants.PS4_LINK
-            "android" -> Constants.ANDROID_LINK
-            "ios" -> Constants.IOS_LINK
-            "samsung" -> Constants.SAMSUNG_LINK
-            "droideck" -> Constants.DROIDDECK_LINK
-            "eden" -> Constants.EDEN_LINK
-            else -> Constants.ANDROID_LINK
+            "nintendo" -> PlatformIcons.NINTENDO_LINK
+            "nintendo-switch-2" -> PlatformIcons.NINTENDO_SWITCH_2_LINK
+            "wii" -> PlatformIcons.NINTENDO_LINK
+            "nintendo-3ds" -> PlatformIcons.NINTENDO_LINK
+            "xbox" -> PlatformIcons.XBOX_LINK
+            "ps5" -> PlatformIcons.PS5_LINK
+            "ps4" -> PlatformIcons.PS4_LINK
+            "android" -> PlatformIcons.ANDROID_LINK
+            "ios" -> PlatformIcons.IOS_LINK
+            "samsung" -> PlatformIcons.SAMSUNG_LINK
+            "droideck" -> PlatformIcons.DROIDDECK_LINK
+            "eden" -> PlatformIcons.EDEN_LINK
+            else -> PlatformIcons.ANDROID_LINK
         },
         large_image = link,
         game_title = title,

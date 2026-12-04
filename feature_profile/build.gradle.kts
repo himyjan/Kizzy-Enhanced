@@ -7,6 +7,18 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.feature_profile"
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("github") {
+            dimension = "distribution"
+        }
+    }
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {

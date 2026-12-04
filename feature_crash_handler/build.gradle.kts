@@ -6,6 +6,17 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.feature_crash_handler"
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            matchingFallbacks.add("play")
+        }
+        create("github") {
+            dimension = "distribution"
+            matchingFallbacks.add("github")
+        }
+    }
 }
 
 dependencies {
