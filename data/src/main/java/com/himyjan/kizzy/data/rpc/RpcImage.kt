@@ -52,8 +52,19 @@ private val uploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
  */
 private val inFlightUploads: ConcurrentHashMap<String, Deferred<String?>> = ConcurrentHashMap()
 
+/**
+ * Stable cache of uploaded artwork keyed by `category|packageName|title` (without
+ * bitmap.generationId). This prevents re-uploading the same cover art when a media tick
+ * decodes a fresh Bitmap object (new generationId) for the same track, which was causing
+ * redundant HTTP POSTs and upload cancellations on rapid media updates / rotation.
+ */
+private val stableUploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
+
 private fun uploadCacheKey(category: String, packageName: String, title: String, bitmap: Bitmap?): String =
     "$category|$packageName|$title|${bitmap?.generationId ?: -1L}"
+
+private fun stableUploadCacheKey(category: String, packageName: String, title: String): String =
+    "$category|$packageName|$title"
 
 private fun putUploadCache(key: String, result: String?) {
     if (result.isNullOrBlank()) return
@@ -68,6 +79,21 @@ private fun putUploadCache(key: String, result: String?) {
         }
     }
     uploadCache[key] = result
+}
+
+private fun putStableUploadCache(key: String, result: String?) {
+    if (result.isNullOrBlank()) return
+    if (!stableUploadCache.containsKey(key) && stableUploadCache.size >= MAX_UPLOAD_CACHE_ENTRIES) {
+        val iterator = stableUploadCache.keys.iterator()
+        val targetEvict = (MAX_UPLOAD_CACHE_ENTRIES / 2).coerceAtLeast(1)
+        var evicted = 0
+        while (iterator.hasNext() && evicted < targetEvict) {
+            iterator.next()
+            iterator.remove()
+            evicted++
+        }
+    }
+    stableUploadCache[key] = result
 }
 
 private suspend fun resolveWithDedupAndCache(
@@ -223,8 +249,13 @@ sealed class RpcImage {
             val maxDimension = if (isSmallImage) MAX_SMALL_IMAGE_DIMENSION else MAX_COVER_DIMENSION
             val folder = if (isSmallImage) "images/small" else "images/covers"
             val cacheKey = uploadCacheKey("bitmap", packageName, title, sourceBitmap)
+            val stableKey = stableUploadCacheKey("bitmap", packageName, title)
 
-            return resolveWithDedupAndCache(cacheKey) {
+            // Stable cache hit: same artwork (package+title) already resolved. Return it
+            // without re-uploading, even if a new Bitmap (new generationId) was decoded.
+            stableUploadCache[stableKey]?.let { return it }
+
+            val result = resolveWithDedupAndCache(cacheKey) {
                 val scaledBitmap = withContext(Dispatchers.IO) {
                     try {
                         sourceBitmap.scaleToMaxDimension(maxDimension)
@@ -243,6 +274,9 @@ sealed class RpcImage {
                     kizzyRepository = kizzyRepository,
                 )
             }
+
+            putStableUploadCache(stableKey, result)
+            return result
         }
     }
 
