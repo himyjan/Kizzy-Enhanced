@@ -18,7 +18,17 @@ plugins {
 
 android {
     namespace = "com.himyjan.kizzy.resources"
-
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            matchingFallbacks.add("play")
+        }
+        create("github") {
+            dimension = "distribution"
+            matchingFallbacks.add("github")
+        }
+    }
     lint {
         disable += "MissingTranslation"
     }

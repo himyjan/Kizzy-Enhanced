@@ -192,13 +192,8 @@
     <string name="platform_web">Web</string>
     <string name="platform_android" translatable="false">Android</string>
     <string name="platform_ios" translatable="false">iOS</string>
-    <string name="platform_xbox" translatable="false">Xbox</string>
-    <string name="platform_playstation" translatable="false">PlayStation</string>
     <string name="platform_vr" translatable="false">VR</string>
     <string name="platform_samsung" translatable="false">Samsung</string>
-    <string name="platform_ps4" translatable="false">PlayStation 4</string>
-    <string name="platform_ps5" translatable="false">PlayStation 5</string>
-    <string name="platform_nintendo_switch_2" translatable="false">Nintendo Switch 2</string>
     <string name="platform_droideck" translatable="false">DroidDeck</string>
     <string name="platform_eden" translatable="false">Eden</string>
 
@@ -306,9 +301,7 @@
     <string name="console_preset_applied">Preset applied</string>
     <string name="console_preset_delete_title">Delete preset?</string>
     <string name="console_preset_delete_desc">This preset will be removed from the list. Built-in presets cannot be deleted.</string>
-    <string name="console_preset_nintendo" translatable="false">Nintendo</string>
     <string name="console_preset_embedded">Embedded</string>
-    <string name="console_preset_eden" translatable="false">Eden (Switch)</string>
 
     <!-- ===================================================================== -->
     <!-- Media Detection, App Selection & Template Variables                   -->
