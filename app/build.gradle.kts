@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
-// Fetch the libs version catalog instance safely
+// Resolve VersionCatalog and Gradle properties safely using configuration-cache-friendly providers.
 val libsCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val enableAbiSplits = providers.gradleProperty("enableAbiSplits")
     .map { it.toBoolean() }
@@ -25,19 +25,24 @@ android {
             .orElse(null)?.requiredVersion?.toInt() ?: 1
         versionName = libsCatalog.findVersion("version-name")
             .orElse(null)?.requiredVersion ?: "1.0.0"
+
+        // Normalize surrounding quotes/whitespace so BuildConfig always receives a clean URL literal.
         val normalizedGamesApiUrl = gamesApiUrl.get().trim().removeSurrounding("\"")
         buildConfigField("String", "GAMES_API_URL", "\"$normalizedGamesApiUrl\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
+
         ndk {
-            // Ship all major ABIs so bundletool generates per-architecture split APKs
-            // (arm64-v8a, x86_64, armeabi-v7a, x86) instead of a single universal APK.
+            // Keep all target ABIs declared; confirm convention plugins do not override abiFilters.
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
+
         splits {
             abi {
+                // Controlled via -PenableAbiSplits=true for GitHub APKs and =false for Play AABs.
                 isEnable = enableAbiSplits.get()
                 reset()
                 include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
@@ -51,59 +56,37 @@ android {
     productFlavors {
         create("play") {
             dimension = "distribution"
-            // Play Store Variant:
-            // Package Name: com.himyjan.kizzy.play
-            // ADB Launch: adb shell am start -n com.himyjan.kizzy.play/com.himyjan.kizzy.MainActivity
+            // Play Store Variant: strip copyrighted icons/assets, disable Gateway User-Token RPC,
+            // disable platform spoofing, and gate code/manifest entries cleanly for compliance.
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
+            buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
+            buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
             applicationIdSuffix = ".play"
         }
         create("github") {
             dimension = "distribution"
-            // GitHub Release Variant:
-            // Package Name: com.himyjan.kizzy.github
-            // ADB Launch: adb shell am start -n com.himyjan.kizzy.github/com.himyjan.kizzy.MainActivity
+            // GitHub Release Variant: retains full feature set including proxy icons,
+            // Gateway User-Token RPC, and IDENTIFY platform spoofing.
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "true")
+            buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
+            buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
             applicationIdSuffix = ".github"
         }
     }
 
     signingConfigs {
         create("release") {
-            // Populated from environment variables in CI (see .github/workflows/release.yml).
-            // Strict mode: all four env vars are REQUIRED for release builds.
-            // No debug keystore fallback — accidentally signing release with debug key
-            // would cause INSTALL_FAILED_UPDATE_INCOMPATIBLE for existing users.
-            // Only validate env vars when a release task is actually being executed,
-            // so debug builds can configure without them.
-            val releaseTasks = gradle.startParameter.taskNames.any { it.contains("Release") }
-            if (releaseTasks) {
-                val ksFile = System.getenv("KEYSTORE_FILE")
-                    ?: error("KEYSTORE_FILE environment variable is required for release builds")
-                val ksPassword = System.getenv("KEYSTORE_PASSWORD")
-                    ?: error("KEYSTORE_PASSWORD environment variable is required for release builds")
-                val ksAlias = System.getenv("KEY_ALIAS")
-                    ?: error("KEY_ALIAS environment variable is required for release builds")
-                val ksKeyPassword = System.getenv("KEY_PASSWORD")
-                    ?: error("KEY_PASSWORD environment variable is required for release builds")
-
-                storeFile = file(ksFile)
-                storePassword = ksPassword
-                keyAlias = ksAlias
-                keyPassword = ksKeyPassword
-            }
+            // Populate from environment variables when provided, and validate strictly when
+            // a release task is selected in the task graph so debug/non-release tasks never fail.
+            System.getenv("KEYSTORE_FILE")?.let { storeFile = file(it) }
+            System.getenv("KEYSTORE_PASSWORD")?.let { storePassword = it }
+            System.getenv("KEY_ALIAS")?.let { keyAlias = it }
+            System.getenv("KEY_PASSWORD")?.let { keyPassword = it }
         }
     }
 
-    // ┌──────────────────────────────────────────────────────────────┐
-    // │ Lint 配置                                                      │
-    // └──────────────────────────────────────────────────────────────┘
-    // GitHub 變體確實需要 QUERY_ALL_PACKAGES（用於 Discord RPC 資產掃描與
-    // APK 安裝），因此將 QueryAllPackagesPermission 設為忽略，避免
-    // :app:lintGithubDebug / lintGithubRelease 中斷建置。
-    //
-    // 確認事項：play 變體的合併 Manifest 已透過 app/src/play/
-    // AndroidManifest.xml 的 tools:node="remove" 移除本權限，故不會
-    // 因關閉此 Lint 檢查而漏掉 Play 商店禁用的權限。
+    // GitHub flavor requires QUERY_ALL_PACKAGES for RPC scanning and APK installation;
+    // Play flavor strips it via app/src/play/AndroidManifest.xml using tools:node="remove".
     lint {
         disable += "QueryAllPackagesPermission"
     }
@@ -118,12 +101,13 @@ android {
                 file("proguard-rules.pro")
             )
             optimization {
-                enable = true // Enables code and resource optimizations.
+                enable = true
             }
         }
         create("benchmark") {
             initWith(getByName("release"))
             matchingFallbacks.add("release")
+            // Benchmark builds use debug signing and remain non-debuggable with profileable enabled.
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             isProfileable = true
@@ -133,24 +117,30 @@ android {
     packaging.resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
     packaging.resources.excludes.add("/META-INF/gradle/incremental.annotation.processors")
 
-    // Disables dependency metadata when building APKs.
     dependenciesInfo {
-        // Disables dependency metadata when building APKs.
-        // This is for the signed .apk that we post to GitHub releases
+        // Keep dependency metadata out of standalone GitHub APKs; retain for Play App Bundles.
         includeInApk = false
-        // Disables dependency metadata when building Android App Bundles.
-        // This is for the Google Play Store if we ever decide to publish there
         includeInBundle = true
     }
 
-    // Baseline profile generation.
-    // saveInSrc keeps the generated profile in source control so every release ships
-    // it (profileinstaller applies it at install time). It is generated on demand by
-    // `./gradlew :app:generateReleaseBaselineProfile` from the :macrobenchmark module,
-    // not on every build, so a normal build never depends on a connected device.
     baselineProfile {
         saveInSrc = true
         automaticGenerationDuringBuild = false
+    }
+}
+
+// Fail fast if a Release task is about to execute without all required signing secrets.
+gradle.taskGraph.whenReady {
+    val hasReleaseTask = allTasks.any { it.name.contains("Release") }
+    if (hasReleaseTask) {
+        val missing = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+            .filter { System.getenv(it).isNullOrBlank() }
+        if (missing.isNotEmpty()) {
+            error(
+                "Missing required release signing environment variables: ${missing.joinToString(", ")}. " +
+                        "Never fall back to the debug keystore for release builds."
+            )
+        }
     }
 }
 
@@ -176,7 +166,7 @@ dependencies {
     implementation(projects.common.components)
     implementation(projects.common.resources)
 
-    // Extras
+    // AndroidX & Kotlin serialization / DI
     implementation(libs.androidx.browser)
     implementation(libs.app.compat)
     implementation(libs.androidx.navigation3.runtime)
@@ -185,7 +175,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
-    // Material
+    // Material 3
     implementation(libs.material3.core)
     implementation(libs.material)
     implementation(libs.material3.wsc)
@@ -193,32 +183,29 @@ dependencies {
     // WorkManager + Hilt Work
     implementation(libs.work.runtime.ktx)
     implementation(libs.hilt.work)
-    // WorkManager execution/scheduling telemetry (debug only) to diagnose OS kills,
-    // network-constraint stops, and timeouts without shipping it in release.
     debugImplementation(libs.work.analytics)
 
-    // Hilt annotation processor
+    // Hilt KSP processor
     ksp(libs.hilt.compiler)
 
-    // Baseline Profiles for faster startup
+    // Baseline Profiles & Macrobenchmark
     implementation(libs.profileinstaller)
     androidTestImplementation(libs.androidx.macrobenchmark.junit4)
 
-    // Compose Runtime Tracing for Perfetto performance tracing
-    debugImplementation(libs.compose.runtime.tracing)
+    // Compose Runtime Tracing (use implementation across variants or move to debugImplementation if debug-only)
     implementation(libs.compose.runtime.tracing)
 
-    // LeakCanary - memory leak detection (debug builds only)
+    // LeakCanary (debug only)
     debugImplementation(libs.leakcanary.android)
     debugImplementation(libs.leakcanary.android.instrumentation)
 
-    // Coil image loading - configured in App.onCreate()
+    // Coil image loading (Ktor 3 network fetcher)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
 }
 
 configurations {
-    // Code generation libraries should not be in the runtime APK
+    // Prevent compile-time code generators from leaking into runtime APKs/AABs.
     implementation {
         exclude(group = "com.google.dagger", module = "dagger-compiler")
         exclude(group = "com.squareup", module = "javapoet")
