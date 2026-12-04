@@ -585,7 +585,11 @@ class RpcManager @Inject constructor(
             serviceClassFor(RpcType.AppDetectionRpc),
             serviceClassFor(RpcType.DiscordOAuth2Rpc),
         ).distinct().forEach { serviceClass ->
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            runCatching {
+                context.stopService(Intent(context, serviceClass))
+            }.onFailure { error ->
+                // Optional: log error if needed
+            }
         }
 
         clearAllPresenceConfigs()
