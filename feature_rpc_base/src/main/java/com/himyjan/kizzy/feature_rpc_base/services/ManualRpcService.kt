@@ -891,6 +891,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             startOffset = finalTimestamps,
             endOffset = finalEndOffset,
             packageName = effectivePackageName ?: "",
+            appPackage = effectivePackageName ?: "",
+            appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
             mediaUrl = rawMediaMetadata?.let {
                 metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
