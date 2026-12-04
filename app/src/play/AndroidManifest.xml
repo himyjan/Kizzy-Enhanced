@@ -14,5 +14,58 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
+    <!-- ============================================================
+         Play Store variant: foreground service subtype wording.
+         Gateway User-Token RPC is disabled in play builds, so the
+         specialUse foreground service subtype must not claim
+         "gateway connection". Use neutral wording instead.
+         ============================================================ -->
+    <service
+        android:name=".feature_rpc_base.services.AppDetectionRpcService"
+        android:foregroundServiceType="specialUse"
+        android:exported="false"
+        tools:node="merge">
+        <property
+            android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+            android:value="Discord Rich Presence"
+            tools:replace="android:value" />
+    </service>
+    <service
+        android:name=".feature_rpc_base.services.CustomRpcService"
+        android:foregroundServiceType="specialUse"
+        android:exported="false"
+        tools:node="merge">
+        <property
+            android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+            android:value="Discord Rich Presence"
+            tools:replace="android:value" />
+    </service>
+    <service
+        android:name=".feature_rpc_base.services.ManualRpcService"
+        android:foregroundServiceType="specialUse"
+        android:exported="false"
+        tools:node="merge">
+        <property
+            android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+            android:value="Discord Rich Presence"
+            tools:replace="android:value" />
+    </service>
+    <service
+        android:name=".feature_rpc_base.services.DiscordOAuth2RpcService"
+        android:foregroundServiceType="specialUse"
+        android:exported="false"
+        tools:node="merge">
+        <property
+            android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+            android:value="Discord Rich Presence"
+            tools:replace="android:value" />
+    </service>
 
 </manifest>
