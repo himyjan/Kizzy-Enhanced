@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,9 +21,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.TokenValidationResult
 import com.himyjan.kizzy.resources.R
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 /**
  * ListenBrainz token setup card with AuthTabIntent launch, clipboard paste, token
@@ -52,7 +61,28 @@ fun ListenBrainzTokenSetupSection(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val tokenState = rememberTextFieldState(initialText = uiState.tokenInput)
+
+    // Keep state synced when ViewModel resets or updates tokenInput externally
+    LaunchedEffect(uiState.tokenInput) {
+        if (tokenState.text.toString() != uiState.tokenInput) {
+            tokenState.setTextAndPlaceCursorAtEnd(uiState.tokenInput)
+        }
+    }
+
+    // Push user edits from TextFieldState back to ViewModel
+    LaunchedEffect(tokenState) {
+        snapshotFlow { tokenState.text.toString() }
+            .distinctUntilChanged()
+            .collect { latest ->
+                if (latest != uiState.tokenInput) {
+                    viewModel.onTokenChanged(latest)
+                }
+            }
+    }
 
     Column(
         modifier = modifier
@@ -89,18 +119,26 @@ fun ListenBrainzTokenSetupSection(
         }
 
         OutlinedTextField(
-            value = uiState.tokenInput,
-            onValueChange = viewModel::onTokenChanged,
+            state = tokenState,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(stringResource(R.string.listenbrainz_user_token)) },
-            visualTransformation = PasswordVisualTransformation(),
             trailingIcon = {
                 TextButton(
                     onClick = {
-                        val pasted = clipboardManager.getText()?.text?.trim().orEmpty()
-                        if (pasted.isNotEmpty()) {
-                            viewModel.onTokenChanged(pasted)
+                        coroutineScope.launch {
+                            val clipText = clipboard.getClipEntry()
+                                ?.clipData
+                                ?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)
+                                ?.coerceToText(context)
+                                ?.toString()
+                                ?.trim()
+                                .orEmpty()
+                            if (clipText.isNotEmpty()) {
+                                tokenState.setTextAndPlaceCursorAtEnd(clipText)
+                                viewModel.onTokenChanged(clipText)
+                            }
                         }
                     },
                 ) {
@@ -133,7 +171,7 @@ fun ListenBrainzTokenSetupSection(
         ) {
             Button(
                 onClick = { viewModel.submitAndValidateToken(onTokenSaved) },
-                enabled = uiState.tokenInput.isNotBlank() && !uiState.isValidating,
+                enabled = tokenState.text.isNotBlank() && !uiState.isValidating,
             ) {
                 if (uiState.isValidating) {
                     CircularWavyProgressIndicator(

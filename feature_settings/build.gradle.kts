@@ -15,6 +15,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.foundation)
     implementation(libs.material)
     
     implementation(libs.coil.compose)
