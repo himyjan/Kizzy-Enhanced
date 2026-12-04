@@ -3,6 +3,7 @@ package com.himyjan.kizzy.data.get_current_data.media
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
+import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
@@ -115,6 +116,7 @@ class MetadataResolver @Inject constructor(
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val youtubeChannelAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
 
@@ -823,7 +825,7 @@ class MetadataResolver @Inject constructor(
             val response = client.get(decoded) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
             }
-            val finalUrl = response.request.url.toString() //
+            val finalUrl = response.request.url.toString()
             if (!finalUrl.isUsableDirectUrl()) return null
             val normalized = canonicalizeDirectMediaHostUrl(finalUrl)?.takeIf { it.isUsableDirectUrl() }
             cachePut(shortUrlRedirectCache, decoded, normalized, SHORT_LINK_CACHE_TTL_MS)
@@ -968,25 +970,44 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata. */
-    suspend fun resolveYouTubeVideo(metadata: MediaMetadata): YouTubeResolver.Video? {
-        val sourceUrl = firstMetadataUrl(metadata)
+    /** Looks up a [YouTubeResolver.Video] from an explicit video ID, YouTube URL, or title/artist metadata. */
+    suspend fun resolveYouTubeVideo(
+        metadata: MediaMetadata,
+        extraValues: List<String> = emptyList(),
+    ): YouTubeResolver.Video? {
+        // Check explicit video IDs first so an exact video ID isn't missed by search or URL parsing.
+        val directVideoId = findVideoIdInMetadata(metadata)
+            ?: extraValues.firstNotNullOfOrNull { raw ->
+                YouTubeResolver.extractVideoId(raw)?.takeIf(YouTubeResolver::isValidVideoId)
+            }
+        if (directVideoId != null) {
+            YouTubeResolver.lookup("https://youtu.be/$directVideoId")?.let { return it }
+        }
+
+        val sourceUrl = firstMetadataUrl(metadata, extraValues)
         if (!sourceUrl.isNullOrEmpty() && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl) && sourceUrl.isUsableDirectUrl()) {
             YouTubeResolver.lookup(YouTubeResolver.unwrapYmusicUrl(sourceUrl))?.let { return it }
         }
+
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim()
         if (title.isNullOrEmpty()) return null
         val artist = getArtistOrAuthor(metadata)
         return YouTubeResolver.lookupByTitle(title, artist)
     }
 
-    /** Resolves the channel avatar URL for YouTube sessions. */
-    suspend fun getChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
+    /** Resolves and caches the channel avatar URL for YouTube sessions. */
+    suspend fun getChannelAvatarUrl(
+        metadata: MediaMetadata,
+        packageName: String?,
+        extraValues: List<String> = emptyList(),
+        avatarResolver: YouTubeChannelAvatarResolver = YouTubeChannelAvatarResolver(logger, client),
+    ): String? {
         if (!MediaServiceResolver.isYouTube(packageName)) return null
-        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
-        val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.trim() ?: "unknown"
 
-        val video = resolveYouTubeVideo(metadata) ?: run {
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: "unknown"
+
+        val video = resolveYouTubeVideo(metadata, extraValues) ?: run {
             logger.v("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
             return null
         }
@@ -994,8 +1015,28 @@ class MetadataResolver @Inject constructor(
             logger.v("MediaImage", "Channel avatar: extractVideoId returned null for watchUrl=${video.watchUrl}")
             return null
         }
-        val avatar = YouTubeResolver.lookupChannelAvatar(videoId)
+
+        cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
+            logger.v("MediaImage", "Channel avatar cache hit for $videoId -> ${cached ?: "null"}")
+            return cached
+        }
+
+        val avatar = try {
+            avatarResolver.resolveAvatarUrl(
+                videoId = videoId,
+                fallbackChannelUrl = video.channelUrl,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.v("MediaImage", "Channel avatar resolution failed for $videoId: ${e.message}")
+            null
+        }
+
         logger.v("MediaImage", "Channel avatar for $videoId: ${avatar ?: "null"}")
+        if (avatar != null) {
+            cachePut(youtubeChannelAvatarCache, videoId, avatar)
+        }
         return avatar
     }
 
