@@ -703,17 +703,26 @@ class KizzyRPC @Inject constructor(
         val finalLargeImage = if (hideCoverArt) null else resolvedLargeImage
         val finalSmallImage = if (hideCoverArt) null else resolvedSmallImage
 
-        val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""]
-        val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""]
+        val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
+        val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
+        // Resolve default cover art through the repository so gallery-picked content:// URIs
+        // are uploaded to an https attachment URL and https URLs are normalized/cached.
+        // Falls back to null when no default is configured or resolution fails.
+        val resolvedDefaultLarge = defaultLargeImage?.let {
+            kizzyRepository.getImage(it)?.safeDiscordAsset()
+        }
+        val resolvedDefaultSmall = defaultSmallImage?.let {
+            kizzyRepository.getImage(it)?.safeDiscordAsset()
+        }
         val finalLargeImageWithDefault = if (finalLargeImage != null || hideCoverArt) {
             finalLargeImage
         } else {
-            defaultLargeImage.ifEmpty { null }
+            resolvedDefaultLarge
         }
         val finalSmallImageWithDefault = if (finalSmallImage != null || hideCoverArt) {
             finalSmallImage
         } else {
-            defaultSmallImage.ifEmpty { null }
+            resolvedDefaultSmall
         }
 
         val activityType = commonRpc.type
