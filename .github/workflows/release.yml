@@ -39,6 +39,7 @@ jobs:
       - name: Setup JDK 28
         uses: actions/setup-java@v6
         with:
+          # Pin to a stable JDK release in production if 28-ea causes upstream runner/tool issues.
           java-version: "28-ea"
           distribution: "temurin"
           cache: gradle
@@ -95,7 +96,8 @@ jobs:
           # Use UTC YYYYMMDD so versionCode stays deterministic and well inside a signed 32-bit Int.
           DATE_PREFIX=$(date -u +%Y%m%d)
 
-          RELEASE_SEQS=$(gh release list --limit 50 --json tagName -q ".[].tagName" 2>/dev/null \
+          # Query up to 200 recent releases so busy release days never miss an earlier sequence number.
+          RELEASE_SEQS=$(gh release list --limit 200 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-${DATE_PREFIX}[0-9]{2}$" \
             | sed -E "s/^enhanced-${DATE_PREFIX}([0-9]{2})$/\1/" || true)
 
@@ -123,26 +125,36 @@ jobs:
           echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
 
-          # Keep version-name and version-code in gradle/libs.versions.toml aligned with the computed build.
+          # Update version metadata in-place during the runner build without committing back to git.
           sed -i "s/version-name = \".*\"/version-name = \"${VERSION_NAME}\"/" gradle/libs.versions.toml
           sed -i "s/version-code = \".*\"/version-code = \"${VERSION_CODE}\"/" gradle/libs.versions.toml
 
           echo "Computed VERSION_CODE=${VERSION_CODE}, VERSION_NAME=${VERSION_NAME}, TAG_NAME=${TAG_NAME}"
 
-      - name: Install tools and update app icon
+      - name: Install system tools and HDiffPatch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev
 
-          # Resolve latest HDiffPatch release tag and download a matching Linux x86_64 prebuilt archive if present.
-          HDIFF_JSON=$(curl -fsSL https://api.github.com/repos/sisong/HDiffPatch/releases/latest)
+          # Authenticate API calls with GITHUB_TOKEN to reduce shared-runner rate-limit failures.
+          HDIFF_JSON=$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/sisong/HDiffPatch/releases/latest || true)
+
           HDIFF_TAG=$(printf "%s\n" "$HDIFF_JSON" \
             | grep -m1 '"tag_name"[[:space:]]*:' \
             | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' || true)
 
           INSTALLED_HDIFF=0
           if [ -n "$HDIFF_TAG" ]; then
-            TAG_JSON=$(curl -fsSL "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}")
+            TAG_JSON=$(curl -fsSL \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/sisong/HDiffPatch/releases/tags/${HDIFF_TAG}" || true)
+
             ASSET_URL=$(printf "%s\n" "$TAG_JSON" \
               | grep -oE 'https://[^"]+\.(zip|tar\.gz|tgz)' \
               | grep -iE 'linux' \
@@ -166,30 +178,38 @@ jobs:
             fi
           fi
 
-          # Compile hdiffz from source as a fallback when no prebuilt Linux x86_64 archive is published.
+          # Compile hdiffz from source only when no prebuilt Linux x86_64 binary is found.
           if [ "$INSTALLED_HDIFF" -eq 0 ]; then
             git clone --depth 1 https://github.com/sisong/HDiffPatch.git "$RUNNER_TEMP/HDiffPatch"
             make -C "$RUNNER_TEMP/HDiffPatch" -j"$(nproc)" hdiffz
             sudo cp "$RUNNER_TEMP/HDiffPatch/hdiffz" /usr/local/bin/hdiffz
           fi
 
-          # Generate standard launcher icons plus adaptive foreground/background/monochrome densities.
+      - name: Generate launcher icons
+        run: |
+          set -euo pipefail
           SRC="kizzy-fork-icon.png"
+          [ -f "$SRC" ] || { echo "Missing source icon: $SRC" >&2; exit 1; }
+
+          # Generate standard launcher icons plus adaptive foreground/background/monochrome densities.
           convert "$SRC" -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert "$SRC" -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
           convert "$SRC" -resize 96x96   app/src/main/res/mipmap-xhdpi/ic_launcher.png
           convert "$SRC" -resize 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           convert "$SRC" -resize 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
           convert "$SRC" -resize 108x108 app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
           convert "$SRC" -resize 162x162 app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
           convert "$SRC" -resize 216x216 app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
           convert "$SRC" -resize 324x324 app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
           convert "$SRC" -resize 432x432 app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+
           convert -size 108x108 xc:"#BF1527" app/src/main/res/mipmap-mdpi/ic_launcher_background.png
           convert -size 162x162 xc:"#BF1527" app/src/main/res/mipmap-hdpi/ic_launcher_background.png
           convert -size 216x216 xc:"#BF1527" app/src/main/res/mipmap-xhdpi/ic_launcher_background.png
           convert -size 324x324 xc:"#BF1527" app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png
           convert -size 432x432 xc:"#BF1527" app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+
           convert "$SRC" -resize 108x108 -colorspace gray app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.png
           convert "$SRC" -resize 162x162 -colorspace gray app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.png
           convert "$SRC" -resize 216x216 -colorspace gray app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.png
@@ -197,11 +217,11 @@ jobs:
           convert "$SRC" -resize 432x432 -colorspace gray app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
 
       - name: Build GitHub Release APKs (sensitive permissions retained)
-        # Keep --max-workers=2 bounded on hosted runners to avoid OOM/memory pressure during R8 + KSP.
+        # Ensure `enableAbiSplits` in app/build.gradle(.kts) enables splits for arm64-v8a/armeabi-v7a/x86_64/x86 + universal.
         run: ./gradlew --no-daemon --max-workers=2 clean :app:assembleGithubRelease -PenableAbiSplits=true
 
       - name: Build Play Release App Bundle (no sensitive permissions)
-        # Disable ABI splits on the Play bundle so Play Asset Delivery / split APKs are generated from the AAB.
+        # Keep ABI splits disabled on the AAB so Google Play / bundletool generates per-device split APKs.
         run: ./gradlew --no-daemon --max-workers=2 :app:bundlePlayRelease -PenableAbiSplits=false
 
       - name: Analyze R8 Configuration
@@ -221,14 +241,12 @@ jobs:
           set -euo pipefail
           VER="${VERSION_CODE}"
 
-          # Locate the newest installed Android build-tools apksigner binary.
           APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name "apksigner" | sort -V | tail -n 1 || true)
           if [ -z "$APKSIGNER" ]; then
             echo "ERROR: apksigner not found under Android SDK build-tools" >&2
             exit 1
           fi
 
-          # Support both AGP flavor output directory layouts across versions.
           RAW_APK_DIR="app/build/outputs/apk/githubRelease"
           RAW_AAB_DIR="app/build/outputs/bundle/playRelease"
           [ -d "$RAW_APK_DIR" ] || RAW_APK_DIR="app/build/outputs/apk/github/release"
@@ -240,11 +258,12 @@ jobs:
           mkdir -p "$STAGED_APK_DIR" "$STAGED_AAB_DIR" "$BUNDLETOOL_OUT"
 
           echo "=== Raw APKs in $RAW_APK_DIR ==="
-          ls -la "$RAW_APK_DIR"
+          find "$RAW_APK_DIR" -maxdepth 2 -name "*.apk" -type f -ls
 
-          # 1. Normalize every split/universal APK, sign with apksigner, and verify before delta/release steps.
-          for APK in "$RAW_APK_DIR"/*.apk; do
-            [ -f "$APK" ] || continue
+          APK_COUNT=0
+          # Stage every generated APK (including all ABI splits + universal) and sign with apksigner.
+          while IFS= read -r -d '' APK; do
+            APK_COUNT=$((APK_COUNT + 1))
             BASE_NAME=$(basename "$APK" .apk)
             ABI="universal"
             for CANDIDATE in arm64-v8a armeabi-v7a x86_64 x86 universal; do
@@ -259,7 +278,7 @@ jobs:
             DEST_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
             cp "$APK" "$DEST_APK"
 
-            # --v4-signing-enabled false avoids extra .idsig sidecar files in release asset staging.
+            # Disable v4 signing so no extra .idsig sidecar files are produced in release staging.
             "$APKSIGNER" sign \
               --v4-signing-enabled false \
               --ks "$KEYSTORE_FILE" \
@@ -269,9 +288,13 @@ jobs:
               "$DEST_APK"
 
             "$APKSIGNER" verify --verbose "$DEST_APK"
-          done
+          done < <(find "$RAW_APK_DIR" -maxdepth 2 -name "*.apk" -type f -print0)
 
-          # 2. Sign Play AAB with jarsigner and validate APK generation via bundletool.
+          if [ "$APK_COUNT" -le 1 ]; then
+            echo "WARNING: Only $APK_COUNT APK was generated in $RAW_APK_DIR. Check how -PenableAbiSplits=true is handled in app/build.gradle(.kts)." >&2
+          fi
+
+          # Sign Play AAB with jarsigner and validate APK generation via bundletool.
           RAW_AAB=$(find "$RAW_AAB_DIR" -maxdepth 2 -name "*.aab" -type f | head -n 1 || true)
           AAB_OUT="$STAGED_AAB_DIR/KizzyEnhanced-${VER}-play.aab"
           if [ -n "$RAW_AAB" ]; then
@@ -300,9 +323,9 @@ jobs:
           echo "PLAY_AAB_FILE=$AAB_OUT" >> "$GITHUB_ENV"
 
           echo "=== Staged & Signed GitHub APKs ==="
-          ls -la "$STAGED_APK_DIR"
+          ls -lh "$STAGED_APK_DIR"
           echo "=== Staged & Signed Play AAB ==="
-          ls -la "$STAGED_AAB_DIR"
+          ls -lh "$STAGED_AAB_DIR"
 
       - name: Download Prior Release APKs for Delta Generation
         id: fetch_prior_releases
@@ -314,8 +337,7 @@ jobs:
           PREV_DIR="$RUNNER_TEMP/prev-release"
           mkdir -p "$PREV_DIR"
 
-          # Sort version codes numerically descending so deltas target the 3 most recent prior releases.
-          PRIOR_TAGS=$(gh release list --limit 50 --json tagName -q ".[].tagName" 2>/dev/null \
+          PRIOR_TAGS=$(gh release list --limit 200 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-[0-9]+$" \
             | grep -v "^${TAG}$" \
             | sort -t- -k2,2nr \
@@ -338,7 +360,6 @@ jobs:
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
-          TAG="${TAG_NAME}"
           PREV_DIR="$RUNNER_TEMP/prev-release"
           ENTRY_DELTA_DIR="$RUNNER_TEMP/entry-deltas"
           ENTRY_LINES_FILE="$RUNNER_TEMP/entry_deltas_items.jsonl"
@@ -361,7 +382,7 @@ jobs:
               rm -rf "$WORK_DIR"
               mkdir -p "$OLD_UNPACK" "$NEW_UNPACK" "$PATCH_STAGE"
 
-              # Exclude META-INF signature files because APK re-signing invalidates per-entry signatures.
+              # Exclude META-INF signature entries because re-signing changes signature files.
               unzip -q "$OLD_APK" -x "META-INF/*" -d "$OLD_UNPACK"
               unzip -q "$NEW_APK" -x "META-INF/*" -d "$NEW_UNPACK"
 
@@ -372,7 +393,6 @@ jobs:
                 OUT_PATCH="$PATCH_STAGE/${REL_PATH}.hdiff"
                 mkdir -p "$(dirname "$OUT_PATCH")"
 
-                # Only keep .hdiff patches that are strictly smaller than the raw entry; otherwise copy the entry.
                 if [ -f "$OLD_FILE" ]; then
                   if hdiffz -m-8 "$OLD_FILE" "$NEW_FILE" "$OUT_PATCH" >/dev/null 2>&1; then
                     NEW_F_SIZE=$(stat -c%s "$NEW_FILE")
@@ -414,7 +434,7 @@ jobs:
 
               BUNDLE_SHA256=$(sha256sum "$BUNDLE_PATH" | awk '{print $1}')
               TARGET_SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
-              BUNDLE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${BUNDLE_NAME}"
+              BUNDLE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${BUNDLE_NAME}"
 
               printf '    { "fromVersionCode": %s, "toVersionCode": %s, "abi": "%s", "file": "%s", "url": "%s", "size": %s, "bundleSha256": "%s", "targetApkSha256": "%s" }\n' \
                 "$OLD_VER" "$VER" "$ABI" "$BUNDLE_NAME" "$BUNDLE_URL" "$BUNDLE_SIZE" "$BUNDLE_SHA256" "$TARGET_SHA256" >> "$ENTRY_LINES_FILE"
@@ -456,7 +476,6 @@ jobs:
               PATCH_SIZE=$(stat -c%s "$PATCH_PATH")
               MAX_PATCH_SIZE=$((NEW_APK_SIZE * 80 / 100))
 
-              # Discard full-APK patches >= 80% of target APK size.
               if [ "$PATCH_SIZE" -ge "$MAX_PATCH_SIZE" ]; then
                 echo "Skipping delta $PATCH_NAME (${PATCH_SIZE}B >= 80% of full APK ${NEW_APK_SIZE}B)"
                 rm -f "$PATCH_PATH"
@@ -487,7 +506,6 @@ jobs:
             END { printf "\"" }
           ')
 
-          # Emit release.json describing signed APKs and only accepted delta artifacts.
           {
             echo "{"
             echo "  \"versionCode\": ${VER},"
@@ -560,7 +578,6 @@ jobs:
           VNAME="${VERSION_NAME}"
           TAG="${TAG_NAME}"
 
-          # Render direct GitHub Release download URLs in the File column so users can download straight from the table.
           {
             echo "| File | Architecture / Type | Size | SHA-256 |"
             echo "| :--- | :--- | :--- | :--- |"
@@ -694,8 +711,7 @@ jobs:
           STAGE_DIR="$RUNNER_TEMP/gh-release-assets"
           mkdir -p "$STAGE_DIR"
 
-          # Keep public release assets limited to signed APKs, Play AAB, release.json, and accepted deltas;
-          # upload R8 mapping/usage/HTML diagnostics via upload-artifact instead of bloating release downloads.
+          # Stage all signed ABI/universal APKs, Play AAB, release.json, and accepted delta artifacts.
           cp "$STAGED_APK_DIR"/KizzyEnhanced-"${VERSION_CODE}"-*.apk "$STAGE_DIR/" 2>/dev/null || true
           [ -f "$PLAY_AAB_FILE" ] && cp "$PLAY_AAB_FILE" "$STAGE_DIR/"
           [ -f "release.json" ] && cp "release.json" "$STAGE_DIR/"
@@ -722,6 +738,13 @@ jobs:
             ${{ runner.temp }}/gh-release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache pip packages for fdroidserver
+        if: github.repository_owner == 'himyjan'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-fdroidserver-v1
 
       - name: Install fdroidserver for F-Droid publishing
         if: github.repository_owner == 'himyjan'
@@ -817,15 +840,15 @@ jobs:
             app_id:"$IZZY_APP_ID"
 
       - name: Rollback partial release and tag on failure
-        # Clean up partial release/tag if a step fails after release publication.
-        if: failure()
+        # Only roll back if Publish to Releases actually succeeded before a later step failed.
+        if: failure() && steps.publish_release.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           TAG="${TAG_NAME:-}"
           if [ -n "$TAG" ]; then
-            echo "Rolling back release and tag ${TAG} after workflow failure..."
+            echo "Rolling back release and tag ${TAG} after post-release workflow failure..."
             gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             git push origin ":refs/tags/${TAG}" 2>/dev/null || true
           fi
