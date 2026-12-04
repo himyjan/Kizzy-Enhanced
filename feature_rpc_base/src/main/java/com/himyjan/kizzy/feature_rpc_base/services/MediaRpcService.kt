@@ -1389,7 +1389,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         val detailsUrl = songLink?.takeIf { isDirectMediaUrl(it) }
             ?: playingMedia.detailsUrl.takeIf { isDirectMediaUrl(it) }
         val stateUrl = playingMedia.stateUrl
-            ?: MediaServiceResolver.artistUrl(playingMedia.appPackage, channelName)
 
         val largeUrl = YouTubeResolver.largeImageUrl(
             playingMedia.mediaUrl,
@@ -1480,7 +1479,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         if (artistLinkEnabled) {
             currentMediaController?.metadata?.let { metadata ->
                 val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
-                    ?: MediaServiceResolver.artistUrl(playingMedia.appPackage, channelName)
                 artistUrl?.let { url ->
                     targetRpc?.setButton2(
                         MediaServiceResolver.artistButtonLabel(playingMedia.appPackage),
