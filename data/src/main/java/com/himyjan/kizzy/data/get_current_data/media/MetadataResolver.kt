@@ -300,6 +300,19 @@ class MetadataResolver @Inject constructor(
         scanAllMetadataForUrl(metadata)?.let { url ->
             resolveTrackUrl(url, packageName)?.let { return it }
         }
+        // SoundCloud fallback: construct a search URL from artist + title when no
+        // direct track URL is present in the media session metadata. This is better
+        // than mediaSearchUrl which only uses the title and lands on a generic
+        // search page instead of a track-specific result.
+        if (MediaServiceResolver.isSoundCloud(packageName)) {
+            val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)
+            val artist = safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)
+            val query = listOfNotNull(artist, title).joinToString(" ")
+            if (query.isNotBlank()) {
+                val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+                return "https://soundcloud.com/search?q=$encoded"
+            }
+        }
         return null
     }
 
