@@ -14,11 +14,13 @@ android {
             dimension = "distribution"
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
+            buildConfigField("boolean", "ENABLE_APP_DETECTION", "false")
         }
         create("github") {
             dimension = "distribution"
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
+            buildConfigField("boolean", "ENABLE_APP_DETECTION", "true")
         }
     }
     defaultConfig {

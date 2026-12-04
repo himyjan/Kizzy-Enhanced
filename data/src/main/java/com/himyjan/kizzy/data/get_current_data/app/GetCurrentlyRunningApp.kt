@@ -18,6 +18,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.domain.interfaces.LogTags
@@ -44,6 +45,10 @@ class GetCurrentlyRunningApp @Inject constructor(
      * or an empty [CommonRpc] if no eligible foreground package is found.
      */
     operator fun invoke(lookBackMs: Long = DEFAULT_LOOK_BACK_MS): CommonRpc {
+        if (!BuildConfig.ENABLE_APP_DETECTION) {
+            Log.d(LogTags.APP_DETECTION, "GetCurrentlyRunningApp: app detection disabled (Play flavor)")
+            return CommonRpc()
+        }
         val safeLookBackMs = lookBackMs.coerceAtLeast(MIN_LOOK_BACK_MS)
         val manager = usageStatsManager
         if (manager == null) {

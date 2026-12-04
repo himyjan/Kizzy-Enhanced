@@ -15,6 +15,7 @@ package com.himyjan.kizzy.data.get_current_data.app
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.util.Log
+import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
@@ -38,6 +39,10 @@ class GetForegroundPackage @Inject constructor(
      * active or Usage Access is unavailable[cite: 17].
      */
     operator fun invoke(lookBackMs: Long = DEFAULT_LOOK_BACK_MS): String? {
+        if (!BuildConfig.ENABLE_APP_DETECTION) {
+            Log.d(LogTags.APP_DETECTION, "GetForegroundPackage: app detection disabled (Play flavor)")
+            return null
+        }
         val safeLookBackMs = lookBackMs.coerceAtLeast(MIN_LOOK_BACK_MS)
         val manager = usageStatsManager ?: return null
 
