@@ -1516,7 +1516,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             smallUrl = commonRpc.smallUrl.orEmpty(),
             partyCurrentSize = commonRpc.partyCurrentSize?.toString().orEmpty(),
             partyMaxSize = commonRpc.partyMaxSize?.toString().orEmpty(),
-            status = "online",
+            status = Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "online"],
             platform = commonRpc.platform.orEmpty(),
             url = commonRpc.mediaUrl.orEmpty(),
             channelUrl = commonRpc.channelUrl.orEmpty(),
