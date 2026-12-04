@@ -895,16 +895,25 @@ class MetadataResolver @Inject constructor(
 
     /**
      * Builds a direct pattern URL for a track when no direct URL is present in MediaSession
-     * metadata: `https://{host}/{artist}/{title}` with both artist and title URL-encoded.
+     * metadata: `https://{host}/{artist-slug}/{title-slug}` with both artist and title
+     * URL-encoded and lowercased for CJK/non-ASCII safety.
      * Used as a better fallback than search URLs for SoundCloud and StreetVoice.
      */
     private fun buildDirectSongUrl(metadata: MediaMetadata, host: String): String? {
         val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
         if (artist.isBlank() || title.isBlank()) return null
-        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
-        val encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8.name())
+        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
         return "https://$host/$encodedArtist/$encodedTitle"
+    }
+
+    /** Lowercases a URL segment and replaces spaces/underscores with dashes, matching
+     *  how SoundCloud and StreetVoice construct artist/song URLs (e.g. becky-kinder). */
+    private fun slugifyUrlSegment(value: String): String {
+        return value.lowercase()
+            .replace(Regex("[\\s_]+"), "-")
+            .replace(Regex("[^a-z0-9\\-\\p{L}]"), "")
     }
 
     /** Looks up a [YouTubeResolver.Video] from an explicit YouTube URL or title/artist metadata. */
@@ -1244,11 +1253,11 @@ class MetadataResolver @Inject constructor(
         }
 
         // SoundCloud / StreetVoice: construct direct channel URL from artist name
-        // instead of falling through to search URLs. URL-encode for CJK/non-ASCII safety.
+        // instead of falling through to search URLs. Slugify + encode for CJK/non-ASCII safety.
         if (artist.isNotBlank()) {
             val username = artist.trim()
             if (username.isNotBlank()) {
-                val encoded = URLEncoder.encode(username, StandardCharsets.UTF_8.name())
+                val encoded = URLEncoder.encode(slugifyUrlSegment(username), StandardCharsets.UTF_8.name())
                 when {
                     "soundcloud" in pkg -> return "https://soundcloud.com/$encoded"
                     "streetvoice" in pkg -> return "https://streetvoice.com/$encoded"
