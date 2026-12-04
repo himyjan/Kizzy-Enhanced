@@ -459,11 +459,16 @@ class MetadataResolver @Inject constructor(
         if (lower.contains("soundcloud.com")) {
             runCatching {
                 val uri = URI(trimmed)
-                val segments = (uri.path ?: "").split("/").filter { it.isNotEmpty() }
+                val path = uri.path ?: ""
+                val segments = path.split("/").filter { it.isNotEmpty() }
                 if (segments.isEmpty()) return@runCatching null
-                val skipSet = setOf("tracks", "sets", "search", "discover", "sessions")
-                val username = segments.firstOrNull { it !in skipSet } ?: return@runCatching null
-                return "https://soundcloud.com/$username/"
+                // Reject section-only URLs (e.g. /search, /discover, /sessions) but preserve
+                // full track/artist paths such as /artist/track-name so Discord gets a direct
+                // track link instead of just a profile page.
+                if (segments.size == 1 && segments.first() in setOf("tracks", "sets", "search", "discover", "sessions")) {
+                    return@runCatching null
+                }
+                return@runCatching "https://soundcloud.com$path"
             }.getOrNull()
         }
 
