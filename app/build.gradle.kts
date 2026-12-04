@@ -36,6 +36,14 @@ android {
             // (arm64-v8a, x86_64, armeabi-v7a, x86) instead of a single universal APK.
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
+        splits {
+            abi {
+                isEnable = enableAbiSplits.get()
+                reset()
+                include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+                isUniversalApk = true
+            }
+        }
     }
 
     flavorDimensions += "distribution"
