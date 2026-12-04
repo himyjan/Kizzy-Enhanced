@@ -153,19 +153,28 @@ suspend fun fetchDiscordUser(token: String): User? {
 }
 
 private fun extractBioFromJson(obj: JsonObject): String? {
+    // Check top-level bio/about_me fields
     val direct = (obj["bio"] as? JsonPrimitive)?.contentOrNull
         ?: (obj["about_me"] as? JsonPrimitive)?.contentOrNull
     if (!direct.isNullOrBlank()) return direct
 
+    // Check nested user object
     val userObj = obj["user"] as? JsonObject
     val fromUser = (userObj?.get("bio") as? JsonPrimitive)?.contentOrNull
         ?: (userObj?.get("about_me") as? JsonPrimitive)?.contentOrNull
     if (!fromUser.isNullOrBlank()) return fromUser
 
+    // Check nested user_profile object (Discord's profile API)
     val profileObj = obj["user_profile"] as? JsonObject
     val fromProfile = (profileObj?.get("bio") as? JsonPrimitive)?.contentOrNull
         ?: (profileObj?.get("about_me") as? JsonPrimitive)?.contentOrNull
-    return fromProfile?.takeIf { it.isNotBlank() }
+    if (!fromProfile.isNullOrBlank()) return fromProfile
+
+    // Fallback: check nested "profile" object (alternative API response structure)
+    val altProfileObj = obj["profile"] as? JsonObject
+    val fromAltProfile = (altProfileObj?.get("bio") as? JsonPrimitive)?.contentOrNull
+        ?: (altProfileObj?.get("about_me") as? JsonPrimitive)?.contentOrNull
+    return fromAltProfile?.takeIf { it.isNotBlank() }
 }
 
 suspend fun fetchDiscordUserProfile(token: String): String? {
