@@ -383,7 +383,11 @@ class RpcManager @Inject constructor(
         persistActiveRpcTypes(remaining.mapNotNull(::typeFor).toSet())
         matchingIds.forEach(::removePresenceConfig)
         serviceClassFor(rpcType)?.let { serviceClass ->
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            try {
+                context.stopService(Intent(context, serviceClass))
+            } catch (_: Exception) {
+                // Ignore stop failures for instances of this type
+            }
         }
     }
 
@@ -412,7 +416,11 @@ class RpcManager @Inject constructor(
         }
 
         if (remaining.none { typeFor(it) == rpcType }) {
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            try {
+                context.stopService(Intent(context, serviceClass))
+            } catch (_: Exception) {
+                // Ignore stop failures for instances of this type
+            }
         }
     }
 
@@ -523,7 +531,11 @@ class RpcManager @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(LogTags.RPC_MANAGER, "Failed to start ${componentName ?: intent.action}", e)
-            runCatching { context.startService(intent) }
+            try {
+                context.startService(intent)
+            } catch (fallbackException: Exception) {
+                Log.e(LogTags.RPC_MANAGER, "Fallback startService also failed for ${componentName ?: intent.action}", fallbackException)
+            }
         }
     }
 
@@ -567,7 +579,11 @@ class RpcManager @Inject constructor(
         for (rpcType in effectiveStops) {
             if (remainingIds.any { typeFor(it) == rpcType }) continue
             val serviceClass = serviceClassFor(rpcType) ?: continue
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            try {
+                context.stopService(Intent(context, serviceClass))
+            } catch (_: Exception) {
+                // Ignore stop failures for instances of this type
+            }
         }
     }
 
