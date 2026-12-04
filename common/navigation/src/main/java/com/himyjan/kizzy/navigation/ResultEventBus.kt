@@ -28,7 +28,11 @@ class ResultEventBus {
      * The returned value is unchecked-cast to [T]; callers must ensure the key/type
      * match what was stored.
      */
-    fun <T> getResult(key: Any): T? = results[key] as? T
+    inline fun <reified T> getResult(key: Any): T? =
+        getRawResult(key) as? T
+
+    @PublishedApi
+    internal fun getRawResult(key: Any): Any? = results[key]
 
     /**
      * Removes a single result entry for [key].
