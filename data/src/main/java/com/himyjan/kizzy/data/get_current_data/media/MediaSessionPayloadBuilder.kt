@@ -229,10 +229,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val mediaUrl = metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: metadataResolver.getMediaUrl(metadata, pkg)
         val detailsUrl = mediaUrl
-            ?: MediaServiceResolver.mediaSearchUrl(pkg, title)
-            ?: MediaServiceResolver.browserSearchUrl(title)
         val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
-            ?: MediaServiceResolver.artistUrl(pkg, author)
         val smallImageChannelUrl = if (channelAvatarUrl != null) {
             artistUrl.takeIf { YouTubeResolver.isYoutubeFamilyUrl(it) }
         } else {
