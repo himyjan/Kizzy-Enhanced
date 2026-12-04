@@ -1651,8 +1651,8 @@ private fun coverArtPreviewUrl(url: String?): String? {
 /** Returns the cover art logo URL for a given platform value, or empty string if none. */
 private fun platformLogoUrl(platform: String): String = when (platform) {
     "xbox" -> Constants.XBOX_LINK
-    "ps5" -> Constants.PS5_LINK
-    "ps4" -> Constants.PS4_LINK
+    "ps5" -> Constants.Play_Station_LINK
+    "ps4" -> Constants.Play_Station_LINK
     "nintendo-switch-2" -> Constants.NINTENDO_SWITCH_2_LINK
     "android" -> Constants.ANDROID_LINK
     "ios" -> Constants.IOS_LINK

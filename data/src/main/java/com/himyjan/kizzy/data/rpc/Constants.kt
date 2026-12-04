@@ -21,30 +21,19 @@ import androidx.core.util.sparseArrayOf
  * used across Discord Rich Presence components.
  */
 object Constants {
-    const val NINTENDO_LINK =
-        "https://media.discordapp.net/attachments/948828217312178227/1018855932496719932/default.png"
-    const val NINTENDO_SWITCH_2_LINK =
-        "https://media.discordapp.net/attachments/948828217312178227/1018855932496719932/nintendo-switch-2-2026.png"
-    const val WII_U_LINK =
-        "https://media.discordapp.net/attachments/948828217312178227/1020010414576255017/default.png"
-    const val XBOX_LINK =
-        "https://thumbs4.imgbox.com/ef/0c/08oxh57r_t.png"
-    const val PS5_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/ps5-2026.png"
-    const val PS4_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/ps4-2026.png"
-    const val DROIDDECK_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/droideck-2026.png"
-    const val EDEN_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/eden-2026.png"
-    const val SAMSUNG_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/samsung-2026.png"
-    const val IOS_LINK =
-        "https://media.discordapp.net/attachments/1009061802593763398/1049675792952598599/ios-2026.png"
-    const val ANDROID_LINK =
-        "https://www.gstatic.com/devrel-devsite/prod/vc11e4c9d4c060345ba98585d538d4546e842f4a6ee5c5f9e85be4bd345767217/androidsource/images/touchicon-180.png"
-    const val N3DS_LINK =
-        "https://media.discordapp.net/attachments/948828217312178227/1040885415864967279/3ds.png"
+    private const val WSRV = "https://wsrv.nl"
+    private const val GH_RAW = "https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/master"
+
+    const val NINTENDO_LINK = "https://www.nintendo.com/eu/media/images/01_website_elements/icons/Nintendo_Website_icon_144x144.png"
+    const val NINTENDO_SWITCH_LINK = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Nintendo_Switch_logo%2C_square.png/960px-Nintendo_Switch_logo%2C_square.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20161020164732"
+    const val NINTENDO_SWITCH_2_LINK = "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Nintendo_Switch_2_logo.svg/960px-Nintendo_Switch_2_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20250705022719"
+    const val XBOX_LINK = "https://cms-assets.xboxservices.com/assets/88/28/882818d2-515c-48e6-b986-e7ebeed35bdd.png?n=Xbox-App_App-Icon-0_360x360.png"
+    const val Play_Station_LINK = "https://gmedia.playstation.com/is/image/SIEPDC/ps-logo-favicon?\$icon-196-196--t$"
+    const val DROIDDECK_LINK = "https://droid-deck.dev/assets/img/icon-512.png"
+    const val EDEN_LINK = "https://wsrv.nl/?url=git.eden-emu.dev/assets/img/logo.svg&output=png&w=512&h=512"
+    const val SAMSUNG_LINK = "https://developer.android.com/static/images/brand/android-head_flat.png"
+    const val IOS_LINK = "https://developer.apple.com/assets/elements/icons/ios-27-num/ios-27-num-256x256_2x.png"
+    const val ANDROID_LINK = "https://developer.android.com/static/images/brand/android-head_flat.png"
 
     const val NINTENDO = "Nintendo Switch"
     const val NINTENDO_SWITCH_2 = "Nintendo Switch 2"
@@ -103,16 +92,16 @@ object Constants {
      * `IDENTIFY` client properties. An empty value leaves desktop/default behavior.
      */
     val SPOOF_PLATFORMS: Map<String, String> = linkedMapOf(
-        "None (Desktop)" to "",
+        "None (Default)" to "",
         "Desktop" to "desktop",
         "Web" to "web",
         "Android" to "android",
         "iOS" to "ios",
         "Xbox" to "xbox",
-        "Playstation" to "playstation",
+        "PlayStation 4" to "ps4",
+        "PlayStation 5" to "ps5",
         "VR" to "vr",
     )
-
     /**
      * Timestamp source options (`label` -> `modeId`) for Manual RPC.
      */
@@ -136,6 +125,7 @@ object Constants {
         "xbox",
         "ps4",
         "ps5",
+        "nintendo-switch",
         "nintendo-switch-2",
         "eden",
         "playstation", -> Triple("Discord Embedded", "Windows", "ktor")
