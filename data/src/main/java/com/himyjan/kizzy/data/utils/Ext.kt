@@ -232,7 +232,7 @@ fun RpcImage.toUrlString(): String? = when (this) {
 /** Builds a temporary filename using the resolved extension for [uri]. */
 fun Context.getFileName(uri: Uri): String {
     val ext = getFileExtension(this, uri)
-    return if (ext.isNullOrBlank()) "temp_file" else "temp_file.$ext"
+    return if (ext.isNullOrBlank()) "temp_file.png" else "temp_file.$ext"
 }
 
 private fun getFileExtension(context: Context, uri: Uri): String? {
@@ -252,6 +252,10 @@ private fun getFileExtension(context: Context, uri: Uri): String? {
 
 /** Copies content from [uri] into a temporary file inside [Context.getCacheDir]. */
 fun Context.uriToFile(uri: Uri): File? {
+    // Clean up stale temp images from previous process deaths so cacheDir doesn't grow
+    // unbounded. PhotoPicker URI permissions are temporary — bytes must be copied now,
+    // not held onto the raw content:// URI for later background uploads.
+    cleanupStaleTempImageFiles()
     val file = File(cacheDir, getFileName(uri))
     return runCatching {
         val inputStream = contentResolver.openInputStream(uri) ?: return@runCatching null
@@ -266,6 +270,25 @@ fun Context.uriToFile(uri: Uri): File? {
         null
     }
 }
+
+/**
+ * Removes leftover `temp_file.*` images from [Context.cacheDir] that survived process death.
+ *
+ * PhotoPicker grant permissions expire when the process dies. If the app is killed after
+ * `uriToFile()` copied bytes but before the upload completed and `deleteQuietly()` ran,
+ * the temp file stays in cacheDir forever. This sweeps files older than [MAX_TEMP_FILE_AGE_MS].
+ */
+private fun Context.cleanupStaleTempImageFiles() {
+    val maxAgeMs = System.currentTimeMillis() - MAX_TEMP_FILE_AGE_MS
+    cacheDir.listFiles()?.forEach { file ->
+        if (file.name.startsWith("temp_file") && file.lastModified() < maxAgeMs) {
+            file.delete()
+        }
+    }
+}
+
+/** Max age for temp image files before they're considered stale and deletable (24 hours). */
+private const val MAX_TEMP_FILE_AGE_MS = 24L * 60 * 60 * 1000
 
 /** Writes [content] to a temporary file and launches a share sheet for it. */
 fun Context.shareAsFile(content: String?, fileName: String) {
