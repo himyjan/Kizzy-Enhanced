@@ -480,10 +480,12 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         installedApkFile: File,
         onProgress: (Float) -> Unit,
     ): Result<StagedInstallCandidate> {
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
         val currentVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+            packageInfo.longVersionCode.toInt()
         } else {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionCode
+            @Suppress("DEPRECATION")
+            packageInfo.versionCode
         }
 
         // 1. Try entry-level delta bundle first.
