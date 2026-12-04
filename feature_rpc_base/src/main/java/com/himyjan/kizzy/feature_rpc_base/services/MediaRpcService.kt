@@ -250,6 +250,13 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var timelineJob: Job? = null
     private var appDetectionJob: Job? = null
 
+    /**
+     * Caches resolved `smallImage` / `smallImageChannelUrl` per active media session so
+     * repeated `updatePresenceLocked` ticks for the same track reuse the resolved visuals
+     * instead of re-running image resolution every 1–2 seconds.
+     */
+    private val sessionImageCache = MediaSessionImageCache()
+
     private lateinit var mediaSessionManager: MediaSessionManager
 
     private val activeSessionsChangedListener =
@@ -1225,10 +1232,31 @@ class MediaRpcService : Service(), RpcTargetHost {
             } else {
                 null
             }
-            val smallImageUrl = playingMedia.smallImage?.resolveImage(kizzyRepository)
+
+            // Resolve smallImage + smallImageChannelUrl once per (package, title, artist, album)
+            // session and reuse the result across ticks instead of re-resolving every pass.
+            val metadata = currentMediaController?.metadata
+            val sessionKey = sessionImageCache.keyFor(
+                packageName = playingPkg,
+                title = trackName,
+                artist = currentMediaArtist,
+                album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM)
+                    ?.takeIf { it.isNotBlank() },
+            )
+
+            val cachedVisuals = try {
+                sessionImageCache.getOrResolve(key = sessionKey) {
+                    playingMedia.smallImage?.resolveImage(kizzyRepository) to playingMedia.smallImageChannelUrl
+                }
+            } catch (e: CancellationException) {
+                throw e
+            }
+            val smallImageUrl = cachedVisuals.smallImageKey
+            val smallImageChannelUrl = cachedVisuals.smallImageChannelUrl
             logger.d(
                 MEDIA_RPC,
-                "Small image resolved: original=${playingMedia.smallImage} resolved=$smallImageUrl smallImageChannelUrl=${playingMedia.smallImageChannelUrl}"
+                "Small image resolved: original=${playingMedia.smallImage} resolved=$smallImageUrl " +
+                    "smallImageChannelUrl=$smallImageChannelUrl (resolvedAtMs=${cachedVisuals.resolvedAtMs})"
             )
             stateRepository.setImageUrls(largeImageUrl, smallImageUrl)
 
@@ -1891,6 +1919,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     override fun onDestroy() {
+        sessionImageCache.clear()
         if (::mediaPauseBridge.isInitialized) mediaPauseBridge.onSessionDestroyed()
         stopTimelineUpdates()
         stopAppDetectionCoroutine()
