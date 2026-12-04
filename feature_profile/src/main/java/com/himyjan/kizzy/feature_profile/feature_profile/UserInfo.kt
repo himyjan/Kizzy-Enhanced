@@ -59,7 +59,7 @@ suspend fun fetchUserInfo(token: String, timeoutMs: Long = 15_000L): User? =
                     bannerColor = readyUser.bannerColor,
                     bio = readyUser.bio,
                     special = ready.userSettings?.customStatus?.text.orEmpty().takeIf { it.isNotBlank() },
-                    nitro = readyUser.premiumType in 1..3,
+                    nitro = readyUser.premiumType in 1..3 || (readyUser.publicFlags ?: 0) and 512 != 0,
                     publicFlags = readyUser.publicFlags,
                     verified = readyUser.verified ?: false,
                 )
@@ -137,8 +137,11 @@ suspend fun fetchDiscordUser(token: String): User? {
                 val obj = restJson.parseToJsonElement(body) as? JsonObject ?: return@runCatching null
                 val parsed = restJson.decodeFromString<User>(body)
                 val premiumType = (obj["premium_type"] as? JsonPrimitive)?.intOrNull
+                val publicFlags = (obj["public_flags"] as? JsonPrimitive)?.intOrNull ?: 0
+                // Nitro flag bit in public_flags (Discord: bit 9 = 512)
+                val nitroFromFlags = publicFlags and 512 != 0
                 parsed.copy(
-                    nitro = premiumType in 1..3 || (parsed.nitro == true),
+                    nitro = premiumType in 1..3 || nitroFromFlags || (parsed.nitro == true),
                     verified = (obj["verified"] as? JsonPrimitive)?.booleanOrNull ?: parsed.verified,
                 )
             }.getOrNull() ?: continue
