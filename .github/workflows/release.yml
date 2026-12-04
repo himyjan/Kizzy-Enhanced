@@ -10,15 +10,15 @@ on:
         default: ""
 
 permissions:
-  # Required to create a GitHub Release, delete failed release tags, and upload release assets.
+  # Required to create/delete GitHub Releases and tags, and upload release assets.
   contents: write
 
 concurrency:
-  # Prevent overlapping release runs on the same ref from racing on tags or assets.
+  # Serialize runs per workflow+ref so concurrent dispatches don't race on tags or releases.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Shared signing credentials pulled from repository/environment secrets.
+# Expose signing credentials to the job; prefer environment/secret scoping over plaintext defaults.
 env:
   KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
   KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -32,7 +32,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          # Fetch full commit history and tags so tag lookups and generate-changelog.sh have full context.
+          # Full history and tags are needed so version sequence checks and changelog scripts see all tags.
           fetch-depth: 0
           fetch-tags: true
 
@@ -44,7 +44,7 @@ jobs:
           cache: gradle
 
       - name: Setup Ruby and Fastlane for IzzyOnDroid
-        # Only run on owner repo; GitHub Actions does not allow `secrets` in `if:` expressions.
+        # Never reference `secrets` in `if:`; restrict publishing steps to the repository owner.
         if: github.repository_owner == 'himyjan'
         uses: ruby/setup-ruby@v1
         with:
@@ -58,7 +58,7 @@ jobs:
           IZZY_REPO_URL: ${{ secrets.IZZY_REPO_URL }}
         run: |
           set -euo pipefail
-          # Guard inside shell so missing optional publishing secrets exit cleanly instead of failing.
+          # Exit cleanly when optional IzzyOnDroid publishing secrets are not configured.
           if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
             echo "Skipping Fastlane install: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
             exit 0
@@ -77,9 +77,10 @@ jobs:
             exit 1
           fi
 
-          # Write the decoded keystore outside the workspace into $RUNNER_TEMP.
+          # Strip whitespace/newlines before base64 decoding and store outside the workspace in $RUNNER_TEMP.
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           printf "%s" "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
           echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Grant execute permission for gradlew
@@ -91,10 +92,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Use UTC YYYYMMDD so versionCodes remain deterministic and fit within a signed 32-bit Int.
+          # Use UTC YYYYMMDD so versionCode stays deterministic and well inside a signed 32-bit Int.
           DATE_PREFIX=$(date -u +%Y%m%d)
 
-          # Check existing releases and Git tags for today's UTC date prefix to avoid duplicate versionCodes.
           RELEASE_SEQS=$(gh release list --limit 50 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-${DATE_PREFIX}[0-9]{2}$" \
             | sed -E "s/^enhanced-${DATE_PREFIX}([0-9]{2})$/\1/" || true)
@@ -107,7 +107,7 @@ jobs:
             | sort -n \
             | tail -n 1 || true)
 
-          # Increment the 2-digit daily counter (01..99) so same-day builds remain strictly ordered.
+          # Force base-10 arithmetic (10#...) so leading zeros like "08" or "09" never trigger octal errors.
           NEXT_NUM=$((10#${LAST_SEQ:-0} + 1))
           if [ "$NEXT_NUM" -gt 99 ]; then
             echo "Exceeded 99 builds for UTC date ${DATE_PREFIX}" >&2
@@ -123,7 +123,7 @@ jobs:
           echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
 
-          # Sync computed version metadata into gradle/libs.versions.toml before Gradle builds.
+          # Keep version-name and version-code in gradle/libs.versions.toml aligned with the computed build.
           sed -i "s/version-name = \".*\"/version-name = \"${VERSION_NAME}\"/" gradle/libs.versions.toml
           sed -i "s/version-code = \".*\"/version-code = \"${VERSION_CODE}\"/" gradle/libs.versions.toml
 
@@ -132,10 +132,9 @@ jobs:
       - name: Install tools and update app icon
         run: |
           set -euo pipefail
-          # Install ImageMagick for mipmap resizing plus build/download tools for hdiffz.
           sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev
 
-          # Query latest HDiffPatch release metadata and extract tag_name.
+          # Resolve latest HDiffPatch release tag and download a matching Linux x86_64 prebuilt archive if present.
           HDIFF_JSON=$(curl -fsSL https://api.github.com/repos/sisong/HDiffPatch/releases/latest)
           HDIFF_TAG=$(printf "%s\n" "$HDIFF_JSON" \
             | grep -m1 '"tag_name"[[:space:]]*:' \
@@ -167,14 +166,14 @@ jobs:
             fi
           fi
 
-          # Fallback: clone HDiffPatch and compile hdiffz from source if no prebuilt asset was found.
+          # Compile hdiffz from source as a fallback when no prebuilt Linux x86_64 archive is published.
           if [ "$INSTALLED_HDIFF" -eq 0 ]; then
             git clone --depth 1 https://github.com/sisong/HDiffPatch.git "$RUNNER_TEMP/HDiffPatch"
             make -C "$RUNNER_TEMP/HDiffPatch" -j"$(nproc)" hdiffz
             sudo cp "$RUNNER_TEMP/HDiffPatch/hdiffz" /usr/local/bin/hdiffz
           fi
 
-          # Generate standard, adaptive foreground/background, and monochrome mipmap densities.
+          # Generate standard launcher icons plus adaptive foreground/background/monochrome densities.
           SRC="kizzy-fork-icon.png"
           convert "$SRC" -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert "$SRC" -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -198,11 +197,11 @@ jobs:
           convert "$SRC" -resize 432x432 -colorspace gray app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
 
       - name: Build GitHub Release APKs (sensitive permissions retained)
-        # Only :app defines the github flavor; library modules use the plain release variant
-        # and run their KSP tasks transitively via the assemble task.
+        # Keep --max-workers=2 bounded on hosted runners to avoid OOM/memory pressure during R8 + KSP.
         run: ./gradlew --no-daemon --max-workers=2 clean :app:assembleGithubRelease -PenableAbiSplits=true
 
       - name: Build Play Release App Bundle (no sensitive permissions)
+        # Disable ABI splits on the Play bundle so Play Asset Delivery / split APKs are generated from the AAB.
         run: ./gradlew --no-daemon --max-workers=2 :app:bundlePlayRelease -PenableAbiSplits=false
 
       - name: Analyze R8 Configuration
@@ -217,12 +216,19 @@ jobs:
           set -euo pipefail
           curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$RUNNER_TEMP/bundletool.jar"
 
-      - name: Collect Release APKs and Bundle
+      - name: Collect, Sign, and Verify Release APKs and Bundle
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
 
-          # Resolve AGP output directories across standard and flavor-nested layout conventions.
+          # Locate the newest installed Android build-tools apksigner binary.
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name "apksigner" | sort -V | tail -n 1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            echo "ERROR: apksigner not found under Android SDK build-tools" >&2
+            exit 1
+          fi
+
+          # Support both AGP flavor output directory layouts across versions.
           RAW_APK_DIR="app/build/outputs/apk/githubRelease"
           RAW_AAB_DIR="app/build/outputs/bundle/playRelease"
           [ -d "$RAW_APK_DIR" ] || RAW_APK_DIR="app/build/outputs/apk/github/release"
@@ -233,7 +239,10 @@ jobs:
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
           mkdir -p "$STAGED_APK_DIR" "$STAGED_AAB_DIR" "$BUNDLETOOL_OUT"
 
-          # 1. Normalize GitHub APKs to KizzyEnhanced-<versionCode>-<abi>.apk.
+          echo "=== Raw APKs in $RAW_APK_DIR ==="
+          ls -la "$RAW_APK_DIR"
+
+          # 1. Normalize every split/universal APK, sign with apksigner, and verify before delta/release steps.
           for APK in "$RAW_APK_DIR"/*.apk; do
             [ -f "$APK" ] || continue
             BASE_NAME=$(basename "$APK" .apk)
@@ -246,14 +255,33 @@ jobs:
                   ;;
               esac
             done
-            cp "$APK" "$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+
+            DEST_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+            cp "$APK" "$DEST_APK"
+
+            # --v4-signing-enabled false avoids extra .idsig sidecar files in release asset staging.
+            "$APKSIGNER" sign \
+              --v4-signing-enabled false \
+              --ks "$KEYSTORE_FILE" \
+              --ks-pass "pass:${KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --key-pass "pass:${KEY_PASSWORD}" \
+              "$DEST_APK"
+
+            "$APKSIGNER" verify --verbose "$DEST_APK"
           done
 
-          # 2. Normalize Play AAB to KizzyEnhanced-<versionCode>-play.aab and validate via bundletool.
+          # 2. Sign Play AAB with jarsigner and validate APK generation via bundletool.
           RAW_AAB=$(find "$RAW_AAB_DIR" -maxdepth 2 -name "*.aab" -type f | head -n 1 || true)
           AAB_OUT="$STAGED_AAB_DIR/KizzyEnhanced-${VER}-play.aab"
           if [ -n "$RAW_AAB" ]; then
             cp "$RAW_AAB" "$AAB_OUT"
+            jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore "$KEYSTORE_FILE" \
+              -storepass "${KEYSTORE_PASSWORD}" \
+              -keypass "${KEY_PASSWORD}" \
+              "$AAB_OUT" "${KEY_ALIAS}"
+
             java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
               --bundle="$AAB_OUT" \
               --output="$BUNDLETOOL_OUT/KizzyEnhanced-${VER}-play.apks" \
@@ -271,9 +299,9 @@ jobs:
           echo "STAGED_AAB_DIR=$STAGED_AAB_DIR" >> "$GITHUB_ENV"
           echo "PLAY_AAB_FILE=$AAB_OUT" >> "$GITHUB_ENV"
 
-          echo "=== Staged GitHub APKs ==="
+          echo "=== Staged & Signed GitHub APKs ==="
           ls -la "$STAGED_APK_DIR"
-          echo "=== Staged Play AAB ==="
+          echo "=== Staged & Signed Play AAB ==="
           ls -la "$STAGED_AAB_DIR"
 
       - name: Download Prior Release APKs for Delta Generation
@@ -286,10 +314,11 @@ jobs:
           PREV_DIR="$RUNNER_TEMP/prev-release"
           mkdir -p "$PREV_DIR"
 
-          # Fetch up to the 3 most recent prior enhanced-* releases for delta patch generation.
-          PRIOR_TAGS=$(gh release list --limit 30 --json tagName -q ".[].tagName" 2>/dev/null \
+          # Sort version codes numerically descending so deltas target the 3 most recent prior releases.
+          PRIOR_TAGS=$(gh release list --limit 50 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-[0-9]+$" \
             | grep -v "^${TAG}$" \
+            | sort -t- -k2,2nr \
             | head -n 3 || true)
 
           if [ -n "$PRIOR_TAGS" ]; then
@@ -332,7 +361,7 @@ jobs:
               rm -rf "$WORK_DIR"
               mkdir -p "$OLD_UNPACK" "$NEW_UNPACK" "$PATCH_STAGE"
 
-              # Unpack both APKs excluding META-INF signature entries.
+              # Exclude META-INF signature files because APK re-signing invalidates per-entry signatures.
               unzip -q "$OLD_APK" -x "META-INF/*" -d "$OLD_UNPACK"
               unzip -q "$NEW_APK" -x "META-INF/*" -d "$NEW_UNPACK"
 
@@ -343,6 +372,7 @@ jobs:
                 OUT_PATCH="$PATCH_STAGE/${REL_PATH}.hdiff"
                 mkdir -p "$(dirname "$OUT_PATCH")"
 
+                # Only keep .hdiff patches that are strictly smaller than the raw entry; otherwise copy the entry.
                 if [ -f "$OLD_FILE" ]; then
                   if hdiffz -m-8 "$OLD_FILE" "$NEW_FILE" "$OUT_PATCH" >/dev/null 2>&1; then
                     NEW_F_SIZE=$(stat -c%s "$NEW_FILE")
@@ -375,7 +405,7 @@ jobs:
               BUNDLE_SIZE=$(stat -c%s "$BUNDLE_PATH")
               MAX_SIZE=$((NEW_APK_SIZE * 80 / 100))
 
-              # Discard entry delta bundles >= 80% of target APK size.
+              # Drop entry bundles >= 80% of target APK size so users don't download near-full APKs as deltas.
               if [ "$BUNDLE_SIZE" -ge "$MAX_SIZE" ]; then
                 echo "Skipping entry bundle $BUNDLE_NAME (${BUNDLE_SIZE}B >= 80% of ${NEW_APK_SIZE}B)"
                 rm -f "$BUNDLE_PATH"
@@ -426,7 +456,7 @@ jobs:
               PATCH_SIZE=$(stat -c%s "$PATCH_PATH")
               MAX_PATCH_SIZE=$((NEW_APK_SIZE * 80 / 100))
 
-              # Discard full-APK delta patches >= 80% of target APK size.
+              # Discard full-APK patches >= 80% of target APK size.
               if [ "$PATCH_SIZE" -ge "$MAX_PATCH_SIZE" ]; then
                 echo "Skipping delta $PATCH_NAME (${PATCH_SIZE}B >= 80% of full APK ${NEW_APK_SIZE}B)"
                 rm -f "$PATCH_PATH"
@@ -457,7 +487,7 @@ jobs:
             END { printf "\"" }
           ')
 
-          # Build release.json from staged GitHub APKs and verified delta metadata.
+          # Emit release.json describing signed APKs and only accepted delta artifacts.
           {
             echo "{"
             echo "  \"versionCode\": ${VER},"
@@ -530,7 +560,7 @@ jobs:
           VNAME="${VERSION_NAME}"
           TAG="${TAG_NAME}"
 
-          # Build download table covering staged GitHub APKs and Play AAB.
+          # Render direct GitHub Release download URLs in the File column so users can download straight from the table.
           {
             echo "| File | Architecture / Type | Size | SHA-256 |"
             echo "| :--- | :--- | :--- | :--- |"
@@ -544,6 +574,7 @@ jobs:
             do
               [ -f "$FILE" ] || continue
               NAME=$(basename "$FILE")
+              URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
               SIZE=$(du -h "$FILE" | cut -f1)
               HASH=$(sha256sum "$FILE" | cut -d" " -f1)
               case "$NAME" in
@@ -555,11 +586,10 @@ jobs:
                 *.aab*) ARCH="Android App Bundle (Play Store / bundletool)" ;;
                 *) ARCH="Release Package" ;;
               esac
-              printf '| `%s` | %s | %s | `%s` |\n' "$NAME" "$ARCH" "$SIZE" "$HASH"
+              printf '| [`%s`](%s) | %s | %s | `%s` |\n' "$NAME" "$URL" "$ARCH" "$SIZE" "$HASH"
             done
           } > download-table.md
 
-          # Build one-click APK download list.
           {
             printf '## Download All APKs\n\n'
             printf 'Download every architecture at once:\n\n'
@@ -599,8 +629,7 @@ jobs:
             cat download-all.md
             printf '%s\n\n' '---'
             printf '## R8 Configuration Analysis Report\n\n'
-            printf 'The R8 optimization analysis report has been generated and is available as a release asset below.\n'
-            printf 'Download the HTML report to review R8 configuration analysis results including kept/removed classes, obfuscation stats, and optimization recommendations.\n\n'
+            printf 'R8 mapping, usage, and configuration analyzer artifacts are attached to the workflow run artifacts for crash symbolication and build diagnostics.\n\n'
             printf '%s\n\n' '---'
             cat changelog.md
             printf '\n%s\n\n' '---'
@@ -665,28 +694,22 @@ jobs:
           STAGE_DIR="$RUNNER_TEMP/gh-release-assets"
           mkdir -p "$STAGE_DIR"
 
-          # Stage normalized GitHub APKs, Play AAB, and release.json manifest.
+          # Keep public release assets limited to signed APKs, Play AAB, release.json, and accepted deltas;
+          # upload R8 mapping/usage/HTML diagnostics via upload-artifact instead of bloating release downloads.
           cp "$STAGED_APK_DIR"/KizzyEnhanced-"${VERSION_CODE}"-*.apk "$STAGE_DIR/" 2>/dev/null || true
           [ -f "$PLAY_AAB_FILE" ] && cp "$PLAY_AAB_FILE" "$STAGE_DIR/"
           [ -f "release.json" ] && cp "release.json" "$STAGE_DIR/"
 
-          # Stage accepted per-ABI full-APK delta patches.
           if [ -d "$RUNNER_TEMP/delta-patches" ]; then
             cp "$RUNNER_TEMP/delta-patches"/*.hdiff "$STAGE_DIR/" 2>/dev/null || true
           fi
 
-          # Stage accepted per-entry delta bundles.
           if [ -d "$RUNNER_TEMP/entry-deltas" ]; then
             cp "$RUNNER_TEMP/entry-deltas"/*.zip "$STAGE_DIR/" 2>/dev/null || true
           fi
 
-          # Stage R8 and build problem reports.
-          find app/build/reports/r8 build/reports -type f \( -name "*.html" -o -name "*.json" -o -name "*.txt" \) 2>/dev/null | while read -r report; do
-            cp "$report" "$STAGE_DIR/"
-          done
-
           echo "=== Staged Release Assets ==="
-          ls -la "$STAGE_DIR"
+          ls -lh "$STAGE_DIR"
 
       - name: Publish to Releases
         id: publish_release
@@ -700,9 +723,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # ------------------------------------------------------------------
-      # Publish to F-Droid (shell only, no Python; guarded in shell when unconfigured)
-      # ------------------------------------------------------------------
       - name: Install fdroidserver for F-Droid publishing
         if: github.repository_owner == 'himyjan'
         env:
@@ -710,12 +730,10 @@ jobs:
           FDROID_GIT_URL: ${{ secrets.FDROID_GIT_URL }}
         run: |
           set -euo pipefail
-          # Skip installation when no F-Droid repo target is configured.
           if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
             echo "Skipping fdroidserver install: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
             exit 0
           fi
-          # Install fdroidserver CLI (PEP 668 compatible on Ubuntu 24.04+).
           pip3 install --break-system-packages fdroidserver --quiet
 
       - name: Publish to F-Droid repo
@@ -725,13 +743,11 @@ jobs:
           FDROID_GIT_URL: ${{ secrets.FDROID_GIT_URL }}
         run: |
           set -euo pipefail
-          # Skip publishing when no F-Droid repo target is configured.
           if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
             echo "Skipping F-Droid publish: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
             exit 0
           fi
 
-          # Prefer arm64-v8a staged APK, falling back to universal.
           APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
           UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
 
@@ -754,7 +770,6 @@ jobs:
             mkdir -p "$FDROID_WORK/repo"
           fi
 
-          # Copy staged APK into the repository's repo/ directory and regenerate index metadata.
           cp "$FDROID_APK" "$FDROID_WORK/repo/"
           (
             cd "$FDROID_WORK"
@@ -769,9 +784,6 @@ jobs:
             git -C "$FDROID_WORK/repo" push origin main
           fi
 
-      # ------------------------------------------------------------------
-      # Publish to IzzyOnDroid via Fastlane (guarded in shell when unconfigured)
-      # ------------------------------------------------------------------
       - name: Publish to IzzyOnDroid via Fastlane
         if: github.repository_owner == 'himyjan'
         env:
@@ -780,13 +792,11 @@ jobs:
           IZZY_APP_ID: com.himyjan.kizzy.enhanced
         run: |
           set -euo pipefail
-          # Skip publishing when IzzyOnDroid credentials/URL are not configured.
           if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
             echo "Skipping IzzyOnDroid publish: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
             exit 0
           fi
 
-          # Prefer arm64-v8a staged APK, falling back to universal.
           APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
           UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
 
@@ -806,10 +816,8 @@ jobs:
             repo_url:"$IZZY_REPO_URL" \
             app_id:"$IZZY_APP_ID"
 
-      # ------------------------------------------------------------------
-      # Atomic Rollback & Cleanup on Failure
-      # ------------------------------------------------------------------
       - name: Rollback partial release and tag on failure
+        # Clean up partial release/tag if a step fails after release publication.
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
