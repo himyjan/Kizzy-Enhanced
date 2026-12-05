@@ -1,10 +1,13 @@
 package com.himyjan.kizzy.data.rpc
 
+import android.content.ComponentCallbacks2
 import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.resources.Trimable
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -20,7 +23,7 @@ class YouTubeChannelAvatarResolver(
     private val client: HttpClient,
     private val cacheTtlMs: Long = 10L * 60L * 1_000L,
     private val maxEntries: Int = 128,
-) {
+) : Trimable {
 
     private data class CachedAvatar(val url: String?, val cachedAtMs: Long)
 
@@ -30,6 +33,41 @@ class YouTubeChannelAvatarResolver(
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/124.0.0.0 Safari/537.36"
+
+        /** Registry of all live [YouTubeChannelAvatarResolver] instances for trim-all. */
+        private val instances = ConcurrentHashMap<YouTubeChannelAvatarResolver, AtomicReference<Boolean>>()
+
+        /** Register an instance so [trimAll] can reach it. */
+        fun register(instance: YouTubeChannelAvatarResolver) {
+            instances[instance] = AtomicReference(true)
+        }
+
+        /** Unregister when the instance is no longer needed. */
+        fun unregister(instance: YouTubeChannelAvatarResolver) {
+            instances.remove(instance)
+        }
+
+        /** Trim every registered cache instance according to [level]. */
+        fun trimAll(level: Int) {
+            instances.keys.forEach { it.onTrimMemory(level) }
+        }
+    }
+
+    /**
+     * Trim this avatar cache according to system memory level [level].
+     *
+     * Android 18 (API 38) calls [android.content.ComponentCallbacks2.onTrimMemory] when the
+     * app enters background or the system is under memory pressure. On background/critical
+     * levels, clear the avatar cache so resolved YouTube channel avatar URLs are not retained
+     * while the process runs as a background foreground service under a cgroup v2 memory limit.
+     */
+    override fun onTrimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            avatarCache.clear()
+        }
     }
 
     /**

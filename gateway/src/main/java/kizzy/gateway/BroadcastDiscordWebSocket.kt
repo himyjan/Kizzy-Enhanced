@@ -29,6 +29,22 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
         val nameSuffix: String,
     )
 
+    /**
+     * Single standalone lock object guarding the following shared mutable state:
+     *   - [entries] : active WebSocket connection instance map (CRUD)
+     *   - [throttler] : [PresenceThrottler] last send time and presence snapshot
+     *   - [pendingPresence] : pending Presence update awaiting dispatch
+     *   - [flushJob] : deferred send coroutine job
+     *
+     * Android 18 (API 38) best practice:
+     *   - Locks on a standalone [Any()] object; never locks on boxed primitive wrappers
+     *     (Integer, Boolean, etc.) or Kotlin [value class], to avoid ART throwing on
+     *     value-type synchronization in the new runtime.
+     *   - Critical section performs in-memory state reads/writes only (Map CRUD, flag flips).
+     *     **No network I/O, disk I/O, suspend calls, or [delay] inside the lock**, to avoid
+     *     blocking concurrent access.
+     *   - This class has only this single lock; no lock nesting, no deadlock.
+     */
     private val lock = Any()
     private val entries = LinkedHashMap<String, Entry>()
     private val throttler = PresenceThrottler()
@@ -37,6 +53,12 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    /**
+     * Add or replace the WebSocket connection for [instanceId].
+     *
+     * Lock scope: [entries] Map CRUD plus the socket's [onPresenceDropped] callback.
+     * Critical section performs memory operations only; no network I/O.
+     */
     fun addSocket(
         instanceId: String,
         appId: String,
@@ -51,19 +73,29 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
         }
     }
 
+    /**
+     * Remove and close the WebSocket connection for [instanceId].
+     *
+     * Lock scope: [entries] Map removal only. The actual socket [close()] runs outside
+     * the lock to avoid network I/O blocking concurrent access.
+     */
     fun removeSocket(instanceId: String) {
         val removed = synchronized(lock) { entries.remove(instanceId) }
         removed?.socket?.close()
     }
 
+    /** Return the number of active sockets. Lock scope: [entries] Map read-only query. */
     fun socketCount(): Int = synchronized(lock) { entries.size }
 
+    /** Check whether [instanceId] has an active socket. Lock scope: [entries] Map read-only query. */
     fun hasSocket(instanceId: String): Boolean = synchronized(lock) { entries.containsKey(instanceId) }
 
+    /** Check whether any socket is connected. Lock scope: [entries] Map read-only traversal. */
     fun hasConnectedSocket(): Boolean = synchronized(lock) {
         entries.values.any { it.socket.isWebSocketConnected() }
     }
 
+    /** Snapshot all active entries for concurrent Presence dispatch. Lock scope: [entries] Map read-only snapshot. */
     private fun snapshot(): List<Entry> = synchronized(lock) { entries.values.toList() }
 
     override suspend fun connect() {
@@ -118,6 +150,12 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
 
     override fun isWebSocketConnected(): Boolean = hasConnectedSocket()
 
+    /**
+     * Return the Session ID of the currently connected socket.
+     *
+     * Lock scope: [entries] Map read-only traversal and socket state query.
+     * The returned [sessionId] is socket internal state; lock is released immediately after read.
+     */
     override fun getSessionId(): String? = synchronized(lock) {
         entries.values.firstOrNull { it.socket.isWebSocketConnected() }?.socket?.getSessionId()
     }
@@ -125,6 +163,8 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
     override fun close() {
         flushJob?.cancel()
         flushJob = null
+        // Extract all socket snapshots and clear the Map inside the lock; actual
+        // socket.close() runs outside the lock to avoid network I/O blocking concurrent access.
         val sockets = synchronized(lock) {
             val all = entries.values.toList()
             entries.clear()

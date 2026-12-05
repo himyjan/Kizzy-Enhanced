@@ -13,6 +13,7 @@ package com.himyjan.kizzy.data.di
 
 import com.himyjan.kizzy.data.rpc.DiscordAssetKeyResolver
 import com.himyjan.kizzy.data.rpc.RichPresenceCoordinator
+import com.himyjan.kizzy.data.rpc.registerAssetKeyResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
 import dagger.Module
 import dagger.Provides
@@ -30,7 +31,7 @@ object DiscordAssetModule {
     fun provideDiscordAssetKeyResolver(
         logger: Logger,
     ): DiscordAssetKeyResolver {
-        return DiscordAssetKeyResolver(
+        val resolver = DiscordAssetKeyResolver(
             maxCacheEntries = 128,
             uploadTimeoutMs = 5_000L,
             uploadToWorker = { sourceUrl ->
@@ -47,6 +48,11 @@ object DiscordAssetModule {
                 }
             },
         )
+        // Register with the global trim-memory registry so App.onTrimMemory can evict
+        // resolved asset keys when the process enters background under Android 18
+        // cgroup v2 memory limits.
+        registerAssetKeyResolver(resolver)
+        return resolver
     }
 
     @Provides
