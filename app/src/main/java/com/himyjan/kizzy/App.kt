@@ -231,14 +231,9 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                 // Release rebuildable image caches first.
-                com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
-                com.himyjan.kizzy.ui.components.AppIconCache.onTrimMemory(level)
-                com.himyjan.kizzy.data.rpc.trimAllAssetKeyResolvers(level)
-                com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver.Companion.trimAll(level)
-                com.himyjan.kizzy.data.get_current_data.media.MetadataResolver.Companion.trimAll(level)
-            }
-            ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                // Process is about to be killed; best-effort flush.
+                // Android 18 (API 38) re-enables TRIM_MEMORY_RUNNING_LOW and
+                // TRIM_MEMORY_RUNNING_CRITICAL callbacks for background foreground
+                // services under cgroup v2 memory limits.
                 com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
                 com.himyjan.kizzy.ui.components.AppIconCache.onTrimMemory(level)
                 com.himyjan.kizzy.data.rpc.trimAllAssetKeyResolvers(level)
@@ -247,7 +242,9 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
             }
             else -> {
                 // TRIM_MEMORY_RUNNING_MODERATE or other levels: keep caches, system is not
-                // under critical pressure yet.
+                // under critical pressure yet. TRIM_MEMORY_COMPLETE is deprecated since API 35
+                // and is not dispatched under Android 18 background service memory limits;
+                // do not depend on it.
             }
         }
     }
