@@ -115,7 +115,15 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                     .detectLeakedClosableObjects()
                     // Android 18 (API 38): detect implicit URI permission grants on
                     // ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_IMAGE_CAPTURE etc.
-                    .detectImplicitUriPermissionGrant()
+                    // detectImplicitUriPermissionGrant() was added in API 33; lint may
+                    // report a higher level depending on AGP version, so we suppress here
+                    // since we guard with Build.VERSION.SDK_INT >= TIRAMISU.
+                    .apply {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            @Suppress("NewApi")
+                            detectImplicitUriPermissionGrant()
+                        }
+                    }
                     .penaltyLog()
                     .build()
             )
@@ -214,6 +222,7 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
      * pauses and does not improve background memory footprint under cgroup v2 limits.
      */
     override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
         Log.d(LogTags.APP, "onTrimMemory(level=$level)")
 
         when (level) {
@@ -244,10 +253,12 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
         // No-op: configuration changes do not affect memory cache policy.
     }
 
     override fun onLowMemory() {
+        super.onLowMemory()
         // Equivalent to TRIM_MEMORY_COMPLETE; release all rebuildable caches.
         onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
     }
