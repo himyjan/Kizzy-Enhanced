@@ -13,10 +13,12 @@
 package com.himyjan.kizzy.feature_startup
 
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,6 +85,7 @@ fun StartUp(
     batteryOptimizationStatus: MutableState<Boolean>,
     enableDirectApkInstall: Boolean = false,
     enableUsageAccess: Boolean = false,
+    allowOneClickBatteryExemption: Boolean = false,
     navigateToLanguages: () -> Unit = {},
     navigateToLogin: () -> Unit = {},
     navigateToHome: () -> Unit = {},
@@ -245,22 +248,10 @@ fun StartUp(
                         description = stringResource(id = R.string.battery_optimization_desc),
                         status = batteryOptimizationStatus.value,
                     ) {
-                        // Play Store variant does not declare REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        // so skip the battery optimization settings shortcut on Play variant.
-                        if (enableDirectApkInstall) {
-                            val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
-                            try {
-                                context.startActivity(directIntent)
-                            } catch (_: android.content.ActivityNotFoundException) {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null)
-                                    },
-                                )
-                            }
-                        }
+                        openBatteryGuidanceSettings(
+                            context = context,
+                            allowOneClickExemption = allowOneClickBatteryExemption,
+                        )
                     }
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -388,6 +379,53 @@ fun StartUp(
             }
         }
     }
+}
+
+/**
+ * Opens battery optimization guidance settings without relying on a one-click
+ * [Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS] prompt.
+ *
+ * When [allowOneClickExemption] is true and the app is not already ignoring battery
+ * optimizations, the direct one-click intent is attempted first. Otherwise (and as a
+ * fallback on OEM skins where the direct intent is unavailable), standard system App Info
+ * / Battery settings are opened so the user chooses manually.
+ *
+ * All startActivity calls are guarded with [runCatching] because OEM skins (Samsung,
+ * Xiaomi, Oppo, Vivo) vary in how battery and app-info intents behave.
+ */
+private fun openBatteryGuidanceSettings(
+    context: Context,
+    allowOneClickExemption: Boolean = false,
+): Boolean {
+    val isIgnoring = isIgnoringBatteryOptimizations(context)
+
+    if (allowOneClickExemption && !isIgnoring) {
+        val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(directIntent) }.isSuccess) {
+            return true
+        }
+    }
+
+    val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (runCatching { context.startActivity(appDetailsIntent) }.isSuccess) {
+        return true
+    }
+
+    val batteryListIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    return runCatching { context.startActivity(batteryListIntent) }.isSuccess
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+    return (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+        ?.isIgnoringBatteryOptimizations(context.packageName) ?: false
 }
 
 private fun extractUserIdFromToken(token: String?): String? {
