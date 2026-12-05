@@ -11,10 +11,12 @@ android {
         create("play") {
             dimension = "distribution"
             matchingFallbacks.add("play")
+            buildConfigField("boolean", "ALLOW_ONE_CLICK_BATTERY_EXEMPTION", "false")
         }
         create("github") {
             dimension = "distribution"
             matchingFallbacks.add("github")
+            buildConfigField("boolean", "ALLOW_ONE_CLICK_BATTERY_EXEMPTION", "true")
         }
     }
 }

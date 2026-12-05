@@ -85,7 +85,6 @@ fun StartUp(
     batteryOptimizationStatus: MutableState<Boolean>,
     enableDirectApkInstall: Boolean = false,
     enableUsageAccess: Boolean = false,
-    allowOneClickBatteryExemption: Boolean = false,
     navigateToLanguages: () -> Unit = {},
     navigateToLogin: () -> Unit = {},
     navigateToHome: () -> Unit = {},
@@ -248,10 +247,7 @@ fun StartUp(
                         description = stringResource(id = R.string.battery_optimization_desc),
                         status = batteryOptimizationStatus.value,
                     ) {
-                        openBatteryGuidanceSettings(
-                            context = context,
-                            allowOneClickExemption = allowOneClickBatteryExemption,
-                        )
+                        openBatteryGuidanceSettings(context = context)
                     }
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -394,13 +390,10 @@ fun StartUp(
  * All startActivity calls are guarded with [runCatching] because OEM skins (Samsung,
  * Xiaomi, Oppo, Vivo) vary in how battery and app-info intents behave.
  */
-private fun openBatteryGuidanceSettings(
-    context: Context,
-    allowOneClickExemption: Boolean = false,
-): Boolean {
+private fun openBatteryGuidanceSettings(context: Context): Boolean {
     val isIgnoring = isIgnoringBatteryOptimizations(context)
 
-    if (allowOneClickExemption && !isIgnoring) {
+    if (BuildConfig.ALLOW_ONE_CLICK_BATTERY_EXEMPTION && !isIgnoring) {
         val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
             data = Uri.parse("package:${context.packageName}")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
