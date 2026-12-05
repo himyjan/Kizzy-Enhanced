@@ -223,12 +223,18 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                 // Release rebuildable image caches first.
                 com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
-                com.himyjan.kizzy.ui.components.AppIconCache.trimMemory(level)
+                com.himyjan.kizzy.ui.components.AppIconCache.onTrimMemory(level)
+                com.himyjan.kizzy.data.rpc.trimAllAssetKeyResolvers(level)
+                com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver.Companion.trimAll(level)
+                com.himyjan.kizzy.data.get_current_data.media.MetadataResolver.Companion.trimAll(level)
             }
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
                 // Process is about to be killed; best-effort flush.
                 com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
-                com.himyjan.kizzy.ui.components.AppIconCache.trimMemory(level)
+                com.himyjan.kizzy.ui.components.AppIconCache.onTrimMemory(level)
+                com.himyjan.kizzy.data.rpc.trimAllAssetKeyResolvers(level)
+                com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver.Companion.trimAll(level)
+                com.himyjan.kizzy.data.get_current_data.media.MetadataResolver.Companion.trimAll(level)
             }
             else -> {
                 // TRIM_MEMORY_RUNNING_MODERATE or other levels: keep caches, system is not

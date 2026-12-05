@@ -1,6 +1,7 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
 import android.content.ComponentCallbacks2
+import com.himyjan.kizzy.resources.Trimable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -22,7 +23,7 @@ import java.util.concurrent.atomic.AtomicReference
 class MediaSessionImageCache(
     private val maxEntries: Int = 64,
     private val ttlMs: Long = 10L * 60L * 1_000L,
-) {
+) : Trimable {
 
     companion object {
         /** Registry of all live cache instances so [App] can trim them all at once. */
@@ -40,12 +41,12 @@ class MediaSessionImageCache(
 
         /** Trim every registered cache instance according to [level]. */
         fun trimAll(level: Int) {
-            instances.keys.forEach { it.trimMemory(level) }
+            instances.keys.forEach { it.onTrimMemory(level) }
         }
     }
 
     /**
-     * Trim this cache according to system memory level.
+     * Trim this cache according to system memory level [level].
      *
      * Android 18 (API 38) calls [android.content.ComponentCallbacks2.onTrimMemory] when the
      * app enters background or the system is under memory pressure. On
@@ -54,7 +55,7 @@ class MediaSessionImageCache(
      * bitmaps are not retained while the process runs as a background foreground service
      * under a cgroup v2 memory limit.
      */
-    fun trimMemory(level: Int) {
+    override fun onTrimMemory(level: Int) {
         if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
             level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
             level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||

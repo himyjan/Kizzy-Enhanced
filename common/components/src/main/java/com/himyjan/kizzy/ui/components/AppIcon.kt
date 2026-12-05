@@ -12,12 +12,14 @@
 
 package com.himyjan.kizzy.ui.components
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.runtime.Composable
+import com.himyjan.kizzy.resources.Trimable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,7 @@ import kotlinx.coroutines.withContext
  * different sizes - the rows would fight over the bounds and most of them would
  * stay empty.
  */
-object AppIconCache {
+object AppIconCache : Trimable {
 
     /** How many icons are kept. The lists are long, but only a few are visible. */
     private const val MAX_CACHED = 96
@@ -63,15 +65,15 @@ object AppIconCache {
      * `TRIM_MEMORY_COMPLETE` so decoded app icons do not remain resident while the process
      * runs as a background foreground service.
      */
-    fun trimMemory(level: Int) {
-        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+    override fun onTrimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
             synchronized(lock) {
                 bitmaps.evictAll()
             }
-        } else if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             // Running low: shrink to half capacity to reduce resident footprint while keeping
             // hot icons available for quick resume.
             synchronized(lock) {

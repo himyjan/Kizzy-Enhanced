@@ -12,7 +12,10 @@
 
 package com.himyjan.kizzy.data.rpc
 
+import android.content.ComponentCallbacks2
+import com.himyjan.kizzy.resources.Trimable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -52,6 +55,47 @@ private class BoundedLruCache<K, V>(private val maxSize: Int) {
             map.remove(eldestKey)
         }
     }
+
+    /**
+     * Trim this cache according to system memory level [level].
+     *
+     * On `TRIM_MEMORY_BACKGROUND`, `TRIM_MEMORY_UI_HIDDEN`, `TRIM_MEMORY_COMPLETE`,
+     * or `TRIM_MEMORY_RUNNING_CRITICAL`, clear the entire cache so resolved Discord
+     * asset keys are not retained while the process runs as a background foreground
+     * service under a cgroup v2 memory limit (Android 18 / API 38).
+     *
+     * On `TRIM_MEMORY_RUNNING_LOW`, do nothing — resolved asset keys are small strings
+     * and cheap to keep; evicting them would only force re-resolution on resume.
+     */
+    fun trimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            evictAll()
+        }
+    }
+}
+
+/**
+ * Registry of all [DiscordAssetKeyResolver] instances so [App] can trim them all at once
+ * via [ComponentCallbacks2.onTrimMemory].
+ */
+private val assetKeyResolverInstances = ConcurrentHashMap<DiscordAssetKeyResolver, AtomicReference<Boolean>>()
+
+/** Register an instance so [trimAllAssetKeyResolvers] can reach it. */
+fun registerAssetKeyResolver(instance: DiscordAssetKeyResolver) {
+    assetKeyResolverInstances[instance] = AtomicReference(true)
+}
+
+/** Unregister when the instance is no longer needed. */
+fun unregisterAssetKeyResolver(instance: DiscordAssetKeyResolver) {
+    assetKeyResolverInstances.remove(instance)
+}
+
+/** Trim every registered [DiscordAssetKeyResolver] instance according to [level]. */
+fun trimAllAssetKeyResolvers(level: Int) {
+    assetKeyResolverInstances.keys.forEach { it.onTrimMemory(level) }
 }
 
 /**
@@ -66,7 +110,7 @@ class DiscordAssetKeyResolver(
     private val uploadTimeoutMs: Long = 5_000L,
     private val uploadToWorker: suspend (sourceUrl: String) -> String?,
     private val resolveExternalKey: (suspend (sourceUrl: String) -> String?)? = null,
-) {
+) : Trimable {
     private val cache = BoundedLruCache<String, String>(maxCacheEntries)
     private val mutex = Mutex()
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -141,6 +185,22 @@ class DiscordAssetKeyResolver(
         mutex.withLock {
             cache.evictAll()
             inFlight.clear()
+        }
+    }
+
+    /**
+     * Trim the asset key cache according to system memory level [level].
+     *
+     * On background/critical levels, clears the resolved asset key cache so entries
+     * are not retained while the process runs as a background foreground service under
+     * cgroup v2 memory limit (Android 18 / API 38).
+     */
+    override fun onTrimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            cache.evictAll()
         }
     }
 

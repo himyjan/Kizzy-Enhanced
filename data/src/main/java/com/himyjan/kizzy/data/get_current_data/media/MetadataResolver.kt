@@ -1,11 +1,13 @@
 package com.himyjan.kizzy.data.get_current_data.media
 
+import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.resources.Trimable
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -16,6 +18,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -33,7 +36,44 @@ import kotlinx.coroutines.CancellationException
 class MetadataResolver @Inject constructor(
     private val logger: Logger,
     private val client: HttpClient,
-) {
+) : Trimable {
+
+    // Register with the global trim-memory registry so App.onTrimMemory can evict
+    // cached string entries when the process enters background under Android 18
+    // cgroup v2 memory limits.
+    init {
+        MetadataResolver.register(this)
+    }
+
+    /**
+     * Trim all string caches when system memory is low.
+     *
+     * Android 18 (API 38) calls [onTrimMemory] when the app enters background or the system
+     * is under memory pressure. On background/critical levels, clear all cached string entries
+     * (avatar URLs, short URL redirects, track lookups, SoundCloud search results) so they
+     * are not retained while the process runs as a background foreground service under a
+     * cgroup v2 memory limit.
+     */
+    override fun onTrimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            streetVoiceAvatarCache.clear()
+            soundCloudAvatarCache.clear()
+            youtubeChannelAvatarCache.clear()
+            shortUrlRedirectCache.clear()
+            soundCloudSearchTrackCache.clear()
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            // Running low: evict expired entries only, keep hot entries for quick resume.
+            val now = System.currentTimeMillis()
+            streetVoiceAvatarCache.entries.filter { now - it.value.timestamp > AVATAR_CACHE_TTL_MS }.forEach { streetVoiceAvatarCache.remove(it.key) }
+            soundCloudAvatarCache.entries.filter { now - it.value.timestamp > AVATAR_CACHE_TTL_MS }.forEach { soundCloudAvatarCache.remove(it.key) }
+            youtubeChannelAvatarCache.entries.filter { now - it.value.timestamp > AVATAR_CACHE_TTL_MS }.forEach { youtubeChannelAvatarCache.remove(it.key) }
+            shortUrlRedirectCache.entries.filter { now - it.value.timestamp > SHORT_LINK_CACHE_TTL_MS }.forEach { shortUrlRedirectCache.remove(it.key) }
+            soundCloudSearchTrackCache.entries.filter { now - it.value.timestamp > TRACK_LOOKUP_CACHE_TTL_MS }.forEach { soundCloudSearchTrackCache.remove(it.key) }
+        }
+    }
 
     companion object {
         private const val METADATA_KEY_SOURCE_URL = "android.media.metadata.SOURCE_URL"
@@ -47,6 +87,24 @@ class MetadataResolver @Inject constructor(
         private const val CHANNEL_ID_PREFIX = "UC"
         private const val MIN_CHANNEL_ID_LENGTH = 22
         private const val MIN_PLAYLIST_ID_LENGTH = 10
+
+        /** Registry of all live [MetadataResolver] instances for trim-all. */
+        private val instances = ConcurrentHashMap<MetadataResolver, AtomicReference<Boolean>>()
+
+        /** Register an instance so [trimAll] can reach it. */
+        fun register(instance: MetadataResolver) {
+            instances[instance] = AtomicReference(true)
+        }
+
+        /** Unregister when the instance is no longer needed. */
+        fun unregister(instance: MetadataResolver) {
+            instances.remove(instance)
+        }
+
+        /** Trim every registered cache instance according to [level]. */
+        fun trimAll(level: Int) {
+            instances.keys.forEach { it.onTrimMemory(level) }
+        }
 
         // Non-string MediaMetadata keys that must never be passed to getString().
         private val NON_STRING_METADATA_KEYS = setOf(
@@ -1000,7 +1058,9 @@ class MetadataResolver @Inject constructor(
         metadata: MediaMetadata,
         packageName: String?,
         extraValues: List<String> = emptyList(),
-        avatarResolver: YouTubeChannelAvatarResolver = YouTubeChannelAvatarResolver(logger, client),
+        avatarResolver: YouTubeChannelAvatarResolver = YouTubeChannelAvatarResolver(logger, client).also {
+            YouTubeChannelAvatarResolver.register(it)
+        },
     ): String? {
         if (!MediaServiceResolver.isYouTube(packageName)) return null
 
