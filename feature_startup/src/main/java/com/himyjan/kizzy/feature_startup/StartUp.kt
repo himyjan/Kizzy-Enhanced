@@ -339,6 +339,7 @@ fun StartUp(
             val allMandatoryComplete = prefsReady &&
                 batteryOptimizationStatus.value &&
                 notificationPostingPerm &&
+                backgroundDataStatus == BackgroundDataStatus.ALLOWED &&
                 (!enableUsageAccess || usageAccessStatus.value) &&
                 mediaControlStatus.value
 
