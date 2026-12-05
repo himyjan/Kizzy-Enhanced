@@ -116,6 +116,7 @@ fun homeFeaturesProvider(
     navigateTo: (AppRoute) -> Unit,
     hasUsageAccess: State<Boolean>,
     hasNotificationAccess: State<Boolean>,
+    enableUsageAccess: Boolean = false,
     userVerified: Boolean,
     onAddInstance: (RpcInstance) -> Unit = {},
     onDeleteInstance: (String) -> Unit = {},
@@ -172,8 +173,11 @@ fun homeFeaturesProvider(
             onCheckedChange = { enabled ->
                 val targetRpcType = spec.rpcType ?: return@HomeFeature
 
-                // Require Usage Access before starting App Detection RPC.
-                if (enabled && requiresUsageAccess && !hasUsageAccess.value) {
+                // Require Usage Access before starting App Detection RPC only when
+                // Usage Access is available in this flavor (github). Play flavor does
+                // not declare PACKAGE_USAGE_STATS, so app detection can be enabled
+                // without it (it will simply not detect apps).
+                if (enabled && requiresUsageAccess && enableUsageAccess && !hasUsageAccess.value) {
                     Toast.makeText(context, usageAccessRequiredText, Toast.LENGTH_LONG).show()
                     context.launchUsageAccessSettings()
                     return@HomeFeature

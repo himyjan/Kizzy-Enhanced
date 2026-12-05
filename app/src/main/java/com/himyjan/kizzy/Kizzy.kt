@@ -82,6 +82,7 @@ import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen
  *      [entryProvider] with [scene] blocks (see TODO below) to enable
  *      list-detail layouts without duplicating navigation graphs.
  *
+ * @param enableUsageAccess Whether Usage Access (PACKAGE_USAGE_STATS) is available for this flavor.
  * @param usageAccessStatus Whether the Usage Access permission is granted.
  * @param notificationListenerAccess Whether the Notification Listener permission is granted.
  * @param batteryOptimizationStatus Whether battery optimization is disabled for Kizzy.
@@ -91,6 +92,7 @@ import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 internal fun Kizzy(
+    enableUsageAccess: Boolean = BuildConfig.ENABLE_USAGE_ACCESS,
     usageAccessStatus: MutableState<Boolean>,
     notificationListenerAccess: MutableState<Boolean>,
     batteryOptimizationStatus: MutableState<Boolean>,
@@ -227,6 +229,7 @@ internal fun Kizzy(
                         mediaControlStatus = notificationListenerAccess,
                         batteryOptimizationStatus = batteryOptimizationStatus,
                         enableDirectApkInstall = BuildConfig.ENABLE_DIRECT_APK_INSTALL,
+                        enableUsageAccess = enableUsageAccess,
                         navigateToLanguages = { navigateTo(AppRoute.Languages) },
                         navigateToHome = {
                             Prefs[Prefs.IS_FIRST_LAUNCHED] = false
@@ -316,6 +319,7 @@ internal fun Kizzy(
                         navigateTo = { route -> navigateTo(route) },
                         hasUsageAccess = usageAccessStatus,
                         hasNotificationAccess = notificationListenerAccess,
+                        enableUsageAccess = enableUsageAccess,
                     )
                 }
 
@@ -334,6 +338,7 @@ internal fun Kizzy(
                         activityType = state.activityType,
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
+                        enableUsageAccess = enableUsageAccess,
                     )
                 }
 
@@ -542,6 +547,7 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
                         hasNotificationAccess = notificationListenerAccess.value,
+                        enableUsageAccess = enableUsageAccess,
                         navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps(key.instanceId)) },
                     )
                 }
@@ -557,6 +563,7 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
                         hasNotificationAccess = notificationListenerAccess.value,
+                        enableUsageAccess = enableUsageAccess,
                         navigateToAppSelection = { navigateTo(AppRoute.ManualRpcApps(key.instanceId)) },
                     )
                 }

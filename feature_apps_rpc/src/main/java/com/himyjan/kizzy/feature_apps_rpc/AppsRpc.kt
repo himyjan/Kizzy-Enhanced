@@ -66,6 +66,7 @@ fun AppsRPC(
     activityType: Int = ActivityTypeResolver.DEFAULT_TYPE,
     onBackPressed: () -> Unit,
     hasUsageAccess: Boolean,
+    enableUsageAccess: Boolean = false,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
@@ -153,14 +154,16 @@ fun AppsRPC(
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    item(key = "usage_access_hint") {
-                        AnimatedVisibility(visible = !hasUsageAccess) {
-                            PreferencesHint(
-                                title = stringResource(id = R.string.usage_access),
-                                description = stringResource(id = R.string.usage_access_desc),
-                                icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
-                            ) {
-                                openUsageAccessSettingsSafely(context)
+                    if (enableUsageAccess) {
+                        item(key = "usage_access_hint") {
+                            AnimatedVisibility(visible = !hasUsageAccess) {
+                                PreferencesHint(
+                                    title = stringResource(id = R.string.usage_access),
+                                    description = stringResource(id = R.string.usage_access_desc),
+                                    icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                                ) {
+                                    openUsageAccessSettingsSafely(context)
+                                }
                             }
                         }
                     }
@@ -169,10 +172,14 @@ fun AppsRPC(
                         SwitchBar(
                             title = stringResource(id = R.string.enable_app_detection_rpc),
                             isChecked = serviceEnabled,
-                            enabled = hasUsageAccess,
+                            enabled = enableUsageAccess && hasUsageAccess,
                         ) {
                             val nextEnabled = !serviceEnabled
                             if (nextEnabled) {
+                                if (enableUsageAccess && !hasUsageAccess) {
+                                    openUsageAccessSettingsSafely(context)
+                                    return@SwitchBar
+                                }
                                 rpcManager.switchTo(RpcType.AppDetectionRpc, add = true)
                             } else {
                                 rpcManager.stopRpcTypes(setOf(RpcType.AppDetectionRpc))
