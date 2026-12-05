@@ -44,6 +44,26 @@ jobs:
           distribution: "temurin"
           cache: gradle
 
+      - name: Install Android SDK Platform 38
+        run: |
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --update
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-38" || "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-38.0-beta1"
+          # AGP looks for platforms;android-38.0, but sdkmanager installs beta preview under android-38.0-beta1.
+          # Rename and patch package.xml + source.properties so AGP resolves API 38 cleanly.
+          SDK_PLATFORMS="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms"
+          if [ -d "$SDK_PLATFORMS/android-38.0-beta1" ] && [ ! -d "$SDK_PLATFORMS/android-38.0" ]; then
+            mv "$SDK_PLATFORMS/android-38.0-beta1" "$SDK_PLATFORMS/android-38.0"
+            sed -i 's|path="platforms;android-38.0-beta1"|path="platforms;android-38.0"|g' "$SDK_PLATFORMS/android-38.0/package.xml"
+            sed -i 's|<api-level>[^<]*</api-level>|<api-level>38</api-level>|g' "$SDK_PLATFORMS/android-38.0/package.xml"
+            sed -i 's|^AndroidVersion.ApiLevel=.*|AndroidVersion.ApiLevel=38|' "$SDK_PLATFORMS/android-38.0/source.properties"
+            sed -i 's|^Platform.Version=.*|Platform.Version=38|' "$SDK_PLATFORMS/android-38.0/source.properties"
+            sed -i 's|^AndroidVersion.PreviewSdkInt=.*|AndroidVersion.PreviewSdkInt=0|' "$SDK_PLATFORMS/android-38.0/source.properties"
+            sed -i 's|^AndroidVersion.BetaVersion=.*|AndroidVersion.BetaVersion=0|' "$SDK_PLATFORMS/android-38.0/source.properties"
+            sed -i 's|^AndroidVersion.ExtensionLevel=.*|AndroidVersion.ExtensionLevel=0|' "$SDK_PLATFORMS/android-38.0/source.properties"
+            sed -i 's|^Pkg.Desc=.*|Pkg.Desc=Android SDK Platform 38|' "$SDK_PLATFORMS/android-38.0/source.properties"
+          fi
+          yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
       - name: Setup Ruby and Fastlane for IzzyOnDroid
         # Never reference `secrets` in `if:`; restrict publishing steps to the repository owner.
         if: github.repository_owner == 'himyjan'
