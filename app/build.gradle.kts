@@ -60,10 +60,13 @@ android {
             // Play Store Variant: strip copyrighted icons/assets, disable Gateway User-Token RPC,
             // disable platform spoofing, disable Usage Access (PACKAGE_USAGE_STATS not declared),
             // and gate code/manifest entries cleanly for compliance.
+            // Do NOT request one-click battery optimization exemption — Android power management
+            // is respected; users are guided to standard App Info / Battery settings manually.
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
             buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "false")
+            buildConfigField("boolean", "ALLOW_ONE_CLICK_BATTERY_EXEMPTION", "false")
             matchingFallbacks.add("play")
             applicationIdSuffix = ".play"
         }
@@ -75,6 +78,7 @@ android {
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
             buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "true")
+            buildConfigField("boolean", "ALLOW_ONE_CLICK_BATTERY_EXEMPTION", "true")
             matchingFallbacks.add("github")
             applicationIdSuffix = ".github"
         }
