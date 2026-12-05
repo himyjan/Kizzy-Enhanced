@@ -164,6 +164,7 @@ fun Home(
     navigateTo: (AppRoute) -> Unit = {},
     hasUsageAccess: MutableState<Boolean>,
     hasNotificationAccess: MutableState<Boolean>,
+    enableUsageAccess: Boolean = false,
     onReloadHome: () -> Unit = {},
     viewModel: HomeScreenViewModel? = null,
 ) {
@@ -251,6 +252,7 @@ fun Home(
         navigateTo = navigateTo,
         hasUsageAccess = hasUsageAccess,
         hasNotificationAccess = hasNotificationAccess,
+        enableUsageAccess = enableUsageAccess,
         userVerified = user?.verified == true,
         onAddInstance = { instance ->
             Prefs.addHomeRpcInstance(instance)

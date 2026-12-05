@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
                         usageAccessStatus = usageAccessStatus,
                         notificationListenerAccess = notificationListenerAccess,
                         batteryOptimizationStatus = batteryOptimizationStatus,
+                        enableUsageAccess = BuildConfig.ENABLE_USAGE_ACCESS,
                         authTabLauncher = authTabLauncher,
                         onBindAuthTabCallback = { callback -> bindAuthTabCallback(callback) },
                     )

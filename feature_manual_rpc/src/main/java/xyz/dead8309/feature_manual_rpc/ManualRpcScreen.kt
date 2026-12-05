@@ -133,6 +133,7 @@ fun ManualRpcScreen(
     state: UiState,
     hasUsageAccess: Boolean,
     hasNotificationAccess: Boolean,
+    enableUsageAccess: Boolean = false,
     navigateToAppSelection: () -> Unit,
     onEvent: (UiEvent) -> Unit,
 ) {
@@ -177,14 +178,16 @@ fun ManualRpcScreen(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues)) {
-            AnimatedVisibility(visible = !hasUsageAccess) {
-                PreferencesHint(
-                    title = stringResource(id = R.string.usage_access),
-                    description = stringResource(id = R.string.usage_access_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
-                ) {
-                    if (!hasUsageAccess) {
-                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            if (enableUsageAccess) {
+                AnimatedVisibility(visible = !hasUsageAccess) {
+                    PreferencesHint(
+                        title = stringResource(id = R.string.usage_access),
+                        description = stringResource(id = R.string.usage_access_desc),
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                    ) {
+                        if (!hasUsageAccess) {
+                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        }
                     }
                 }
             }
@@ -204,7 +207,7 @@ fun ManualRpcScreen(
             SwitchBar(
                 title = stringResource(id = R.string.enable_manual_rpc),
                 isChecked = manualRpcRunning,
-                enabled = hasUsageAccess && hasNotificationAccess,
+                enabled = enableUsageAccess && hasUsageAccess && hasNotificationAccess,
             ) {
                 val targetEnabled = !manualRpcRunning
                 scope.launch {

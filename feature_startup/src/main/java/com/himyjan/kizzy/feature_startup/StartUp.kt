@@ -82,6 +82,7 @@ fun StartUp(
     mediaControlStatus: MutableState<Boolean>,
     batteryOptimizationStatus: MutableState<Boolean>,
     enableDirectApkInstall: Boolean = false,
+    enableUsageAccess: Boolean = false,
     navigateToLanguages: () -> Unit = {},
     navigateToLogin: () -> Unit = {},
     navigateToHome: () -> Unit = {},
@@ -202,29 +203,31 @@ fun StartUp(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                item {
-                    SetupCard(
-                        title = stringResource(id = R.string.usage_access),
-                        description = stringResource(id = R.string.usage_access_desc),
-                        status = usageAccessStatus.value,
-                    ) {
-                        val appInfoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        try {
-                            context.startActivity(appInfoIntent)
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                if (enableUsageAccess) {
+                    item {
+                        SetupCard(
+                            title = stringResource(id = R.string.usage_access),
+                            description = stringResource(id = R.string.usage_access_desc),
+                            status = usageAccessStatus.value,
+                        ) {
+                            val appInfoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            }
+                            try {
+                                context.startActivity(appInfoIntent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            }
                         }
                     }
-                }
-                item {
-                    SetupCard(
-                        title = stringResource(id = R.string.allow_usage_access),
-                        description = stringResource(id = R.string.allow_usage_access_desc),
-                        status = usageAccessStatus.value,
-                    ) {
-                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    item {
+                        SetupCard(
+                            title = stringResource(id = R.string.allow_usage_access),
+                            description = stringResource(id = R.string.allow_usage_access_desc),
+                            status = usageAccessStatus.value,
+                        ) {
+                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        }
                     }
                 }
                 item {
