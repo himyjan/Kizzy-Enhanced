@@ -1,11 +1,14 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
+import android.content.ComponentCallbacks2
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.LinkedHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Caches resolved small-image and channel/artist URLs per active media track/session.
@@ -20,6 +23,48 @@ class MediaSessionImageCache(
     private val maxEntries: Int = 64,
     private val ttlMs: Long = 10L * 60L * 1_000L,
 ) {
+
+    companion object {
+        /** Registry of all live cache instances so [App] can trim them all at once. */
+        private val instances = ConcurrentHashMap<MediaSessionImageCache, AtomicReference<Boolean>>()
+
+        /** Register an instance so [trimAll] can reach it. */
+        fun register(instance: MediaSessionImageCache) {
+            instances[instance] = AtomicReference(true)
+        }
+
+        /** Unregister when the instance is no longer needed (e.g. service destroyed). */
+        fun unregister(instance: MediaSessionImageCache) {
+            instances.remove(instance)
+        }
+
+        /** Trim every registered cache instance according to [level]. */
+        fun trimAll(level: Int) {
+            instances.keys.forEach { it.trimMemory(level) }
+        }
+    }
+
+    /**
+     * Trim this cache according to system memory level.
+     *
+     * Android 18 (API 38) calls [android.content.ComponentCallbacks2.onTrimMemory] when the
+     * app enters background or the system is under memory pressure. On
+     * `TRIM_MEMORY_BACKGROUND`, `TRIM_MEMORY_UI_HIDDEN`, `TRIM_MEMORY_RUNNING_CRITICAL`,
+     * or `TRIM_MEMORY_COMPLETE`, clear the entire cache so decoded cover art / avatar
+     * bitmaps are not retained while the process runs as a background foreground service
+     * under a cgroup v2 memory limit.
+     */
+    fun trimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            clear()
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            // Running low: evict expired entries only, keep hot entries for quick resume.
+            pruneExpiredLocked(System.currentTimeMillis())
+        }
+    }
 
     data class CachedMediaVisuals(
         val smallImageKey: String?,

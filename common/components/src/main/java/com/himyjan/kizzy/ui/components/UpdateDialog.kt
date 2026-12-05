@@ -400,6 +400,8 @@ private fun launchInstaller(context: Context, downloadId: Long, dm: DownloadMana
             Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Android 18 (API 38): explicitly grant read URI permission so the package
+                // installer can open the content:// APK URI.
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
         )

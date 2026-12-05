@@ -194,6 +194,15 @@ private fun Context.copyToClipboard(text: String) {
     Toast.makeText(this, "Log copied to clipboard", Toast.LENGTH_SHORT).show()
 }
 
+/**
+ * Shares crash log text via ACTION_SEND.
+ *
+ * NOTE: This carries only text/plain (no content:// URI), so no explicit URI grant flag is
+ * required on API 38+. If a file:// or content:// URI is ever attached here, add
+ * Intent.FLAG_GRANT_READ_URI_PERMISSION (and FLAG_GRANT_WRITE_URI_PERMISSION if the receiver
+ * needs to write) — Android 18 (API 38) no longer auto-grants URI permissions on
+ * ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_IMAGE_CAPTURE.
+ */
 private fun Context.shareText(text: String) {
     val sendIntent = Intent().apply {
         action = Intent.ACTION_SEND

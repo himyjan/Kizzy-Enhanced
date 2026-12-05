@@ -2,6 +2,7 @@ package com.himyjan.kizzy
 
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -38,7 +39,7 @@ import java.io.StringWriter
 import kotlin.system.exitProcess
 
 @HiltAndroidApp
-class App : Application(), Configuration.Provider {
+class App : Application(), Configuration.Provider, ComponentCallbacks2 {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
@@ -95,6 +96,10 @@ class App : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        // Register component lifecycle callbacks so onTrimMemory is dispatched by the system
+        // when the app transitions to background/foreground or enters memory-constrained states.
+        registerComponentCallbacks(this)
+
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
@@ -108,6 +113,9 @@ class App : Application(), Configuration.Provider {
                 StrictMode.VmPolicy.Builder()
                     .detectLeakedSqlLiteObjects()
                     .detectLeakedClosableObjects()
+                    // Android 18 (API 38): detect implicit URI permission grants on
+                    // ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_IMAGE_CAPTURE etc.
+                    .detectImplicitUriPermissionGrant()
                     .penaltyLog()
                     .build()
             )
@@ -191,5 +199,55 @@ class App : Application(), Configuration.Provider {
                 exitProcess(2)
             }
         }
+    }
+
+    /**
+     * Android 18 (API 38) memory trim callback.
+     *
+     * When the system is under memory pressure or the app transitions to background,
+     * [ComponentCallbacks2.onTrimMemory] is invoked. Forward the level to all in-memory
+     * caches so they can release rebuildable bitmaps / decoded images before the process
+     * hits an elevated background memory limit or is OOM-killed.
+     *
+     * NOTE: Do NOT call System.gc() here. Android 18 ART uses time-triggered GC by default
+     * and will reclaim idle memory automatically. Manual System.gc() can cause stop-the-world
+     * pauses and does not improve background memory footprint under cgroup v2 limits.
+     */
+    override fun onTrimMemory(level: Int) {
+        Log.d(LogTags.APP, "onTrimMemory(level=$level)")
+
+        when (level) {
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
+            ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
+            ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                // Release rebuildable image caches first.
+                com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
+                com.himyjan.kizzy.ui.components.AppIconCache.trimMemory(level)
+            }
+            ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
+                // Process is about to be killed; best-effort flush.
+                com.himyjan.kizzy.feature_rpc_base.services.MediaSessionImageCache.Companion.trimAll(level)
+                com.himyjan.kizzy.ui.components.AppIconCache.trimMemory(level)
+            }
+            else -> {
+                // TRIM_MEMORY_RUNNING_MODERATE or other levels: keep caches, system is not
+                // under critical pressure yet.
+            }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        // No-op: configuration changes do not affect memory cache policy.
+    }
+
+    override fun onLowMemory() {
+        // Equivalent to TRIM_MEMORY_COMPLETE; release all rebuildable caches.
+        onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+    }
+
+    override fun onTerminate() {
+        unregisterComponentCallbacks(this)
+        super.onTerminate()
     }
 }

@@ -520,6 +520,9 @@ class MediaRpcService : Service(), RpcTargetHost {
         mediaPauseBridge = MediaPauseBridge(applicationContext)
         AppUtils.registerRpcService(this)
         PauseRpcHostRegistry.register(this)
+        // Register image cache so App.onTrimMemory can evict cover art / avatars
+        // when Android 18 background memory pressure triggers TRIM_MEMORY_BACKGROUND.
+        MediaSessionImageCache.register(sessionImageCache)
         createNotificationChannel()
         val basicNotification = NotificationCompat.Builder(
             this,
@@ -1919,6 +1922,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     override fun onDestroy() {
+        // Unregister from App trim-memory registry before clearing.
+        MediaSessionImageCache.unregister(sessionImageCache)
         sessionImageCache.clear()
         if (::mediaPauseBridge.isInitialized) mediaPauseBridge.onSessionDestroyed()
         stopTimelineUpdates()

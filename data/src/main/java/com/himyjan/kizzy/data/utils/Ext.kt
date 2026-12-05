@@ -302,6 +302,13 @@ fun Context.shareAsFile(content: String?, fileName: String) {
 }
 
 /** Launches a chooser share intent for [file] via [FileProvider]. */
+/**
+ * Shares a file via ACTION_SEND through FileProvider.
+ *
+ * Android 18 (API 38): the system no longer auto-grants URI read permission on
+ * ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_IMAGE_CAPTURE. We explicitly add
+ * [Intent.FLAG_GRANT_READ_URI_PERMISSION] so the receiving app can open the content:// URI.
+ */
 fun Context.shareFile(file: File?) {
     if (file == null || !file.exists()) return
     val _ = runCatching {

@@ -54,6 +54,37 @@ object AppIconCache {
     fun peek(packageName: String, sizePx: Int): Bitmap? =
         synchronized(lock) { bitmaps.get("$packageName@$sizePx") }
 
+    /**
+     * Trim icon cache when system memory is low.
+     *
+     * Android 18 (API 38) delivers [android.content.ComponentCallbacks2.onTrimMemory] to the
+     * application when the process enters background or runs under an elevated memory limit.
+     * Evict all cached bitmaps on `TRIM_MEMORY_BACKGROUND` / `TRIM_MEMORY_UI_HIDDEN` /
+     * `TRIM_MEMORY_COMPLETE` so decoded app icons do not remain resident while the process
+     * runs as a background foreground service.
+     */
+    fun trimMemory(level: Int) {
+        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            synchronized(lock) {
+                bitmaps.evictAll()
+            }
+        } else if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            // Running low: shrink to half capacity to reduce resident footprint while keeping
+            // hot icons available for quick resume.
+            synchronized(lock) {
+                // LruCache.size() is a method (not a Kotlin property); evict roughly half.
+                val size = bitmaps.size()
+                if (size > MAX_CACHED / 2) {
+                    val keys = bitmaps.snapshot().keys.take(size - MAX_CACHED / 2)
+                    keys.forEach { bitmaps.remove(it) }
+                }
+            }
+        }
+    }
+
     /** Reads the icon of an app and scales it down to the given size. */
     suspend fun load(context: Context, packageName: String, sizePx: Int): Bitmap? =
         withContext(Dispatchers.IO) {
