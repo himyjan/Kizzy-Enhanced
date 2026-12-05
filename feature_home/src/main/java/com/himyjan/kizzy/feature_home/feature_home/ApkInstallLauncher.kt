@@ -84,6 +84,9 @@ class ApkInstallLauncher @Inject constructor(
             val apkUri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(apkUri, APK_MIME_TYPE)
+                // Android 18 (API 38): explicitly grant read URI permission so the package
+                // installer can open the content:// APK URI. Implicit grants are no longer added
+                // automatically for file-view intents.
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 if (needsNewTaskFlag) {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

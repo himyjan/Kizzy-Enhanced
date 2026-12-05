@@ -27,6 +27,12 @@ import com.himyjan.kizzy.feature_settings.R
  * Loads Discord's login page in a WebView. After the user logs in, uses JS hooks
  * to extract Discord's session token from localStorage/cookies (no OAuth2 flow).
  * Returns the token via activity result.
+ *
+ * Android 18 (API 38) compatibility:
+ *   - WebSettings.getAllowContentAccess() defaults to false for apps targeting API 38+,
+ *     blocking content:// URIs in WebView. This activity only loads
+ *     https://discord.com/login (https scheme), so it is NOT affected by this change.
+ *   - No content:// URIs are loaded into this WebView; no setAllowContentAccess(true) is needed.
  */
 class WebViewActivity : ComponentActivity() {
 

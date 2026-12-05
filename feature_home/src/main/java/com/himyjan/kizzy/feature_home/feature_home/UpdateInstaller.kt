@@ -48,6 +48,8 @@ fun buildInstallerLaunchPlan(
 
     val installIntent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(apkUri, APK_MIME_TYPE)
+        // Android 18 (API 38): explicitly grant read URI permission so the package
+        // installer can open the content:// APK URI.
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
