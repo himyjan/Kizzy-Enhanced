@@ -151,9 +151,15 @@ jobs:
       - name: Read current compileSdk version
         id: current-compilesdk
         run: |
+          # Support both release(38) (AGP DSL block) and compileSdk = 38 (numeric shorthand)
           CURRENT_SDK=$(grep -oP 'release\(\K[0-9]+' \
             build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt 2>/dev/null \
             | head -n 1 || true)
+          if [ -z "$CURRENT_SDK" ]; then
+            CURRENT_SDK=$(grep -oP 'compileSdk[[:space:]]*=\s*\K[0-9]+' \
+              build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt 2>/dev/null \
+              | head -n 1 || true)
+          fi
           echo "current=$CURRENT_SDK" >> "$GITHUB_OUTPUT"
 
       - name: Resolve latest Android compileSdk API level
@@ -181,7 +187,10 @@ jobs:
           NEW_SDK="${{ steps.latest-compilesdk.outputs.latest }}"
           echo "Updating compileSdk from API $OLD_SDK to API $NEW_SDK"
 
+          # Update both release(38) block form and compileSdk = 38 numeric shorthand
           sed -i "s/release(${OLD_SDK})/release(${NEW_SDK})/g" \
+            build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt
+          sed -i -E "s/compileSdk[[:space:]]*=\s*${OLD_SDK}/compileSdk = ${NEW_SDK}/g" \
             build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt
 
       - name: Detect modified or new target files

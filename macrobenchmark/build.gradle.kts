@@ -9,15 +9,11 @@ kotlin {
 
 android {
     namespace = "com.himyjan.kizzy.macrobenchmark"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
-    }
+    compileSdk = 38
 
     defaultConfig {
         minSdk = 28
-        targetSdk = 37
+        targetSdk = 38
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 🔓 Allow macrobenchmark to run on a rooted physical device
