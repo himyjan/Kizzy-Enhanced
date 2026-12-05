@@ -339,7 +339,7 @@ fun StartUp(
             val allMandatoryComplete = prefsReady && hasDiscordLogin &&
                 batteryOptimizationStatus.value &&
                 notificationPostingPerm &&
-                usageAccessStatus.value &&
+                (!enableUsageAccess || usageAccessStatus.value) &&
                 mediaControlStatus.value
 
             val anyToken = (prefsState[Prefs.TOKEN] as? String)
