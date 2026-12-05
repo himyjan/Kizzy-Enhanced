@@ -230,6 +230,7 @@ internal fun Kizzy(
                         batteryOptimizationStatus = batteryOptimizationStatus,
                         enableDirectApkInstall = BuildConfig.ENABLE_DIRECT_APK_INSTALL,
                         enableUsageAccess = enableUsageAccess,
+                        allowOneClickBatteryExemption = BuildConfig.ALLOW_ONE_CLICK_BATTERY_EXEMPTION,
                         navigateToLanguages = { navigateTo(AppRoute.Languages) },
                         navigateToHome = {
                             Prefs[Prefs.IS_FIRST_LAUNCHED] = false
