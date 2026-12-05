@@ -336,7 +336,7 @@ fun StartUp(
             val hasDiscordLogin =
                 (prefsState[Prefs.TOKEN] as? String)?.isNotBlank() == true ||
                     (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.isNotBlank() == true
-            val allMandatoryComplete = prefsReady && hasDiscordLogin &&
+            val allMandatoryComplete = prefsReady &&
                 batteryOptimizationStatus.value &&
                 notificationPostingPerm &&
                 (!enableUsageAccess || usageAccessStatus.value) &&
