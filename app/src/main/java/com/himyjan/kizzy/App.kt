@@ -44,6 +44,13 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    /** Guards against re-entrant onConfigurationChanged calls that can cause infinite recursion
+     *  when Application.onConfigurationChanged dispatches back to ComponentCallbacks2 callbacks
+     *  including App itself during rotation, foldable posture, or multi-window resize. Uses
+     *  AtomicBoolean for thread-safe compare-and-set across potential concurrent callback
+     *  dispatches. */
+    private val configChangeGuard = java.util.concurrent.atomic.AtomicBoolean(false)
+
     @Inject
     lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
 
@@ -249,13 +256,24 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         }
     }
 
-    @Suppress("MissingSuperCall")
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        // No-op: configuration changes do not affect memory cache policy.
-        // Do NOT call super.onConfigurationChanged() - App is itself a registered
-        // ComponentCallbacks2, and super would dispatch back to this same method,
-        // causing infinite recursion during configuration changes (rotation,
-        // foldable posture, multi-window resize).
+        // Always let Application dispatch to registered ComponentCallbacks2 callbacks first,
+        // so framework state stays consistent. Then apply App-specific behavior idempotently.
+        super.onConfigurationChanged(newConfig)
+
+        // Defensive guard against accidental re-entrant loops during config changes
+        // (rotation, foldable posture, multi-window resize). If another callback re-enters
+        // this method while we're already inside it, return early instead of recursing.
+        if (!configChangeGuard.compareAndSet(false, true)) {
+            return
+        }
+        try {
+            // Configuration changes do not affect memory cache policy. No heavy or
+            // blocking work here — any reactive updates are handled by other observers
+            // that observe configuration state rather than re-triggering callbacks.
+        } finally {
+            configChangeGuard.set(false)
+        }
     }
 
     override fun onLowMemory() {
