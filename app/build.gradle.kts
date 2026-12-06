@@ -11,7 +11,7 @@ plugins {
 val libsCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val enableAbiSplits = providers.gradleProperty("enableAbiSplits")
     .map { it.toBoolean() }
-    .orElse(true)
+    .orElse(false)
 
 val gamesApiUrl = providers.gradleProperty("GAMES_API_URL")
     .orElse("https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/refs/heads/master/games.json")
@@ -42,7 +42,8 @@ android {
 
         splits {
             abi {
-                // Controlled via -PenableAbiSplits=true for GitHub APKs and =false for Play AABs.
+                // Disabled by default: AAB handles multiple architectures natively.
+                // Enable only via -PenableAbiSplits=true for GitHub split-APK distribution.
                 isEnable = enableAbiSplits.get()
                 reset()
                 include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
