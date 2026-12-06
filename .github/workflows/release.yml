@@ -22,6 +22,11 @@ jobs:
   build:
     name: Build Signed Release Artifacts
     runs-on: ubuntu-latest
+    # Expose signing credentials to every step in the job (including Gradle builds, R8 analysis, and apksigner/jarsigner/bundletool).
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -89,9 +94,6 @@ jobs:
       - name: Decode release signing keystore and validate signing secrets
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_B64:-}" ]; then
@@ -107,7 +109,14 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           printf "%s" "$KEYSTORE_B64" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
-          echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+          # Persist KEYSTORE_FILE and normalized signing variables for all subsequent steps.
+          {
+            echo "KEYSTORE_FILE=$KEYSTORE_PATH"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -264,10 +273,6 @@ jobs:
           curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$RUNNER_TEMP/bundletool.jar"
 
       - name: Collect, Sign, and Verify Release APKs and Bundle
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
@@ -321,6 +326,10 @@ jobs:
             "$APKSIGNER" verify --verbose "$DEST_APK"
           done < <(find "$RAW_APK_DIR" -maxdepth 2 -name "*.apk" -type f -print0)
 
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "ERROR: No APKs were generated in $RAW_APK_DIR" >&2
+            exit 1
+          fi
           if [ "$APK_COUNT" -le 1 ]; then
             echo "WARNING: Only $APK_COUNT APK was generated in $RAW_APK_DIR. Check how -PenableAbiSplits=true is handled in app/build.gradle(.kts)." >&2
           fi
@@ -593,7 +602,16 @@ jobs:
           fi
 
       - name: Generate changelog
-        run: chmod +x .github/scripts/generate-changelog.sh && .github/scripts/generate-changelog.sh
+        run: |
+          set -euo pipefail
+          if [ -f ".github/scripts/generate-changelog.sh" ]; then
+            chmod +x .github/scripts/generate-changelog.sh
+            .github/scripts/generate-changelog.sh
+          fi
+          # Ensure changelog.md exists so downstream notes assembly and artifact upload never fail.
+          if [ ! -f "changelog.md" ]; then
+            printf "## Changelog\n\nRelease %s (%s).\n" "${VERSION_NAME}" "${VERSION_CODE}" > changelog.md
+          fi
 
       - name: Generate Release Notes Body
         id: release_notes
@@ -714,6 +732,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: performance-reports
+          if-no-files-found: ignore
           path: |
             build/reports/r8-*.txt
             build/reports/problems-githubRelease.html
@@ -741,12 +760,12 @@ jobs:
           [ -f "$PLAY_AAB_FILE" ] && cp "$PLAY_AAB_FILE" "$STAGE_DIR/"
           [ -f "release.json" ] && cp "release.json" "$STAGE_DIR/"
 
-          if [ -d "$RUNNER_TEMP/delta-patches" ]; then
-            cp "$RUNNER_TEMP/delta-patches"/*.hdiff "$STAGE_DIR/" 2>/dev/null || true
+          if [ -d "$RUNNER_TEMP/delta-patches" ] && compgen -G "$RUNNER_TEMP/delta-patches/*.hdiff" >/dev/null; then
+            cp "$RUNNER_TEMP/delta-patches"/*.hdiff "$STAGE_DIR/"
           fi
 
-          if [ -d "$RUNNER_TEMP/entry-deltas" ]; then
-            cp "$RUNNER_TEMP/entry-deltas"/*.zip "$STAGE_DIR/" 2>/dev/null || true
+          if [ -d "$RUNNER_TEMP/entry-deltas" ] && compgen -G "$RUNNER_TEMP/entry-deltas/*.zip" >/dev/null; then
+            cp "$RUNNER_TEMP/entry-deltas"/*.zip "$STAGE_DIR/"
           fi
 
           echo "=== Staged Release Assets ==="
