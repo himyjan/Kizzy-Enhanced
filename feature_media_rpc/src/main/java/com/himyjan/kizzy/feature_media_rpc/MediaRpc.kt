@@ -383,41 +383,26 @@ fun MediaRPCContent(
     }
 
     Scaffold(
-                .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            content = {
-                Column {
-                LargeTopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                    },
-                    navigationIcon = { BackButton { onBackPressed() } },
-                    actions = {
-                        IconButton(onClick = { isSearchBarVisible = true }) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_search),
-                                contentDescription = stringResource(id = R.string.search)
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior
-                )
-                AnimatedVisibility(visible = isSearchBarVisible) {
-                    SearchBar(
-                        text = searchText,
-                        onTextChanged = { searchText = it },
-                        onClose = {
-                            isSearchBarVisible = false
-                            searchText = ""
-                        },
-                        placeholder = stringResource(id = R.string.search_placeholder),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            LargeTopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium,
                     )
-                }
-            }
+                },
+                navigationIcon = { BackButton { onBackPressed() } },
+                actions = {
+                    IconButton(onClick = { isSearchBarVisible = true }) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_search),
+                            contentDescription = stringResource(id = R.string.search)
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues)) {
