@@ -250,8 +250,11 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
         // No-op: configuration changes do not affect memory cache policy.
+        // Do NOT call super.onConfigurationChanged() - App is itself a registered
+        // ComponentCallbacks2, and super would dispatch back to this same method,
+        // causing infinite recursion during configuration changes (rotation,
+        // foldable posture, multi-window resize).
     }
 
     override fun onLowMemory() {
