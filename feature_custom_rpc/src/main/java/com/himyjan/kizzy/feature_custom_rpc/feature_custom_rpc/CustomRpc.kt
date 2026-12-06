@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,6 +94,7 @@ import com.himyjan.kizzy.feature_custom_rpc.components.sheet.ShareConfig
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.ui.theme.LocalWindowWidthState
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.RpcField
 import com.himyjan.kizzy.ui.components.SwitchBar
@@ -192,6 +195,14 @@ fun CustomRpcScreen(
         Prefs.getHomeRpcInstances().firstOrNull { it.id == targetInstanceId }?.displayLabel(context) ?: defaultTitle
     }
 
+    // Read existing window width state from SettingsProvider (no new dependency needed).
+    val widthSizeClass = LocalWindowWidthState.current
+    val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
+
+    // Declare selectedTab before layout branch so both single-column and two-pane
+    // layouts share the same tab state across rotation / multi-window resize.
+    var selectedTab by remember { mutableStateOf(0) }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackBarHostState) },
         modifier = Modifier
@@ -222,48 +233,116 @@ fun CustomRpcScreen(
                     }
                 })
         }) { padding ->
-        var selectedTab by remember { mutableStateOf(0) }
+        if (isExpanded) {
+            // Two-pane layout for tablets, foldables (expanded), and desktop windows.
+            // Left pane: tabs + form fields. Right pane: RPC preview.
+            Row(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.5f)
+                        .fillMaxHeight(),
+                ) {
+                    PrimaryTabRow(
+                        selectedTabIndex = selectedTab,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Tab(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            icon = {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_edit),
+                                    contentDescription = "Custom RPC",
+                                    modifier = Modifier.size(24.dp),
+                                    tint = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            text = { Text(text = stringResource(id = R.string.rpc_tab_custom_settings)) }
+                        )
+                        Tab(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            icon = {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_sports_esports),
+                                    contentDescription = "Console RPC",
+                                    modifier = Modifier.size(24.dp),
+                                    tint = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            text = { Text(text = stringResource(id = R.string.rpc_tab_console_presets)) }
+                        )
+                    }
 
-        Column(modifier = Modifier.padding(padding).imePadding()) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_edit),
-                            contentDescription = "Custom RPC",
-                            modifier = Modifier.size(24.dp),
-                            tint = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    RpcTextFieldsColumn(
+                        snackBarHostState = snackBarHostState,
+                        uiState = state,
+                        onEvent = onEvent,
+                        selectedTab = selectedTab,
+                        onPresetSelected = { selectedTab = 0 }
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(0.5f)
+                        .fillMaxHeight(),
+                ) {
+                    // Right pane: RPC preview area for expanded layout.
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.custom_rpc_preview_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    },
-                    text = { Text(text = stringResource(id = R.string.rpc_tab_custom_settings)) }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_sports_esports),
-                            contentDescription = "Console RPC",
-                            modifier = Modifier.size(24.dp),
-                            tint = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    text = { Text(text = stringResource(id = R.string.rpc_tab_console_presets)) }
+                    }
+                }
+            }
+        } else {
+            // Single-column layout for compact phones.
+            Column(modifier = Modifier.padding(padding).imePadding()) {
+                PrimaryTabRow(
+                    selectedTabIndex = selectedTab,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_edit),
+                                contentDescription = "Custom RPC",
+                                modifier = Modifier.size(24.dp),
+                                tint = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        text = { Text(text = stringResource(id = R.string.rpc_tab_custom_settings)) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_sports_esports),
+                                contentDescription = "Console RPC",
+                                modifier = Modifier.size(24.dp),
+                                tint = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        text = { Text(text = stringResource(id = R.string.rpc_tab_console_presets)) }
+                    )
+                }
+
+                RpcTextFieldsColumn(
+                    snackBarHostState = snackBarHostState,
+                    uiState = state,
+                    onEvent = onEvent,
+                    selectedTab = selectedTab,
+                    onPresetSelected = { selectedTab = 0 }
                 )
             }
-
-            RpcTextFieldsColumn(
-                snackBarHostState = snackBarHostState,
-                uiState = state,
-                onEvent = onEvent,
-                selectedTab = selectedTab,
-                onPresetSelected = { selectedTab = 0 }
-            )
         }
     }
 }

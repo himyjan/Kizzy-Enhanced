@@ -31,9 +31,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.window)
     implementation(libs.material3.adaptive)
+    implementation(libs.material3.wsc)
     implementation(projects.featureRpcBase)
     implementation(projects.featureProfile)
     implementation(projects.common.resources)
+    implementation(projects.theme)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)

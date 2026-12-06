@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +45,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.data.utils.AppsInfo
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.resources.R
@@ -52,6 +55,7 @@ import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SearchBar
 import com.himyjan.kizzy.ui.components.SwitchBar
 import com.himyjan.kizzy.ui.components.preference.PreferencesHint
+import com.himyjan.kizzy.ui.theme.LocalWindowWidthState
 
 /**
  * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
@@ -77,6 +81,10 @@ fun AppsRPC(
     val rpcManager = remember(context) { RpcManager.getInstance(context) }
     val activeRpc by rpcManager.activeRpc.collectAsStateWithLifecycle()
     val serviceEnabled = RpcType.AppDetectionRpc in activeRpc
+
+    // Read existing window width state from SettingsProvider (no new dependency needed).
+    val widthSizeClass = LocalWindowWidthState.current
+    val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
 
     LaunchedEffect(rpcManager) {
         rpcManager.refreshFromServices()
@@ -142,90 +150,135 @@ fun AppsRPC(
             }
         },
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            if (state.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
+        if (isExpanded) {
+            // Two-pane layout for tablets, foldables (expanded), and desktop windows.
+            // Left pane: app list / settings. Right pane: preview / detail.
+            Row(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .fillMaxHeight(),
                 ) {
-                    CircularWavyProgressIndicator(progress = { Float.NaN })
+                    AppsListContent(
+                        state = state,
+                        updateAppEnabled = updateAppEnabled,
+                        onAppActivityTypeChanged = onAppActivityTypeChanged,
+                        activityType = activityType,
+                        filteredApps = filteredApps,
+                        enableUsageAccess = enableUsageAccess,
+                        hasUsageAccess = hasUsageAccess,
+                        context = context,
+                        rpcManager = rpcManager,
+                        serviceEnabled = serviceEnabled,
+                        selectAllApps = selectAllApps,
+                        deselectAllApps = deselectAllApps,
+                    )
                 }
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    if (enableUsageAccess) {
-                        item(key = "usage_access_hint") {
-                            AnimatedVisibility(visible = !hasUsageAccess) {
-                                PreferencesHint(
-                                    title = stringResource(id = R.string.usage_access),
-                                    description = stringResource(id = R.string.usage_access_desc),
-                                    icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                Column(
+                    modifier = Modifier
+                        .weight(0.55f)
+                        .fillMaxHeight(),
+                ) {
+                    // Right pane placeholder: preview / detail area for expanded layout.
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.apps_rpc_detail_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            // Single-column layout for compact phones.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                if (state.isLoading) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularWavyProgressIndicator(progress = { Float.NaN })
+                    }
+                } else {
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        if (enableUsageAccess) {
+                            item(key = "usage_access_hint") {
+                                AnimatedVisibility(visible = !hasUsageAccess) {
+                                    PreferencesHint(
+                                        title = stringResource(id = R.string.usage_access),
+                                        description = stringResource(id = R.string.usage_access_desc),
+                                        icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                                    ) {
+                                        openUsageAccessSettingsSafely(context)
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "enable_apps_rpc_switch") {
+                            SwitchBar(
+                                title = stringResource(id = R.string.enable_app_detection_rpc),
+                                isChecked = serviceEnabled,
+                                enabled = enableUsageAccess && hasUsageAccess,
+                            ) {
+                                val nextEnabled = !serviceEnabled
+                                if (nextEnabled) {
+                                    if (enableUsageAccess && !hasUsageAccess) {
+                                        openUsageAccessSettingsSafely(context)
+                                        return@SwitchBar
+                                    }
+                                    rpcManager.switchTo(RpcType.AppDetectionRpc, add = true)
+                                } else {
+                                    rpcManager.stopRpcTypes(setOf(RpcType.AppDetectionRpc))
+                                }
+                            }
+                        }
+
+                        item(key = "apps_select_all_buttons") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(15.dp, 8.dp)
+                            ) {
+                                TextButton(
+                                    onClick = { selectAllApps() },
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    openUsageAccessSettingsSafely(context)
+                                    Text(text = stringResource(id = R.string.turn_on_all_apps))
+                                }
+                                TextButton(
+                                    onClick = { deselectAllApps() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(text = stringResource(id = R.string.turn_off_all_apps))
                                 }
                             }
                         }
-                    }
 
-                    item(key = "enable_apps_rpc_switch") {
-                        SwitchBar(
-                            title = stringResource(id = R.string.enable_app_detection_rpc),
-                            isChecked = serviceEnabled,
-                            enabled = enableUsageAccess && hasUsageAccess,
-                        ) {
-                            val nextEnabled = !serviceEnabled
-                            if (nextEnabled) {
-                                if (enableUsageAccess && !hasUsageAccess) {
-                                    openUsageAccessSettingsSafely(context)
-                                    return@SwitchBar
-                                }
-                                rpcManager.switchTo(RpcType.AppDetectionRpc, add = true)
-                            } else {
-                                rpcManager.stopRpcTypes(setOf(RpcType.AppDetectionRpc))
-                            }
-                        }
-                    }
-
-                    item(key = "apps_select_all_buttons") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(15.dp, 8.dp)
-                        ) {
-                            TextButton(
-                                onClick = { selectAllApps() },
-                                modifier = Modifier.weight(1f)
+                        items(
+                            count = filteredApps.size,
+                            key = { index -> filteredApps[index].pkg },
+                        ) { index ->
+                            val app = filteredApps[index]
+                            AppsItem(
+                                name = app.name,
+                                pkg = app.pkg,
+                                isChecked = state.enabledApps[app.pkg] ?: false,
+                                onClick = { updateAppEnabled(app.pkg) }
                             ) {
-                                Text(text = stringResource(id = R.string.turn_on_all_apps))
+                                ActivityTypeChip(
+                                    selectedTypeId = state.activityTypes[app.pkg],
+                                    detectedTypeId = ActivityTypeResolver.knownType(app.pkg) ?: activityType,
+                                    onSelect = { onAppActivityTypeChanged(app.pkg, it) },
+                                )
                             }
-                            TextButton(
-                                onClick = { deselectAllApps() },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(text = stringResource(id = R.string.turn_off_all_apps))
-                            }
-                        }
-                    }
-
-                    items(
-                        count = filteredApps.size,
-                        key = { index -> filteredApps[index].pkg },
-                    ) { index ->
-                        val app = filteredApps[index]
-                        AppsItem(
-                            name = app.name,
-                            pkg = app.pkg,
-                            isChecked = state.enabledApps[app.pkg] ?: false,
-                            onClick = { updateAppEnabled(app.pkg) }
-                        ) {
-                            ActivityTypeChip(
-                                selectedTypeId = state.activityTypes[app.pkg],
-                                detectedTypeId = ActivityTypeResolver.knownType(app.pkg) ?: activityType,
-                                onSelect = { onAppActivityTypeChanged(app.pkg, it) },
-                            )
                         }
                     }
                 }
@@ -254,4 +307,100 @@ private fun openUsageAccessSettingsSafely(context: Context) {
         context.getString(R.string.usage_access),
         Toast.LENGTH_SHORT,
     ).show()
+}
+
+/**
+ * Extracted app-list content used in both single-column (phone) and left pane (expanded) layouts.
+ * Keeping this as a separate composable ensures state (e.g., search text, toggles) is preserved
+ * when switching between one-pane and two-pane layouts on rotation or multi-window resize.
+ */
+@Composable
+private fun AppsListContent(
+    state: AppsState,
+    updateAppEnabled: (String) -> Unit,
+    onAppActivityTypeChanged: (String, Int?) -> Unit,
+    activityType: Int,
+    filteredApps: List<AppsInfo>,
+    enableUsageAccess: Boolean,
+    hasUsageAccess: Boolean,
+    context: Context,
+    rpcManager: RpcManager,
+    serviceEnabled: Boolean,
+    selectAllApps: () -> Unit,
+    deselectAllApps: () -> Unit,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (enableUsageAccess) {
+            item(key = "usage_access_hint") {
+                AnimatedVisibility(visible = !hasUsageAccess) {
+                    PreferencesHint(
+                        title = stringResource(id = R.string.usage_access),
+                        description = stringResource(id = R.string.usage_access_desc),
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps_outage),
+                    ) {
+                        openUsageAccessSettingsSafely(context)
+                    }
+                }
+            }
+        }
+
+        item(key = "enable_apps_rpc_switch") {
+            SwitchBar(
+                title = stringResource(id = R.string.enable_app_detection_rpc),
+                isChecked = serviceEnabled,
+                enabled = enableUsageAccess && hasUsageAccess,
+            ) {
+                val nextEnabled = !serviceEnabled
+                if (nextEnabled) {
+                    if (enableUsageAccess && !hasUsageAccess) {
+                        openUsageAccessSettingsSafely(context)
+                        return@SwitchBar
+                    }
+                    rpcManager.switchTo(RpcType.AppDetectionRpc, add = true)
+                } else {
+                    rpcManager.stopRpcTypes(setOf(RpcType.AppDetectionRpc))
+                }
+            }
+        }
+
+        item(key = "apps_select_all_buttons") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(15.dp, 8.dp)
+            ) {
+                TextButton(
+                    onClick = { selectAllApps() },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = stringResource(id = R.string.turn_on_all_apps))
+                }
+                TextButton(
+                    onClick = { deselectAllApps() },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = stringResource(id = R.string.turn_off_all_apps))
+                }
+            }
+        }
+
+        items(
+            count = filteredApps.size,
+            key = { index -> filteredApps[index].pkg },
+        ) { index ->
+            val app = filteredApps[index]
+            AppsItem(
+                name = app.name,
+                pkg = app.pkg,
+                isChecked = state.enabledApps[app.pkg] ?: false,
+                onClick = { updateAppEnabled(app.pkg) }
+            ) {
+                ActivityTypeChip(
+                    selectedTypeId = state.activityTypes[app.pkg],
+                    detectedTypeId = ActivityTypeResolver.knownType(app.pkg) ?: activityType,
+                    onSelect = { onAppActivityTypeChanged(app.pkg, it) },
+                )
+            }
+        }
+    }
 }

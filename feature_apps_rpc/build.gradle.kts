@@ -24,10 +24,12 @@ dependencies {
     implementation(projects.featureRpcBase)
     implementation(projects.data)
     implementation(projects.common.preference)
+    implementation(projects.theme)
     
     implementation(libs.activity.compose)
     implementation(libs.window)
     implementation(libs.material3.adaptive)
+    implementation(libs.material3.wsc)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)
