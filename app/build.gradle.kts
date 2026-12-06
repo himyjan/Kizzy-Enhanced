@@ -221,6 +221,9 @@ dependencies {
     // Jetpack Glance - home screen widget (Android 14–18 best practice)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+
+    // Jetpack WindowManager - foldable posture detection
+    implementation(libs.window)
 }
 
 configurations {

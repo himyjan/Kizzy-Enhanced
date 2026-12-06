@@ -10,6 +10,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -56,6 +59,8 @@ import com.himyjan.kizzy.ui.components.SearchBar
 import com.himyjan.kizzy.ui.components.SwitchBar
 import com.himyjan.kizzy.ui.components.preference.PreferencesHint
 import com.himyjan.kizzy.ui.theme.LocalWindowWidthState
+import com.himyjan.kizzy.ui.theme.LocalFoldingState
+import com.himyjan.kizzy.ui.theme.FoldingUiState
 
 /**
  * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
@@ -84,7 +89,8 @@ fun AppsRPC(
 
     // Read existing window width state from SettingsProvider (no new dependency needed).
     val widthSizeClass = LocalWindowWidthState.current
-    val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
+    val foldingState = LocalFoldingState.current
+    val useTwoPane = widthSizeClass == WindowWidthSizeClass.Expanded || foldingState.isBookPosture
 
     LaunchedEffect(rpcManager) {
         rpcManager.refreshFromServices()
@@ -150,9 +156,20 @@ fun AppsRPC(
             }
         },
     ) { paddingValues ->
-        if (isExpanded) {
+        if (useTwoPane) {
             // Two-pane layout for tablets, foldables (expanded), and desktop windows.
             // Left pane: app list / settings. Right pane: preview / detail.
+            // Hinge avoidance: when separating (isSeparating), reserve space between panes
+            // so controls and text never sit on the fold line.
+            val density = LocalDensity.current
+            val hingePaddingDp = if (foldingState.isSeparating && foldingState.hingeBoundsPx != null) {
+                with(density) {
+                    (foldingState.hingeBoundsPx!!.width() / density.density).toInt().dp
+                }
+            } else {
+                0.dp
+            }
+
             Row(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
                 Column(
                     modifier = Modifier
@@ -173,6 +190,9 @@ fun AppsRPC(
                         selectAllApps = selectAllApps,
                         deselectAllApps = deselectAllApps,
                     )
+                }
+                if (hingePaddingDp > 0.dp) {
+                    Spacer(modifier = Modifier.width(hingePaddingDp + 8.dp))
                 }
                 Column(
                     modifier = Modifier

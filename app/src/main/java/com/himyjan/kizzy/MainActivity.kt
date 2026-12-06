@@ -25,13 +25,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
 import com.himyjan.kizzy.preference.getLanguageConfig
 import com.himyjan.kizzy.ui.theme.KizzyTheme
 import com.himyjan.kizzy.ui.theme.LocalDarkTheme
 import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
+import com.himyjan.kizzy.ui.theme.LocalFoldingState
+import com.himyjan.kizzy.ui.theme.FoldingUiState
 import com.himyjan.kizzy.ui.theme.SettingsProvider
 import com.himyjan.kizzy.widget.KizzyWidget
 import dagger.hilt.android.AndroidEntryPoint
@@ -86,7 +93,44 @@ class MainActivity : AppCompatActivity() {
                     .fillMaxSize()
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
-                SettingsProvider(windowSizeClass.widthSizeClass) {
+
+                // Collect foldable posture info from WindowInfoTracker.
+                // Lifecycle-aware: stops collecting when activity is stopped.
+                val windowLayoutInfoState = WindowInfoTracker.getOrCreate(this@MainActivity)
+                    .windowLayoutInfo(this@MainActivity)
+                    .collectAsState(initial = WindowLayoutInfo(emptyList()))
+
+                val windowLayoutInfo = windowLayoutInfoState.value
+
+                val foldingFeature = windowLayoutInfo.displayFeatures
+                    .filterIsInstance<FoldingFeature>()
+                    .firstOrNull()
+
+                val foldingState = when (foldingFeature) {
+                    null -> FoldingUiState()
+                    else -> when {
+                        foldingFeature.state == FoldingFeature.State.HALF_OPENED &&
+                            foldingFeature.orientation == FoldingFeature.Orientation.VERTICAL ->
+                            FoldingUiState(
+                                isBookPosture = true,
+                                isSeparating = foldingFeature.isSeparating,
+                                hingeBoundsPx = foldingFeature.bounds,
+                            )
+                        foldingFeature.state == FoldingFeature.State.HALF_OPENED &&
+                            foldingFeature.orientation == FoldingFeature.Orientation.HORIZONTAL ->
+                            FoldingUiState(
+                                isTabletopPosture = true,
+                                isSeparating = foldingFeature.isSeparating,
+                                hingeBoundsPx = foldingFeature.bounds,
+                            )
+                        else -> FoldingUiState(
+                            isSeparating = foldingFeature.isSeparating,
+                            hingeBoundsPx = foldingFeature.bounds,
+                        )
+                    }
+                }
+
+                SettingsProvider(windowSizeClass.widthSizeClass, foldingState) {
                     KizzyTheme(
                         darkTheme = LocalDarkTheme.current.isDarkTheme(),
                         isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
