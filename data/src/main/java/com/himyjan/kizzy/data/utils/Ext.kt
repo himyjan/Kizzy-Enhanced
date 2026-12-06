@@ -89,7 +89,12 @@ suspend fun HttpResponse.toExternalAsset(): String? {
             extJson.decodeFromString<ExternalAssetsResponse>(raw)
                 .data.firstOrNull()?.externalAssetPath
         } else {
+            // Try ExternalAsset format first (externalAssetPath field)
             extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
+                ?.takeIf { it.isNotBlank() }
+                // Fall back to legacy ApiResponse { id: "..." } format
+                ?: extJson.decodeFromString<ApiResponse>(raw).id
+                    ?.takeIf { it.isNotBlank() }
         }?.trim()
 
         if (!path.isNullOrEmpty()) {

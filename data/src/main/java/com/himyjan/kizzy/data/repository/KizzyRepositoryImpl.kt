@@ -27,18 +27,20 @@ import com.himyjan.kizzy.domain.model.release.Release
 import com.himyjan.kizzy.domain.model.user.User
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
-import io.ktor.client.call.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
+import io.ktor.client.call.body
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import jakarta.inject.Inject
+import java.io.File
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.io.File
-import kotlin.time.Duration.Companion.hours
 
 private val UPDATE_CHECK_COOLDOWN = 1.hours
 
@@ -56,19 +58,22 @@ class KizzyRepositoryImpl @Inject constructor(
     private val json: Json,
     private val elapsedRealtimeMs: () -> Long = System::currentTimeMillis,
 ) : KizzyRepository {
+
     // Singleton-scoped resolver keeps the LRU cache and single-flight map alive
     // across presence ticks instead of recreating them per image request.
     private val assetKeyResolver = DiscordAssetKeyResolver(
         maxCacheEntries = 128,
         uploadTimeoutMs = 5_000L,
-        uploadToWorker = { url -> api.uploadImageUrl(url).getOrNull()?.toAttachmentAsset() },
-        resolveExternalKey = { url -> api.getImage(url).getOrNull()?.toAttachmentAsset() },
+        uploadToWorker = { url -> resolveExternalAssetKey(url) },
+        resolveExternalKey = { url -> resolveExternalAssetKey(url) },
     )
 
-    /** 1-hour cache for games list to prevent repeated games.json fetches. */
+    // In-memory cache for the games list to prevent repeated games.json fetches.
     private val gamesCacheMutex = Mutex()
+
     @Volatile
     private var cachedGames: List<Game>? = null
+
     @Volatile
     private var gamesCacheExpiresAtMs: Long = 0L
 
@@ -76,7 +81,34 @@ class KizzyRepositoryImpl @Inject constructor(
         private const val GAMES_CACHE_TTL_MS = 3_600_000L // 1 hour
     }
 
-    override suspend fun getImage(url: String): String? = assetKeyResolver.resolve(url)
+    /**
+     * Uploads an external image URL to the worker and extracts the Discord external
+     * asset key (`mp:external/...`) via [toExternalAsset], rejecting blank or
+     * non-asset responses so invalid values are not cached.
+     */
+    private suspend fun resolveExternalAssetKey(url: String): String? {
+        val trimmedUrl = url.trim()
+        if (trimmedUrl.isEmpty()) return null
+
+        val response = api.uploadImageUrl(trimmedUrl).getOrNull() ?: return null
+        if (!response.status.isSuccess()) return null
+
+        return response.toExternalAsset()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.startsWith("{") && !it.startsWith("[") }
+    }
+
+    override suspend fun getImage(url: String): String? = withContext(Dispatchers.IO) {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return@withContext null
+        try {
+            assetKeyResolver.resolve(trimmed)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     override suspend fun uploadImage(file: File): String? = withContext(Dispatchers.IO) {
         if (!file.exists() || !file.isFile) return@withContext null
@@ -89,11 +121,13 @@ class KizzyRepositoryImpl @Inject constructor(
                 val uploadedUrl = imgurApi.uploadImage(file, clientId)
                     .getOrNull()
                     ?.toImageURL()
-                    ?.takeIf { it.isNotBlank() }
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
                     ?: return@withContext null
-                getImage(uploadedUrl)
+                assetKeyResolver.resolve(uploadedUrl)
             } else {
-                api.uploadImage(file).getOrNull()?.toAttachmentAsset()
+                // Direct file uploads return an attachment payload parsed by toAttachmentAsset().
+                api.uploadImage(file).getOrNull()?.toAttachmentAsset()?.trim()?.takeIf { it.isNotEmpty() }
             }
         } catch (e: CancellationException) {
             throw e
@@ -116,11 +150,12 @@ class KizzyRepositoryImpl @Inject constructor(
             val body = response.bodyAsText()
             if (body.isBlank()) return@withContext emptyList()
             val games = json.decodeFromString<List<GamesResponse>>(body).map { it.toGame() }
+            val updatedNow = elapsedRealtimeMs()
             gamesCacheMutex.withLock {
                 cachedGames = games
-                gamesCacheExpiresAtMs = elapsedRealtimeMs() + GAMES_CACHE_TTL_MS
+                gamesCacheExpiresAtMs = updatedNow + GAMES_CACHE_TTL_MS
             }
-            return@withContext games
+            games
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -155,22 +190,18 @@ class KizzyRepositoryImpl @Inject constructor(
 
     override suspend fun checkForUpdate(force: Boolean): Release = withContext(Dispatchers.IO) {
         // Cooldown guard: skip network fetch if checked recently (unless forced).
-        val result: Release = if (!force) {
+        if (!force) {
             val lastCheck = Prefs.getLastUpdateCheckMillis()
             val now = elapsedRealtimeMs()
             if (lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN.inWholeMilliseconds) {
-                Prefs.getSavedLatestRelease() ?: Release()
-            } else {
-                fetchAndSaveUpdate()
+                return@withContext Prefs.getSavedLatestRelease() ?: Release()
             }
-        } else {
-            fetchAndSaveUpdate()
         }
-        result
+        fetchAndSaveUpdate()
     }
 
-    private suspend fun fetchAndSaveUpdate(): Release = withContext(Dispatchers.IO) {
-        try {
+    private suspend fun fetchAndSaveUpdate(): Release {
+        return try {
             val release = api.checkForUpdate().getOrNull()?.releaseBody()
                 ?: Prefs.getSavedLatestRelease()
                 ?: Release()
