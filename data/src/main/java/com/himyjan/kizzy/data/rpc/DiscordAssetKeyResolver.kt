@@ -129,21 +129,30 @@ class DiscordAssetKeyResolver(
         val normalizedUrl = sourceUrl?.trim().orEmpty()
         if (normalizedUrl.isEmpty()) return null
 
-        // 1. Fast path: return cached attachment key if already resolved.
+        // 1. Fast path: return cached key if already resolved.
         cache.get(normalizedUrl)?.let { cached ->
-            normalizeAttachmentKey(cached, normalizedUrl)?.let { return it }
+            normalizeCachedKey(cached, normalizedUrl)?.let { return it }
             cache.remove(normalizedUrl)
         }
 
-        // 2. Direct HTTP(S) URLs: try external key resolution via the worker.
+        // 2. Direct HTTP(S) URLs: resolve via the worker to an mp:external/... key.
         //    Discord requires mp:external/... or mp:attachments/... keys — raw https://
-        //    URLs are rejected by Discord's gateway and show as [?]. If the worker
-        //    cannot resolve a key, return null rather than falling back to the raw URL.
+        //    URLs are rejected by Discord's gateway and show as [?]. Cache the resolved
+        //    key so the same artwork is not re-uploaded to the worker on every presence
+        //    tick (repeated re-uploads can cause the worker to rate-limit and stop
+        //    returning keys, which made cover art disappear after a few tracks).
         if (normalizedUrl.startsWith("http://", ignoreCase = true) ||
             normalizedUrl.startsWith("https://", ignoreCase = true)
         ) {
             val fallback = resolveExternalKey?.invoke(normalizedUrl)
-            return normalizeExternalKey(fallback, normalizedUrl)
+            val resolved = normalizeExternalKey(fallback, normalizedUrl)
+            if (resolved != null) {
+                cache.put(normalizedUrl, resolved)
+                return resolved
+            }
+            // Worker could not resolve a key; fall back to the direct https URL so
+            // cover art still renders instead of showing [?].
+            return normalizedUrl
         }
 
         // 3. Deduplicate concurrent uploads for non-HTTP sources via Cloudflare worker.
@@ -213,22 +222,29 @@ class DiscordAssetKeyResolver(
                 null
             }
         } ?: return null
-        return normalizeAttachmentKey(rawKey, sourceUrl)
+        return normalizeCachedKey(rawKey, sourceUrl)
     }
 
-    private fun normalizeAttachmentKey(raw: String?, sourceUrl: String): String? {
+    /**
+     * Validates a resolved key read from the cache.
+     *
+     * Accepts both `mp:attachments/...` (Cloudflare uploads) and `mp:external/...`
+     * (worker external-asset keys). Rejects malformed keys that embed the raw source
+     * URL or lack a valid `mp:` prefix, so Discord never receives an invalid reference.
+     */
+    private fun normalizeCachedKey(raw: String?, sourceUrl: String): String? {
         // Keep the signed CDN query params: Discord needs them to resolve the
         // attachment. Earlier placeholder images were caused by stripping them.
         val key = raw?.trim().orEmpty()
         if (key.isEmpty()) return null
-        // Reject malformed keys that have the raw source URL appended or lack mp:attachments/.
+        // Reject malformed keys that have the raw source URL appended.
         if (key.contains("http://", ignoreCase = true) ||
             key.contains("https://", ignoreCase = true) ||
             key.contains(sourceUrl, ignoreCase = true)
         ) {
             return null
         }
-        return if (key.startsWith("mp:attachments/")) key else null
+        return if (key.startsWith("mp:attachments/") || key.startsWith("mp:external/")) key else null
     }
 
     private fun normalizeExternalKey(raw: String?, sourceUrl: String): String? {

@@ -68,14 +68,16 @@ class DiscordAssetKeyResolverTest {
     }
 
     @Test
-    fun resolveUsesFallbackExternalKeyWhenUploadFails() {
+    fun resolveRejectsMalformedFallbackAndReturnsRawUrl() {
         runBlocking {
             val resolver = DiscordAssetKeyResolver(
                 uploadToWorker = { null },
+                // resolveExternalKey returns a malformed key that embeds the source URL,
+                // which must be rejected; fall back to the direct https URL instead.
                 resolveExternalKey = { "mp:external/https/example.com/image.png" }
             )
             val result = resolver.resolve("https://example.com/image.png")
-            assertEquals("mp:external/https/example.com/image.png", result)
+            assertEquals("https://example.com/image.png", result)
         }
     }
 
