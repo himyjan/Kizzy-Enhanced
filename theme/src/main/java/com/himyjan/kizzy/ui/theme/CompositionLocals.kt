@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import android.graphics.Rect
 import com.kyant.monet.LocalTonalPalettes
 import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
@@ -36,11 +37,28 @@ val LocalSeedColor = compositionLocalOf { DEFAULT_SEED_COLOR }
 val LocalDynamicColorSwitch = compositionLocalOf { false }
 val LocalThemeStyle = compositionLocalOf { ThemeStyle.KIZZY }
 val LocalWindowWidthState = staticCompositionLocalOf { WindowWidthSizeClass.Compact }
+
+/**
+ * Lightweight, immutable foldable posture state.
+ *
+ * All fields default to false/null so non-foldable devices and Compose Preview
+ * render with zero cost. [hingeBoundsPx] is in screen pixels (android.graphics.Rect
+ * coordinates) and should be converted to Dp via LocalDensity before use.
+ */
+data class FoldingUiState(
+    val isBookPosture: Boolean = false,
+    val isTabletopPosture: Boolean = false,
+    val isSeparating: Boolean = false,
+    val hingeBoundsPx: Rect? = null,
+)
+
+val LocalFoldingState = staticCompositionLocalOf { FoldingUiState() }
 val LocalPaletteStyleIndex = compositionLocalOf { 0 }
 
 @Composable
 fun SettingsProvider(
     windowWidthSizeClass: WindowWidthSizeClass,
+    foldingState: FoldingUiState = FoldingUiState(),
     content: @Composable () -> Unit,
 ) {
     val appSettingsState = AppSettingsStateFlow.collectAsState().value
@@ -52,6 +70,7 @@ fun SettingsProvider(
             palettesMap.getOrElse(appSettingsState.paletteStyleIndex) { PaletteStyle.TonalSpot }
         ),
         LocalWindowWidthState provides windowWidthSizeClass,
+        LocalFoldingState provides foldingState,
         LocalDynamicColorSwitch provides appSettingsState.isDynamicColorEnabled,
         LocalThemeStyle provides appSettingsState.themeStyle,
         content = content

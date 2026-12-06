@@ -71,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,6 +96,8 @@ import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.ui.theme.LocalWindowWidthState
+import com.himyjan.kizzy.ui.theme.LocalFoldingState
+import com.himyjan.kizzy.ui.theme.FoldingUiState
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.RpcField
 import com.himyjan.kizzy.ui.components.SwitchBar
@@ -197,7 +200,8 @@ fun CustomRpcScreen(
 
     // Read existing window width state from SettingsProvider (no new dependency needed).
     val widthSizeClass = LocalWindowWidthState.current
-    val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
+    val foldingState = LocalFoldingState.current
+    val useTwoPane = widthSizeClass == WindowWidthSizeClass.Expanded || foldingState.isBookPosture
 
     // Declare selectedTab before layout branch so both single-column and two-pane
     // layouts share the same tab state across rotation / multi-window resize.
@@ -234,15 +238,28 @@ fun CustomRpcScreen(
                     }
                 })
         }) { padding ->
-        if (isExpanded) {
+        if (useTwoPane) {
             // Two-pane layout for tablets, foldables (expanded), and desktop windows.
             // Left pane: tabs + form fields. Right pane: RPC preview.
+            // Hinge avoidance: when separating (isSeparating), reserve space between panes
+            // so controls and text never sit on the fold line.
+            val density = LocalDensity.current
+            val hingePaddingDp = if (foldingState.isSeparating && foldingState.hingeBoundsPx != null) {
+                with(density) {
+                    (foldingState.hingeBoundsPx!!.width() / density.density).toInt().dp
+                }
+            } else {
+                0.dp
+            }
+
             Row(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
                 Column(
                     modifier = Modifier
                         .weight(0.5f)
                         .fillMaxHeight(),
                 ) {
+                    var selectedTab by remember { mutableStateOf(0) }
+
                     PrimaryTabRow(
                         selectedTabIndex = selectedTab,
                         modifier = Modifier.fillMaxWidth()
@@ -282,6 +299,9 @@ fun CustomRpcScreen(
                         selectedTab = selectedTab,
                         onPresetSelected = { selectedTab = 0 }
                     )
+                }
+                if (hingePaddingDp > 0.dp) {
+                    Spacer(modifier = Modifier.width(hingePaddingDp + 8.dp))
                 }
                 Column(
                     modifier = Modifier
