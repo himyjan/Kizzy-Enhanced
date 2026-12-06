@@ -143,7 +143,36 @@ open class DiscordWebSocketImpl(
     private val scopeJob = SupervisorJob(externalScope?.coroutineContext?.get(Job))
     override val coroutineContext: CoroutineContext = scopeJob + Dispatchers.Default
 
+    /**
+     * Coroutine mutex guarding the WebSocket connection lifecycle.
+     *
+     * Protects the following shared mutable state:
+     *   - [websocket] : Ktor WebSocket session reference
+     *   - [sequence], [sessionId], [resumeGatewayUrl] : Gateway session state
+     *   - [connected], [deliberateClose], [reconnectAttempts], [reconnectScheduled] : connection and reconnect flags
+     *   - [awaitingHeartbeatAck] : heartbeat ack flag
+     *   - [connectionJob], [reconnectJob], [heartbeatJob] : coroutine jobs
+     *   - [generation] : connection generation, used to discard stale connect attempts
+     *
+     * Android 18 (API 38) best practice:
+     *   - Uses Kotlin [Mutex] instead of Java [synchronized] for tighter coroutine cancellation integration.
+     *   - Lock holds memory state reads/writes and coroutine start/cancel only; **no network I/O or long blocking**.
+     *   - Not nested with [sendMutex]: [sendMutex] is acquired independently when sending messages,
+     *     never inside [connectionMutex], to avoid multi-lock deadlock.
+     */
     private val connectionMutex = Mutex()
+
+    /**
+     * Coroutine mutex guarding WebSocket message sending.
+     *
+     * Protects the following shared mutable state:
+     *   - [websocket] : [isActive] and [send()] call
+     *
+     * Android 18 (API 38) best practice:
+     *   - Same as [connectionMutex]: lock performs memory state checks and message sending only,
+     *     no blocking operations.
+     *   - Not nested with [connectionMutex]; single lock level, no deadlock.
+     */
     private val sendMutex = Mutex()
 
     @Volatile
