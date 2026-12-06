@@ -382,6 +382,7 @@ fun MediaRPCContent(
         }
     }
 
+    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {

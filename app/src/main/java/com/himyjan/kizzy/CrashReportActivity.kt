@@ -103,6 +103,7 @@ private fun CrashReportContent(
     val verticalScroll = rememberScrollState()
     val horizontalScroll = rememberScrollState()
 
+    // Scaffold with Edge-to-Edge layout, content window insets, and safe padding values.
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.errorContainer,
