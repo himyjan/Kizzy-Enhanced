@@ -45,6 +45,7 @@ tink-android = "1.24.0"
 tracing = "1.0.1"
 version-code = "2026113002"
 version-name = "6.2-enhanced-0"
+window = "1.6.0-alpha05"
 workmanager = "2.12.0"
 
 [libraries]
@@ -116,6 +117,7 @@ slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j-nop" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink-android" }
 tracing-perfetto = { module = "androidx.tracing:tracing-perfetto", version.ref = "tracing" }
 tracing-perfetto-binary = { module = "androidx.tracing:tracing-perfetto-binary", version.ref = "tracing" }
+window = { module = "androidx.window:window", version.ref = "window" }
 work-analytics = { module = "androidx.work:work-analytics", version.ref = "workmanager" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workmanager" }
 
