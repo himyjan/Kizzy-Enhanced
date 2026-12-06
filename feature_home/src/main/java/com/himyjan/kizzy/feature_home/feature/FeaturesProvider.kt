@@ -128,6 +128,8 @@ fun homeFeaturesProvider(
 
     // Collect running instance IDs and recompute persisted instances when prefsMap updates.
     val activeInstances by rpcManager.activeInstances.collectAsState()
+    // Track instances undergoing start/stop transitions to disable toggles during races.
+    val switchingInstances by rpcManager.switchingInstances.collectAsState()
     val instances: List<RpcInstance> = remember(prefsMap) { Prefs.getHomeRpcInstances() }
     val builtInIds: Set<String> = remember { BUILT_IN_INSTANCES.mapTo(hashSetOf()) { it.id } }
 
@@ -169,8 +171,12 @@ fun homeFeaturesProvider(
             instanceId = instance.id,
             isChecked = isRunning,
             isDeletable = isClone,
+            isSwitching = instance.id in switchingInstances,
             onClick = { destination -> latestNavigateTo(destination) },
             onCheckedChange = { enabled ->
+                // Ignore toggle while a transition is in progress for this instance.
+                if (instance.id in switchingInstances) return@HomeFeature
+
                 val targetRpcType = spec.rpcType ?: return@HomeFeature
 
                 // Require Usage Access before starting App Detection RPC only when

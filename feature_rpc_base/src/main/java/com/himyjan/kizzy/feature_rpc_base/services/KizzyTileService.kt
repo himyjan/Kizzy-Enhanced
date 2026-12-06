@@ -11,8 +11,8 @@
  */
 
 package com.himyjan.kizzy.feature_rpc_base.services
-import android.annotation.SuppressLint
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
@@ -22,13 +22,16 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
 import androidx.appcompat.view.ContextThemeWrapper
-import androidx.compose.runtime.mutableStateOf
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.resources.R
 
 class KizzyTileService : TileService() {
+
+    private val rpcManager: RpcManager by lazy { RpcManager.getInstance(this) }
 
     private fun startRpcService(serviceClass: Class<*>) {
         val intent = Intent(this, serviceClass)
@@ -44,11 +47,8 @@ class KizzyTileService : TileService() {
         val ctx = this
         when (qsTile.state) {
             Tile.STATE_ACTIVE -> {
-                Prefs[Prefs.ACTIVE_RPC_TYPE] = ""
-                Prefs[Prefs.MEDIA_RPC_ENABLED] = false
-                ctx.stopService(Intent(ctx, AppDetectionRpcService::class.java))
-                ctx.stopService(Intent(ctx, MediaRpcService::class.java))
-                ctx.stopService(Intent(ctx, ManualRpcService::class.java))
+                // Stop all RPC instances via RpcManager (single source of truth).
+                rpcManager.stopAllRpcServices()
                 Toast.makeText(ctx, getString(R.string.stop_rpc_toast), Toast.LENGTH_SHORT).show()
             }
             Tile.STATE_INACTIVE -> {
@@ -99,37 +99,53 @@ class KizzyTileService : TileService() {
         )
             .setTitle(getString(R.string.choose_rpc))
             .setSingleChoiceItems(rpc, -1) { dialog, which ->
-                when (which) {
+                val instanceId = when (which) {
                     0 -> {
                         startRpcService(MediaRpcService::class.java)
-                        Toast.makeText(ctx, getString(R.string.start_media_rpc_toast), Toast.LENGTH_SHORT).show()
+                        "media_rpc"
                     }
                     1 -> {
                         startRpcService(ManualRpcService::class.java)
-                        Toast.makeText(ctx, getString(R.string.start_manual_rpc_toast), Toast.LENGTH_SHORT).show()
+                        "manual_rpc"
                     }
                     2 -> {
                         startRpcService(AppDetectionRpcService::class.java)
-                        Toast.makeText(ctx, getString(R.string.start_custom_rpc_toast), Toast.LENGTH_SHORT).show()
+                        "app_detection_rpc"
                     }
+                    else -> ""
+                }
+                if (instanceId.isNotEmpty()) {
+                    val rpcType = when (which) {
+                        0 -> RpcType.MediaRpc
+                        1 -> RpcType.ManualRpc
+                        else -> RpcType.AppDetectionRpc
+                    }
+                    rpcManager.switchToInstance(
+                        instanceId = instanceId,
+                        rpcType = rpcType,
+                    )
+                    Toast.makeText(ctx, getString(R.string.start_media_rpc_toast), Toast.LENGTH_SHORT).show()
                 }
                 dialog.dismiss()
             }
             .create()
     }
 
+    /** Refresh tile state from [RpcManager.activeInstances] so it never shows stale play/stop state. */
     private fun updateTile() {
         if (Prefs[Prefs.TOKEN, ""].isEmpty()) {
             qsTile.state = Tile.STATE_UNAVAILABLE
             qsTile.updateTile()
             return
         }
-        when (AppUtils.appDetectionRunning() || AppUtils.mediaRpcRunning() || AppUtils.manualRpcRunning()) {
+        val runningRpcTypes = rpcManager.activeRpc.value
+        val isRunning = runningRpcTypes.isNotEmpty()
+        when (isRunning) {
             true -> {
                 qsTile.state = Tile.STATE_ACTIVE
                 qsTile.icon = Icon.createWithResource(this, R.drawable.ic_tile_stop)
                 if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
-                    qsTile.subtitle = getSubtitle()
+                    qsTile.subtitle = getSubtitle(runningRpcTypes)
                 }
             }
             false -> {
@@ -143,16 +159,17 @@ class KizzyTileService : TileService() {
         qsTile.updateTile()
     }
 
-    private fun getSubtitle(): String {
+    private fun getSubtitle(runningTypes: Set<RpcType>): String {
         return when {
-            AppUtils.mediaRpcRunning() -> getString(R.string.media_rpc)
-            AppUtils.customRpcRunning() -> getString(R.string.custom_rpc)
-            AppUtils.appDetectionRunning() -> getString(R.string.app_detection_rpc)
-            else -> getString(R.string.manual_rpc)
+            RpcType.MediaRpc in runningTypes -> getString(R.string.media_rpc)
+            RpcType.CustomRpc in runningTypes -> getString(R.string.custom_rpc)
+            RpcType.AppDetectionRpc in runningTypes -> getString(R.string.app_detection_rpc)
+            RpcType.ManualRpc in runningTypes -> getString(R.string.manual_rpc)
+            else -> getString(R.string.state_off)
         }
     }
 
     companion object {
-        val tileAdded = mutableStateOf(false)
+        val tileAdded = androidx.compose.runtime.mutableStateOf(false)
     }
 }
