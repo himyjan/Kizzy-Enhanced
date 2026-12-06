@@ -760,17 +760,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Optional: Push the signed Play AAB directly to Google Play Console once PLAY_SERVICE_ACCOUNT_JSON is configured.
-      # Uncomment and set `track` to your active closed testing track (for example `alpha`) once countries/regions are set.
-      # - name: Upload Play App Bundle to Google Play Console
-      #   if: github.repository_owner == 'himyjan' && vars.ENABLE_PLAY_UPLOAD == 'true'
-      #   uses: r0adkll/upload-google-play@v1
-      #   with:
-      #     serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      #     packageName: com.himyjan.kizzy.enhanced
-      #     releaseFiles: ${{ env.PLAY_AAB_FILE }}
-      #     track: alpha
-      #     status: draft
+      - name: Upload Play App Bundle to Closed Testing
+        # Restricted to the repo owner; skips cleanly if PLAY_SERVICE_ACCOUNT_JSON is not configured.
+        # Keep `status: draft` while verifying track regions/versionCode, then switch to `completed` for rollout.
+        if: github.repository_owner == 'himyjan' && secrets.PLAY_SERVICE_ACCOUNT_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.himyjan.kizzy.enhanced
+          releaseFiles: ${{ env.PLAY_AAB_FILE }}
+          track: alpha
+          status: draft
 
       - name: Cache pip packages for fdroidserver
         if: github.repository_owner == 'himyjan'
