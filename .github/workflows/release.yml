@@ -18,12 +18,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Expose signing credentials to the job; prefer environment/secret scoping over plaintext defaults.
-env:
-  KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-  KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-  KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-
 jobs:
   build:
     name: Build Signed Release Artifacts
@@ -46,11 +40,16 @@ jobs:
 
       - name: Install Android SDK Platform 38
         run: |
-          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --update
-          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-38" || "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-38.0-beta1"
-          # AGP looks for platforms;android-38.0, but sdkmanager installs beta preview under android-38.0-beta1.
-          # Rename and patch package.xml + source.properties so AGP resolves API 38 cleanly.
-          SDK_PLATFORMS="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+
+          "$SDKMANAGER" --update
+          "$SDKMANAGER" "platforms;android-38" || "$SDKMANAGER" "platforms;android-38.0-beta1"
+
+          # AGP resolves platforms;android-38.0, whereas preview sdkmanager packages may land under android-38.0-beta1.
+          # Normalize directory and metadata files only when the beta preview folder is used.
+          SDK_PLATFORMS="$SDK_ROOT/platforms"
           if [ -d "$SDK_PLATFORMS/android-38.0-beta1" ] && [ ! -d "$SDK_PLATFORMS/android-38.0" ]; then
             mv "$SDK_PLATFORMS/android-38.0-beta1" "$SDK_PLATFORMS/android-38.0"
             sed -i 's|path="platforms;android-38.0-beta1"|path="platforms;android-38.0"|g' "$SDK_PLATFORMS/android-38.0/package.xml"
@@ -62,7 +61,8 @@ jobs:
             sed -i 's|^AndroidVersion.ExtensionLevel=.*|AndroidVersion.ExtensionLevel=0|' "$SDK_PLATFORMS/android-38.0/source.properties"
             sed -i 's|^Pkg.Desc=.*|Pkg.Desc=Android SDK Platform 38|' "$SDK_PLATFORMS/android-38.0/source.properties"
           fi
-          yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
       - name: Setup Ruby and Fastlane for IzzyOnDroid
         # Never reference `secrets` in `if:`; restrict publishing steps to the repository owner.
@@ -87,9 +87,14 @@ jobs:
           gem install fastlane
 
       - name: Decode release signing keystore and validate signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+          if [ -z "${KEYSTORE_B64:-}" ]; then
             echo "Missing RELEASE_KEYSTORE_BASE64 secret" >&2
             exit 1
           fi
@@ -100,7 +105,7 @@ jobs:
 
           # Strip whitespace/newlines before base64 decoding and store outside the workspace in $RUNNER_TEMP.
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
-          printf "%s" "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
+          printf "%s" "$KEYSTORE_B64" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
           echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
@@ -141,9 +146,11 @@ jobs:
           VERSION_NAME="6.2-enhanced-${DATE_PREFIX}.${NEXT_SEQ}"
           TAG_NAME="enhanced-${VERSION_CODE}"
 
-          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
-          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
-          echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
+          {
+            echo "VERSION_CODE=${VERSION_CODE}"
+            echo "VERSION_NAME=${VERSION_NAME}"
+            echo "TAG_NAME=${TAG_NAME}"
+          } >> "$GITHUB_ENV"
 
           # Update version metadata in-place during the runner build without committing back to git.
           sed -i "s/version-name = \".*\"/version-name = \"${VERSION_NAME}\"/" gradle/libs.versions.toml
@@ -156,7 +163,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev
+          sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev jq
 
           # Authenticate API calls with GITHUB_TOKEN to reduce shared-runner rate-limit failures.
           HDIFF_JSON=$(curl -fsSL \
@@ -257,6 +264,10 @@ jobs:
           curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$RUNNER_TEMP/bundletool.jar"
 
       - name: Collect, Sign, and Verify Release APKs and Bundle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           VER="${VERSION_CODE}"
@@ -338,9 +349,11 @@ jobs:
             echo "Warning: Play AAB not found under $RAW_AAB_DIR" >&2
           fi
 
-          echo "STAGED_APK_DIR=$STAGED_APK_DIR" >> "$GITHUB_ENV"
-          echo "STAGED_AAB_DIR=$STAGED_AAB_DIR" >> "$GITHUB_ENV"
-          echo "PLAY_AAB_FILE=$AAB_OUT" >> "$GITHUB_ENV"
+          {
+            echo "STAGED_APK_DIR=$STAGED_APK_DIR"
+            echo "STAGED_AAB_DIR=$STAGED_AAB_DIR"
+            echo "PLAY_AAB_FILE=$AAB_OUT"
+          } >> "$GITHUB_ENV"
 
           echo "=== Staged & Signed GitHub APKs ==="
           ls -lh "$STAGED_APK_DIR"
@@ -513,18 +526,8 @@ jobs:
 
           NOTES_RAW="${{ github.event.inputs.notes_en }}"
           [ -z "$NOTES_RAW" ] && NOTES_RAW="Automated release build ${VNAME} (${VER})."
-          NOTES_JSON=$(printf "%s" "$NOTES_RAW" | awk '
-            BEGIN { ORS = ""; printf "\"" }
-            {
-              if (NR > 1) printf "\\n"
-              gsub(/\\/, "\\\\")
-              gsub(/"/, "\\\"")
-              gsub(/\r/, "")
-              gsub(/\t/, "\\t")
-              printf "%s", $0
-            }
-            END { printf "\"" }
-          ')
+          # Encode release notes safely as a JSON string with jq.
+          NOTES_JSON=$(printf "%s" "$NOTES_RAW" | jq -Rs .)
 
           {
             echo "{"
@@ -566,9 +569,7 @@ jobs:
             echo "}"
           } > release.json
 
-          if command -v jq >/dev/null 2>&1; then
-            jq empty release.json
-          fi
+          jq empty release.json
           cat release.json
 
       - name: Generate Performance Reports
@@ -758,6 +759,18 @@ jobs:
             ${{ runner.temp }}/gh-release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Optional: Push the signed Play AAB directly to Google Play Console once PLAY_SERVICE_ACCOUNT_JSON is configured.
+      # Uncomment and set `track` to your active closed testing track (for example `alpha`) once countries/regions are set.
+      # - name: Upload Play App Bundle to Google Play Console
+      #   if: github.repository_owner == 'himyjan' && vars.ENABLE_PLAY_UPLOAD == 'true'
+      #   uses: r0adkll/upload-google-play@v1
+      #   with:
+      #     serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      #     packageName: com.himyjan.kizzy.enhanced
+      #     releaseFiles: ${{ env.PLAY_AAB_FILE }}
+      #     track: alpha
+      #     status: draft
 
       - name: Cache pip packages for fdroidserver
         if: github.repository_owner == 'himyjan'
