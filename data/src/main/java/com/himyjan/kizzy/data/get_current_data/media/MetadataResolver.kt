@@ -1831,9 +1831,13 @@ class MetadataResolver @Inject constructor(
         val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
         if (artist.isBlank() || title.isBlank()) return null
-        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
-        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
-        return "https://soundcloud.com/$encodedArtist/"
+
+        val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null
+        val titleSlug = slugifyUrlSegment(title).takeIf { it.isNotEmpty() } ?: return null
+
+        val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(titleSlug, StandardCharsets.UTF_8.name())
+        return "https://soundcloud.com/$encodedArtist/$encodedTitle"
     }
 
     private fun slugifyUrlSegment(value: String): String =
@@ -1845,8 +1849,12 @@ class MetadataResolver @Inject constructor(
         val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
         if (artist.isBlank() || title.isBlank()) return null
-        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
-        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
+
+        val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null
+        val titleSlug = slugifyUrlSegment(title).takeIf { it.isNotEmpty() } ?: return null
+
+        val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(titleSlug, StandardCharsets.UTF_8.name())
         return "https://streetvoice.com/$encodedArtist/songs/$encodedTitle"
     }
     @Suppress("unused")
