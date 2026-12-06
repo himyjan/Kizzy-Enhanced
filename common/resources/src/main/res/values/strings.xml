@@ -93,6 +93,16 @@
     <string name="custom_rpc_details">Create a customizable Rich Presence for Discord with Custom RPC.</string>
     <string name="custom_rpc_preview_placeholder">RPC preview appears here on large screens.</string>
     <string name="apps_rpc_detail_placeholder">App detection details appear here on large screens.</string>
+
+    <!-- Home screen widget (Jetpack Glance) -->
+    <string name="widget_description">Kizzy RPC quick toggle and preset switcher</string>
+    <string name="widget_active">Active</string>
+    <string name="widget_stopped">Stopped</string>
+    <string name="widget_stop">Stop</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_media">Media</string>
+    <string name="widget_apps">Apps</string>
+    <string name="widget_custom">Custom</string>
     <string name="enable_custom_rpc">Enable Custom RPC</string>
     <string name="start_custom_rpc_toast">Custom RPC started</string>
     <string name="custom_rpc_running">Custom RPC is running</string>

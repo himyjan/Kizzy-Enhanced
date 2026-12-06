@@ -33,6 +33,7 @@ import com.himyjan.kizzy.ui.theme.KizzyTheme
 import com.himyjan.kizzy.ui.theme.LocalDarkTheme
 import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
 import com.himyjan.kizzy.ui.theme.SettingsProvider
+import com.himyjan.kizzy.widget.KizzyWidget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

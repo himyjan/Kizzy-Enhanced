@@ -118,6 +118,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Home screen widget (Jetpack Glance, event-driven via RpcManager) -->
+        <receiver
+            android:name=".widget.KizzyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kizzy_widget_info" />
+        </receiver>
+
         <service
             android:name="com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
             android:foregroundServiceType="specialUse"
