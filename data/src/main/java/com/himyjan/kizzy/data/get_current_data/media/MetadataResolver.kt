@@ -1840,10 +1840,13 @@ class MetadataResolver @Inject constructor(
         return "https://soundcloud.com/$encodedArtist/$encodedTitle"
     }
 
-    private fun slugifyUrlSegment(value: String): String =
-        value.lowercase()
+    private fun slugifyUrlSegment(value: String): String {
+        return value.lowercase()
             .replace(Regex("[\\s_]+"), "-")
             .replace(Regex("[^a-z0-9\\-]"), "")
+            .replace(Regex("-{2,}"), "-")
+            .replace(Regex("^-|-$"), "")
+    }
 
     private fun buildStreetVoiceSongUrl(metadata: MediaMetadata): String? {
         val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
