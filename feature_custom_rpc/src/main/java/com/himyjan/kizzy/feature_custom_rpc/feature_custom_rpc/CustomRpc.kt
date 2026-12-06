@@ -203,6 +203,7 @@ fun CustomRpcScreen(
     // layouts share the same tab state across rotation / multi-window resize.
     var selectedTab by remember { mutableStateOf(0) }
 
+    // Scaffold with Edge-to-Edge layout, top bar, snackbar host, nested scroll, and safe padding values.
     Scaffold(
         snackbarHost = { SnackbarHost(snackBarHostState) },
         modifier = Modifier

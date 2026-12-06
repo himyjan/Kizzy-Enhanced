@@ -133,6 +133,7 @@ fun StartUp(
                 notificationPostingPerm = isGranted
             },
         )
+    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         topBar = {
             TopAppBar(

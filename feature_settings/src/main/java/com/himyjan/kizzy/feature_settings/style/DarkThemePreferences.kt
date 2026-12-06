@@ -48,6 +48,7 @@ fun DarkThemePreferences(onBackPressed: () -> Unit) {
     )
     val darkThemePreference = LocalDarkTheme.current
     val isHighContrastModeEnabled = darkThemePreference.isHighContrastModeEnabled
+    // Scaffold with Edge-to-Edge layout, top bar, nested scroll, and safe padding values.
     Scaffold(
         modifier = Modifier
             .fillMaxSize()

@@ -413,6 +413,7 @@ fun UserScreen(
         )
     }
 
+    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
