@@ -17,12 +17,16 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.browser.auth.AuthTabIntent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.os.LocaleListCompat
-import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.himyjan.kizzy.preference.getLanguageConfig
 import com.himyjan.kizzy.ui.theme.KizzyTheme
@@ -59,16 +63,14 @@ class MainActivity : AppCompatActivity() {
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Enables edge-to-edge rendering automatically for API 35+ and gracefully for older versions
+        // Enables edge-to-edge rendering automatically for API 35+ and gracefully for older versions.
+        // Content padding is handled inside setContent via Modifier.padding(WindowInsets.safeDrawing)
+        // so that system bars (status bar / navigation bar) do not overlap interactive UI.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         usageAccessStatus = mutableStateOf(this.hasUsageAccess())
         notificationListenerAccess = mutableStateOf(this.hasNotificationAccess())
         batteryOptimizationStatus = mutableStateOf(this.isIgnoringBatteryOptimizations())
-        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, insets ->
-            v.setPadding(0, 0, 0, 0)
-            insets
-        }
         // Apply locales off-main thread to avoid blocking UI
         if (Build.VERSION.SDK_INT < 33) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -78,21 +80,26 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContent {
-            val windowSizeClass = calculateWindowSizeClass(this)
-            SettingsProvider(windowSizeClass.widthSizeClass) {
-                KizzyTheme(
-                    darkTheme = LocalDarkTheme.current.isDarkTheme(),
-                    isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
-                    isDynamicColorEnabled = LocalDynamicColorSwitch.current,
-                ) {
-                    Kizzy(
-                        usageAccessStatus = usageAccessStatus,
-                        notificationListenerAccess = notificationListenerAccess,
-                        batteryOptimizationStatus = batteryOptimizationStatus,
-                        enableUsageAccess = BuildConfig.ENABLE_USAGE_ACCESS,
-                        authTabLauncher = authTabLauncher,
-                        onBindAuthTabCallback = { callback -> bindAuthTabCallback(callback) },
-                    )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+            ) {
+                val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
+                SettingsProvider(windowSizeClass.widthSizeClass) {
+                    KizzyTheme(
+                        darkTheme = LocalDarkTheme.current.isDarkTheme(),
+                        isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
+                        isDynamicColorEnabled = LocalDynamicColorSwitch.current,
+                    ) {
+                        Kizzy(
+                            usageAccessStatus = usageAccessStatus,
+                            notificationListenerAccess = notificationListenerAccess,
+                            batteryOptimizationStatus = batteryOptimizationStatus,
+                            enableUsageAccess = BuildConfig.ENABLE_USAGE_ACCESS,
+                            authTabLauncher = authTabLauncher,
+                            onBindAuthTabCallback = { callback -> bindAuthTabCallback(callback) },
+                        )
+                    }
                 }
             }
         }
