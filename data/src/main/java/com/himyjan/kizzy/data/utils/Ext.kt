@@ -82,19 +82,31 @@ suspend fun HttpResponse.toExternalAsset(): String? {
         val raw = this.bodyAsText().trim()
         if (raw.isEmpty()) return null
 
-        val path = if (raw.startsWith("[")) {
-            extJson.decodeFromString<List<ExternalAsset>>(raw)
-                .firstOrNull()?.externalAssetPath
-        } else if (raw.contains("\"data\"")) {
-            extJson.decodeFromString<ExternalAssetsResponse>(raw)
-                .data.firstOrNull()?.externalAssetPath
-        } else {
-            // Try ExternalAsset format first (externalAssetPath field)
-            extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
-                ?.takeIf { it.isNotBlank() }
-                // Fall back to legacy ApiResponse { id: "..." } format
-                ?: extJson.decodeFromString<ApiResponse>(raw).id
+        val path = when {
+            raw.startsWith("[") -> {
+                extJson.decodeFromString<List<ExternalAsset>>(raw)
+                    .firstOrNull()?.externalAssetPath
+            }
+            raw.contains("\"data\"") -> {
+                extJson.decodeFromString<ExternalAssetsResponse>(raw)
+                    .data.firstOrNull()?.externalAssetPath
+            }
+            else -> {
+                // Try ExternalAsset format first (externalAssetPath field)
+                extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
                     ?.takeIf { it.isNotBlank() }
+                    // Fall back to legacy ApiResponse { id: "..." } format
+                    ?: extJson.decodeFromString<ApiResponse>(raw).id
+                        ?.takeIf { it.isNotBlank() }
+                    // Try common alternative field names the worker might return
+                    ?: try {
+                        extJson.decodeFromString<Map<String, Any>>(raw)
+                            .values
+                            .firstOrNull { it is String && it.isNotBlank() } as? String
+                    } catch (_: Exception) {
+                        null
+                    }
+            }
         }?.trim()
 
         if (!path.isNullOrEmpty()) {
@@ -135,8 +147,39 @@ fun isValidDiscordAssetKey(key: String?): Boolean {
 suspend fun HttpResponse.toAttachmentAsset(): String? {
     return try {
         if (this.status == HttpStatusCode.OK) {
-            this.body<ApiResponse>().id.takeIf { it.isNotBlank() }?.let {
-                if (it.startsWith("mp:external/")) normalizeExternalAsset(it) else it
+            val raw = this.bodyAsText().trim()
+            if (raw.isEmpty()) return null
+
+            val id = when {
+                raw.startsWith("[") -> {
+                    extJson.decodeFromString<List<ExternalAsset>>(raw)
+                        .firstOrNull()?.externalAssetPath
+                }
+                raw.contains("\"data\"") -> {
+                    extJson.decodeFromString<ExternalAssetsResponse>(raw)
+                        .data.firstOrNull()?.externalAssetPath
+                }
+                else -> {
+                    extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
+                        ?.takeIf { it.isNotBlank() }
+                        ?: extJson.decodeFromString<ApiResponse>(raw).id
+                            ?.takeIf { it.isNotBlank() }
+                        // Try common alternative field names
+                        ?: try {
+                            extJson.decodeFromString<Map<String, Any>>(raw)
+                                .values
+                                .firstOrNull { it is String && it.isNotBlank() } as? String
+                        } catch (_: Exception) {
+                            null
+                        }
+                }
+            }?.trim()
+
+            id?.takeIf { it.isNotBlank() }?.let { assetId ->
+                // Ensure the key has the mp:external/ prefix that Discord requires
+                if (assetId.startsWith("mp:external/")) normalizeExternalAsset(assetId)
+                else if (assetId.startsWith("mp:")) normalizeExternalAsset(assetId)
+                else "mp:external/$assetId"
             }
         } else {
             null

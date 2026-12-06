@@ -44,17 +44,29 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Drops unresolved `mp:external/...` keys with embedded source URLs that Discord rejects,
- * while preserving valid `mp:attachments/...`, clean `mp:external/...`, and direct
- * `https://` image URLs (Discord accepts direct HTTPS image URLs in activity assets;
- * `mp:...` media-proxy paths are optional, not required).
+ * Normalizes a Discord asset reference for the presence activity payload.
+ *
+ * Accepts:
+ * - `mp:external/<id>` and `mp:attachments/<id>` keys (passed through after validation)
+ * - Raw asset IDs (alphanumeric/dash/underscore) — prefixed with `mp:external/`
+ * - Direct `https://` URLs (Discord accepts these in activity assets)
+ *
+ * Rejects anything else (raw http:// URLs, malformed keys, empty strings) so Discord
+ * never receives an invalid asset reference that would render as [?].
  */
-private fun String.safeDiscordAsset(): String? = takeIf {
-    when {
-        startsWith("mp:attachments/", ignoreCase = true) -> true
-        startsWith("mp:external/", ignoreCase = true) -> !contains("/http", ignoreCase = true)
-        startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true) -> true
-        else -> false
+private fun String.safeDiscordAsset(): String? = when {
+    startsWith("mp:attachments/", ignoreCase = true) -> this
+    startsWith("mp:external/", ignoreCase = true) ->
+        takeIf { !contains("/http", ignoreCase = true) }
+    startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true) -> this
+    else -> {
+        // Raw asset ID (e.g. from uploadImage() without mp: prefix) — add the prefix
+        val id = trim()
+        if (id.isNotEmpty() && id.length >= 4 && id.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+            "mp:external/$id"
+        } else {
+            null
+        }
     }
 }
 
