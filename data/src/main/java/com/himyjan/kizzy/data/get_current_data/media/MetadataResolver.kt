@@ -1092,6 +1092,7 @@ class MetadataResolver @Inject constructor(
             safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (isSoundCloudSession) {
             return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+                ?: buildDirectSongUrl(metadata)
         }
 
         val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
@@ -1826,11 +1827,28 @@ class MetadataResolver @Inject constructor(
     }
 
     @Suppress("unused")
+    private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
+        if (artist.isBlank() || title.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
+        return "https://soundcloud.com/$encodedArtist/"
+    }
+
     private fun slugifyUrlSegment(value: String): String =
         value.lowercase()
             .replace(Regex("[\\s_]+"), "-")
             .replace(Regex("[^a-z0-9\\-]"), "")
 
+    private fun buildStreetVoiceSongUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
+        if (artist.isBlank() || title.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
+        return "https://streetvoice.com/$encodedArtist/songs/$encodedTitle"
+    }
     @Suppress("unused")
     private fun encodeSegment(segment: String): String =
         URLEncoder.encode(segment, StandardCharsets.UTF_8.name())
