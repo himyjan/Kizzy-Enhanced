@@ -14,7 +14,9 @@ class AndroidApplicationPlugin : Plugin<Project> {
 
             extensions.configure<ApplicationExtension> {
                 configureKotlinAndroid(this)
-                defaultConfig.targetSdk = 38
+                // Default targetSdk is finalized API 36 for Google Play compliance.
+                // Individual flavors can override (e.g., github keeps 38).
+                defaultConfig.targetSdk = 36
             }
         }
     }

@@ -62,6 +62,8 @@ android {
             // and gate code/manifest entries cleanly for compliance.
             // Do NOT request one-click battery optimization exemption — Android power management
             // is respected; users are guided to standard App Info / Battery settings manually.
+            // targetSdk = 37 (finalized API level for Google Play compliance; compileSdk stays 38)
+            targetSdk = 37
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "false")
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "false")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "false")
@@ -74,6 +76,8 @@ android {
             dimension = "distribution"
             // GitHub Release Variant: retains full feature set including proxy icons,
             // Gateway User-Token RPC, and IDENTIFY platform spoofing.
+            // targetSdk = 38 (Android 18) for GitHub-only distribution.
+            targetSdk = 38
             buildConfigField("boolean", "ENABLE_DIRECT_APK_INSTALL", "true")
             buildConfigField("boolean", "ENABLE_GATEWAY_RPC", "true")
             buildConfigField("boolean", "ENABLE_PLATFORM_SPOOFING", "true")
