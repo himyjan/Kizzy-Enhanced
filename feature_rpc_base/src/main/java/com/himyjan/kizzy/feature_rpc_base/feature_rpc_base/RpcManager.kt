@@ -59,7 +59,7 @@ class RpcManager @Inject constructor(
     }
 
     /** Returns the canonical lowercase identifier stored in preferences for each [RpcType]. */
-    internal fun RpcType.typeInstanceString(): String = when (this) {
+    public fun RpcType.typeInstanceString(): String = when (this) {
         RpcType.MediaRpc -> "media_rpc"
         RpcType.CustomRpc -> "custom_rpc"
         RpcType.ConsoleRpc -> "console_rpc"
@@ -76,6 +76,11 @@ class RpcManager @Inject constructor(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Tracks instance IDs currently undergoing a start/stop transition to prevent double-tap races. */
+    private val _switchingInstances = MutableStateFlow(emptySet<String>())
+    /** Emits instance IDs currently being toggled on or off. UI can disable toggles during transitions. */
+    val switchingInstances: StateFlow<Set<String>> = _switchingInstances.asStateFlow()
 
     /**
      * Suppresses service-list reconciliation briefly after start/stop calls because
@@ -333,6 +338,9 @@ class RpcManager @Inject constructor(
         if (instanceId.isBlank() || rpcType == RpcType.None) return
         suppressServiceDetection()
 
+        // Mark instance as switching to prevent double-tap races.
+        _switchingInstances.update { current -> current + instanceId }
+
         val updatedIds = _activeInstances.value + instanceId
         applyActive(updatedIds)
 
@@ -369,6 +377,12 @@ class RpcManager @Inject constructor(
             config = effectiveConfig,
             oauthIndex = oauthIndex,
         )
+
+        // Clear switching flag after a grace period so UI reflects final state.
+        scope.launch {
+            kotlinx.coroutines.delay(800L)
+            _switchingInstances.update { current -> current - instanceId }
+        }
     }
 
     /**
@@ -399,6 +413,9 @@ class RpcManager @Inject constructor(
         if (instanceId.isBlank()) return
         suppressServiceDetection()
 
+        // Mark instance as switching to prevent double-tap races.
+        _switchingInstances.update { current -> current + instanceId }
+
         val remaining = _activeInstances.value - instanceId
         applyActive(remaining)
         persistActiveRpcTypes(remaining.mapNotNull(::typeFor).toSet())
@@ -421,6 +438,12 @@ class RpcManager @Inject constructor(
             } catch (_: Exception) {
                 // Ignore stop failures for instances of this type
             }
+        }
+
+        // Clear switching flag after a grace period so UI reflects final state.
+        scope.launch {
+            kotlinx.coroutines.delay(800L)
+            _switchingInstances.update { current -> current - instanceId }
         }
     }
 

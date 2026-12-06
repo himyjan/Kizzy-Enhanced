@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +34,7 @@ import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -326,11 +328,18 @@ private fun FeatureCard(
         )
         if (feature.showSwitch) {
             Spacer(modifier = Modifier.width(12.dp))
-            Switch(
-                checked = feature.isChecked,
-                onCheckedChange = { onToggle() },
-                modifier = Modifier.padding(start = 12.dp),
-            )
+            if (feature.isSwitching) {
+                // Show loading indicator while RPC start/stop is in progress.
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp).padding(start = 12.dp),
+                )
+            } else {
+                Switch(
+                    checked = feature.isChecked,
+                    onCheckedChange = { onToggle() },
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
         }
         if (isDeletable && !feature.isAddButton) {
             Spacer(modifier = Modifier.width(12.dp))

@@ -39,4 +39,6 @@ data class HomeFeature(
     val isDeletable: Boolean = false,
     val onDelete: () -> Unit = {},
     val isAddButton: Boolean = false,
+    /** True while an RPC start/stop transition is in progress for this instance. */
+    val isSwitching: Boolean = false,
 )
