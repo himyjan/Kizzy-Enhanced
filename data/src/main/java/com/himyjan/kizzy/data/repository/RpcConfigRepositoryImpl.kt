@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * SharedPreferences-backed implementation of [RpcConfigRepository] executing
- * preference reads and writes off the main thread.
+ * all preference reads and writes on [Dispatchers.IO].
  */
 class RpcConfigRepositoryImpl @Inject constructor() : RpcConfigRepository {
 
@@ -16,19 +16,19 @@ class RpcConfigRepositoryImpl @Inject constructor() : RpcConfigRepository {
         withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""] }
 
     override suspend fun setLastRunCustomRpc(configJson: String?) =
-        withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = configJson ?: "" }
+        withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = configJson.orEmpty() }
 
     override suspend fun getLastRunConsoleRpc(): String? =
         withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CONSOLE_RPC, ""] }
 
     override suspend fun setLastRunConsoleRpc(configJson: String?) =
-        withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = configJson ?: "" }
+        withContext(Dispatchers.IO) { Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = configJson.orEmpty() }
 
     override suspend fun getRpcButtons(): String? =
         withContext(Dispatchers.IO) { Prefs[Prefs.RPC_BUTTONS_DATA, ""] }
 
     override suspend fun setRpcButtons(buttonsJson: String?) =
-        withContext(Dispatchers.IO) { Prefs[Prefs.RPC_BUTTONS_DATA] = buttonsJson ?: "" }
+        withContext(Dispatchers.IO) { Prefs[Prefs.RPC_BUTTONS_DATA] = buttonsJson.orEmpty() }
 
     override suspend fun getApplyFieldsFromLastRunRpc(): Boolean =
         withContext(Dispatchers.IO) { Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC, false] }
@@ -50,11 +50,18 @@ class RpcConfigRepositoryImpl @Inject constructor() : RpcConfigRepository {
 
     override suspend fun getCustomActivityStatus(): String =
         withContext(Dispatchers.IO) {
-            Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"].trim().ifEmpty { "dnd" }
+            normalizeActivityStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, DEFAULT_ACTIVITY_STATUS])
         }
 
     override suspend fun setCustomActivityStatus(status: String) =
         withContext(Dispatchers.IO) {
-            Prefs[Prefs.CUSTOM_ACTIVITY_STATUS] = status.trim().ifEmpty { "dnd" }
+            Prefs[Prefs.CUSTOM_ACTIVITY_STATUS] = normalizeActivityStatus(status)
         }
+
+    private fun normalizeActivityStatus(raw: String?): String =
+        raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ACTIVITY_STATUS
+
+    private companion object {
+        private const val DEFAULT_ACTIVITY_STATUS = "dnd"
+    }
 }

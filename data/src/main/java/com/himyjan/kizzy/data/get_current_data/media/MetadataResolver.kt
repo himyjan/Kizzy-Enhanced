@@ -1282,36 +1282,49 @@ class MetadataResolver @Inject constructor(
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown"
         val artist = getArtistOrAuthor(metadata)?.trim() ?: "unknown"
 
-        val video = resolveYouTubeVideo(metadata, extraValues) ?: run {
-            logger.v("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
-            return null
-        }
-        val videoId = YouTubeResolver.extractVideoId(video.watchUrl) ?: run {
-            logger.v("MediaImage", "Channel avatar: extractVideoId returned null for watchUrl=${video.watchUrl}")
-            return null
+        val video = resolveYouTubeVideo(metadata, extraValues)
+        val videoId = video?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
+
+        // Fast path: resolve from videoId when available.
+        if (videoId != null) {
+            cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
+                logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached")
+                return cached
+            }
+
+            val avatar = try {
+                avatarResolver.resolveAvatarUrl(
+                    videoId = videoId,
+                    fallbackChannelUrl = video?.channelUrl,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.v("MediaImage", "Channel avatar resolution failed for $videoId: ${e.message}")
+                null
+            }
+
+            if (avatar != null) {
+                cachePut(youtubeChannelAvatarCache, videoId, avatar)
+            }
+            return avatar
         }
 
-        cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
-            logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached")
-            return cached
+        // Fallback: resolve from channel URL when video resolution fails
+        // (e.g. modded YouTube clients like app.morphe.android.youtube).
+        val channelUrl = extraValues.firstOrNull { it.isNotBlank() && it.contains("youtube.com", ignoreCase = true) }
+            ?: safeGetString(metadata, METADATA_KEY_SOURCE_URL)
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)
+        if (channelUrl?.isNotBlank() == true && channelUrl?.isUsableDirectUrl() == true) {
+            val channelAvatar = YouTubeResolver.lookupChannelAvatarByChannelUrl(channelUrl)
+            if (channelAvatar != null) {
+                logger.v("MediaImage", "Channel avatar from channel URL $channelUrl -> $channelAvatar")
+                return channelAvatar
+            }
         }
 
-        val avatar = try {
-            avatarResolver.resolveAvatarUrl(
-                videoId = videoId,
-                fallbackChannelUrl = video.channelUrl,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MediaImage", "Channel avatar resolution failed for $videoId: ${e.message}")
-            null
-        }
-
-        if (avatar != null) {
-            cachePut(youtubeChannelAvatarCache, videoId, avatar)
-        }
-        return avatar
+        logger.v("MediaImage", "Channel avatar: resolveYouTubeVideo returned null for '$title' by $artist")
+        return null
     }
 
     suspend fun getStreetVoiceChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {

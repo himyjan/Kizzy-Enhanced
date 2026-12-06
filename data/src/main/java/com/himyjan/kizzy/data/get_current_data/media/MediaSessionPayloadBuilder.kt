@@ -188,9 +188,16 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
+        // Resolve artist URL early so it can be passed as a channel-URL fallback for avatar resolution.
+        val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
+
         // Resolve channel/profile icon URL across supported platforms when enabled.
         val channelAvatarUrl = if (showChannelIcon) {
-            metadataResolver.getChannelIconUrl(metadata = metadata, packageName = pkg)
+            metadataResolver.getChannelIconUrl(
+                metadata = metadata,
+                packageName = pkg,
+                extraValues = listOfNotNull(artistUrl),
+            )
         } else {
             null
         }
@@ -211,8 +218,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: metadataResolver.getMediaUrl(metadata, pkg)
         val detailsUrl = mediaUrl
-        val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
-        val smallImageChannelUrl = if (channelAvatarUrl != null) artistUrl else null
+        val smallImageChannelUrl = artistUrl ?: channelAvatarUrl
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
 
