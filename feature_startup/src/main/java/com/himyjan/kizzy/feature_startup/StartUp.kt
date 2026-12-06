@@ -13,6 +13,7 @@
 package com.himyjan.kizzy.feature_startup
 
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,24 +60,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.himyjan.kizzy.domain.model.user.User
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.getLanguageDesc
 import com.himyjan.kizzy.preference.languages
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.Subtitle
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
+
+private const val MAX_SETUP_CONTENT_WIDTH_DP = 680
+private const val BOTTOM_BAR_HEIGHT_DP = 70
+private const val DISCORD_API_TIMEOUT_MS = 10_000
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,21 +95,19 @@ fun StartUp(
     navigateToHome: () -> Unit = {},
 ) {
     val prefsState by Prefs.prefsState.collectAsState()
-    // prefsState is empty until DataStore is read; don't treat that as "logged out".
+
+    // Wait until DataStore finishes initial load so empty state isn't treated as unauthenticated.
     var prefsReady by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         Prefs.awaitInitialized()
         prefsReady = true
     }
-    val userJson: String = prefsState[Prefs.USER_DATA] as? String ?: ""
-    val user = when {
-        userJson.isNotEmpty() -> Json.decodeFromString<User>(userJson)
-        else -> null
-    }
+
     val context = LocalContext.current
     var backgroundDataStatus by remember {
         mutableStateOf(getBackgroundDataStatus(context))
     }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -115,25 +118,44 @@ fun StartUp(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
     var notificationPostingPerm by remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mutableStateOf(
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.checkSelfPermission(
-                    context, POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED,
-            )
-        } else {
-            mutableStateOf(true)
-        }
-    }
-    val launcher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = { isGranted ->
-                notificationPostingPerm = isGranted
+                    context,
+                    POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
             },
         )
-    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted -> notificationPostingPerm = isGranted },
+    )
+
+    val activeToken = (prefsState[Prefs.TOKEN] as? String)?.takeIf { it.isNotEmpty() }
+        ?: (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.takeIf { it.isNotEmpty() }
+
+    LaunchedEffect(activeToken) {
+        val existingUserId = prefsState[Prefs.USER_ID] as? String
+        if (activeToken != null && existingUserId.isNullOrEmpty()) {
+            fetchDiscordUserId(activeToken)?.let { fetchedUserId ->
+                Prefs[Prefs.USER_ID] = fetchedUserId
+            }
+        }
+    }
+
+    val allMandatoryComplete = prefsReady &&
+            batteryOptimizationStatus.value &&
+            notificationPostingPerm &&
+            backgroundDataStatus == BackgroundDataStatus.ALLOWED &&
+            (!enableUsageAccess || usageAccessStatus.value) &&
+            mediaControlStatus.value
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -151,23 +173,21 @@ fun StartUp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.TopCenter,
         ) {
-            // Constrain content width for readability on wide screens (foldables/tablets)
-            Column(
+            // Cap content width on foldables/tablets so body text stays comfortable to scan.
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 680.dp)
-                    .align(Alignment.CenterHorizontally),
+                    .widthIn(max = MAX_SETUP_CONTENT_WIDTH_DP.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 0.dp,
+                    end = 12.dp,
+                    bottom = (BOTTOM_BAR_HEIGHT_DP + 16).dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(17.dp),
             ) {
-                // LazyColumn with safe padding values for Edge-to-Edge layout.
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 10.dp, top = 0.dp, end = 10.dp, bottom = 70.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(17.dp),
-                ) {
                 item {
                     Text(
                         text = stringResource(id = R.string.setup),
@@ -185,7 +205,7 @@ fun StartUp(
                 item {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_warning),
@@ -215,6 +235,7 @@ fun StartUp(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
+
                 if (enableUsageAccess) {
                     item {
                         SetupCard(
@@ -227,7 +248,7 @@ fun StartUp(
                             }
                             try {
                                 context.startActivity(appInfoIntent)
-                            } catch (_: android.content.ActivityNotFoundException) {
+                            } catch (_: ActivityNotFoundException) {
                                 context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                             }
                         }
@@ -242,6 +263,7 @@ fun StartUp(
                         }
                     }
                 }
+
                 item {
                     SetupCard(
                         title = stringResource(id = R.string.notification_access),
@@ -251,6 +273,7 @@ fun StartUp(
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }
                 }
+
                 item {
                     SetupCard(
                         title = stringResource(id = R.string.battery_optimization),
@@ -260,18 +283,19 @@ fun StartUp(
                         openBatteryGuidanceSettings(context = context)
                     }
                 }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     item {
+                        val statusLabel = stringResource(
+                            if (backgroundDataStatus == BackgroundDataStatus.ALLOWED) {
+                                R.string.background_data_usage_allowed
+                            } else {
+                                R.string.background_data_usage_restricted
+                            },
+                        )
                         SetupCard(
                             title = stringResource(id = R.string.background_data_usage),
-                            description = stringResource(id = R.string.background_data_usage_desc) +
-                                "  •  " + stringResource(
-                                if (backgroundDataStatus == BackgroundDataStatus.ALLOWED) {
-                                    R.string.background_data_usage_allowed
-                                } else {
-                                    R.string.background_data_usage_restricted
-                                },
-                            ),
+                            description = "${stringResource(id = R.string.background_data_usage_desc)}  •  $statusLabel",
                             status = backgroundDataStatus == BackgroundDataStatus.ALLOWED,
                         ) {
                             when (launchBackgroundDataSettingsSafely(context)) {
@@ -285,6 +309,7 @@ fun StartUp(
                         }
                     }
                 }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     item {
                         SetupCard(
@@ -292,7 +317,7 @@ fun StartUp(
                             description = stringResource(id = R.string.request_for_post_notification),
                             status = notificationPostingPerm,
                         ) {
-                            launcher.launch(POST_NOTIFICATIONS)
+                            notificationPermissionLauncher.launch(POST_NOTIFICATIONS)
                         }
                     }
                 }
@@ -304,77 +329,49 @@ fun StartUp(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
+
                 item {
+                    val accountDescription = if (activeToken != null) {
+                        (prefsState[Prefs.USER_ID] as? String)
+                            ?: extractUserIdFromToken(activeToken)
+                            ?: stringResource(id = R.string.logged_in)
+                    } else {
+                        stringResource(id = R.string.login_with_discord_oauth2)
+                    }
                     SetupCard(
                         title = stringResource(id = R.string.account),
-                        description = when {
-                            (prefsState[Prefs.TOKEN] as? String)?.isNotEmpty() == true ||
-                                (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.isNotEmpty() == true ->
-                                (prefsState[Prefs.USER_ID] as? String)
-                                    ?: extractUserIdFromToken(
-                                        prefsState[Prefs.TOKEN] as? String
-                                            ?: prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String
-                                            ?: "",
-                                    )
-                                    ?: stringResource(id = R.string.logged_in)
-                            else -> stringResource(id = R.string.login_with_discord_oauth2)
-                        },
-                    ) {
-                        navigateToLogin()
-                    }
+                        description = accountDescription,
+                        onClick = navigateToLogin,
+                    )
                 }
+
                 item {
+                    val languageSummary = buildList {
+                        for (index in 0 until languages.size()) {
+                            add(getLanguageDesc(languages.keyAt(index)))
+                        }
+                    }.joinToString(", ")
+
                     SetupCard(
                         title = stringResource(id = R.string.language),
-                        description = buildString {
-                            (0 until languages.size()).map { key ->
-                                languages.keyAt(key)
-                            }.forEach { key ->
-                                this.append(getLanguageDesc(key) + ", ")
-                            }
-                        },
-                    ) {
-                        navigateToLanguages()
-                    }
+                        description = languageSummary,
+                        onClick = navigateToLanguages,
+                    )
                 }
             }
 
-            val hasDiscordLogin =
-                (prefsState[Prefs.TOKEN] as? String)?.isNotBlank() == true ||
-                    (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.isNotBlank() == true
-            val allMandatoryComplete = prefsReady &&
-                batteryOptimizationStatus.value &&
-                notificationPostingPerm &&
-                backgroundDataStatus == BackgroundDataStatus.ALLOWED &&
-                (!enableUsageAccess || usageAccessStatus.value) &&
-                mediaControlStatus.value
-
-            val anyToken = (prefsState[Prefs.TOKEN] as? String)
-                ?: (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)
-            LaunchedEffect(anyToken) {
-                val userId = prefsState[Prefs.USER_ID] as? String
-                if (anyToken?.isNotEmpty() == true && (userId == null || userId.isEmpty())) {
-                    fetchDiscordUserId(anyToken)?.let { fetchedUserId ->
-                        Prefs[Prefs.USER_ID] = fetchedUserId
-                    }
-                }
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(70.dp)
+                    .height(BOTTOM_BAR_HEIGHT_DP.dp)
                     .align(Alignment.BottomCenter)
                     .background(MaterialTheme.colorScheme.background)
                     .padding(end = 15.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedVisibility(
-                    visible = allMandatoryComplete,
-                ) {
-                    TextButton(
-                        onClick = { navigateToHome() },
-                    ) {
+                AnimatedVisibility(visible = allMandatoryComplete) {
+                    TextButton(onClick = navigateToHome) {
                         Text(
                             text = stringResource(R.string.start_app_now),
                             maxLines = 1,
@@ -389,16 +386,7 @@ fun StartUp(
 }
 
 /**
- * Opens battery optimization guidance settings without relying on a one-click
- * [Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS] prompt.
- *
- * When [allowOneClickExemption] is true and the app is not already ignoring battery
- * optimizations, the direct one-click intent is attempted first. Otherwise (and as a
- * fallback on OEM skins where the direct intent is unavailable), standard system App Info
- * / Battery settings are opened so the user chooses manually.
- *
- * All startActivity calls are guarded with [runCatching] because OEM skins (Samsung,
- * Xiaomi, Oppo, Vivo) vary in how battery and app-info intents behave.
+ * Opens battery optimization settings safely across Android versions and OEM skins.
  */
 private fun openBatteryGuidanceSettings(context: Context): Boolean {
     val isIgnoring = isIgnoringBatteryOptimizations(context)
@@ -433,33 +421,30 @@ private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
 }
 
 private fun extractUserIdFromToken(token: String?): String? {
-    val parts = token?.split(".") ?: return null
-    return parts.firstOrNull()?.takeIf { it.isNotBlank() && it.all { it.isDigit() } }
+    val firstPart = token?.split(".")?.firstOrNull() ?: return null
+    return firstPart.takeIf { it.isNotBlank() && it.all(Char::isDigit) }
 }
 
-private suspend fun fetchDiscordUserId(token: String): String? {
-    return withContext(Dispatchers.IO) {
+private suspend fun fetchDiscordUserId(token: String): String? = withContext(Dispatchers.IO) {
+    try {
+        val connection = (URL("https://discord.com/api/v10/users/@me").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            setRequestProperty("Authorization", "Bearer $token")
+            connectTimeout = DISCORD_API_TIMEOUT_MS
+            readTimeout = DISCORD_API_TIMEOUT_MS
+        }
         try {
-            val url = java.net.URL("https://discord.com/api/v10/users/@me")
-            val connection = url.openConnection() as java.net.HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
-
-            val responseCode = connection.responseCode
-            if (responseCode == 200) {
-                val inputStream = connection.inputStream
-                val body = inputStream.bufferedReader().use { it.readText() }
-                inputStream.close()
-
-                Regex("\"id\":\"([^\"]+)\"").find(body)?.groupValues?.getOrNull(1)
+            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.getOrNull(1)
             } else {
                 null
             }
-        } catch (_: Exception) {
-            null
+        } finally {
+            connection.disconnect()
         }
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -470,7 +455,7 @@ fun DiscordSetupCard() {
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         with(MaterialTheme) {
@@ -518,11 +503,9 @@ fun DiscordSetupCard() {
                     painter = painterResource(R.drawable.ic_lightbulb),
                     contentDescription = null,
                     tint = colorScheme.primary,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .align(Alignment.Top),
+                    modifier = Modifier.size(20.dp),
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(id = R.string.discord_tip_title),
                         style = typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -553,9 +536,9 @@ private fun DiscordSetupStep(
         Box(
             modifier = Modifier
                 .size(24.dp)
-                .background(MaterialTheme.colorScheme.primary)
                 .clip(CircleShape)
-                .align(Alignment.Top),
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = number,
@@ -563,10 +546,9 @@ private fun DiscordSetupStep(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,
                 ),
-                modifier = Modifier.align(Alignment.Center),
             )
         }
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(

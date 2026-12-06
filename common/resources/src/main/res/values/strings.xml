@@ -96,7 +96,7 @@
 
     <!-- Home screen widget (Jetpack Glance) -->
     <string name="widget_description">Kizzy RPC quick toggle and preset switcher</string>
-    <string name="widget_active">Active</string>
+    <string name="widget_active">Active: %1$s</string>
     <string name="widget_stopped">Stopped</string>
     <string name="widget_stop">Stop</string>
     <string name="widget_start">Start</string>
