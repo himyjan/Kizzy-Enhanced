@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularWavyProgressIndicator
+import com.himyjan.kizzy.feature_media_rpc.BuildConfig
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -493,12 +494,14 @@ fun MediaRPCContent(
                     ) { onChannelIconEnabledChanged() }
                 }
                 item {
-                    PreferenceSwitch(
-                        title = stringResource(id = R.string.media_rpc_use_apps_rpc),
-                        description = stringResource(id = R.string.media_rpc_use_apps_rpc_desc),
-                        icon = ImageVector.vectorResource(R.drawable.ic_gamepad),
-                        isChecked = useAppsRpc,
-                    ) { onUseAppsRpcChanged() }
+                    if (BuildConfig.ENABLE_USAGE_ACCESS) {
+                        PreferenceSwitch(
+                            title = stringResource(id = R.string.media_rpc_use_apps_rpc),
+                            description = stringResource(id = R.string.media_rpc_use_apps_rpc_desc),
+                            icon = ImageVector.vectorResource(R.drawable.ic_gamepad),
+                            isChecked = useAppsRpc,
+                        ) { onUseAppsRpcChanged() }
+                    }
                 }
                 item {
                     PreferenceSwitch(

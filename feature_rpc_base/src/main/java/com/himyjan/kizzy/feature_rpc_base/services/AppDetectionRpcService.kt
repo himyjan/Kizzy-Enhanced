@@ -22,6 +22,7 @@ import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.Constants
+import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.resources.R
@@ -105,8 +106,16 @@ class AppDetectionRpcService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // Promote to a foreground service immediately so the system does not kill the process
-        // while polling foreground apps or keeping Gateway RPC sessions alive.
+
+        // Play flavor disables App Detection (ENABLE_APP_DETECTION=false) because
+        // Usage Access (PACKAGE_USAGE_STATS) is not declared. Abort immediately so
+        // the foreground service does not run without being able to detect apps.
+        if (!BuildConfig.ENABLE_APP_DETECTION) {
+            Log.d(LogTags.APP_DETECTION, "ENABLE_APP_DETECTION is false — App Detection RPC cannot run in this flavor. Stopping service immediately.")
+            stopSelf()
+            return
+        }
+
         startForegroundNotification(activeNotificationId)
 
         // Ensure a default session is bound right away even before an ACTION_ADD_INSTANCE intent arrives.

@@ -516,6 +516,17 @@ class MediaRpcService : Service(), RpcTargetHost {
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
+
+        // Play flavor disables Usage Access (PACKAGE_USAGE_STATS not declared). Media RPC
+        // requires Usage Access to detect which app is playing media, so it cannot function
+        // without it. Abort service start immediately to avoid running a presence that can
+        // never populate.
+        if (!BuildConfig.ENABLE_USAGE_ACCESS) {
+            logger.w(MEDIA_RPC, "ENABLE_USAGE_ACCESS is false — Media RPC cannot run in this flavor. Stopping service immediately.")
+            stopSelf()
+            return
+        }
+
         activeInstanceIds.add(RPC_INSTANCE_MEDIA)
         mediaPauseBridge = MediaPauseBridge(applicationContext)
         AppUtils.registerRpcService(this)

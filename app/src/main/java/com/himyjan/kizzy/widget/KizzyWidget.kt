@@ -10,8 +10,6 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.LocalContext
-import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
@@ -37,7 +35,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.compose.ui.res.stringResource
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
@@ -74,13 +71,17 @@ class KizzyWidget : GlanceAppWidget() {
             // Observe live RpcManager state — no polling, recomposes on state change.
             val rpcManager = RpcManager.getInstance(context)
             val activeInstances by rpcManager.activeInstances.collectAsState()
+            val activeRpcTypes by rpcManager.activeRpc.collectAsState()
             val isRunning = activeInstances.isNotEmpty()
-            val activeModeLabel = activeInstances.firstOrNull() ?: ""
+            // Show ALL active RPC instances, not just the first one.
+            val activeModeLabel = activeInstances.joinToString(", ")
 
             GlanceTheme {
                 KizzyWidgetContent(
+                    context = context,
                     isRunning = isRunning,
-                    activeModeLabel = activeModeLabel
+                    activeModeLabel = activeModeLabel,
+                    activeRpcTypes = activeRpcTypes,
                 )
             }
         }
@@ -92,13 +93,11 @@ class KizzyWidget : GlanceAppWidget() {
  */
 @Composable
 private fun KizzyWidgetContent(
+    context: Context,
     isRunning: Boolean,
-    activeModeLabel: String
+    activeModeLabel: String,
+    activeRpcTypes: Set<RpcManager.RpcType>,
 ) {
-    val context = LocalContext.current
-    val size = LocalSize.current
-    val isExpanded = size.width >= 200.dp && size.height >= 90.dp
-
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -115,7 +114,7 @@ private fun KizzyWidgetContent(
         ) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    text = "Kizzy RPC",
+                    text = "Kizzy Enhanced RPC",
                     style = TextStyle(
                         color = GlanceTheme.colors.onSurface,
                         fontWeight = FontWeight.Bold,
@@ -123,7 +122,7 @@ private fun KizzyWidgetContent(
                     )
                 )
                 Text(
-                    text = if (isRunning) stringResource(R.string.widget_active, activeModeLabel) else stringResource(R.string.widget_stopped),
+                    text = if (isRunning) context.getString(R.string.widget_active, activeModeLabel) else context.getString(R.string.widget_stopped),
                     style = TextStyle(
                         color = if (isRunning) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant,
                         fontSize = 12.sp
@@ -132,46 +131,77 @@ private fun KizzyWidgetContent(
             }
 
             FilledButton(
-                text = if (isRunning) stringResource(R.string.widget_stop) else stringResource(R.string.widget_start),
+                text = if (isRunning) context.getString(R.string.widget_stop) else context.getString(R.string.widget_start),
                 onClick = actionRunCallback<ToggleRpcAction>()
             )
         }
 
-        // Expanded View: Quick Preset Pills (earns home screen space over Quick Settings Tile)
-        if (isExpanded) {
-            Spacer(modifier = GlanceModifier.height(10.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                OutlineButton(
-                    text = stringResource(R.string.widget_media),
-                    contentColor = GlanceTheme.colors.primary,
-                    modifier = GlanceModifier.defaultWeight(),
-                    onClick = actionRunCallback<SwitchPresetAction>(
-                        actionParametersOf(RpcModeKey to "MEDIA")
-                    )
-                )
-                Spacer(modifier = GlanceModifier.width(6.dp))
-                OutlineButton(
-                    text = stringResource(R.string.widget_apps),
-                    contentColor = GlanceTheme.colors.primary,
-                    modifier = GlanceModifier.defaultWeight(),
-                    onClick = actionRunCallback<SwitchPresetAction>(
-                        actionParametersOf(RpcModeKey to "APP_DETECTION")
-                    )
-                )
-                Spacer(modifier = GlanceModifier.width(6.dp))
-                OutlineButton(
-                    text = stringResource(R.string.widget_custom),
-                    contentColor = GlanceTheme.colors.primary,
-                    modifier = GlanceModifier.defaultWeight(),
-                    onClick = actionRunCallback<SwitchPresetAction>(
-                        actionParametersOf(RpcModeKey to "CUSTOM")
-                    )
-                )
-            }
+        // Quick Preset Pills (Media / Apps / Custom) — each independently toggleable
+        Spacer(modifier = GlanceModifier.height(10.dp))
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val isMediaOn = RpcManager.RpcType.MediaRpc in activeRpcTypes
+            val isAppsOn = RpcManager.RpcType.AppDetectionRpc in activeRpcTypes
+            val isCustomOn = RpcManager.RpcType.CustomRpc in activeRpcTypes
+
+            PresetPill(
+                context = context,
+                label = context.getString(R.string.widget_media),
+                type = RpcManager.RpcType.MediaRpc,
+                isOn = isMediaOn,
+                key = "MEDIA",
+            )
+            Spacer(modifier = GlanceModifier.width(6.dp))
+            PresetPill(
+                context = context,
+                label = context.getString(R.string.widget_apps),
+                type = RpcManager.RpcType.AppDetectionRpc,
+                isOn = isAppsOn,
+                key = "APP_DETECTION",
+            )
+            Spacer(modifier = GlanceModifier.width(6.dp))
+            PresetPill(
+                context = context,
+                label = context.getString(R.string.widget_custom),
+                type = RpcManager.RpcType.CustomRpc,
+                isOn = isCustomOn,
+                key = "CUSTOM",
+            )
         }
+    }
+}
+
+/**
+ * A single preset pill that toggles its RPC type on/off independently.
+ * Shows FilledButton when active, OutlineButton when inactive.
+ */
+@Composable
+private fun PresetPill(
+    context: Context,
+    label: String,
+    type: RpcManager.RpcType,
+    isOn: Boolean,
+    key: String,
+) {
+    if (isOn) {
+        FilledButton(
+            text = label,
+            modifier = GlanceModifier.fillMaxWidth(),
+            onClick = actionRunCallback<TogglePresetAction>(
+                actionParametersOf(RpcModeKey to key)
+            )
+        )
+    } else {
+        OutlineButton(
+            text = label,
+            contentColor = GlanceTheme.colors.primary,
+            modifier = GlanceModifier.fillMaxWidth(),
+            onClick = actionRunCallback<TogglePresetAction>(
+                actionParametersOf(RpcModeKey to key)
+            )
+        )
     }
 }
 
@@ -226,6 +256,48 @@ class SwitchPresetAction : ActionCallback {
             instanceId = instanceId,
             rpcType = rpcType,
         )
+        KizzyWidget().update(context, glanceId)
+    }
+}
+
+/**
+ * Toggles a specific RPC type on/off independently from the widget preset pills.
+ * If the type is already active, stops all instances of that type.
+ * If inactive, switches to the default instance for that type.
+ */
+class TogglePresetAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        val rpcManager = RpcManager.getInstance(context)
+        val mode = parameters[RpcModeKey] ?: return
+
+        val rpcType = when (mode) {
+            "MEDIA" -> RpcType.MediaRpc
+            "APP_DETECTION" -> RpcType.AppDetectionRpc
+            "CUSTOM" -> RpcType.CustomRpc
+            else -> return
+        }
+
+        if (rpcManager.activeRpc.value.contains(rpcType)) {
+            // Already active: stop all instances of this type independently.
+            rpcManager.stopAllInstancesOfType(rpcType)
+        } else {
+            // Inactive: switch to the default instance for this type.
+            val instanceId = when (rpcType) {
+                RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
+                RpcType.AppDetectionRpc -> "app_detection_rpc"
+                RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
+                else -> return
+            }
+            rpcManager.switchToInstance(
+                instanceId = instanceId,
+                rpcType = rpcType,
+            )
+        }
+        // Push update so widget reflects new state immediately.
         KizzyWidget().update(context, glanceId)
     }
 }
