@@ -1108,6 +1108,7 @@ class MetadataResolver @Inject constructor(
                 safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
         if (isStreetVoiceSession) {
             return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+                ?: buildStreetVoiceSongUrl(metadata)
         }
 
         logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName")
@@ -1701,4 +1702,21 @@ class MetadataResolver @Inject constructor(
             .replace(Regex("[\\s_]+"), "-")
             .replace(Regex("[^a-z0-9\\-]"), "")
     }
+
+    /**
+     * Builds a force-resolved StreetVoice direct track URL from artist + title metadata:
+     * `https://streetvoice.com/{slugified-artist}/songs/{slugified-title}`.
+     * Used as a last-resort fallback when no direct URL exists in MediaSession metadata.
+     * StreetVoice channel slugs can't be derived exactly from artist display names, but
+     * a slugified best-effort URL is still clickable and far better than returning null.
+     */
+    private fun buildStreetVoiceSongUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
+        if (artist.isBlank() || title.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
+        return "https://streetvoice.com/$encodedArtist/songs/$encodedTitle"
+    }
+
 }

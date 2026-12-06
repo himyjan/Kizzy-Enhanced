@@ -249,6 +249,7 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         }
     }
 
+    @Suppress("MissingSuperCall")
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         // No-op: configuration changes do not affect memory cache policy.
         // Do NOT call super.onConfigurationChanged() - App is itself a registered
