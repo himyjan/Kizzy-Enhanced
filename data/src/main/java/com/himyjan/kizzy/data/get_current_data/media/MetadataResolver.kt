@@ -16,6 +16,7 @@ import io.ktor.client.statement.request
 import jakarta.inject.Inject
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -84,6 +85,7 @@ class MetadataResolver @Inject constructor(
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
+        private const val CHANNEL_NAME_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val SOUNDCLOUD_SEARCH_TIMEOUT_MS = 15_000L
         private const val MAX_CACHE_ENTRIES = 128
         private const val CHANNEL_ID_PREFIX = "UC"
@@ -178,6 +180,7 @@ class MetadataResolver @Inject constructor(
     private val soundCloudAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val youtubeChannelAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val channelNameLookupCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private data class CachedStringEntry(val value: String?, val timestamp: Long)
@@ -1097,6 +1100,7 @@ class MetadataResolver @Inject constructor(
                 safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (isSoundCloudSession) {
             return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+                ?: buildDirectSongUrl(metadata)
         }
 
         val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
@@ -1670,5 +1674,31 @@ class MetadataResolver @Inject constructor(
                 lower.contains("&keyword=") ||
                 lower.contains("?search=") ||
                 lower.contains("&search=")
+    }
+
+    /**
+     * Builds a force-resolved SoundCloud direct track URL from artist + title metadata:
+     * `https://soundcloud.com/{slugified-artist}/{slugified-title}`.
+     * Used as a last-resort fallback when no direct URL exists in MediaSession metadata.
+     * Channel slugs can't be derived exactly from artist display names (e.g. "NCS" is
+     * channel "nocopyrightsounds"), but a slugified best-effort URL is still clickable
+     * and far better than returning null.
+     */
+    private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
+        if (artist.isBlank() || title.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(slugifyUrlSegment(artist), StandardCharsets.UTF_8.name())
+        val encodedTitle = URLEncoder.encode(slugifyUrlSegment(title), StandardCharsets.UTF_8.name())
+        return "https://soundcloud.com/$encodedArtist/$encodedTitle"
+    }
+
+    /** Lowercases a URL segment and replaces spaces/underscores with dashes, matching
+     *  how SoundCloud constructs artist/song URLs (e.g. "Becky Kinder" -> "becky-kinder").
+     *  Non-ASCII characters (e.g. CJK) are stripped so ASCII slugs are produced. */
+    private fun slugifyUrlSegment(value: String): String {
+        return value.lowercase()
+            .replace(Regex("[\\s_]+"), "-")
+            .replace(Regex("[^a-z0-9\\-]"), "")
     }
 }
