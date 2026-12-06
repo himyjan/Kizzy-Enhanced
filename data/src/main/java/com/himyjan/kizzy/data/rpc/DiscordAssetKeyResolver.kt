@@ -135,16 +135,15 @@ class DiscordAssetKeyResolver(
             cache.remove(normalizedUrl)
         }
 
-        // 2. Direct HTTP(S) URLs: skip Cloudflare upload, try external key resolution,
-        //    fall back to returning the URL as-is (Discord accepts direct https:// URLs).
+        // 2. Direct HTTP(S) URLs: try external key resolution via the worker.
+        //    Discord requires mp:external/... or mp:attachments/... keys — raw https://
+        //    URLs are rejected by Discord's gateway and show as [?]. If the worker
+        //    cannot resolve a key, return null rather than falling back to the raw URL.
         if (normalizedUrl.startsWith("http://", ignoreCase = true) ||
             normalizedUrl.startsWith("https://", ignoreCase = true)
         ) {
             val fallback = resolveExternalKey?.invoke(normalizedUrl)
-            val externalResult = normalizeExternalKey(fallback, normalizedUrl)
-            val result = externalResult ?: normalizedUrl
-            cache.put(normalizedUrl, result)
-            return result
+            return normalizeExternalKey(fallback, normalizedUrl)
         }
 
         // 3. Deduplicate concurrent uploads for non-HTTP sources via Cloudflare worker.
