@@ -12,10 +12,12 @@ android {
         create("play") {
             dimension = "distribution"
             matchingFallbacks.add("play")
+            buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "false")
         }
         create("github") {
             dimension = "distribution"
             matchingFallbacks.add("github")
+            buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "true")
         }
     }
 }

@@ -39,10 +39,14 @@ android {
         create("play") {
             dimension = "distribution"
             matchingFallbacks.add("play")
+            buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "false")
+            buildConfigField("boolean", "ENABLE_APP_DETECTION", "false")
         }
         create("github") {
             dimension = "distribution"
             matchingFallbacks.add("github")
+            buildConfigField("boolean", "ENABLE_USAGE_ACCESS", "true")
+            buildConfigField("boolean", "ENABLE_APP_DETECTION", "true")
         }
     }
     buildFeatures {

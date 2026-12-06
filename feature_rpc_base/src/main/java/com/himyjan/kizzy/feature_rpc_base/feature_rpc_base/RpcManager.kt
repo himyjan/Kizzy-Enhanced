@@ -283,7 +283,21 @@ class RpcManager @Inject constructor(
         } else {
             emptySet()
         }
-        val finalTypes = baseTypes + typesToStart
+
+        // Media RPC and App Detection RPC are mutually exclusive: Media RPC requires
+        // Usage Access (disabled in play flavor) while App Detection reads foreground apps
+        // via UsageStatsManager. Only one may run at a time.
+        val mediaAndAppDetectionTypes = setOf(RpcType.MediaRpc, RpcType.AppDetectionRpc)
+        val baseTypes2 = if (add) {
+            when {
+                RpcType.MediaRpc in typesToStart -> baseTypes - RpcType.AppDetectionRpc
+                RpcType.AppDetectionRpc in typesToStart -> baseTypes - RpcType.MediaRpc
+                else -> baseTypes
+            }
+        } else {
+            emptySet()
+        }
+        val finalTypes = baseTypes2 + typesToStart
 
         if (RpcType.CustomRpc in typesToStart) {
             Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = rpcConfigString ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""]
