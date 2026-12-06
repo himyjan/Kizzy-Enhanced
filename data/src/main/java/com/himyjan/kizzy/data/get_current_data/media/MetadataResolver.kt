@@ -969,6 +969,72 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
+    /**
+     * Option A lookup for StreetVoice: when no direct URL exists in [MediaMetadata], searches
+     * StreetVoice and extracts a real `/<channelId>/songs/<trackId>` link. Returns `null` on miss
+     * or error—never guessing slugs, returning a `/search/` URL, or picking up `/pages/...` links.
+     */
+    private suspend fun lookupStreetVoiceTrackUrlByMetadata(metadata: MediaMetadata): String? {
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
+        if (title.isEmpty() && artist.isEmpty()) return null
+
+        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
+        val cacheKey = query.lowercase()
+        cacheGet(soundCloudSearchTrackCache, cacheKey, TRACK_LOOKUP_CACHE_TTL_MS)?.let { cached ->
+            return cached.takeIf { it.isUsableDirectUrl() }
+        }
+
+        return try {
+            val html = withTimeoutOrNull(SOUNDCLOUD_SEARCH_TIMEOUT_MS) {
+                client.get("https://streetvoice.com/search/?q=$query") {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+            }
+            if (html == null) {
+                logger.v("MetadataResolver", "StreetVoice search timed out (>${SOUNDCLOUD_SEARCH_TIMEOUT_MS}ms) for '$query'")
+                cachePut(soundCloudSearchTrackCache, cacheKey, null, TRACK_LOOKUP_CACHE_TTL_MS)
+                return null
+            }
+
+            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html)
+            logger.d("StreetVoice", "Option A lookup for '$query' -> ${resolvedTrack ?: "null"}")
+            cachePut(soundCloudSearchTrackCache, cacheKey, resolvedTrack, TRACK_LOOKUP_CACHE_TTL_MS)
+            resolvedTrack
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.v("MetadataResolver", "StreetVoice track lookup failed for '$query': ${e.message}")
+            null
+        }
+    }
+
+    private fun extractFirstStreetVoiceTrackUrlFromHtml(html: String): String? {
+        val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
+        val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
+            .findAll(cleaned)
+            .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
+            .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
+
+        for (candidate in matches) {
+            if (!candidate.isUsableDirectUrl()) continue
+            val uri = try {
+                URI(candidate)
+            } catch (_: Exception) {
+                continue
+            }
+            val segments = pathSegments(uri)
+            if (segments.size < 2) continue
+            val channelId = segments[0].lowercase()
+            val songSlug = segments[1].lowercase()
+            if (channelId in NON_PROFILE_SECTION_SLUGS) continue
+            if (songSlug in NON_MEDIA_SUBPAGE_SLUGS) continue
+            return "https://streetvoice.com/$channelId/songs/$songSlug"
+        }
+        return null
+    }
+
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
         val orderedKeys = metadata.keySet().sortedByDescending { key ->
             val k = key.lowercase()
@@ -1031,6 +1097,13 @@ class MetadataResolver @Inject constructor(
                 safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (isSoundCloudSession) {
             return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+        }
+
+        val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
+        if (isStreetVoiceSession) {
+            return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
         }
 
         logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName")
