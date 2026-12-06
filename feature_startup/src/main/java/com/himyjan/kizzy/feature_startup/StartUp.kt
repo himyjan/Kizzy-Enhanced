@@ -151,6 +151,7 @@ fun StartUp(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
+            // LazyColumn with safe padding values for Edge-to-Edge layout.
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(

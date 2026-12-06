@@ -84,12 +84,13 @@ fun RpcPreviewScreen(
     rpcConfig: RpcConfig? = null,
     onBackPressed: () -> Unit
 ) {
-    // The navigation library already decodes the arguments of the route, so the
-    // avatar url must not be decoded a second time - that broke the url.
+    // The navigation library already decodes the route arguments, so the avatar
+    // URL must not be decoded a second time - that previously broke the URL.
     val decodedAvatarUrl = remember(userId, avatarUrl) {
         avatarUrl
     }
 
+    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {

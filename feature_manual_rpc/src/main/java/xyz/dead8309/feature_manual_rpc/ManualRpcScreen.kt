@@ -160,6 +160,7 @@ fun ManualRpcScreen(
         canScroll = { true }
     )
 
+    // Scaffold with Edge-to-Edge layout, top bar, nested scroll, and safe padding values.
     Scaffold(
         modifier = Modifier
             .fillMaxSize()

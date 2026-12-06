@@ -226,6 +226,8 @@ fun ManualRpcAppsScreen(
             )
     }
 
+    // Scaffold with top bar (search bar) and content area with app list.
+    // Scaffold with top bar (search bar + app selection) and content area.
     Scaffold(
         topBar = {
             Column {
