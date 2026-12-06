@@ -93,9 +93,11 @@ class KizzyRepositoryImpl @Inject constructor(
         val response = api.uploadImageUrl(trimmedUrl).getOrNull() ?: return null
         if (!response.status.isSuccess()) return null
 
-        return response.toExternalAsset()
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() && !it.startsWith("{") && !it.startsWith("[") }
+        val assetKey = response.toExternalAsset()?.trim() ?: return null
+        return assetKey.takeIf {
+            it.isNotEmpty() && !it.startsWith("{") && !it.startsWith("[") && !it.contains(' ')
+                && !it.equals("mp:external/attachments", ignoreCase = true)
+        }
     }
 
     override suspend fun getImage(url: String): String? = withContext(Dispatchers.IO) {

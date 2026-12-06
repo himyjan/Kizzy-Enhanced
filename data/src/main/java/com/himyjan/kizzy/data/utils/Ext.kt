@@ -98,7 +98,9 @@ suspend fun HttpResponse.toExternalAsset(): String? {
         }?.trim()
 
         if (!path.isNullOrEmpty()) {
-            normalizeExternalAsset(if (path.startsWith("mp:")) path else "mp:$path")
+            val normalized = normalizeExternalAsset(if (path.startsWith("mp:")) path else "mp:$path")
+            // Reject obviously invalid asset keys (e.g. worker returned "attachments" instead of a real ID)
+            if (isValidDiscordAssetKey(normalized)) normalized else null
         } else {
             null
         }
@@ -118,6 +120,15 @@ fun normalizeExternalAsset(path: String): String {
     val withoutPrefix = path.removePrefix("mp:").removePrefix("external/")
     val assetId = withoutPrefix.substringBefore("/")
     return if (assetId.isBlank()) path else "mp:external/$assetId"
+}
+
+/** Returns true if [key] looks like a valid Discord external asset key (`mp:external/<id>`). */
+fun isValidDiscordAssetKey(key: String?): Boolean {
+    val id = key?.removePrefix("mp:external/") ?: return false
+    return id.isNotEmpty()
+        && id.length >= 4
+        && id.all { it.isLetterOrDigit() || it == '-' || it == '_' }
+        && !listOf("attachments", "external", "null", "undefined", "error").contains(id.lowercase())
 }
 
 /** Extracts the uploaded attachment ID from a successful Kizzy worker response. */
