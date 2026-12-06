@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Resolves metadata fields, cover art, collaborating artists, and direct/canonical
@@ -83,6 +84,7 @@ class MetadataResolver @Inject constructor(
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
+        private const val SOUNDCLOUD_SEARCH_TIMEOUT_MS = 15_000L
         private const val MAX_CACHE_ENTRIES = 128
         private const val CHANNEL_ID_PREFIX = "UC"
         private const val MIN_CHANNEL_ID_LENGTH = 22
@@ -913,11 +915,18 @@ class MetadataResolver @Inject constructor(
         }
 
         return try {
-            val html = client.get("https://soundcloud.com/search/sounds") {
-                parameter("q", query)
-                headers.append("User-Agent", DESKTOP_USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
+            val html = withTimeoutOrNull(SOUNDCLOUD_SEARCH_TIMEOUT_MS) {
+                client.get("https://soundcloud.com/search/sounds") {
+                    parameter("q", query)
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+            }
+            if (html == null) {
+                logger.v("MetadataResolver", "SoundCloud search timed out (>${SOUNDCLOUD_SEARCH_TIMEOUT_MS}ms) for '$query'")
+                cachePut(soundCloudSearchTrackCache, cacheKey, null, TRACK_LOOKUP_CACHE_TTL_MS)
+                return null
+            }
 
             val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
             logger.d("SoundCloud", "Option A lookup for '$query' -> ${resolvedTrack ?: "null"}")
