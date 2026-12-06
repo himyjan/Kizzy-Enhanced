@@ -29,6 +29,8 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.window)
+    implementation(libs.material3.adaptive)
     implementation(projects.featureRpcBase)
     implementation(projects.featureProfile)
     implementation(projects.common.resources)

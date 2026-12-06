@@ -26,6 +26,8 @@ dependencies {
     implementation(projects.common.preference)
     
     implementation(libs.activity.compose)
+    implementation(libs.window)
+    implementation(libs.material3.adaptive)
 
     // Hilt annotation processor required for @HiltViewModel
     ksp(libs.hilt.compiler)
