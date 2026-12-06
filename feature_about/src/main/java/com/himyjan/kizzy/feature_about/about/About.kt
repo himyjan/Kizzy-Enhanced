@@ -14,6 +14,7 @@ package com.himyjan.kizzy.feature_about.about
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,8 +72,7 @@ fun About(
 
     Scaffold(
         modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                .fillMaxSize(),
         topBar = {
             LargeTopAppBar(
                 title = {
