@@ -96,6 +96,7 @@ class MainActivity : AppCompatActivity() {
 
                 // Collect foldable posture info from WindowInfoTracker.
                 // Lifecycle-aware: stops collecting when activity is stopped.
+                @Suppress("RestrictedApi")
                 val windowLayoutInfoState = WindowInfoTracker.getOrCreate(this@MainActivity)
                     .windowLayoutInfo(this@MainActivity)
                     .collectAsState(initial = WindowLayoutInfo(emptyList()))
