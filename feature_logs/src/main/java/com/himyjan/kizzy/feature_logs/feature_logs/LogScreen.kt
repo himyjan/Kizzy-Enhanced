@@ -176,6 +176,7 @@ fun LogScreenContent(
     val sequenceByEntry = remember { IdentityHashMap<LogEvent, Long>() }
     var nextSequence by remember { mutableLongStateOf(0L) }
 
+    // Scaffold with Edge-to-Edge layout, toolbar top bar, copy FAB, and safe padding values.
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {

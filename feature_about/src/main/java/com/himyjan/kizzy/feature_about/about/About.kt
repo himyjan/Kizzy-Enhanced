@@ -62,6 +62,8 @@ fun About(
     )
 
     val unknownErrorText = stringResource(R.string.unknown_error)
+
+    // Opens a URL via the system URI handler, falling back to a toast on failure.
     fun openUrl(url: String) {
         runCatching {
             uriHandler.openUri(url)
@@ -70,6 +72,7 @@ fun About(
         }
     }
 
+    // Scaffold provides Edge-to-Edge layout with top bar and safe inner padding.
     Scaffold(
         modifier = Modifier
                 .fillMaxSize(),

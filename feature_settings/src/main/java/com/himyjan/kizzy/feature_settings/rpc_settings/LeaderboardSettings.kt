@@ -124,6 +124,7 @@ fun LeaderboardSettings(
         )
 
         Scaffold(modifier = Modifier.weight(1f)) { paddingValues ->
+            // LazyColumn with safe padding values for Edge-to-Edge layout.
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -53,6 +53,7 @@ fun Language(
             )
         }
     ) { paddingValues ->
+        // LazyColumn with safe padding values for Edge-to-Edge layout.
         LazyColumn(modifier = Modifier.padding(paddingValues)) {
             item(key = "follow_system") {
                 PreferenceSingleChoiceItem(

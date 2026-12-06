@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -223,7 +224,7 @@ fun CustomRpcScreen(
         }) { padding ->
         var selectedTab by remember { mutableStateOf(0) }
 
-        Column(modifier = Modifier.padding(padding)) {
+        Column(modifier = Modifier.padding(padding).imePadding()) {
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
                 modifier = Modifier.fillMaxWidth()

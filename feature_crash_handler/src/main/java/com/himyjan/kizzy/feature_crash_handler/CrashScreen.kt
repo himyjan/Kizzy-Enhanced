@@ -50,6 +50,7 @@ fun CrashScreen(trace: String?) {
     val activity = ctx as? Activity
     val hasTrace = !trace.isNullOrBlank()
 
+    // Scaffold with Edge-to-Edge layout, top bar, share FAB, and safe inner padding.
     Scaffold(
         topBar = {
             TopAppBar(
@@ -91,6 +92,7 @@ fun CrashScreen(trace: String?) {
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Crash description text explaining the app crashed.
             Text(
                 text = stringResource(id = ResR.string.share_crash_logs_desc),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

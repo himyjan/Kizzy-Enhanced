@@ -97,6 +97,7 @@ fun AppsRPC(
         }
     }
 
+    // Scaffold with Edge-to-Edge layout, top bar (search bar), nested scroll, and safe padding values.
     Scaffold(
         modifier = Modifier
             .fillMaxSize()

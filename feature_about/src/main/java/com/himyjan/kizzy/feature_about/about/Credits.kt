@@ -93,12 +93,15 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
     )
 
     val uriHandler = LocalUriHandler.current
+
+    // Opens a URL via the system URI handler if the URL is non-blank.
     fun openUrl(url: String) {
         if (url.isNotBlank()) {
             uriHandler.openUri(url)
         }
     }
 
+    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
