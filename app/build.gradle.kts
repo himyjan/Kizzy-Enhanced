@@ -217,6 +217,10 @@ dependencies {
     // Coil image loading (Ktor 3 network fetcher)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
+
+    // Jetpack Glance - home screen widget (Android 14–18 best practice)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
 }
 
 configurations {
