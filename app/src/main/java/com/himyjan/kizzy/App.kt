@@ -257,17 +257,19 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        // Always let Application dispatch to registered ComponentCallbacks2 callbacks first,
-        // so framework state stays consistent. Then apply App-specific behavior idempotently.
-        super.onConfigurationChanged(newConfig)
-
-        // Defensive guard against accidental re-entrant loops during config changes
-        // (rotation, foldable posture, multi-window resize). If another callback re-enters
-        // this method while we're already inside it, return early instead of recursing.
+        // Guard against re-entrant onConfigurationChanged calls BEFORE dispatching to super,
+        // because Application.onConfigurationChanged dispatches back to registered
+        // ComponentCallbacks2 callbacks (including App itself) during rotation, foldable
+        // posture, or multi-window resize. Setting the guard first prevents infinite
+        // recursion and StackOverflowError on config changes.
         if (!configChangeGuard.compareAndSet(false, true)) {
             return
         }
         try {
+            // Always let Application dispatch to registered ComponentCallbacks2 callbacks
+            // first, so framework state stays consistent. Then apply App-specific behavior
+            // idempotently.
+            super.onConfigurationChanged(newConfig)
             // Configuration changes do not affect memory cache policy. No heavy or
             // blocking work here — any reactive updates are handled by other observers
             // that observe configuration state rather than re-triggering callbacks.
