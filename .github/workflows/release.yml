@@ -325,29 +325,33 @@ jobs:
             echo "WARNING: Only $APK_COUNT APK was generated in $RAW_APK_DIR. Check how -PenableAbiSplits=true is handled in app/build.gradle(.kts)." >&2
           fi
 
-          # Sign Play AAB with jarsigner and validate APK generation via bundletool.
+          # Sign Play AAB with jarsigner, validate APK generation via bundletool, and fail fast if missing.
           RAW_AAB=$(find "$RAW_AAB_DIR" -maxdepth 2 -name "*.aab" -type f | head -n 1 || true)
-          AAB_OUT="$STAGED_AAB_DIR/KizzyEnhanced-${VER}-play.aab"
-          if [ -n "$RAW_AAB" ]; then
-            cp "$RAW_AAB" "$AAB_OUT"
-            jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
-              -keystore "$KEYSTORE_FILE" \
-              -storepass "${KEYSTORE_PASSWORD}" \
-              -keypass "${KEY_PASSWORD}" \
-              "$AAB_OUT" "${KEY_ALIAS}"
-
-            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
-              --bundle="$AAB_OUT" \
-              --output="$BUNDLETOOL_OUT/KizzyEnhanced-${VER}-play.apks" \
-              --ks="$KEYSTORE_FILE" \
-              --ks-pass="pass:${KEYSTORE_PASSWORD}" \
-              --ks-key-alias="${KEY_ALIAS}" \
-              --key-pass="pass:${KEY_PASSWORD}" \
-              --mode=default \
-              --overwrite
-          else
-            echo "Warning: Play AAB not found under $RAW_AAB_DIR" >&2
+          if [ -z "$RAW_AAB" ]; then
+            echo "ERROR: Play AAB not found under $RAW_AAB_DIR" >&2
+            exit 1
           fi
+
+          AAB_OUT="$STAGED_AAB_DIR/KizzyEnhanced-${VER}-play.aab"
+          cp "$RAW_AAB" "$AAB_OUT"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$KEYSTORE_FILE" \
+            -storepass "${KEYSTORE_PASSWORD}" \
+            -keypass "${KEY_PASSWORD}" \
+            "$AAB_OUT" "${KEY_ALIAS}"
+
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
+            --bundle="$AAB_OUT" \
+            --output="$BUNDLETOOL_OUT/KizzyEnhanced-${VER}-play.apks" \
+            --ks="$KEYSTORE_FILE" \
+            --ks-pass="pass:${KEYSTORE_PASSWORD}" \
+            --ks-key-alias="${KEY_ALIAS}" \
+            --key-pass="pass:${KEY_PASSWORD}" \
+            --mode=default \
+            --overwrite
+
+          # Inspect merged Play manifest so targetSdk and stripped battery permissions are logged in CI.
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB_OUT" | head -n 40 || true
 
           {
             echo "STAGED_APK_DIR=$STAGED_APK_DIR"
@@ -674,7 +678,7 @@ jobs:
             printf '## Release Summary\n\n'
             printf '| Field | Value |\n'
             printf '| :--- | :--- |\n'
-            printf '| Package | `com.himyjan.kizzy.enhanced` |\n'
+            printf '| Play Package | `com.himyjan.kizzy.play` |\n'
             printf '| Version | `%s` |\n' "$VNAME"
             printf '| Version Code | `%s` |\n' "$VER"
             printf '| Base Project | Kizzy by dead8309 |\n'
@@ -760,14 +764,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check Play Console Upload Prerequisites
+        id: check_play_upload
+        # Avoid referencing secrets directly in `if:`; evaluate presence inside the step instead.
+        if: github.repository_owner == 'himyjan'
+        env:
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_SA_JSON:-}" ] || [ ! -f "${PLAY_AAB_FILE:-}" ]; then
+            echo "Skipping Play Console upload: PLAY_SERVICE_ACCOUNT_JSON or PLAY_AAB_FILE not ready."
+            echo "should_upload=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "should_upload=true" >> "$GITHUB_OUTPUT"
+
       - name: Upload Play App Bundle to Closed Testing
-        # Restricted to the repo owner; skips cleanly if PLAY_SERVICE_ACCOUNT_JSON is not configured.
-        # Keep `status: draft` while verifying track regions/versionCode, then switch to `completed` for rollout.
-        if: github.repository_owner == 'himyjan' && secrets.PLAY_SERVICE_ACCOUNT_JSON != ''
+        # Keep `status: draft` until versionCode and track countries/regions are confirmed, then switch to `completed`.
+        if: github.repository_owner == 'himyjan' && steps.check_play_upload.outputs.should_upload == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.himyjan.kizzy.enhanced
+          packageName: com.himyjan.kizzy.play
           releaseFiles: ${{ env.PLAY_AAB_FILE }}
           track: alpha
           status: draft
@@ -845,7 +863,7 @@ jobs:
         env:
           IZZY_API_TOKEN: ${{ secrets.IZZY_API_TOKEN }}
           IZZY_REPO_URL: ${{ secrets.IZZY_REPO_URL }}
-          IZZY_APP_ID: com.himyjan.kizzy.enhanced
+          IZZY_APP_ID: com.himyjan.kizzy.play
         run: |
           set -euo pipefail
           if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
