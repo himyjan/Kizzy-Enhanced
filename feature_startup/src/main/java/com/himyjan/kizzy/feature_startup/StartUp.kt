@@ -151,15 +151,23 @@ fun StartUp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
+            contentAlignment = Alignment.CenterHorizontally,
         ) {
-            // LazyColumn with safe padding values for Edge-to-Edge layout.
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 15.dp, top = 0.dp, end = 15.dp, bottom = 70.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(17.dp),
+            // Constrain content width for readability on wide screens (foldables/tablets)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 680.dp)
+                    .align(Alignment.CenterHorizontally),
             ) {
+                // LazyColumn with safe padding values for Edge-to-Edge layout.
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 10.dp, top = 0.dp, end = 10.dp, bottom = 70.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(17.dp),
+                ) {
                 item {
                     Text(
                         text = stringResource(id = R.string.setup),
