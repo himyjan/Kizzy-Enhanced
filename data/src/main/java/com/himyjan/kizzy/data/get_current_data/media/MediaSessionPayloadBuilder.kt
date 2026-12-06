@@ -13,24 +13,21 @@ import android.os.SystemClock
 import androidx.core.net.toUri
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
-import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.RpcImage
-import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Shared session inspector and metadata builder used by [GetCurrentPlayingMedia] and
- * [GetCurrentPlayingMediaAll] so session sorting, timestamp calculation, cover art,
- * avatar resolution, and link generation stay consistent.
+ * Inspects active Android [MediaController] sessions and constructs [ResolvedSession] payloads
+ * (`CommonRpc` + `RichMediaMetadata`) consistently across single-session and multi-session RPCs.
  */
 class MediaSessionPayloadBuilder @Inject constructor(
     private val metadataResolver: MetadataResolver,
@@ -40,7 +37,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 ) {
 
     object Assets {
-        // These assets belong to the original Kizzy Discord application — do not change this ID.
+        // Original Kizzy Discord application asset ID; kept for backward compatibility.
         private const val MEDIA_ASSETS_APP_ID = "962990036020756480"
         const val PLAY = "app-assets/$MEDIA_ASSETS_APP_ID/1300361266212241430.png"
         const val PAUSE = "app-assets/$MEDIA_ASSETS_APP_ID/1300361619490209802.png"
@@ -64,10 +61,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
             state == PlaybackState.STATE_BUFFERING ||
             state == PlaybackState.STATE_CONNECTING
 
-    /**
-     * Queries active [MediaController] sessions on [Dispatchers.IO], prioritizes actively playing
-     * sessions, and builds a [ResolvedSession] for the first package enabled in preferences.
-     */
     suspend fun resolveTopSession(
         instanceId: String?,
         allowExperimentalApps: Boolean,
@@ -79,7 +72,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val sessions: List<MediaController> = try {
             mediaSessionManager.getActiveSessions(componentName)
         } catch (_: SecurityException) {
-            // Notification listener permission may be missing or revoked on restricted devices.
             logger.w(
                 "MediaRPC",
                 "MEDIA_CONTENT_CONTROL permission is signatureOrSystem on API 34+; " +
@@ -93,7 +85,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             emptyList()
         }
 
-        // Active sessions take priority so a paused session does not shadow live playback.
+        // Prioritize active playback states so a paused session does not mask live media.
         val sortedSessions = sessions.sortedByDescending { isPlaybackActive(it.playbackState?.state) }
         val skipped = mutableListOf<String>()
 
@@ -170,7 +162,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
             metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
         }.getOrDefault(0L)
 
-        // Compute elapsed offset as a typed Duration and derive remaining offset when total duration is known.
         val elapsedOffset: Duration? = computeElapsedOffset(
             playbackState = playbackState,
             positionMs = position,
@@ -193,23 +184,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
             album = album,
         )
 
-        logger.d(
-            "MediaRPC",
-            "Session '$pkg' title='$title' artist='$author' album=$album " +
-                "playbackState=$playbackState coverArt=${coverArt != null}",
-        )
-
         val showChannelIcon = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
+        // Resolve channel/profile icon URL across supported platforms when enabled.
         val channelAvatarUrl = if (showChannelIcon) {
-            when {
-                MediaServiceResolver.isYouTube(pkg) -> metadataResolver.getChannelAvatarUrl(metadata, pkg)
-                MediaServiceResolver.isStreetVoice(pkg) -> metadataResolver.getStreetVoiceChannelAvatarUrl(metadata, pkg)
-                MediaServiceResolver.isSoundCloud(pkg) -> metadataResolver.getSoundCloudChannelAvatarUrl(metadata, pkg)
-                else -> null
-            }
+            metadataResolver.getChannelIconUrl(metadata = metadata, packageName = pkg)
         } else {
             null
         }
@@ -226,15 +207,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
             else -> null
         }
 
-        val mediaUrl = metadataResolver.getDirectMediaUrl(metadata, pkg)
+        val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
+            ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: metadataResolver.getMediaUrl(metadata, pkg)
         val detailsUrl = mediaUrl
         val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
-        val smallImageChannelUrl = if (channelAvatarUrl != null) {
-            artistUrl.takeIf { YouTubeResolver.isYoutubeFamilyUrl(it) }
-        } else {
-            null
-        }
+        val smallImageChannelUrl = if (channelAvatarUrl != null) artistUrl else null
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
 
@@ -333,7 +311,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
         if (durationMs > 0L) {
             var currentPos = positionMs
             if (isPlaybackActive(playbackState) && lastPositionUpdateTimeMs > 0L) {
-                // Advance reported position using monotonic elapsedRealtime delta and playback speed.
                 val elapsedSinceUpdate = (SystemClock.elapsedRealtime() - lastPositionUpdateTimeMs).coerceAtLeast(0L)
                 val speed = playbackSpeed.takeIf { it > 0f } ?: 1f
                 currentPos += (elapsedSinceUpdate * speed).toLong()
@@ -360,9 +337,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val cacheTitle = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
 
-        // Prefer track-specific embedded cover art (METADATA_KEY_ALBUM_ART / METADATA_KEY_ART)
-        // over artwork URI, since the URI may point to album/playlist-wide art rather than the
-        // currently playing track's cover — which causes the "wrong image" issue in playlists.
+        // Prefer embedded per-track cover art over URI art so album/playlist URIs do not leak across tracks.
         val embedded = metadataResolver.getCoverArt(metadata)
         if (embedded != null) {
             return RpcImage.BitmapImage(
@@ -376,14 +351,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val artworkUri = metadataResolver.getArtworkUri(metadata)
         if (artworkUri != null) {
             val parsedUri = artworkUri.toUri()
-            // Decode local content/file/resource artwork into a BitmapImage so Coil/RPC uploads
-            // work reliably even when external URI access is restricted.
             if (parsedUri.scheme in setOf("content", "file", "android.resource")) {
-                val decoded = runCatching {
-                    context.contentResolver.openInputStream(parsedUri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
-                    }
-                }.getOrNull()
+                val decoded = decodeSampledBitmap(parsedUri)
                 if (decoded != null) {
                     return RpcImage.BitmapImage(
                         context = context,
@@ -397,5 +366,37 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         return null to null
+    }
+
+    private fun decodeSampledBitmap(uri: android.net.Uri, maxSidePx: Int = 1024): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            }
+        }
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        if (width <= 0 || height <= 0) {
+            return runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            }.getOrNull()
+        }
+
+        var sampleSize = 1
+        while (width / sampleSize > maxSidePx || height / sampleSize > maxSidePx) {
+            sampleSize *= 2
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+        }
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            }
+        }.getOrNull()
     }
 }
