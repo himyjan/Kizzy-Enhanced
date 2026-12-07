@@ -78,9 +78,10 @@ sealed interface ConnectionState {
 open class DiscordWebSocketImpl(
     private var token: String,
     private val logger: Logger = NoOpLogger,
-    private var identifyBrowser: String = DEFAULT_BROWSER,
-    private var identifyOs: String = DEFAULT_OS,
-    private var identifyDevice: String = DEFAULT_DEVICE,
+    private var identifyProfile: ClientIdentityProfile = ClientIdentityProfile.desktopDefault(
+        clientVersion = DEFAULT_CLIENT_VERSION,
+        clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+    ),
     private val externalScope: CoroutineScope? = null,
     private val isOnlineState: StateFlow<Boolean>? = null,
     private val trackAsPrimaryInstance: Boolean = true,
@@ -92,9 +93,8 @@ open class DiscordWebSocketImpl(
         var instance: DiscordWebSocketImpl? = null
 
         private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
-        private const val DEFAULT_BROWSER = "Discord Client"
-        private const val DEFAULT_OS = "Windows"
-        private const val DEFAULT_DEVICE = "ktor"
+        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
+        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
 
         private const val HANDSHAKE_TIMEOUT_MS = 30_000L
         private const val STUCK_CONNECT_MS = 45_000L
@@ -225,25 +225,12 @@ open class DiscordWebSocketImpl(
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun buildSuperPropertiesBase64(): String {
-        val props = buildJsonObject {
-            put("os", identifyOs)
-            put("browser", identifyBrowser)
-            put("device", identifyDevice)
-            put(
-                "system_version",
-                if (identifyOs.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-            )
-            put("client_build_number", 16388)
-            put("client_version", "16.3.8")
-            put("operating_system", identifyOs.lowercase())
-            put("browser_automatic_tracker", false)
-            put("developer_mode", true)
-        }
-        return Base64.encode(json.encodeToString(props).toByteArray(Charsets.UTF_8))
+        return identifyProfile.encodeSuperPropertiesBase64(json)
     }
 
-    private fun buildUserAgent(): String =
-        "Mozilla/5.0 ($identifyOs; $identifyDevice) $identifyBrowser/1.0.0"
+    private fun buildUserAgent(): String {
+        return identifyProfile.buildUserAgent()
+    }
 
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
@@ -536,9 +523,9 @@ open class DiscordWebSocketImpl(
         send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(
-                browser = identifyBrowser,
-                os = identifyOs,
-                device = identifyDevice,
+                browser = identifyProfile.browser,
+                os = identifyProfile.os,
+                device = identifyProfile.device,
             )
         )
     }
@@ -767,7 +754,7 @@ open class DiscordWebSocketImpl(
         connectionMutex.withLock {
             deliberateClose = false
             stopConnectionInternally()
-            refreshIdentifyProperties(newToken, identifyBrowser, identifyOs, identifyDevice)
+            refreshIdentifyProperties(newToken, identifyProfile)
             reconnectAttempts = 0
             _connectionState.value = ConnectionState.Connecting
             startConnectionLocked()
@@ -776,14 +763,10 @@ open class DiscordWebSocketImpl(
 
     fun refreshIdentifyProperties(
         token: String,
-        browser: String,
-        os: String,
-        device: String,
+        profile: ClientIdentityProfile,
     ) {
         this.token = token
-        this.identifyBrowser = browser
-        this.identifyOs = os
-        this.identifyDevice = device
+        this.identifyProfile = profile
     }
 
     fun disconnect() {
