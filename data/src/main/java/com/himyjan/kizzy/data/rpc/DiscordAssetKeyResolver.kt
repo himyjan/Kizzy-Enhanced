@@ -237,9 +237,12 @@ class DiscordAssetKeyResolver(
         // attachment. Earlier placeholder images were caused by stripping them.
         val key = raw?.trim().orEmpty()
         if (key.isEmpty()) return null
-        // Reject malformed keys that have the raw source URL appended.
-        if (key.contains("http://", ignoreCase = true) ||
-            key.contains("https://", ignoreCase = true) ||
+        // Reject malformed keys that embed the raw source URL (http://, https://,
+        // or single-slash http:/, https:/ variants without a colon).
+        if (key.contains("http:/", ignoreCase = true) ||
+            key.contains("https:/", ignoreCase = true) ||
+            key.contains("http/", ignoreCase = true) ||
+            key.contains("https/", ignoreCase = true) ||
             key.contains(sourceUrl, ignoreCase = true)
         ) {
             return null
@@ -250,8 +253,12 @@ class DiscordAssetKeyResolver(
     private fun normalizeExternalKey(raw: String?, sourceUrl: String): String? {
         val key = raw?.trim()?.substringBefore('?').orEmpty()
         if (key.isEmpty()) return null
-        if (key.contains("http://", ignoreCase = true) ||
-            key.contains("https://", ignoreCase = true) ||
+        // Reject malformed keys that embed the raw source URL (http://, https://,
+        // or single-slash http:/, https:/ variants without a colon).
+        if (key.contains("http:/", ignoreCase = true) ||
+            key.contains("https:/", ignoreCase = true) ||
+            key.contains("http/", ignoreCase = true) ||
+            key.contains("https/", ignoreCase = true) ||
             key.contains(sourceUrl, ignoreCase = true)
         ) {
             return null
