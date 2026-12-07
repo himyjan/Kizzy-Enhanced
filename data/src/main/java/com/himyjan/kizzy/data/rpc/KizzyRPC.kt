@@ -79,6 +79,15 @@ private fun String.safeDiscordAsset(): String? = when {
  * now for `startOffset`, remaining from now for `endOffset`). They are converted to epoch
  * milliseconds only at the Discord gateway boundary when constructing the transport
  * `Timestamps` payload.
+ *
+ * SINGLE-OWNER PRESENCE PIPELINE (best practice):
+ *   - This class is the sole production owner of presence submission, coalescing/
+ *     rate-limiting (PRESENCE_MIN_INTERVAL_MS) and payload deduplication.
+ *   - READY gating and serialized socket writes belong to [DiscordWebSocket] implementations
+ *     (DiscordWebSocketImpl / LocalDiscordWebSocket); this class never bypasses them.
+ *   - PresenceGatewayCoordinator / PresenceEngine / DeduplicatingPresenceSender /
+ *     BroadcastDiscordWebSocket / PresenceThrottler are legacy, unwired duplicates and are
+ *     deprecated so they cannot be mistaken for the live pipeline.
  */
 class KizzyRPC @Inject constructor(
     private var token: String,

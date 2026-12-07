@@ -92,7 +92,8 @@ import kotlin.coroutines.resumeWithException
  * safety buffer can be exercised deterministically on the JVM.
  */
 class DiscordOAuth2Auth(
-    @Suppress("unused") private val context: Context,
+    // Nullable + unused: keeps the class instantiable in pure JVM unit tests.
+    @Suppress("unused") private val context: Context?,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val authTabLauncher: ActivityResultLauncher<Intent>? = null,
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
@@ -112,7 +113,7 @@ class DiscordOAuth2Auth(
         // Custom-scheme redirect URI. Must be registered in the Discord Developer
         // Portal for the OAuth2 application (client_id). On Android, Discord also
         // accepts discord-<CLIENT_ID>:/authorize/callback as a redirect scheme.
-        private const val REDIRECT_URI = "kizzy://oauth2/callback"
+        internal const val REDIRECT_URI = "kizzy://oauth2/callback"
         private const val REDIRECT_SCHEME = "kizzy"
 
         /**
@@ -168,14 +169,15 @@ class DiscordOAuth2Auth(
         class OAuthError(message: String) : DiscordOAuth2Exception(message)
     }
 
-    private var continuation: CancellableContinuation<DiscordOAuth2Result>? = null
-    private var pendingAuth: PendingAuth? = null
+    // internal for offline unit tests; production callers still use authorize/onActivityResult.
+    internal var continuation: CancellableContinuation<DiscordOAuth2Result>? = null
+    internal var pendingAuth: PendingAuth? = null
 
     // Single-flight refresh: concurrent callers share one refresh-token rotation so a
     // rotated refresh token can never be used twice (OAuth 2.1 refresh-token hygiene).
     private val refreshMutex = Mutex()
 
-    private data class PendingAuth(
+    internal data class PendingAuth(
         val slot: String,
         val clientId: String,
         val redirectUri: String,
@@ -330,7 +332,10 @@ class DiscordOAuth2Auth(
 
                 val callbackUri = data?.data
                 // Step 6a: exact redirect-URI match (scheme, host, path, port) per OAuth 2.1.
-                if (!isExpectedCallback(callbackUri, auth.redirectUri)) {
+                val callbackShape = callbackUri?.let {
+                    CallbackUri(it.scheme, it.host, it.path, it.port)
+                }
+                if (!isExpectedCallback(callbackShape, auth.redirectUri)) {
                     Log.w(LogTags.OAUTH, "onActivityResult: rejecting unexpected callback uri=$callbackUri")
                     consumePending(cont)
                     if (cont.isActive) {
@@ -343,24 +348,17 @@ class DiscordOAuth2Auth(
                 val oauthError = callbackUri!!.getQueryParameter("error")
                 if (!oauthError.isNullOrBlank()) {
                     val description = callbackUri.getQueryParameter("error_description")
-                        ?.replace("+", " ")
-                        ?.let { ": $it" }.orEmpty()
-                    val message = "$oauthError$description"
-                    Log.w(LogTags.OAUTH, "onActivityResult: OAuth error: $message")
+                    Log.w(LogTags.OAUTH, "onActivityResult: OAuth error: $oauthError")
                     consumePending(cont)
                     if (cont.isActive) {
-                        if (oauthError.equals("access_denied", ignoreCase = true)) {
-                            cont.resumeWithException(DiscordOAuth2Exception.UserCancelled())
-                        } else {
-                            cont.resumeWithException(DiscordOAuth2Exception.OAuthError(message))
-                        }
+                        cont.resumeWithException(mapOAuthError(oauthError, description))
                     }
                     return
                 }
 
                 // Step 6c: state validation (CSRF protection) before any code exchange.
                 val state = callbackUri.getQueryParameter("state")
-                if (state != auth.state) {
+                if (!isStateValid(auth.state, state)) {
                     Log.w(LogTags.OAUTH, "onActivityResult: state mismatch expected=${auth.state} actual=$state")
                     consumePending(cont)
                     if (cont.isActive) {
@@ -416,19 +414,43 @@ class DiscordOAuth2Auth(
         }
     }
 
+    /**
+     * Pure mapping of an OAuth error param, kept separate from the Android Intent plumbing
+     * so denial semantics can be unit-tested offline. Best practice: user denial is a
+     * cancellation, not a generic failure; all other errors carry the description.
+     */
+    /** Pure CSRF state comparison, unit-testable without an Android Intent. */
+    internal fun isStateValid(expected: String, actual: String?): Boolean = expected == actual
+
+    internal fun mapOAuthError(error: String, description: String?): DiscordOAuth2Exception {
+        if (error.equals("access_denied", ignoreCase = true)) {
+            return DiscordOAuth2Exception.UserCancelled()
+        }
+        val detail = description?.replace("+", " ")?.let { ": $it" }.orEmpty()
+        return DiscordOAuth2Exception.OAuthError("$error$detail")
+    }
+
     /** Clears continuation and pending auth only for the continuation that is still current. */
     private fun consumePending(cont: CancellableContinuation<DiscordOAuth2Result>) {
         if (continuation === cont) continuation = null
         pendingAuth = null
     }
 
+    /** Platform-neutral callback URI shape so exact-match logic is JVM unit-testable. */
+    internal data class CallbackUri(
+        val scheme: String?,
+        val host: String?,
+        val path: String?,
+        val port: Int,
+    )
+
     /**
      * Exact redirect-URI validation: OAuth 2.1 requires an exact match against the
      * registered URI. Comparing only scheme/host makes forged deep links abort live logins.
      */
-    private fun isExpectedCallback(callback: Uri?, expectedRedirect: String): Boolean {
+    internal fun isExpectedCallback(callback: CallbackUri?, expectedRedirect: String): Boolean {
         if (callback == null) return false
-        val expected = expectedRedirect.toUri()
+        val expected = java.net.URI.create(expectedRedirect)
         return callback.scheme == expected.scheme &&
             callback.host == expected.host &&
             callback.path == expected.path &&
@@ -476,7 +498,6 @@ class DiscordOAuth2Auth(
         // Best practice: PKCE is mandatory for the native client. Reject a blank verifier
         // so this legacy helper can never silently perform a non-PKCE code exchange.
         if (verifier.isBlank()) {
-            Log.w(LogTags.OAUTH, "exchangeCodeForToken rejected: blank PKCE verifier")
             throw DiscordOAuth2Exception.InvalidGrant("PKCE verifier is required")
         }
         val resolvedClientId = clientId.ifBlank { resolveClientId("1") }
@@ -621,17 +642,15 @@ class DiscordOAuth2Auth(
      * Generates a PKCE code_verifier: 64 cryptographically random bytes,
      * base64url-encoded without padding (43-128 chars per RFC 7636).
      */
-    private fun generatePkcePair(): PkcePair {
+    internal fun generatePkcePair(): PkcePair {
         val bytes = ByteArray(64)
         SecureRandom().nextBytes(bytes)
-        val verifier = Base64.encodeToString(
-            bytes,
-            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP,
-        )
+        // java.util.Base64 works on both Android (minSdk 26) and plain JVM unit tests.
+        val encoder = java.util.Base64.getUrlEncoder().withoutPadding()
+        val verifier = encoder.encodeToString(bytes)
         // code_challenge = BASE64URL(SHA256(code_verifier))
-        val challenge = Base64.encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(StandardCharsets.UTF_8)),
-            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP,
+        val challenge = encoder.encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(StandardCharsets.UTF_8))
         )
         return PkcePair(verifier = verifier, challenge = challenge)
     }
@@ -642,10 +661,7 @@ class DiscordOAuth2Auth(
     private fun generateState(): String {
         val bytes = ByteArray(16)
         SecureRandom().nextBytes(bytes)
-        return Base64.encodeToString(
-            bytes,
-            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP,
-        )
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
     /** Returns true if a non-expired access token exists for [slot]. */

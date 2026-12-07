@@ -29,6 +29,13 @@ private class TrimmedSingleLineTokenTransformation : InputTransformation {
     }
 }
 
+/**
+ * LEGACY / ADVANCED credential entry (kept intentionally per product requirement).
+ *
+ * Best practice: this is NOT OAuth2 — it accepts a raw Discord account token, which grants
+ * full account access and is prohibited for automation by Discord's Terms of Service. The
+ * UI states this explicitly; the standard least-privilege path is DiscordOAuth2Auth.authorize().
+ */
 @Composable
 fun DiscordUserLoginDialog(
     token: String,
@@ -45,7 +52,7 @@ fun DiscordUserLoginDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.login_with_discord_gateway)) },
+        title = { Text(text = stringResource(R.string.advanced_account_token_login)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -58,6 +65,7 @@ fun DiscordUserLoginDialog(
                     lineLimits = TextFieldLineLimits.SingleLine,
                     inputTransformation = TrimmedSingleLineTokenTransformation(),
                 )
+                Text(text = stringResource(R.string.account_token_warning))
             }
         },
         confirmButton = {

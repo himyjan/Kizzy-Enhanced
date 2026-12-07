@@ -335,6 +335,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
             if (multiRpc.instanceCount("3") == 0) {
                 rpcManager.removePresenceConfig(currentInstanceId)
+                // Best practice: remove the foreground notification on every stop path.
+                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
             return START_NOT_STICKY

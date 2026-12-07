@@ -158,11 +158,13 @@ class CustomRpcService : Service(), RpcTargetHost {
             } else {
                 startForeground(Constants.NOTIFICATION_ID_CUSTOM_RPC, initialNotification)
             }
+            // Best practice: only claim foreground state after startForeground succeeds.
+            foregroundStarted = true
         } catch (e: Exception) {
             Log.e(LogTags.CUSTOM_RPC, "Failed to start foreground service: ${e.message}")
+            foregroundStarted = false
         }
         foregroundNotificationId = Constants.NOTIFICATION_ID_CUSTOM_RPC
-        foregroundStarted = true
     }
 
     @SuppressLint("WakelockTimeout")
