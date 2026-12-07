@@ -229,7 +229,10 @@ class MetadataResolver @Inject constructor(
         if (map.size >= MAX_CACHE_ENTRIES) {
             evictExpired(map, now, ttlMs)
             if (map.size >= MAX_CACHE_ENTRIES) {
-                map.keys.firstOrNull()?.let { map.remove(it) }
+                // Evict the entry with the oldest timestamp (not just the first map key,
+                // since ConcurrentHashMap does not guarantee insertion order).
+                val oldestKey = map.entries.minByOrNull { it.value.timestamp }?.key
+                oldestKey?.let { map.remove(it) }
             }
         }
         map[key] = CachedStringEntry(value, now)
@@ -302,7 +305,6 @@ class MetadataResolver @Inject constructor(
             result = result.flatMap { it.split(sep, ignoreCase = true) }
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-            if (result.size > 1) break
         }
         return result.distinct()
     }
@@ -401,6 +403,17 @@ class MetadataResolver @Inject constructor(
         if (sourceUrl != null && sourceUrl.isUsableDirectUrl()) {
             normalizeMediaUrl(sourceUrl, packageName)?.let { return it }
         }
+        // Handle Spotify track URIs (spotify:track:...) which are not http URLs.
+        val spotifyTrackUri = listOf(
+            METADATA_KEY_SOURCE_URL,
+            METADATA_KEY_MEDIA_URI,
+            MediaMetadata.METADATA_KEY_MEDIA_ID,
+        ).mapNotNull { safeGetString(metadata, it)?.trim() }
+            .firstOrNull { it.lowercase().startsWith("spotify:track:") }
+        if (spotifyTrackUri != null) {
+            val id = spotifyTrackUri.substringAfter("spotify:track:").substringBefore('?').trim()
+            if (id.isNotBlank()) return "https://open.spotify.com/track/$id"
+        }
         val customKeys = listOf(
             "youtube_url", "video_url", "source_url", "media_url", "content_url",
             "spotify_url", "apple_music_url", "deezer_url", "soundcloud_url", "streetvoice_url",
@@ -488,11 +501,11 @@ class MetadataResolver @Inject constructor(
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
+            if (value.isEmpty()) continue
             val isRawAlbumId = value.startsWith("MPREb", ignoreCase = true) ||
                 value.startsWith("OLAK5uy", ignoreCase = true) ||
                 value.startsWith("spotify:album:", ignoreCase = true)
-            if (value.isValidMediaUrl() || isRawAlbumId) {
+            if (isRawAlbumId || value.isUsableDirectUrl()) {
                 resolveAlbumUrl(value)?.let { return it }
             }
         }
@@ -516,11 +529,11 @@ class MetadataResolver @Inject constructor(
         )
         for (key in candidateKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
+            if (value.isEmpty()) continue
             val isRawPlaylistId = value.startsWith("spotify:playlist:", ignoreCase = true) ||
                 value.startsWith("VLPL", ignoreCase = true) ||
                 value.startsWith("VLRDCLAK", ignoreCase = true)
-            if (value.isValidMediaUrl() || isRawPlaylistId) {
+            if (isRawPlaylistId || value.isUsableDirectUrl()) {
                 resolvePlaylistUrl(value)?.let { return it }
             }
         }
@@ -583,6 +596,15 @@ class MetadataResolver @Inject constructor(
 
             host == "tidal.com" || host == "listen.tidal.com" ->
                 canonicalTypeIdUrl(segments, setOf("track", "album", "playlist", "artist"), "https://tidal.com")
+
+            host == "music.amazon.com" || host == "music.amazon.co.jp" || host == "amazon.com/music" -> {
+                val trackIdx = segments.indexOfFirst { it.equals("track", ignoreCase = true) || it.equals("tracks", ignoreCase = true) }
+                if (trackIdx != -1 && segments.size > trackIdx + 1) {
+                    "https://music.amazon.com/track/${segments[trackIdx + 1]}"
+                } else {
+                    null
+                }
+            }
 
             host == "bilibili.com" || host == "m.bilibili.com" -> {
                 val videoIdx = segments.indexOf("video")
@@ -795,8 +817,12 @@ class MetadataResolver @Inject constructor(
 
     private fun resolveAlbumUrl(url: String): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (!trimmed.isUsableDirectUrl()) return null
         val lower = trimmed.lowercase()
+        // Raw IDs (MPREb, OLAK5uy, spotify:album:) are not http URLs but are valid album identifiers.
+        val isRawAlbumId = trimmed.startsWith("MPREb", ignoreCase = true) ||
+            trimmed.startsWith("OLAK5uy", ignoreCase = true) ||
+            lower.startsWith("spotify:album:")
+        if (!isRawAlbumId && !trimmed.isUsableDirectUrl()) return null
 
         if (trimmed.startsWith("MPREb", ignoreCase = true)) {
             val id = trimmed.substringBefore('?').substringBefore('&').substringBefore('/')
@@ -846,8 +872,12 @@ class MetadataResolver @Inject constructor(
 
     private fun resolvePlaylistUrl(url: String): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
-        if (!trimmed.isUsableDirectUrl()) return null
         val lower = trimmed.lowercase()
+        // Raw IDs (VLPL, VLRDCLAK, spotify:playlist:) are not http URLs but are valid playlist identifiers.
+        val isRawPlaylistId = trimmed.startsWith("VLPL", ignoreCase = true) ||
+            trimmed.startsWith("VLRDCLAK", ignoreCase = true) ||
+            lower.startsWith("spotify:playlist:")
+        if (!isRawPlaylistId && !trimmed.isUsableDirectUrl()) return null
 
         if (trimmed.startsWith("VLPL", ignoreCase = true) || trimmed.startsWith("VLRDCLAK", ignoreCase = true)) {
             val listId = trimmed.removePrefix("VL").removePrefix("vl")
@@ -1045,7 +1075,10 @@ class MetadataResolver @Inject constructor(
         for (key in orderedKeys) {
             if (key in NON_STRING_METADATA_KEYS) continue
             val value = safeGetString(metadata, key)?.trim() ?: continue
-            if (value.isEmpty() || !value.isUsableDirectUrl()) continue
+            if (value.isEmpty()) continue
+            // Accept bare YouTube video IDs (e.g. MEDIA_ID = "dQw4w9WgXcQ") that are not URLs.
+            if (YouTubeResolver.isValidVideoId(value)) return value
+            if (!value.isUsableDirectUrl()) continue
             val id = YouTubeResolver.extractVideoId(value) ?: continue
             if (YouTubeResolver.isValidVideoId(id)) return id
         }
@@ -1100,6 +1133,7 @@ class MetadataResolver @Inject constructor(
             safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
         if (isStreetVoiceSession) {
             return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+                ?: buildStreetVoiceSongUrl(metadata)
         }
 
         logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName")
@@ -1211,6 +1245,10 @@ class MetadataResolver @Inject constructor(
 
         val segments = pathSegments(uri)
         if (segments.isEmpty() || segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS }) return null
+
+        // Bandcamp root domain is itself a profile/artist page regardless of path.
+        if (host == "bandcamp.com") return "https://bandcamp.com"
+
         if (segments.first().lowercase() in NON_PROFILE_SECTION_SLUGS) return null
 
         return when {
@@ -1218,6 +1256,8 @@ class MetadataResolver @Inject constructor(
                 "https://soundcloud.com/${segments.first()}"
             host == "streetvoice.com" || host == "m.streetvoice.com" ->
                 "https://streetvoice.com/${segments.first()}"
+            host == "bandcamp.com" ->
+                "https://bandcamp.com"
             host.endsWith(".bandcamp.com") && host != "bandcamp.com" ->
                 "https://$host"
             else -> canonicalizeDirectMediaHostUrl(decoded)
