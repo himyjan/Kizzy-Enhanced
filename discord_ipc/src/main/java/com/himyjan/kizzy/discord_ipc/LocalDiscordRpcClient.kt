@@ -24,8 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /** Explicit connection state exposed to callers. */
 enum class RpcConnectionState {
@@ -94,8 +92,8 @@ class LocalDiscordRpcClient(
     @Volatile
     private var destroyPending = false
 
-    // Nonce -> callback. ConcurrentHashMap is safe across binder and coroutine threads.
-    private val callbacks = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
+    // Nonce -> callback registry (pure, Android-free); safe across binder and coroutine threads.
+    private val callbacks = RpcCallbackRegistry()
 
     // Outbound frames queued while the connection is not yet READY.
     private val pendingFrames = ArrayDeque<String>()
@@ -298,8 +296,7 @@ class LocalDiscordRpcClient(
      * acknowledgement can unregister its callback instead of leaking it forever.
      */
     fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String? {
-        val nonce = if (callback != null) UUID.randomUUID().toString() else null
-        if (nonce != null && callback != null) callbacks[nonce] = callback
+        val nonce = if (callback != null) callbacks.register(callback) else null
 
         val payload = RpcPayload(
             command = RpcCommand.SET_ACTIVITY,
@@ -326,9 +323,7 @@ class LocalDiscordRpcClient(
     }
 
     /** Removes a pending callback (e.g. after the caller's ack timeout). */
-    fun forgetCallback(nonce: String?) {
-        if (nonce != null) callbacks.remove(nonce)
-    }
+    fun forgetCallback(nonce: String?) = callbacks.forget(nonce)
 
     fun clearActivity() = setActivity(null)
 
@@ -411,7 +406,7 @@ class LocalDiscordRpcClient(
         unbindSafely()
 
         // Fail all pending callbacks so callers never hang.
-        callbacks.values.forEach { it(Result.failure(LocalRpcException(reason ?: "Disconnected", code))) }
+        callbacks.failAll(LocalRpcException(reason ?: "Disconnected", code))
         callbacks.clear()
         notifyDisconnected(code, reason)
     }
@@ -429,8 +424,7 @@ class LocalDiscordRpcClient(
     }
 
     private fun complete(nonce: String?, result: Result<Unit>) {
-        if (nonce == null) return
-        callbacks.remove(nonce)?.invoke(result)
+        callbacks.complete(nonce, result)
     }
 
     private fun resolveServiceIntent(): Intent? {
