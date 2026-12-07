@@ -82,9 +82,9 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Uploads an external image URL to the worker and extracts the Discord external
-     * asset key (`mp:external/...`) via [toExternalAsset], rejecting blank or
-     * non-asset responses so invalid values are not cached.
+     * Uploads an external image URL to the worker and extracts the Discord asset key
+     * (`mp:attachments/...` from `/upload`, or `mp:external/...` from `/image`) via
+     * [toExternalAsset], rejecting blank or invalid responses so they are not cached.
      */
     private suspend fun resolveExternalAssetKey(url: String): String? {
         val trimmedUrl = url.trim()
