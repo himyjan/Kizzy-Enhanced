@@ -38,7 +38,7 @@ versionCatalogUpdate {
 allprojects {
     configurations.all {
         resolutionStrategy {
-            force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+            force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0-RC2")
         }
     }
 }
