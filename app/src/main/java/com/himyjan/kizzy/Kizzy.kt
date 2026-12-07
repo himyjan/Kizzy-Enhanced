@@ -105,7 +105,16 @@ internal fun Kizzy(
         // └─────────────────────────────────────────────────────────────────┘
         // rememberNavBackStack owns the NavBackStack<AppRoute>. Mutating it
         // (clear/add/removeLastOrNull) triggers recomposition of NavDisplay.
+        // Always starts at AppRoute.Setup as a safe placeholder; the real
+        // start route is resolved in LaunchedEffect below once DataStore is
+        // ready. We intentionally do NOT render NavHost until navReady=true
+        // so returning users never flash the Setup page before going to Home.
         val backStack = rememberNavBackStack(AppRoute.Setup)
+
+        // Guards NavHost rendering until the start route has been resolved
+        // from DataStore. Prevents showing Setup to returning users on cold
+        // / warm restart while prefs load asynchronously.
+        var navReady by remember { mutableStateOf(false) }
 
         // ┌─────────────────────────────────────────────────────────────────┐
         // │ Result event bus — cleared on flow reset                        │
@@ -140,6 +149,9 @@ internal fun Kizzy(
                 backStack.clear()
                 backStack.add(AppRoute.Home)
             }
+            // Route has been resolved — safe to render NavHost. Returning users
+            // now go straight to Home without flashing Setup.
+            navReady = true
         }
 
         // ┌─────────────────────────────────────────────────────────────────┐
@@ -203,7 +215,18 @@ internal fun Kizzy(
         //   )
         //
         // For now we use entryProvider (single-pane, works on all form factors).
-        NavDisplay(
+        // Show a splash while DataStore initializes and the start route is
+        // resolved, so returning users never see the Setup page flash before
+        // being sent to Home.
+        if (!navReady) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        } else {
+            NavDisplay(
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),
             onBack = { goBack() },
@@ -581,5 +604,5 @@ internal fun Kizzy(
                 }
             }
         )
-    }
+    }  // closes else { NavDisplay(...) }
 }
