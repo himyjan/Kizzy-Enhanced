@@ -138,10 +138,13 @@ internal fun Kizzy(
             val hasValidToken = Prefs[Prefs.TOKEN, ""].trim().isNotBlank() ||
                     Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
                     Prefs.getConfiguredOAuthAppCount() > 0
+            // Play flavor does not declare PACKAGE_USAGE_STATS, so Usage Access
+            // is not required there. Only gate on Usage Access for github flavor.
+            val usageAccessGranted = if (enableUsageAccess) usageAccessStatus.value else true
             // Required permissions must be granted before sending returning users
-            // to Home; otherwise they stay on Setup to grant Usage Access /
-            // Notification Listener / Battery Optimization.
-            val permissionsGranted = usageAccessStatus.value &&
+            // to Home; otherwise they stay on Setup to grant Notification Listener /
+            // Battery Optimization (and Usage Access on github flavor).
+            val permissionsGranted = usageAccessGranted &&
                     notificationListenerAccess.value &&
                     batteryOptimizationStatus.value
             // Heal stale IS_FIRST_LAUNCHED when a valid token exists (e.g., after OAuth login
