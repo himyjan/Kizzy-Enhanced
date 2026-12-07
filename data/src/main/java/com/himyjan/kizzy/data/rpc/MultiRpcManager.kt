@@ -539,7 +539,7 @@ class MultiRpcManager @Inject constructor(
 
         val token = Prefs.formatIdentifyToken(credential.token)
 
-        val connectionMethod: String = Prefs[Prefs.RPC_CONNECTION_METHOD] ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM] ?: DEFAULT_PLATFORM
 
         // Build a coherent DiscordClientIdentityProfile for Gateway RPC connections.
