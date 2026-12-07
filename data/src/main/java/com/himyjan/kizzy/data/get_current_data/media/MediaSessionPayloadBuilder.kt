@@ -343,7 +343,21 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val cacheTitle = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
 
-        // Prefer embedded per-track cover art over URI art so album/playlist URIs do not leak across tracks.
+        // Prefer a public cover URL already published by the media session (e.g. a
+        // YouTube Music thumbnail). Forwarding the https URL straight into the
+        // presence asset lets Discord fetch it, so no Bitmap decode or Cloudflare
+        // re-upload is needed on every media tick. This only applies to a real https
+        // artwork URI or a track-scoped YouTube thumbnail — never an album/playlist
+        // URI that would leak the same cover across every track.
+        val remoteCoverUrl = metadataResolver.getCoverArtUrl(metadata, pkg)
+        val remoteCover = remoteCoverUrl?.takeIf { it.isNotBlank() }?.toRpcImage()
+        if (remoteCover != null) {
+            logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
+            return remoteCover to null
+        }
+
+        // Otherwise fall back to the embedded per-track Bitmap, which has no public
+        // URL and therefore needs a Cloudflare upload to become a Discord asset.
         val embedded = metadataResolver.getCoverArt(metadata)
         if (embedded != null) {
             return RpcImage.BitmapImage(

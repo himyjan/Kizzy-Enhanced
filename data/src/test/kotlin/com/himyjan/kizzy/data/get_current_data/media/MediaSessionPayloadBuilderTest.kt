@@ -10,6 +10,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
 import io.mockk.coEvery
@@ -22,6 +23,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -267,5 +269,30 @@ class MediaSessionPayloadBuilderTest {
         assertNotNull(resolved)
         assertNotNull(resolved!!.commonRpc.largeImage)
         assertEquals(resolved.richMetadata.coverArt, resolved.commonRpc.largeImage)
+    }
+
+    @Test
+    fun `resolveCoverArt forwards remote https cover URL directly instead of a bitmap`() = runTest {
+        // Streaming clients (YouTube Music) publish a public thumbnail URL in metadata.
+        // It must be forwarded into the presence payload as a URL string — no Bitmap
+        // decode or Cloudflare upload.
+        val remoteUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        every { metadataResolver.getCoverArtUrl(any(), any()) } returns remoteUrl
+
+        val session = mockController(
+            pkg = "app.morphe.android.apps.youtube.music",
+            title = "Remote Cover Track",
+            artist = "Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        val largeImage = resolved!!.commonRpc.largeImage
+        assertTrue(largeImage is RpcImage.ExternalImage)
+        assertEquals(remoteUrl, (largeImage as RpcImage.ExternalImage).image)
+        assertNull(resolved.richMetadata.coverArt as? RpcImage.BitmapImage)
     }
 }
