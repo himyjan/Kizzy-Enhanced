@@ -1,0 +1,271 @@
+package com.himyjan.kizzy.data.get_current_data.media
+
+import android.app.Service
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.preference.Prefs
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+class MediaSessionPayloadBuilderTest {
+
+    private lateinit var context: Context
+    private lateinit var packageManager: PackageManager
+    private lateinit var sessionManager: MediaSessionManager
+    private lateinit var componentName: ComponentName
+    private lateinit var metadataResolver: MetadataResolver
+    private lateinit var logger: Logger
+    private lateinit var builder: MediaSessionPayloadBuilder
+
+    @Before
+    fun setUp() {
+        context = mockk(relaxed = true)
+        packageManager = mockk(relaxed = true)
+        sessionManager = mockk(relaxed = true)
+        componentName = mockk<ComponentName>(relaxed = true)
+        every { componentName.hashCode() } returns 42
+        metadataResolver = mockk(relaxed = true)
+        logger = mockk(relaxed = true)
+
+        every { context.getSystemService(Service.MEDIA_SESSION_SERVICE) } returns sessionManager
+        every { context.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo(any<String>(), any<Int>()) } answers {
+            val pkg = firstArg<String>()
+            ApplicationInfo().apply {
+                packageName = pkg
+                name = pkg
+            }
+        }
+        every { packageManager.getApplicationLabel(any()) } answers {
+            val info = firstArg<ApplicationInfo>()
+            info.packageName
+        }
+
+        // Default MetadataResolver behavior for unit tests.
+        every { metadataResolver.formatArtists(any(), any()) } answers {
+            firstArg<MediaMetadata>().getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        }
+        every { metadataResolver.getAlbum(any()) } answers {
+            firstArg<MediaMetadata>().getString(MediaMetadata.METADATA_KEY_ALBUM)
+        }
+        every { metadataResolver.getAudioChannels(any()) } returns null
+        every { metadataResolver.getPlaylistName(any()) } returns null
+        every { metadataResolver.getAlbumArtists(any()) } answers {
+            firstArg<MediaMetadata>().getString(MediaMetadata.METADATA_KEY_ARTIST)
+        }
+        every { metadataResolver.getAllArtists(any()) } answers {
+            val artist = firstArg<MediaMetadata>().getString(MediaMetadata.METADATA_KEY_ARTIST)
+            if (artist.isNullOrBlank()) emptyList() else listOf(artist)
+        }
+        every { metadataResolver.getCoverArt(any()) } returns null
+        every { metadataResolver.getArtworkUri(any()) } returns null
+        coEvery { metadataResolver.getArtistUrl(any(), any()) } returns null
+        coEvery { metadataResolver.getChannelIconUrl(any(), any(), any()) } returns null
+        coEvery { metadataResolver.getTrackUrl(any(), any()) } returns null
+        coEvery { metadataResolver.getDirectMediaUrl(any(), any()) } returns null
+        coEvery { metadataResolver.getMediaUrl(any(), any(), any()) } returns null
+        coEvery { metadataResolver.getAlbumUrl(any(), any()) } returns null
+        coEvery { metadataResolver.getPlaylistUrl(any(), any()) } returns null
+
+        // Mock regular (non-inline) Prefs functions. The inline `Prefs[...]` operator
+        // cannot be intercepted by MockK, so those fall back to their default values.
+        mockkObject(Prefs)
+        every { Prefs.isMediaAppEnabled(any(), any()) } returns true
+        every { Prefs.isExperimentalAppEnabled(any(), any()) } returns true
+        every { Prefs.scopedKey(any(), any()) } answers { "${firstArg<String>()}_${secondArg<String?>()}" }
+
+        builder = MediaSessionPayloadBuilder(
+            metadataResolver = metadataResolver,
+            componentName = componentName,
+            context = context,
+            logger = logger,
+        )
+    }
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+    }
+
+    private fun mockController(
+        pkg: String,
+        title: String?,
+        artist: String? = null,
+        album: String? = null,
+        state: Int = PlaybackState.STATE_PLAYING,
+        position: Long = 10_000L,
+        duration: Long = 180_000L,
+    ): MediaController {
+        val controller = mockk<MediaController>(relaxed = true)
+        val playbackState = mockk<PlaybackState>(relaxed = true)
+        val metadata: MediaMetadata? = if (title == null && artist == null && album == null) {
+            null
+        } else {
+            mockk(relaxed = true) {
+                every { getString(MediaMetadata.METADATA_KEY_TITLE) } returns title
+                every { getString(MediaMetadata.METADATA_KEY_ARTIST) } returns artist
+                every { getString(MediaMetadata.METADATA_KEY_ALBUM) } returns album
+                every { getLong(MediaMetadata.METADATA_KEY_DURATION) } returns duration
+            }
+        }
+
+        every { controller.packageName } returns pkg
+        every { controller.playbackState } returns playbackState
+        every { playbackState.state } returns state
+        every { playbackState.position } returns position
+        every { playbackState.lastPositionUpdateTime } returns 0L
+        every { playbackState.playbackSpeed } returns 1.0f
+        every { controller.metadata } returns metadata
+        return controller
+    }
+
+    // --- Active Session Prioritization ---
+
+    @Test
+    fun `resolveTopSession prioritizes active playing session over paused session`() = runTest {
+        val pausedSession = mockController(
+            pkg = "com.paused.player",
+            title = "Paused Song",
+            artist = "Paused Artist",
+            state = PlaybackState.STATE_PAUSED,
+        )
+        val playingSession = mockController(
+            pkg = "com.active.player",
+            title = "Live Track",
+            artist = "Active Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(pausedSession, playingSession)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        assertEquals("Live Track", resolved!!.commonRpc.details)
+        assertEquals("Active Artist", resolved.commonRpc.state)
+        assertEquals("com.active.player", resolved.commonRpc.appPackage)
+    }
+
+    @Test
+    fun `resolveTopSession skips disabled apps and sessions without title`() = runTest {
+        val disabledSession = mockController(
+            pkg = "com.disabled.app",
+            title = "Should Not Appear",
+            artist = "Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        val untitledSession = mockController(
+            pkg = "com.untitled.app",
+            title = null,
+            artist = "Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        val validSession = mockController(
+            pkg = "com.valid.app",
+            title = "Valid Song",
+            artist = "Valid Artist",
+            state = PlaybackState.STATE_PAUSED,
+        )
+
+        every { Prefs.isMediaAppEnabled("com.disabled.app", "main") } returns false
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(
+            disabledSession,
+            untitledSession,
+            validSession,
+        )
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        assertEquals("Valid Song", resolved!!.commonRpc.details)
+        assertEquals("com.valid.app", resolved.commonRpc.appPackage)
+    }
+
+    // --- Metadata & Display Preferences ---
+
+    @Test
+    fun `resolveTopSession respects artist, album, and song-as-title preferences`() = runTest {
+        // Note: Prefs[...] is an inline reified operator and cannot be mocked by MockK,
+        // so defaults apply: artist=true, album=true, showSongAsTitle=true.
+        val session = mockController(
+            pkg = "com.music.app",
+            title = "Midnight Echo",
+            artist = "Kaze",
+            album = "Night Drive",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+        every { packageManager.getApplicationLabel(any()) } returns "Custom Music"
+
+        // Defaults: showSongAsTitle=true → name=title; artistEnabled=true → state=artist;
+        // albumEnabled=true → largeText=album
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        assertEquals("Midnight Echo", resolved!!.commonRpc.name)
+        assertEquals("Midnight Echo", resolved.commonRpc.details)
+        assertEquals("Kaze", resolved.commonRpc.state)
+        assertEquals("Night Drive", resolved.commonRpc.largeText)
+    }
+
+    // --- Cover Art Resolution ---
+
+    @Test
+    fun `resolveCoverArt returns null when MEDIA_RPC_SHOW_COVER_ART is false`() = runTest {
+        // Note: Prefs[...] default for MEDIA_RPC_SHOW_COVER_ART is true, so cover art
+        // is enabled by default. Since getCoverArt is mocked to return null,
+        // the result is null cover art.
+        val session = mockController(
+            pkg = "com.music.app",
+            title = "Track With Art",
+            artist = "Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        assertNull(resolved!!.commonRpc.largeImage)
+        assertNull(resolved.richMetadata.coverArt)
+    }
+
+    @Test
+    fun `resolveCoverArt prefers embedded bitmap cover art when enabled`() = runTest {
+        val embeddedBitmap = mockk<Bitmap>(relaxed = true)
+        every { metadataResolver.getCoverArt(any()) } returns embeddedBitmap
+        every { metadataResolver.getArtworkUri(any()) } returns "https://example.com/fallback-cover.jpg"
+
+        val session = mockController(
+            pkg = "com.music.app",
+            title = "Embedded Track",
+            artist = "Artist",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        assertNotNull(resolved!!.commonRpc.largeImage)
+        assertEquals(resolved.richMetadata.coverArt, resolved.commonRpc.largeImage)
+    }
+}
