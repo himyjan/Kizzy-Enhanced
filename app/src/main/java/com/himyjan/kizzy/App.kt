@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.PrintWriter
 import java.io.StringWriter
-import kotlin.system.exitProcess
 
 @HiltAndroidApp
 class App : Application(), Configuration.Provider, ComponentCallbacks2 {
@@ -59,7 +58,7 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 CoroutineExceptionHandler { _, exception ->
                     Log.e(LogTags.COROUTINE, "Uncaught coroutine exception", exception)
                 } +
-                Dispatchers.Main.immediate
+                Dispatchers.IO
     )
 
     @OptIn(ExperimentalEventsApi::class)
@@ -103,10 +102,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     override fun onCreate() {
         super.onCreate()
 
-        // Register component lifecycle callbacks so onTrimMemory is dispatched by the system
-        // when the app transitions to background/foreground or enters memory-constrained states.
-        registerComponentCallbacks(this)
-
+        // Application implements ComponentCallbacks2 directly, so it already receives
+        // onTrimMemory/onConfigurationChanged/onLowMemory callbacks. Do NOT call
+        // registerComponentCallbacks(this) — that registers a second listener and causes
+        // duplicate dispatches (including re-entrant onConfigurationChanged calls).
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
@@ -211,7 +210,6 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 Log.e(LogTags.APP, "Failed to handle uncaught exception", e)
             } finally {
                 previousHandler?.uncaughtException(thread, throwable)
-                exitProcess(2)
             }
         }
     }
