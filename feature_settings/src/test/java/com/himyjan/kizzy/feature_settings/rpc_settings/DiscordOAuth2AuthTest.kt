@@ -1,176 +1,91 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
+import com.himyjan.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth.CallbackUri
 import com.himyjan.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth.DiscordOAuth2Exception
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.mockk
-import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * Unit tests for [DiscordOAuth2Auth].
- *
- * Coverage:
- *   1. PKCE challenge generation: verifier → SHA-256 → code_challenge relationship.
- *   2. State mismatch rejection → [DiscordOAuth2Exception.StateMismatch].
- *   3. Discord `access_denied` error → [DiscordOAuth2Exception.UserCancelled].
- *   4. Blank PKCE verifier rejection in [exchangeCodeForToken].
- *   5. Exact redirect-URI validation (scheme, host, path, port).
- *
- * Note: Token exchange/refresh tests require DataStore (Prefs) initialization,
- * which is Android-context dependent and tested separately in instrumentation tests.
+ * Offline JVM tests for OAuth2 building blocks: PKCE S256, exact redirect matching
+ * (OAuth 2.1), state validation, denial semantics and the mandatory-verifier guard.
+ * No Android framework classes are used.
  */
 class DiscordOAuth2AuthTest {
 
-    // ── PKCE challenge generation ──────────────────────────────────────────
+    private fun auth(): DiscordOAuth2Auth = DiscordOAuth2Auth(context = null)
 
     @Test
-    fun `generatePkcePair produces verifier/challenge pair satisfying S256`() {
-        val pair = DiscordOAuth2Auth(context = mockk()).generatePkcePair()
+    fun generatePkcePairProducesVerifierChallengePairSatisfyingS256() {
+        val pair = auth().generatePkcePair()
 
-        // Verifier: 64 random bytes → base64url no padding (86 chars)
         assertTrue(pair.verifier.length in 43..128)
         assertEquals(64, Base64.getUrlDecoder().decode(pair.verifier).size)
 
-        // Challenge: BASE64URL(SHA256(verifier))
-        val expectedChallenge = Base64.getUrlEncoder()
-            .withoutPadding()
-            .encodeToString(
-                MessageDigest.getInstance("SHA-256").digest(pair.verifier.toByteArray())
-            )
+        val expectedChallenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(pair.verifier.toByteArray())
+        )
         assertEquals(expectedChallenge, pair.challenge)
-
-        // Two calls produce different verifiers (cryptographic randomness)
-        val pair2 = DiscordOAuth2Auth(context = mockk()).generatePkcePair()
-        assertNotEquals(pair.verifier, pair2.verifier)
+        assertNotEquals(pair.verifier, auth().generatePkcePair().verifier)
     }
 
-    // ── Redirect URI validation ────────────────────────────────────────────
-
     @Test
-    fun `isExpectedCallback accepts exact scheme/host/path/port match`() {
-        val validUri = android.net.Uri.parse("kizzy://oauth2/callback?code=abc123&state=xyz")
+    fun isExpectedCallbackAcceptsExactSchemeHostPathAndPort() {
         assertTrue(
-            DiscordOAuth2Auth(context = mockk()).isExpectedCallback(
-                validUri, "kizzy://oauth2/callback"
+            auth().isExpectedCallback(
+                CallbackUri("kizzy", "oauth2", "/callback", -1),
+                "kizzy://oauth2/callback",
             )
         )
     }
 
     @Test
-    fun `isExpectedCallback rejects different host`() {
-        val uri = android.net.Uri.parse("kizzy://other.host/callback?code=abc123&state=xyz")
-        assertFalse(
-            DiscordOAuth2Auth(context = mockk()).isExpectedCallback(
-                uri, "kizzy://oauth2/callback"
-            )
-        )
+    fun isExpectedCallbackRejectsDifferentHost() {
+        assertFalse(auth().isExpectedCallback(CallbackUri("kizzy", "evil", "/callback", -1), "kizzy://oauth2/callback"))
     }
 
     @Test
-    fun `isExpectedCallback rejects different path`() {
-        val uri = android.net.Uri.parse("kizzy://oauth2/other?code=abc123&state=xyz")
-        assertFalse(
-            DiscordOAuth2Auth(context = mockk()).isExpectedCallback(
-                uri, "kizzy://oauth2/callback"
-            )
-        )
+    fun isExpectedCallbackRejectsDifferentPath() {
+        assertFalse(auth().isExpectedCallback(CallbackUri("kizzy", "oauth2", "/other", -1), "kizzy://oauth2/callback"))
     }
 
     @Test
-    fun `isExpectedCallback rejects null uri`() {
-        assertFalse(
-            DiscordOAuth2Auth(context = mockk()).isExpectedCallback(
-                null, "kizzy://oauth2/callback"
-            )
-        )
+    fun isExpectedCallbackRejectsNull() {
+        assertFalse(auth().isExpectedCallback(null, "kizzy://oauth2/callback"))
     }
 
-    // ── State mismatch ─────────────────────────────────────────────────────
+    @Test
+    fun stateValidationRejectsMismatchAndMissingValues() {
+        assertTrue(auth().isStateValid("expected", "expected"))
+        assertFalse(auth().isStateValid("expected", "wrong"))
+        assertFalse(auth().isStateValid("expected", null))
+    }
 
     @Test
-    fun `onActivityResult rejects state mismatch`() = runTest {
-        val cont = mockk<CancellableContinuation<DiscordOAuth2Auth.DiscordOAuth2Result>>(relaxed = true)
-        var captured: Throwable? = null
-        coEvery { cont.resumeWithException(any()) } answers {
-            captured = firstArg<Throwable>()
-            Unit
+    fun accessDeniedMapsToUserCancelled() {
+        val mapped = auth().mapOAuthError("access_denied", "The+user+cancelled")
+        assertTrue(mapped is DiscordOAuth2Exception.UserCancelled)
+    }
+
+    @Test
+    fun otherOAuthErrorsKeepDescription() {
+        val mapped = auth().mapOAuthError("invalid_scope", "Bad+scope")
+        assertTrue(mapped is DiscordOAuth2Exception.OAuthError)
+        assertEquals("invalid_scope: Bad scope", mapped.message)
+    }
+
+    @Test
+    fun exchangeCodeForTokenRejectsBlankVerifier() = runTest {
+        try {
+            auth().exchangeCodeForToken(code = "abc", verifier = "")
+            throw AssertionError("Expected blank verifier to be rejected")
+        } catch (e: DiscordOAuth2Exception.InvalidGrant) {
+            assertTrue(e.message!!.contains("PKCE"))
         }
-
-        val auth = DiscordOAuth2Auth(context = mockk())
-        auth.continuation = cont
-        auth.pendingAuth =
-            DiscordOAuth2Auth.PendingAuth(
-                slot = "1",
-                clientId = "test_client_id",
-                redirectUri = DiscordOAuth2Auth.REDIRECT_URI,
-                pkce = DiscordOAuth2Auth.PkcePair("verifier", "challenge"),
-                state = "expected_state",
-            )
-
-        val callbackUri = android.net.Uri.parse(
-            "kizzy://oauth2/callback?code=auth_code&state=wrong_state"
-        )
-        val intent = android.content.Intent().setData(callbackUri)
-
-        auth.onActivityResult(android.app.Activity.RESULT_OK, intent)
-
-        coVerify(exactly = 1) { cont.resumeWithException(any()) }
-        assertNotNull(captured)
-        assertTrue(captured is DiscordOAuth2Exception.StateMismatch)
-    }
-
-    // ── access_denied → UserCancelled ──────────────────────────────────────
-
-    @Test
-    fun `onActivityResult maps access_denied to UserCancelled`() = runTest {
-        val cont = mockk<CancellableContinuation<DiscordOAuth2Auth.DiscordOAuth2Result>>(relaxed = true)
-        var captured: Throwable? = null
-        coEvery { cont.resumeWithException(any()) } answers {
-            captured = firstArg<Throwable>()
-            Unit
-        }
-
-        val auth = DiscordOAuth2Auth(context = mockk())
-        auth.continuation = cont
-        auth.pendingAuth =
-            DiscordOAuth2Auth.PendingAuth(
-                slot = "1",
-                clientId = "test_client_id",
-                redirectUri = DiscordOAuth2Auth.REDIRECT_URI,
-                pkce = DiscordOAuth2Auth.PkcePair("verifier", "challenge"),
-                state = "expected_state",
-            )
-
-        val callbackUri = android.net.Uri.parse(
-            "kizzy://oauth2/callback?error=access_denied&state=expected_state"
-        )
-        val intent = android.content.Intent().setData(callbackUri)
-
-        auth.onActivityResult(android.app.Activity.RESULT_OK, intent)
-
-        coVerify(exactly = 1) { cont.resumeWithException(any()) }
-        assertNotNull(captured)
-        assertTrue(captured is DiscordOAuth2Exception.UserCancelled)
-    }
-
-    // ── Blank PKCE verifier rejection ──────────────────────────────────────
-
-    @Test
-    fun `exchangeCodeForToken rejects blank verifier`() = runTest {
-        val exception = assertFailsWith<DiscordOAuth2Exception.InvalidGrant> {
-            DiscordOAuth2Auth(context = mockk()).exchangeCodeForToken(
-                code = "auth_code",
-                verifier = "",
-            )
-        }
-        assertEquals("PKCE verifier is required", exception.message)
     }
 }

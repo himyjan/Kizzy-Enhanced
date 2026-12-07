@@ -8,6 +8,7 @@ import kizzy.gateway.entities.presence.Presence
  * Real changes (different name/details/state/assets) pass through immediately. Identical
  * updates are held until the minimum interval has elapsed since the last send.
  */
+@Deprecated("Unwired legacy duplicate: KizzyRPC owns presence rate limiting")
 class PresenceThrottler {
 
     private val MIN_SEND_INTERVAL_MS = 3_000L

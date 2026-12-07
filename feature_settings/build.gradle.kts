@@ -40,4 +40,9 @@ dependencies {
     implementation(projects.common.components)
 
     implementation(libs.hilt.lifecycle.viewmodel.compose)
+
+    // Offline unit tests for PKCE/state/callback/redirect validation.
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Employs a [Mutex] lock to eliminate concurrent send races and maintains an [AtomicReference]
  * of [lastSent] state.
  */
+@Deprecated("Unwired legacy duplicate: KizzyRPC owns deduplication and rate limiting")
 class DeduplicatingPresenceSender(
     private val delegate: PresenceSender,
     private val presenceFlow: Flow<DesiredPresence?>,

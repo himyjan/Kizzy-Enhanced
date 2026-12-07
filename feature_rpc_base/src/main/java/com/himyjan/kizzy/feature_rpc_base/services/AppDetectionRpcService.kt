@@ -143,6 +143,8 @@ class AppDetectionRpcService : Service() {
                         pollJob?.cancel()
                         pollJob = null
                     }
+                    // Best practice: remove the foreground notification on every stop path.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
                 return START_NOT_STICKY

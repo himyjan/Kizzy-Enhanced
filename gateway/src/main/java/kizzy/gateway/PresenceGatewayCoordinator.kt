@@ -63,6 +63,7 @@ enum class GatewayConnectionState {
  *   - The deduplication window is unbounded per session; it resets only on new
  *     session ID via [onReady].
  */
+@Deprecated("Unwired legacy duplicate: KizzyRPC owns gating/throttle/dedupe, DiscordWebSocketImpl owns READY gating and serialized writes")
 class PresenceGatewayCoordinator<TPresence : Any>(
     private val scope: CoroutineScope,
     private val serialize: (TPresence) -> String,

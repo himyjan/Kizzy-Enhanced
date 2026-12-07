@@ -36,6 +36,7 @@ import kotlinx.coroutines.isActive
  *
  * Priority order: `manual > media > foregroundApp`.
  */
+@Deprecated("Unwired legacy duplicate: KizzyRPC owns the live presence pipeline")
 class PresenceEngine(
     private val debounceMs: Long = 350L,
     private val scope: CoroutineScope =

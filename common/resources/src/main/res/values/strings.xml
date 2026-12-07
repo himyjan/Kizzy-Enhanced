@@ -384,6 +384,9 @@
     <string name="login_with_local_discord_app">Login with Local Discord App</string>
     <string name="login_with_local_discord_app_desc">Use the Discord app installed on your device; no token or OAuth login required</string>
     <string name="paste_account_token">Paste your account token manually</string>
+    <!-- Best practice: frame raw account-token entry honestly — it is NOT OAuth2. -->
+    <string name="advanced_account_token_login">Advanced: paste account token (not OAuth)</string>
+    <string name="account_token_warning">This uses your raw Discord account token, not OAuth2. Automating an account with a user token violates Discord\'s Terms of Service and can get it disabled. Use OAuth2 login unless you explicitly need a user token for Gateway v10 with platform spoofing.</string>
     <string name="logged_in">Logged in</string>
     <string name="logout">Logout</string>
     <string name="logout_clear_scrobbling" tools:ignore="MissingTranslation">Also remove scrobbling logins (Last.fm, Libre.fm, ListenBrainz)</string>
