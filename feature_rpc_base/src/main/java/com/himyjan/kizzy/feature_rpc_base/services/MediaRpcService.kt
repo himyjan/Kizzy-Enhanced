@@ -230,6 +230,9 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentStartOffset: Duration? = null
     private var lastSentStopOffset: Duration? = null
     private var lastSentLargeImageUrl: String? = null
+    /** Small image (channel icon) source; must participate in change detection so a
+     * new track from a different channel updates Discord even when text is unchanged. */
+    private var lastSentSmallImageUrl: String? = null
     private var lastSentPackageName: String? = null
     private var lastPresenceUpdateTime: Long = 0L
 
@@ -1210,6 +1213,13 @@ class MediaRpcService : Service(), RpcTargetHost {
             } else {
                 null
             }
+            // Track the channel icon source as well: a new song from a different
+            // channel must replace assets.small_image in Discord even when the
+            // title/artist text happens to be identical.
+            //playingMedia.smallImage is null when the channel icon is disabled.
+            val currentSmallImageUrl = playingMedia.smallImage?.let {
+                (it as? RpcImage.BitmapImage)?.title ?: it.toString()
+            }
 
             val now = System.currentTimeMillis()
             val elapsedSinceNotification = (now - lastNotificationUpdateTime).coerceAtLeast(0L).milliseconds
@@ -1232,7 +1242,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
-                currentLargeImageUrl != lastSentLargeImageUrl
+                currentLargeImageUrl != lastSentLargeImageUrl ||
+                currentSmallImageUrl != lastSentSmallImageUrl
 
             val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
             if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
@@ -1318,6 +1329,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentStartOffset = effectiveStartOffset
             lastSentStopOffset = effectiveEndOffset
             lastSentLargeImageUrl = currentLargeImageUrl
+            lastSentSmallImageUrl = currentSmallImageUrl
             lastSentPackageName = playingPkg
             lastSentProgressSec = currentMediaProgressSec
             lastPresenceUpdateTime = System.currentTimeMillis()
@@ -1907,6 +1919,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastSentStartOffset = null
         lastSentStopOffset = null
         lastSentLargeImageUrl = null
+        lastSentSmallImageUrl = null
         lastSentPackageName = null
         lastPresenceUpdateTime = 0L
         lastPlaybackStateCode = null
