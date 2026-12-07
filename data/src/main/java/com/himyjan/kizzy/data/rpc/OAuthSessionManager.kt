@@ -58,6 +58,10 @@ class OAuthSessionManager @Inject constructor(
     private val tokenProvider: OAuthTokenProvider,
     private val scope: CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    // Injectable clock: expiry/buffer logic is deterministic in JVM unit tests.
+    private val nowMillis: () -> Long = { System.currentTimeMillis() },
+    // Injectable raw-token source keeps the self-bot path JVM-testable without Android Prefs.
+    private val rawTokenProvider: () -> String = { Prefs[Prefs.TOKEN, ""] },
 ) {
     /** OAuth 2.1-style safety buffer: refresh before the token actually dies. */
     private val expiryBufferMs = 60_000L
@@ -138,10 +142,11 @@ class OAuthSessionManager @Inject constructor(
      * The raw account-token / self-bot gateway path is deliberately preserved unchanged.
      */
     private suspend fun resolveToken(): String = withContext(Dispatchers.Default) {
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        val isOAuth2 = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
+        // Best practice: connection method comes from the injected provider, not a direct
+        // Prefs read, so single-flight/refresh behavior can be tested on the JVM.
+        val isOAuth2 = tokenProvider.isOAuth2()
         val raw = if (!isOAuth2) {
-            Prefs[Prefs.TOKEN, ""]
+            rawTokenProvider()
         } else {
             val slot = if (appIndex > 0) appIndex.toString() else "1"
             tokenProvider.getValidAccessToken(slot).orEmpty()
@@ -158,15 +163,14 @@ class OAuthSessionManager @Inject constructor(
 
     /** Expiry comes from the token owner; raw account tokens have no OAuth expiry. */
     private fun resolveExpiry(): Long {
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        if (connectionMethod != Prefs.RPC_CONNECTION_METHOD_OAUTH2) return 0L
+        if (!tokenProvider.isOAuth2()) return 0L
         val slot = if (appIndex > 0) appIndex.toString() else "1"
         return tokenProvider.expiresAtEpochMs(slot)
     }
 
     private fun isExpired(authorized: OAuthSessionState.Authorized): Boolean =
         authorized.expiresAtEpochMs > 0L &&
-            System.currentTimeMillis() >= authorized.expiresAtEpochMs - expiryBufferMs
+            nowMillis() >= authorized.expiresAtEpochMs - expiryBufferMs
 
     /** Cancels background refresh work when this session manager is torn down. */
     fun shutdown() {
