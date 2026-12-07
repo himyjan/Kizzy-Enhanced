@@ -13,6 +13,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.content.ComponentCallbacks2
+import com.himyjan.kizzy.data.utils.isValidAttachmentAssetKey
 import com.himyjan.kizzy.resources.Trimable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -135,8 +136,9 @@ class DiscordAssetKeyResolver(
             cache.remove(normalizedUrl)
         }
 
-        // 2. Direct HTTP(S) URLs: resolve via the worker to an mp:external/... key.
-        //    Discord requires mp:external/... or mp:attachments/... keys — raw https://
+        // 2. Direct HTTP(S) URLs: resolve via the worker to a Discord asset key.
+        //    The worker's `/upload` endpoint returns `mp:attachments/...` keys (and
+        //    `/image` returns `mp:external/...`). Both are accepted here. Raw https://
         //    URLs are rejected by Discord's gateway and show as [?]. Cache the resolved
         //    key so the same artwork is not re-uploaded to the worker on every presence
         //    tick (repeated re-uploads can cause the worker to rate-limit and stop
@@ -251,8 +253,17 @@ class DiscordAssetKeyResolver(
     }
 
     private fun normalizeExternalKey(raw: String?, sourceUrl: String): String? {
-        val key = raw?.trim()?.substringBefore('?').orEmpty()
-        if (key.isEmpty()) return null
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+
+        // Attachment keys must keep their signed query string (`?ex=...&is=...&hm=...`);
+        // Discord uses it to fetch the attachment. Only the path is inspected below.
+        if (trimmed.startsWith("mp:attachments/", ignoreCase = true)) {
+            if (trimmed.contains(sourceUrl, ignoreCase = true)) return null
+            return trimmed.takeIf(::isValidAttachmentAssetKey)
+        }
+
+        val key = trimmed.substringBefore('?')
         // Reject malformed keys that embed the raw source URL (http://, https://,
         // or single-slash http:/, https:/ variants without a colon).
         if (key.contains("http:/", ignoreCase = true) ||
