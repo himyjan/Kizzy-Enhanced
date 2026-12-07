@@ -176,10 +176,16 @@ suspend fun HttpResponse.toAttachmentAsset(): String? {
             }?.trim()
 
             id?.takeIf { it.isNotBlank() }?.let { assetId ->
-                // Ensure the key has the mp:external/ prefix that Discord requires
-                if (assetId.startsWith("mp:external/")) normalizeExternalAsset(assetId)
-                else if (assetId.startsWith("mp:")) normalizeExternalAsset(assetId)
-                else "mp:external/$assetId"
+                // Validate that assetId is a clean Discord asset ID (alphanumeric/dash/underscore,
+                // length >= 4), not a URL or malformed value. If the worker returns a URL
+                // instead of an attachment ID, wrapping it as mp:external/<URL> would be
+                // rejected by safeDiscordAsset() (contains "/http") and cover art would
+                // not render in Discord. Also reject keys where the worker appended the
+                // source URL after the asset ID.
+                val cleanId = assetId.removePrefix("mp:external/").removePrefix("mp:")
+                    .substringBefore("/").substringBefore('?')
+                if (!isValidDiscordAssetKey("mp:external/$cleanId")) null
+                else "mp:external/$cleanId"
             }
         } else {
             null
