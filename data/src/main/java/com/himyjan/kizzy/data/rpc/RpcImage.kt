@@ -204,8 +204,13 @@ sealed class RpcImage {
     ): String?
 
     /**
-     * Resolves a package's installed application icon by scaling, writing to a temporary file,
-     * and uploading via [kizzyRepository]. All disk I/O runs on [Dispatchers.IO].
+     * Resolves a package's icon.
+     *
+     * When the package has a Google Play listing, its official `og:image` is a
+     * public https URL that Discord fetches itself — no Bitmap decode or
+     * Cloudflare upload. Unlisted/mock/sideloaded apps fall back to rendering the
+     * installed launcher icon to a Bitmap and uploading it via [kizzyRepository].
+     * All disk I/O runs on [Dispatchers.IO].
      */
     @Serializable
     data class ApplicationIcon(
@@ -219,6 +224,11 @@ sealed class RpcImage {
             context: Context?,
         ): String? {
             if (packageName.isBlank()) return null
+
+            // Public Play Store icon URL first (cached, single-flight, https-only).
+            val playStoreUrl = PlayStoreIconResolver.Default.resolve(packageName)
+            if (!playStoreUrl.isNullOrBlank()) return playStoreUrl
+
             val targetContext = this.context ?: context ?: return null
             val useLowResIcon = Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]
             val cacheKey = uploadCacheKey("icon", packageName, useLowResIcon.toString(), null)

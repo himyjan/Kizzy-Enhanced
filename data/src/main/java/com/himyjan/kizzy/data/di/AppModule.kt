@@ -6,6 +6,7 @@ import com.himyjan.kizzy.data.remote.Discord
 import com.himyjan.kizzy.data.remote.GamesApi
 import com.himyjan.kizzy.data.remote.GitHub
 import com.himyjan.kizzy.data.remote.Imgur
+import com.himyjan.kizzy.data.rpc.PlayStoreHttpClient
 import com.himyjan.kizzy.data.di.ApplicationScope
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
 import com.himyjan.kizzy.data.repository.RpcConfigRepositoryImpl
@@ -106,7 +107,7 @@ object AppModule {
                 retryOnConnectionFailure(true)
             }
         }
-    }
+    }.also { PlayStoreHttpClient.attachClient(it) }
 }
 
 @Module
