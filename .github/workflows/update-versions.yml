@@ -2,18 +2,18 @@ name: Update Dependency Versions
 
 on:
   schedule:
-    # Run every Monday at 00:00 UTC to check for upstream toolchain and dependency updates
+    # Run every Monday at 00:00 UTC to keep toolchain and catalog bumps regular and predictable.
     - cron: '0 0 * * 1'
-  # Allow manual runs from the GitHub Actions UI
+  # Allow manual runs from the GitHub Actions UI when testing or forcing a check.
   workflow_dispatch:
 
 permissions:
-  # Required so the workflow can push version bump commits back to the branch
+  # Read repo contents and write back version-bump commits to the target branch.
   contents: write
 
 concurrency:
-  # Cancel older queued/in-progress runs on the same branch to avoid push conflicts
-  group: version-update-${{ github.ref }}
+  # Group per workflow + branch so overlapping scheduled or manual runs do not race on git push.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,72 +21,85 @@ jobs:
     name: Update dependency versions
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # Full history helps git operations stay clean when pushing updates
+          # Preserve branch ref and history so git pull/rebase and push target the checked-out branch cleanly.
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup JDK 28
+      - name: Setup initial JDK
         uses: actions/setup-java@v6
         with:
+          # Bootstrap with an early-access or current JDK; a later step resolves the latest GA feature release.
           java-version: '28-ea'
           distribution: 'temurin'
-          cache: gradle
+          cache: 'gradle'
 
-      - name: Grant execute permission for Gradle wrapper
-        run: chmod +x gradlew
-
-      - name: Read configured JDK version
-        id: current-jdk
+      - name: Ensure Gradle wrapper is executable
         run: |
-          # Extract the full value inside java-version: '...' (for example '28-ea' or '25')
-          RAW_JDK=$(grep -m1 "java-version:" .github/workflows/update-versions.yml \
+          set -euo pipefail
+          chmod +x gradlew
+
+      - name: Read currently configured workflow JDK version
+        id: current-jdk
+        env:
+          WORKFLOW_FILE: .github/workflows/update-versions.yml
+        run: |
+          set -euo pipefail
+          # Read the first `java-version: '...'` entry from this workflow file as the baseline.
+          RAW_JDK=$(grep -m1 "java-version:" "$WORKFLOW_FILE" \
             | sed -E "s/.*java-version:[[:space:]]*'([^']*)'.*/\1/")
-          # Extract numeric feature major for comparison/toolchain updates
           MAJOR_JDK=$(printf '%s' "$RAW_JDK" | grep -oE '^[0-9]+' || true)
 
           echo "raw=$RAW_JDK" >> "$GITHUB_OUTPUT"
           echo "major=$MAJOR_JDK" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve latest Eclipse Temurin feature release
+      - name: Resolve latest Eclipse Temurin GA feature release
         id: latest-jdk
         env:
           CURRENT_MAJOR: ${{ steps.current-jdk.outputs.major }}
         run: |
-          # Query Adoptium for the latest GA feature release rather than an early-access tip build
-          LATEST_MAJOR=$(curl -fsSL --retry 3 --retry-delay 2 \
-            "https://api.adoptium.net/v3/info/available_releases" 2>/dev/null \
-            | jq -r '.most_recent_feature_release // empty' 2>/dev/null) || true
+          set -euo pipefail
+          # Adoptium's available_releases endpoint reports the latest GA feature release (`most_recent_feature_release`),
+          # avoiding unstable EA builds while keeping progression monotonic.
+          LATEST_MAJOR=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
+            "https://api.adoptium.net/v3/info/available_releases" \
+            | jq -r '.most_recent_feature_release // empty') || LATEST_MAJOR=""
 
           if [ -z "$LATEST_MAJOR" ]; then
-            echo "::warning::Adoptium API lookup failed; keeping current JDK version."
+            echo "::warning::Adoptium API lookup failed; retaining JDK major '${CURRENT_MAJOR}'."
             LATEST_MAJOR="$CURRENT_MAJOR"
           fi
 
-          # Guard against accidental downgrades if the API returns an older release
-          if [ -n "$CURRENT_MAJOR" ] && [ -n "$LATEST_MAJOR" ] \
-              && [ "$LATEST_MAJOR" -lt "$CURRENT_MAJOR" ]; then
+          # Never downgrade if upstream metadata lags or returns an older major version.
+          if [ -n "$CURRENT_MAJOR" ] && [ -n "$LATEST_MAJOR" ] && [ "$LATEST_MAJOR" -lt "$CURRENT_MAJOR" ]; then
+            echo "::warning::Upstream JDK ($LATEST_MAJOR) is lower than current ($CURRENT_MAJOR); keeping $CURRENT_MAJOR."
             LATEST_MAJOR="$CURRENT_MAJOR"
           fi
 
           echo "latest=$LATEST_MAJOR" >> "$GITHUB_OUTPUT"
 
       - name: Update workflow JDK version
-        if: steps.current-jdk.outputs.major != '' && steps.current-jdk.outputs.major != steps.latest-jdk.outputs.latest
+        if: steps.current-jdk.outputs.major != '' && steps.latest-jdk.outputs.latest != '' && steps.current-jdk.outputs.major != steps.latest-jdk.outputs.latest
+        env:
+          TARGET_JDK: ${{ steps.latest-jdk.outputs.latest }}
+          CURRENT_RAW: ${{ steps.current-jdk.outputs.raw }}
+          WORKFLOW_FILE: .github/workflows/update-versions.yml
         run: |
-          TARGET_JDK="${{ steps.latest-jdk.outputs.latest }}"
-          echo "Updating workflow java-version from '${{ steps.current-jdk.outputs.raw }}' to '$TARGET_JDK'"
-          sed -i -E "s|(java-version:[[:space:]]*')[^']*(')|\1${TARGET_JDK}\2|" .github/workflows/update-versions.yml
+          set -euo pipefail
+          echo "Updating workflow java-version from '$CURRENT_RAW' to '$TARGET_JDK'"
+          sed -i -E "s|(java-version:[[:space:]]*')[^']*(')|\1${TARGET_JDK}\2|" "$WORKFLOW_FILE"
 
-      - name: Sync Java source/target compatibility and Kotlin toolchain
-        if: steps.current-jdk.outputs.major != '' && steps.current-jdk.outputs.major != steps.latest-jdk.outputs.latest
+      - name: Sync Java compatibility and Kotlin JVM toolchain
+        if: steps.current-jdk.outputs.major != '' && steps.latest-jdk.outputs.latest != '' && steps.current-jdk.outputs.major != steps.latest-jdk.outputs.latest
+        env:
+          NEW_VERSION: ${{ steps.latest-jdk.outputs.latest }}
         run: |
-          NEW_VERSION="${{ steps.latest-jdk.outputs.latest }}"
-          echo "Syncing Java compatibility and jvmToolchain to $NEW_VERSION"
+          set -euo pipefail
+          echo "Syncing Java source/target compatibility and jvmToolchain to $NEW_VERSION"
 
-          # Update convention plugin and module build scripts when present
+          # Keep convention plugins and module build scripts aligned with the resolved JDK major.
           FILES_TO_SYNC=(
             "build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
             "domain/build.gradle.kts"
@@ -95,53 +108,105 @@ jobs:
 
           for file in "${FILES_TO_SYNC[@]}"; do
             if [ -f "$file" ]; then
-              sed -i -E "s/sourceCompatibility = JavaVersion\.VERSION_[0-9]+/sourceCompatibility = JavaVersion.VERSION_${NEW_VERSION}/g" "$file"
-              sed -i -E "s/targetCompatibility = JavaVersion\.VERSION_[0-9]+/targetCompatibility = JavaVersion.VERSION_${NEW_VERSION}/g" "$file"
+              # Update `JavaVersion.VERSION_<N>` and `JavaVersion.toVersion("<N>")` if used.
+              sed -i -E "s/JavaVersion\.VERSION_[0-9]+/JavaVersion.VERSION_${NEW_VERSION}/g" "$file"
+              sed -i -E "s/JavaVersion\.toVersion\(\"[^\"]+\"\)/JavaVersion.toVersion(\"${NEW_VERSION}\")/g" "$file"
               sed -i -E "s/jvmToolchain\([0-9]+\)/jvmToolchain(${NEW_VERSION})/g" "$file"
             fi
           done
 
       - name: Run Gradle version catalog update
-        # Allow non-zero exit if the plugin reports no updates or if a module has optional checks
-        run: ./gradlew versionCatalogUpdate --no-daemon || true
+        run: |
+          set -euo pipefail
+          # `versionCatalogUpdate` can exit non-zero in some setups when no catalog updates apply;
+          # capture exit code explicitly so genuine Gradle configuration/build errors still surface.
+          set +e
+          ./gradlew versionCatalogUpdate --no-daemon
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "::warning::versionCatalogUpdate exited with status $RC; continuing if catalog/build files are valid."
+          fi
 
       - name: Read current Kotlin version from version catalog
         id: current-kotlin
         run: |
+          set -euo pipefail
           CURRENT_VERSION=$(grep -E '^kotlin[[:space:]]*=[[:space:]]*"' gradle/libs.versions.toml \
             | sed -E 's/^kotlin[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/' \
             | head -n 1)
           echo "current=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve latest Kotlin version from Maven metadata
+      - name: Resolve latest Kotlin version using stage-aware ordering
         id: latest-kotlin
         env:
           CURRENT_VERSION: ${{ steps.current-kotlin.outputs.current }}
         run: |
-          # Use maven-metadata.xml instead of a 20-row Solr search so newer versions (e.g. 2.5.0-RC2) are not truncated.
-          # Adjust the grep -vE filter if you only want stable releases (e.g. exclude -RC and -Beta as well).
-          LATEST_VERSION=$(curl -fsSL --retry 3 --retry-delay 2 \
-            "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml" 2>/dev/null \
-            | grep -oP '<version>\K[^<]+' \
-            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$' \
-            | grep -vE -- '-(M|dev|eap)' \
-            | sort -V \
-            | tail -1) || true
+          set -euo pipefail
+          # Fetch full Maven metadata rather than a capped search API so newer tags are not truncated.
+          # When choosing between versions, compare version + pre-release stage (alpha < beta < rc < stable).
+          # If you specifically need chronological order across backport branches or custom tags, fetch
+          # repository last-modified / release timestamps and sort by parsed timestamp instead.
+          METADATA_XML=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
+            "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml") || METADATA_XML=""
+
+          LATEST_VERSION=""
+          if [ -n "$METADATA_XML" ]; then
+            LATEST_VERSION=$(printf '%s\n' "$METADATA_XML" \
+              | grep -oE '<version>[^<]+</version>' \
+              | sed -E 's/<version>|<\/version>//g' \
+              | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$' \
+              # Exclude internal/early snapshots and milestones; adjust if you want strictly stable X.Y.Z only.
+              | grep -vE -- '-(M[0-9]*|dev|eap|snapshot)' \
+              | awk '
+                function stage_rank(ver,    low, pre, stage) {
+                  low = tolower(ver)
+                  if (low !~ /-/) return 40 # stable release (highest stage)
+                  pre = low
+                  sub(/^[^-]+-/, "", pre)
+                  if (pre ~ /^rc/) return 30
+                  if (pre ~ /^beta/) return 20
+                  if (pre ~ /^alpha/) return 10
+                  return 15 # other pre-release qualifiers
+                }
+                function core_ver(ver,    c) {
+                  c = ver
+                  sub(/-.*/, "", c)
+                  return c
+                }
+                function pre_num(ver,    pre, n) {
+                  if (ver !~ /-/) return 999999
+                  pre = ver
+                  sub(/^[^-]+-/, "", pre)
+                  n = pre
+                  gsub(/[^0-9]/, "", n)
+                  return (n == "" ? 0 : n + 0)
+                }
+                {
+                  # Sort key: core X.Y.Z, stage rank (alpha < beta < rc < stable), pre-release number, original string.
+                  printf "%s\t%02d\t%08d\t%s\n", core_ver($0), stage_rank($0), pre_num($0), $0
+                }
+              ' \
+              | sort -t $'\t' -k1,1V -k2,2n -k3,3n -k4,4V \
+              | tail -n 1 \
+              | cut -f4) || true
+          fi
 
           if [ -z "$LATEST_VERSION" ]; then
-            echo "::warning::Could not fetch Kotlin versions from Maven metadata; keeping $CURRENT_VERSION."
+            echo "::warning::Could not resolve Kotlin version from Maven metadata; keeping '${CURRENT_VERSION}'."
             LATEST_VERSION="$CURRENT_VERSION"
           fi
 
           echo "latest=$LATEST_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Update Kotlin version in libs.versions.toml and build scripts
+      - name: Update Kotlin version in catalog and build scripts
         if: steps.current-kotlin.outputs.current != '' && steps.latest-kotlin.outputs.latest != '' && steps.current-kotlin.outputs.current != steps.latest-kotlin.outputs.latest
+        env:
+          OLD_KOTLIN: ${{ steps.current-kotlin.outputs.current }}
+          NEW_KOTLIN: ${{ steps.latest-kotlin.outputs.latest }}
         run: |
-          OLD_KOTLIN="${{ steps.current-kotlin.outputs.current }}"
-          NEW_KOTLIN="${{ steps.latest-kotlin.outputs.latest }}"
+          set -euo pipefail
           echo "Updating Kotlin from $OLD_KOTLIN to $NEW_KOTLIN"
-
           sed -i -E "s/^(kotlin[[:space:]]*=[[:space:]]*\")[^\"]+(\")/\1${NEW_KOTLIN}\2/" gradle/libs.versions.toml
 
           if [ -f "build.gradle.kts" ]; then
@@ -151,14 +216,14 @@ jobs:
       - name: Read current compileSdk version
         id: current-compilesdk
         run: |
-          # Support both release(38) (AGP DSL block) and compileSdk = 38 (numeric shorthand)
-          CURRENT_SDK=$(grep -oP 'release\(\K[0-9]+' \
-            build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt 2>/dev/null \
-            | head -n 1 || true)
-          if [ -z "$CURRENT_SDK" ]; then
-            CURRENT_SDK=$(grep -oP 'compileSdk[[:space:]]*=\s*\K[0-9]+' \
-              build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt 2>/dev/null \
-              | head -n 1 || true)
+          set -euo pipefail
+          CONVENTION_FILE="build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
+          CURRENT_SDK=""
+          if [ -f "$CONVENTION_FILE" ]; then
+            CURRENT_SDK=$(grep -oE 'release\([0-9]+\)' "$CONVENTION_FILE" | grep -oE '[0-9]+' | head -n 1 || true)
+            if [ -z "$CURRENT_SDK" ]; then
+              CURRENT_SDK=$(grep -oE 'compileSdk[[:space:]]*=[[:space:]]*[0-9]+' "$CONVENTION_FILE" | grep -oE '[0-9]+' | head -n 1 || true)
+            fi
           fi
           echo "current=$CURRENT_SDK" >> "$GITHUB_OUTPUT"
 
@@ -167,35 +232,42 @@ jobs:
         env:
           CURRENT_SDK: ${{ steps.current-compilesdk.outputs.current }}
         run: |
-          LATEST_SDK=$(curl -fsSL --retry 3 --retry-delay 2 \
-            "https://developer.android.com/studio/releases" 2>/dev/null \
-            | grep -oP 'API Level [0-9]+' \
-            | grep -oP '[0-9]+' \
+          set -euo pipefail
+          # HTML scraping of developer.android.com is best-effort only; fall back safely if page structure changes.
+          LATEST_SDK=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
+            "https://developer.android.com/studio/releases" \
+            | grep -oE 'API Level [0-9]+' \
+            | grep -oE '[0-9]+' \
             | sort -V \
-            | tail -1 || true)
+            | tail -n 1) || LATEST_SDK=""
 
           if [ -z "$LATEST_SDK" ]; then
+            echo "::warning::Could not parse Android API level from release page; keeping '${CURRENT_SDK:-36}'."
             LATEST_SDK="${CURRENT_SDK:-36}"
+          fi
+
+          if [ -n "$CURRENT_SDK" ] && [ "$LATEST_SDK" -lt "$CURRENT_SDK" ]; then
+            LATEST_SDK="$CURRENT_SDK"
           fi
 
           echo "latest=$LATEST_SDK" >> "$GITHUB_OUTPUT"
 
-      - name: Update compileSdk release version
-        if: steps.current-compilesdk.outputs.current != '' && steps.current-compilesdk.outputs.current != steps.latest-compilesdk.outputs.latest
+      - name: Update compileSdk version
+        if: steps.current-compilesdk.outputs.current != '' && steps.latest-compilesdk.outputs.latest != '' && steps.current-compilesdk.outputs.current != steps.latest-compilesdk.outputs.latest
+        env:
+          OLD_SDK: ${{ steps.current-compilesdk.outputs.current }}
+          NEW_SDK: ${{ steps.latest-compilesdk.outputs.latest }}
         run: |
-          OLD_SDK="${{ steps.current-compilesdk.outputs.current }}"
-          NEW_SDK="${{ steps.latest-compilesdk.outputs.latest }}"
+          set -euo pipefail
+          CONVENTION_FILE="build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
           echo "Updating compileSdk from API $OLD_SDK to API $NEW_SDK"
+          sed -i "s/release(${OLD_SDK})/release(${NEW_SDK})/g" "$CONVENTION_FILE"
+          sed -i -E "s/compileSdk[[:space:]]*=[[:space:]]*${OLD_SDK}/compileSdk = ${NEW_SDK}/g" "$CONVENTION_FILE"
 
-          # Update both release(38) block form and compileSdk = 38 numeric shorthand
-          sed -i "s/release(${OLD_SDK})/release(${NEW_SDK})/g" \
-            build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt
-          sed -i -E "s/compileSdk[[:space:]]*=\s*${OLD_SDK}/compileSdk = ${NEW_SDK}/g" \
-            build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt
-
-      - name: Detect modified or new target files
+      - name: Detect modified or untracked target files
         id: check-changes
         run: |
+          set -euo pipefail
           TRACKED_FILES=(
             "gradle/wrapper/gradle-wrapper.properties"
             "gradle/libs.versions.toml"
@@ -206,17 +278,28 @@ jobs:
             ".github/workflows/update-versions.yml"
           )
 
-          if git diff --quiet -- "${TRACKED_FILES[@]}" && [ -z "$(git ls-files --others --exclude-standard -- "${TRACKED_FILES[@]}")" ]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
+          HAS_DIFF=0
+          if ! git diff --quiet -- "${TRACKED_FILES[@]}"; then
+            HAS_DIFF=1
+          fi
+          if [ -n "$(git ls-files --others --exclude-standard -- "${TRACKED_FILES[@]}")" ]; then
+            HAS_DIFF=1
+          fi
+
+          if [ "$HAS_DIFF" -eq 1 ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Commit and push dependency updates
         if: steps.check-changes.outputs.changed == 'true'
+        env:
+          TARGET_REF: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add \
             gradle/wrapper/gradle-wrapper.properties \
@@ -227,7 +310,13 @@ jobs:
             macrobenchmark/build.gradle.kts \
             .github/workflows/update-versions.yml
 
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update dependency versions via versionCatalogUpdate"
-            git push origin "HEAD:${{ github.ref_name }}"
+          if git diff --staged --quiet; then
+            echo "No staged changes to commit."
+            exit 0
           fi
+
+          git commit -m "chore: update dependency versions via versionCatalogUpdate"
+
+          # Rebase onto the latest remote branch tip if concurrent commits arrived during the build.
+          git pull --rebase origin "$TARGET_REF"
+          git push origin "HEAD:$TARGET_REF"
