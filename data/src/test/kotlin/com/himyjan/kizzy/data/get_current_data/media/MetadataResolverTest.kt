@@ -357,12 +357,12 @@ class MetadataResolverTest {
         val meta = mockMetadata(
             mapOf(
                 MediaMetadata.METADATA_KEY_ARTIST to "Creator Name",
-                "android.media.metadata.SOURCE_URL" to "https://bandcamp.com/track/sample-track",
+                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator-name/sample-track",
             ),
         )
 
-        val first = customResolver.getChannelIconUrl(meta, "com.example.bandcamp_client")
-        val second = customResolver.getChannelIconUrl(meta, "com.example.bandcamp_client")
+        val first = customResolver.getChannelIconUrl(meta, "com.example.custom_client")
+        val second = customResolver.getChannelIconUrl(meta, "com.example.custom_client")
 
         assertEquals("https://cdn.example.com/avatars/creator-128.png", first)
         assertEquals(first, second)
@@ -453,17 +453,17 @@ class MetadataResolverTest {
         val meta = mockMetadata(
             mapOf(
                 MediaMetadata.METADATA_KEY_ARTIST to "Creator Name",
-                "android.media.metadata.SOURCE_URL" to "https://bandcamp.com/track/sample-track",
+                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator-name/sample-track",
             ),
         )
 
-        val beforeTrim = trimResolver.getChannelIconUrl(meta, "com.example.bandcamp_client")
+        val beforeTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
         assertEquals("https://cdn.example.com/avatar.png", beforeTrim)
         assertEquals(1, htmlRequests)
 
         trimResolver.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
 
-        val afterTrim = trimResolver.getChannelIconUrl(meta, "com.example.bandcamp_client")
+        val afterTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
         assertEquals("https://cdn.example.com/avatar.png", afterTrim)
         assertEquals(2, htmlRequests)
         client.close()
