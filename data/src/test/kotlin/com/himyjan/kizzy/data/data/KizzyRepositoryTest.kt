@@ -17,7 +17,6 @@ import com.himyjan.kizzy.data.remote.Imgur
 import com.himyjan.kizzy.data.remote.ImgurApiService
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
 import com.himyjan.kizzy.domain.repository.KizzyRepository
-import com.himyjan.kizzy.preference.Prefs
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -64,10 +63,8 @@ class KizzyRepositoryTest {
         engine {
             addHandler { request ->
                 val url = request.url.toString()
-                println("MOCK_DEBUG: request url=$url method=${request.method}")
                 when {
                     url.contains("/upload") -> {
-                        println("MOCK_DEBUG: returning upload response")
                         respond(
                             content = """{"id": "test_asset_123"}""",
                             status = HttpStatusCode.OK,
@@ -122,7 +119,6 @@ class KizzyRepositoryTest {
             deleteOnExit()
         }
         val response = kizzyRepository.uploadImage(file)
-        println("UPLOAD_DEBUG: response='$response' useImgur=${Prefs[Prefs.USE_IMGUR, false]}")
         assert(!response.isNullOrEmpty())
     }
 
