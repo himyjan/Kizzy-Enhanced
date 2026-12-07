@@ -44,6 +44,32 @@ class DiscordAssetKeyResolverTest {
     }
 
     @Test
+    fun resolveDoesNotUploadRemoteHttpsUrlsToCloudflare() {
+        runBlocking {
+            var externalKeyCalls = 0
+            var uploadCalls = 0
+            val resolver = DiscordAssetKeyResolver(
+                uploadToWorker = {
+                    uploadCalls++
+                    "mp:attachments/100/200/cover.jpg"
+                },
+                resolveExternalKey = {
+                    externalKeyCalls++
+                    "mp:external/abcdef"
+                },
+            )
+
+            // A remote https URL is already public — Discord fetches it directly.
+            // No worker round-trip (neither /upload nor /image) should happen.
+            val result = resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+
+            assertEquals("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", result)
+            assertEquals(0, externalKeyCalls)
+            assertEquals(0, uploadCalls)
+        }
+    }
+
+    @Test
     fun resolveDeduplicatesConcurrentUploadsForIdenticalUrl() {
         runBlocking {
             val uploadCount = AtomicInteger(0)
