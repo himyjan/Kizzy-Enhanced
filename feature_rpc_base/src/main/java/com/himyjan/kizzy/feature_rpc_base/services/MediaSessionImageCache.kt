@@ -23,6 +23,12 @@ import java.util.concurrent.atomic.AtomicReference
 class MediaSessionImageCache(
     private val maxEntries: Int = 64,
     private val ttlMs: Long = 10L * 60L * 1_000L,
+    /**
+     * A failed small-image lookup (e.g. a transient avatar resolution error) must
+     * not hide the channel icon for the full positive TTL. Misses expire quickly
+     * so the next presence tick can retry and show the icon once it resolves.
+     */
+    private val negativeTtlMs: Long = 15L * 1_000L,
 ) : Trimable {
 
     companion object {
@@ -114,11 +120,17 @@ class MediaSessionImageCache(
         album = album?.trim().orEmpty(),
     )
 
+    /** A null image result uses the short negative TTL; real URLs use [ttlMs]. */
+    private fun isExpired(entry: CachedMediaVisuals, nowMs: Long): Boolean {
+        val ttl = if (entry.smallImageKey.isNullOrBlank()) negativeTtlMs else ttlMs
+        return nowMs - entry.resolvedAtMs > ttl
+    }
+
     /** Returns non-expired cached visuals for [key], or `null` on miss/expiration. */
     fun get(key: SessionKey, nowMs: Long = System.currentTimeMillis()): CachedMediaVisuals? {
         synchronized(lock) {
             val entry = cache[key] ?: return null
-            if (nowMs - entry.resolvedAtMs > ttlMs) {
+            if (isExpired(entry, nowMs)) {
                 cache.remove(key)
                 return null
             }
@@ -173,7 +185,7 @@ class MediaSessionImageCache(
         synchronized(lock) {
             // Re-check cache inside the lock in case another coroutine just populated it.
             val existingCached = cache[key]
-            if (existingCached != null && nowMs - existingCached.resolvedAtMs <= ttlMs) {
+            if (existingCached != null && !isExpired(existingCached, nowMs)) {
                 return existingCached
             }
 
@@ -200,7 +212,9 @@ class MediaSessionImageCache(
             val (resolvedImage, resolvedChannelUrl) = withContext(Dispatchers.IO) {
                 loader()
             }
-            val completedAt = System.currentTimeMillis()
+            // Use the same injected clock for storage and lookups so TTL tests and
+            // production share one time base (production nowMs = System.currentTimeMillis()).
+            val completedAt = nowMs
             val entry = CachedMediaVisuals(
                 smallImageKey = resolvedImage,
                 smallImageChannelUrl = resolvedChannelUrl,
@@ -230,7 +244,7 @@ class MediaSessionImageCache(
         val iterator = cache.entries.iterator()
         while (iterator.hasNext()) {
             val item = iterator.next()
-            if (nowMs - item.value.resolvedAtMs > ttlMs) {
+            if (isExpired(item.value, nowMs)) {
                 iterator.remove()
             }
         }

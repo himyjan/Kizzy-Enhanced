@@ -92,6 +92,38 @@ class MediaSessionImageCacheTest {
     }
 
     @Test
+    fun `failed small image resolution is retried after short negative ttl`() = runBlocking {
+        // A transient avatar failure must not hide the channel icon for the full
+        // positive TTL (10 min); it is retried on the next presence tick instead.
+        val cache = MediaSessionImageCache(ttlMs = 60_000L, negativeTtlMs = 10_000L)
+        val key = key(cache)
+        val calls = AtomicInteger(0)
+        val avatarUrl = "https://yt3.ggpht.com/avatar=s48-c-k-c0x00ffffff-no-rj"
+
+        val failed = cache.getOrResolve(key, nowMs = 1_000L) {
+            calls.incrementAndGet()
+            null to null
+        }
+        assertNull(failed.smallImageKey)
+
+        // Within the negative TTL the miss is still cached (no extra fetch).
+        val stillCached = cache.getOrResolve(key, nowMs = 5_000L) {
+            calls.incrementAndGet()
+            avatarUrl to "https://www.youtube.com/channel/UCabc"
+        }
+        assertNull(stillCached.smallImageKey)
+        assertEquals(1, calls.get())
+
+        // After the negative TTL expires the loader runs again and shows the icon.
+        val recovered = cache.getOrResolve(key, nowMs = 11_001L) {
+            calls.incrementAndGet()
+            avatarUrl to "https://www.youtube.com/channel/UCabc"
+        }
+        assertEquals(avatarUrl, recovered.smallImageKey)
+        assertEquals(2, calls.get())
+    }
+
+    @Test
     fun `clear removes cached entries and cancels in-flight lookups`() = runBlocking {
         val cache = MediaSessionImageCache()
         val key = key(cache)

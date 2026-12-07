@@ -44,6 +44,20 @@ class RpcImageTest {
     }
 
     @Test
+    fun channelAvatarHttpsUrlIsForwardedDirectly() = runTest {
+        // The channel icon is a public https URL (yt3.ggpht.com). It must reach
+        // Discord's small_image unchanged, with no Cloudflare re-upload.
+        val avatarUrl =
+            "https://yt3.ggpht.com/2Es86dnGlFr2pl31NeIXUXIf4aW3xECMfQVZTrVdjuLY9QiZYHtAH14akERmiKPQfjJUDBnjvhM" +
+                "=s48-c-k-c0x00ffffff-no-rj"
+
+        val resolved = RpcImage.ExternalImage(avatarUrl).resolveImage(repository)
+
+        assertEquals(avatarUrl, resolved)
+        coVerify(exactly = 0) { repository.getImage(any()) }
+    }
+
+    @Test
     fun discordImageConvertsLegacyAttachmentKeyToPublicCdnUrl() = runTest {
         // Manual/gallery uploads used to be stored as mp:attachments keys, which
         // Discord does not render in presence assets. They must be forwarded as
