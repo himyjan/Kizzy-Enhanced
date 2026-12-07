@@ -179,14 +179,20 @@ fun homeFeaturesProvider(
 
                 val targetRpcType = spec.rpcType ?: return@HomeFeature
 
-                // Require Usage Access before starting App Detection RPC only when
-                // Usage Access is available in this flavor (github). Play flavor does
-                // not declare PACKAGE_USAGE_STATS, so app detection can be enabled
-                // without it (it will simply not detect apps).
-                if (enabled && requiresUsageAccess && enableUsageAccess && !hasUsageAccess.value) {
-                    Toast.makeText(context, usageAccessRequiredText, Toast.LENGTH_LONG).show()
-                    context.launchUsageAccessSettings()
-                    return@HomeFeature
+                // Require Usage Access before starting App Detection RPC.
+                // Play flavor does not declare PACKAGE_USAGE_STATS
+                // (enableUsageAccess = false), so App Detection RPC cannot function
+                // there — block enabling it entirely. Github flavor requires a
+                // granted Usage Access permission before enabling.
+                if (enabled && requiresUsageAccess) {
+                    if (!enableUsageAccess) {
+                        return@HomeFeature
+                    }
+                    if (!hasUsageAccess.value) {
+                        Toast.makeText(context, usageAccessRequiredText, Toast.LENGTH_LONG).show()
+                        context.launchUsageAccessSettings()
+                        return@HomeFeature
+                    }
                 }
 
                 scope.launch {
