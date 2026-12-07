@@ -64,10 +64,46 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Discord Gateway WebSocket client implementing OP 2 IDENTIFY, presence updates,
+ * heartbeats, session resume, and reconnection with exponential backoff.
+ *
+ * Best practices implemented here:
+ *   1. Single source of truth for identity: [ClientIdentityProfile] is shared
+ *      across User-Agent header, X-Super-Properties header, and IDENTIFY payload.
+ *      No synthetic flags or library version leaks.
+ *   2. Gate sends on readiness: [sendActivity] waits for socket connection
+ *      (with timeout) before sending PRESENCE_UPDATE; drops updates if not
+ *      connected within [CONNECT_WAIT_TIMEOUT_MS].
+ *   3. Serialize writes: [sendMutex] guards all WebSocket send() calls so
+ *      concurrent presence updates don't interleave or corrupt frames.
+ *   4. Connection lifecycle mutex: [connectionMutex] guards connect/disconnect/
+ *      reconnect transitions; never nested with [sendMutex] to avoid deadlock.
+ *   5. Exponential backoff with jitter on reconnect: base delay doubles per
+ *      attempt (capped at [RECONNECT_MAX_DELAY_MS]) plus up to
+ *      [RECONNECT_JITTER_MAX_MS] jitter to avoid thundering herd.
+ *   6. Cancellation safety: [CancellationException] is always rethrown inside
+ *      suspending try/catch blocks; structured concurrency preserved.
+ *   7. Heartbeat with zombie detection: if a heartbeat ACK isn't received
+ *      before the next heartbeat is due, the connection is treated as zombie
+ *      and reconnected.
+ *   8. Session resume: [RESUME] is sent when sessionId + sequence are available;
+ *      [IDENTIFY] is sent for fresh or non-resumable sessions.
+ *   9. Non-resumable close codes (4004, 4010–4014) trigger deliberate close
+ *      with LOGIN_REJECTED event instead of infinite reconnect loops.
+ *   10. Generation-based stale connection replacement: connect() increments a
+ *       generation counter; superseded connection jobs are detected and
+ *       discarded via `gen != generation` checks.
+ *
+ * NOTE ON PLATFORM COMPATIBILITY:
+ *   This class references only kotlin.io.encoding.Base64 (multiplatform) and
+ *   does NOT use android.os.Build, making it usable from pure-JVM test targets.
+ *   ClientIdentityProfile values are injected by the DI layer (GatewayModule)
+ *   which supplies device-specific strings on Android and defaults in tests.
+ */
 sealed interface ConnectionState {
     data object Disconnected : ConnectionState
     data object Connecting : ConnectionState
@@ -120,6 +156,11 @@ open class DiscordWebSocketImpl(
     @Volatile
     internal var lastSentActivityName: String? = null
 
+    /**
+     * Ktor HTTP client used for the WebSocket connection.
+     * Uses OkHttp engine with WebSockets plugin installed.
+     * Timeouts are conservative to handle mobile network variability.
+     */
     private val client: HttpClient = HttpClient(OkHttp) {
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -146,32 +187,20 @@ open class DiscordWebSocketImpl(
     /**
      * Coroutine mutex guarding the WebSocket connection lifecycle.
      *
-     * Protects the following shared mutable state:
-     *   - [websocket] : Ktor WebSocket session reference
-     *   - [sequence], [sessionId], [resumeGatewayUrl] : Gateway session state
-     *   - [connected], [deliberateClose], [reconnectAttempts], [reconnectScheduled] : connection and reconnect flags
-     *   - [awaitingHeartbeatAck] : heartbeat ack flag
-     *   - [connectionJob], [reconnectJob], [heartbeatJob] : coroutine jobs
-     *   - [generation] : connection generation, used to discard stale connect attempts
+     * Protects: websocket, sequence, sessionId, resumeGatewayUrl, connected,
+     * deliberateClose, reconnectAttempts, reconnectScheduled, awaitingHeartbeatAck,
+     * connectionJob, reconnectJob, heartbeatJob, generation.
      *
-     * Android 18 (API 38) best practice:
-     *   - Uses Kotlin [Mutex] instead of Java [synchronized] for tighter coroutine cancellation integration.
-     *   - Lock holds memory state reads/writes and coroutine start/cancel only; **no network I/O or long blocking**.
-     *   - Not nested with [sendMutex]: [sendMutex] is acquired independently when sending messages,
-     *     never inside [connectionMutex], to avoid multi-lock deadlock.
+     * Lock holds memory state reads/writes and coroutine start/cancel only —
+     * NO network I/O or long blocking operations. Not nested with sendMutex.
      */
     private val connectionMutex = Mutex()
 
     /**
      * Coroutine mutex guarding WebSocket message sending.
      *
-     * Protects the following shared mutable state:
-     *   - [websocket] : [isActive] and [send()] call
-     *
-     * Android 18 (API 38) best practice:
-     *   - Same as [connectionMutex]: lock performs memory state checks and message sending only,
-     *     no blocking operations.
-     *   - Not nested with [connectionMutex]; single lock level, no deadlock.
+     * Protects: websocket.isActive and websocket.send() calls.
+     * Not nested with connectionMutex — single lock level, no deadlock.
      */
     private val sendMutex = Mutex()
 
@@ -223,7 +252,11 @@ open class DiscordWebSocketImpl(
     private val _gatewayEvents = MutableSharedFlow<Payload>(replay = 1, extraBufferCapacity = 64)
     val gatewayEvents: SharedFlow<Payload> = _gatewayEvents.asSharedFlow()
 
-    @OptIn(ExperimentalEncodingApi::class)
+    /**
+     * Builds base64-encoded X-Super-Properties from [identifyProfile].
+     * Uses ClientIdentityProfile.encodeSuperPropertiesBase64 (no
+     * ExperimentalEncodingApi needed — pure kotlin.io.encoding.Base64).
+     */
     private fun buildSuperPropertiesBase64(): String {
         return identifyProfile.encodeSuperPropertiesBase64(json)
     }
@@ -567,6 +600,12 @@ open class DiscordWebSocketImpl(
 
     override fun getSessionId(): String? = sessionId
 
+    /**
+     * Serializes and sends an outbound gateway payload frame.
+     *
+     * Cancellation-safe: CancellationException rethrown; other exceptions return false.
+     * Thread-safe: acquires [sendMutex] to prevent concurrent frame interleaving.
+     */
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket
         if (socket == null || !socket.isActive) return false

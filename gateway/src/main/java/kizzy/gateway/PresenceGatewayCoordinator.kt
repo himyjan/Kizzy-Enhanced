@@ -29,12 +29,39 @@ enum class GatewayConnectionState {
  * Coordinates presence updates with a single source of truth for connection state,
  * coalescing rapid updates and deduplicating identical payloads per session.
  *
+ * Best practices implemented here:
+ *   1. Single source of truth for identity & connection state.
+ *      Connection state transitions (CONNECTING -> IDENTIFYING -> READY -> DISCONNECTED)
+ *      are the gatekeeper for all presence sends.
+ *   2. Gate sends on readiness. Presence is only dispatched when the gateway is [READY].
+ *      If not ready, the update is buffered and retried once READY.
+ *   3. Serialize writes. A [Mutex] guards pending presence state so concurrent
+ *      submitPresence() calls from multiple services/threads don't race.
+ *   4. Debounce + coalesce bursts. Rapid submitPresence() calls within
+ *      [coalesceDelayMs] collapse into a single send, preventing UI/media metadata
+ *      ticks from flooding the socket.
+ *   5. Deduplicate identical payloads. The serialized payload is compared against
+ *      [lastSentPayloadJson]; identical consecutive payloads are skipped.
+ *   6. Session-aware reset. On new session ID (fresh READY after reconnect),
+ *      [lastSentPayloadJson] is cleared so the first presence on the new session
+ *      is always sent.
+ *   7. Bounded exponential backoff with jitter on reconnect. Prevents tight retry
+ *      loops during prolonged outages.
+ *   8. Cancellation safety. CancellationException is always rethrown inside
+ *      suspending try/catch blocks.
+ *
  * Usage:
  *   1. Call [onConnecting], [onIdentifying], [onReady], [onDisconnected] from the
  *      WebSocket lifecycle callbacks.
  *   2. Call [submitPresence] whenever a new presence payload is ready.
- *   3. The coordinator will debounce rapid updates, deduplicate identical payloads,
- *      and only send when the gateway is [READY].
+ *   3. Call [shutdown] when the service/activity is torn down.
+ *
+ * Tuning notes:
+ *   - coalesceDelayMs (default 200ms): Balance UI snappiness vs. socket chatter.
+ *     Lower = faster presence updates; higher = fewer sends during rapid metadata
+ *     changes (track switches, seeks, pauses). 150–300 ms is a practical range.
+ *   - The deduplication window is unbounded per session; it resets only on new
+ *     session ID via [onReady].
  */
 class PresenceGatewayCoordinator<TPresence : Any>(
     private val scope: CoroutineScope,
@@ -62,6 +89,12 @@ class PresenceGatewayCoordinator<TPresence : Any>(
         _connectionState.value = GatewayConnectionState.IDENTIFYING
     }
 
+    /**
+     * Called when the gateway reaches READY with a (possibly new) session ID.
+     * Resets the deduplication cache on session change so the first presence on
+     * the new session is always transmitted. Schedules an immediate flush of any
+     * buffered presence.
+     */
     fun onReady(newSessionId: String?) {
         reconnectAttempts = 0
         if (newSessionId != null && newSessionId != sessionId) {
@@ -77,8 +110,9 @@ class PresenceGatewayCoordinator<TPresence : Any>(
     }
 
     /**
-     * Submit a presence object. Only the latest payload is kept; rapid
+     * Submit a presence object. Only the latest payload is retained; rapid
      * submissions coalesce into a single send after [coalesceDelayMs].
+     * Cancellation-safe: CancellationException propagates from the flush job.
      */
     suspend fun submitPresence(presence: TPresence) {
         mutex.withLock {
@@ -99,19 +133,23 @@ class PresenceGatewayCoordinator<TPresence : Any>(
 
     /**
      * Flush the pending payload if the gateway is ready. Returns true if sent.
+     *
+     * Cancellation boundaries: CancellationException is rethrown; other exceptions
+     * trigger reconnect-with-backoff and return false.
      */
     private suspend fun flushPendingIfReady(): Boolean {
         mutex.withLock {
             val presence = pendingPresence ?: return false
             val encoded = serialize(presence)
 
-            // Deduplicate: skip if identical to last sent.
+            // Deduplicate: skip if identical to last sent payload on this session.
             if (encoded == lastSentPayloadJson) {
                 pendingPresence = null
                 return false
             }
 
-            // If not ready, attempt to connect (unless already connecting/identifying).
+            // If not ready, buffer the presence and attempt to connect only if
+            // fully disconnected (not already connecting/identifying).
             if (_connectionState.value != GatewayConnectionState.READY) {
                 if (_connectionState.value == GatewayConnectionState.DISCONNECTED) {
                     try {
@@ -144,6 +182,12 @@ class PresenceGatewayCoordinator<TPresence : Any>(
         }
     }
 
+    /**
+     * Schedules reconnection with bounded exponential backoff plus jitter.
+     * Base delay doubles per attempt (1s, 2s, 4s, 8s, 16s, 32s), capped at
+     * [RECONNECT_MAX_DELAY_MS], plus up to 500 ms jitter to avoid thundering
+     * herd when multiple clients recover simultaneously.
+     */
     private fun scheduleReconnectWithBackoff() {
         reconnectAttempts += 1
         val baseDelayMs = min(30_000L, 1_000L * (1L shl min(reconnectAttempts, 5)))
@@ -156,6 +200,7 @@ class PresenceGatewayCoordinator<TPresence : Any>(
         }
     }
 
+    /** Cancels pending flush jobs and resets connection state to DISCONNECTED. */
     fun shutdown() {
         flushJob?.cancel()
         flushJob = null
