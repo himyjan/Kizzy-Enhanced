@@ -518,13 +518,17 @@ class MediaRpcService : Service(), RpcTargetHost {
         super.onCreate()
 
         // Play flavor disables Usage Access (PACKAGE_USAGE_STATS not declared). Media RPC
-        // requires Usage Access to detect which app is playing media, so it cannot function
-        // without it. Abort service start immediately to avoid running a presence that can
-        // never populate.
+        // detects active media sessions via MediaSessionManager + Notification Listener,
+        // not Usage Stats, so it can still function without Usage Access. Warn once but
+        // do not stop the service — app detection via Usage Stats will simply be skipped,
+        // while media session polling via Notification Listener continues to work.
         if (!BuildConfig.ENABLE_USAGE_ACCESS) {
-            logger.w(MEDIA_RPC, "ENABLE_USAGE_ACCESS is false — Media RPC cannot run in this flavor. Stopping service immediately.")
-            stopSelf()
-            return
+            logger.w(
+                MEDIA_RPC,
+                "ENABLE_USAGE_ACCESS is false — Media RPC running without Usage Access. " +
+                    "App detection via PACKAGE_USAGE_STATS will be skipped; " +
+                    "media session polling via Notification Listener is unaffected.",
+            )
         }
 
         activeInstanceIds.add(RPC_INSTANCE_MEDIA)
