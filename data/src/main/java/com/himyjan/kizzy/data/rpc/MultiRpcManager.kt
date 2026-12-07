@@ -24,6 +24,7 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import kizzy.gateway.ClientIdentityProfile
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.CancellationException
@@ -45,6 +46,10 @@ class MultiRpcManager @Inject constructor(
 ) : CoroutineScope {
 
     private val job = SupervisorJob()
+    private val DEFAULT_CLIENT_VERSION = "16.3.8"
+    private val DEFAULT_CLIENT_BUILD_NUMBER = 16388
+    private val DEFAULT_PLATFORM = "android"
+
     override val coroutineContext = Dispatchers.IO + job
 
     private data class RpcGroup(
@@ -533,25 +538,40 @@ class MultiRpcManager @Inject constructor(
         }
 
         val token = Prefs.formatIdentifyToken(credential.token)
-        val browser = "Discord Android"
-        val os = "Android"
-        val device = "${credential.appId}-$instanceId"
+
+        val connectionMethod: String = Prefs[Prefs.RPC_CONNECTION_METHOD] ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2
+        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM] ?: DEFAULT_PLATFORM
+
+        // Build a coherent DiscordClientIdentityProfile for Gateway RPC connections.
+        // OAuth2 / Local connections do not send a spoofed IDENTIFY, so they fall back
+        // to the socket defaults (Discord Client / Windows / ktor).
+        val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            val (browser, os, spooferDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
+            ClientIdentityProfile(
+                os = os,
+                operatingSystem = if (os.equals("Android", ignoreCase = true)) "android" else "windows",
+                systemVersion = if (os.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
+                browser = browser,
+                device = "${credential.appId}-$instanceId",
+                clientVersion = DEFAULT_CLIENT_VERSION,
+                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+            )
+        } else {
+            ClientIdentityProfile.desktopDefault(
+                clientVersion = DEFAULT_CLIENT_VERSION,
+                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+            )
+        }
+
         return DiscordWebSocketImpl(
             token = token,
             logger = logger,
-            identifyBrowser = browser,
-            identifyOs = os,
-            identifyDevice = device,
+            identifyProfile = profile,
             externalScope = this,
             trackAsPrimaryInstance = false,
             logTag = "OAuth2RPC[$instanceId]",
         ).apply {
-            refreshIdentifyProperties(
-                token = token,
-                browser = browser,
-                os = os,
-                device = device,
-            )
+            refreshIdentifyProperties(token, profile)
         }
     }
 
