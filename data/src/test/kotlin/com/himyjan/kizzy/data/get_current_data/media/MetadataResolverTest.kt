@@ -335,24 +335,23 @@ class MetadataResolverTest {
     @Test
     fun `getChannelIconUrl extracts og image from profile html and caches result`() = runTest {
         var htmlRequests = 0
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    htmlRequests++
-                    respond(
-                        content = """
-                            <html>
-                              <head>
-                                <meta property="og:image" content="https://cdn.example.com/avatars/creator-128.png" />
-                              </head>
-                            </html>
-                        """.trimIndent(),
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
-                    )
-                }
+        val engine = MockEngine {
+            respond { request ->
+                htmlRequests++
+                respond(
+                    content = """
+                        <html>
+                          <head>
+                            <meta property="og:image" content="https://cdn.example.com/avatars/creator-128.png" />
+                          </head>
+                        </html>
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
+                )
             }
         }
+        val client = HttpClient(engine)
         val customResolver = MetadataResolver(logger = logger, client = client)
         val meta = mockMetadata(
             mapOf(
@@ -437,18 +436,17 @@ class MetadataResolverTest {
     @Suppress("DEPRECATION")
     fun `onTrimMemory clears cached lookup entries on UI_HIDDEN or BACKGROUND`() = runTest {
         var htmlRequests = 0
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    htmlRequests++
-                    respond(
-                        content = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />""",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                    )
-                }
+        val engine = MockEngine {
+            respond { request ->
+                htmlRequests++
+                respond(
+                    content = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                )
             }
         }
+        val client = HttpClient(engine)
         val trimResolver = MetadataResolver(logger = logger, client = client)
         val meta = mockMetadata(
             mapOf(
