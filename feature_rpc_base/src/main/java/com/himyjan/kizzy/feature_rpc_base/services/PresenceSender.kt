@@ -109,7 +109,7 @@ open class PresenceSender @Inject constructor(
                         delay(backoffMs.coerceAtMost(MAX_BACKOFF_MS))
                         backoffMs = (backoffMs * 2L).coerceAtMost(MAX_BACKOFF_MS)
                         try {
-                            oAuthSession?.ensureValidToken()
+                            oAuthSession.ensureValidToken()
                         } catch (_: Exception) {
                             // Ignore token refresh failures on retry backoff
                         }

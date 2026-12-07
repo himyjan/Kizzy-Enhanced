@@ -93,11 +93,11 @@ suspend fun HttpResponse.toExternalAsset(): String? {
             }
             else -> {
                 // Try ExternalAsset format first (externalAssetPath field)
-                extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
-                    ?.takeIf { it.isNotBlank() }
+                val assetPath = extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
+                assetPath.takeIf { it.isNotBlank() }
                     // Fall back to legacy ApiResponse { id: "..." } format
                     ?: extJson.decodeFromString<ApiResponse>(raw).id
-                        ?.takeIf { it.isNotBlank() }
+                        .takeIf { it.isNotBlank() }
                     // Try common alternative field names the worker might return
                     ?: try {
                         extJson.decodeFromString<Map<String, Any>>(raw)
@@ -160,10 +160,10 @@ suspend fun HttpResponse.toAttachmentAsset(): String? {
                         .data.firstOrNull()?.externalAssetPath
                 }
                 else -> {
-                    extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
-                        ?.takeIf { it.isNotBlank() }
+                    val assetPath = extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
+                    assetPath.takeIf { it.isNotBlank() }
                         ?: extJson.decodeFromString<ApiResponse>(raw).id
-                            ?.takeIf { it.isNotBlank() }
+                            .takeIf { it.isNotBlank() }
                         // Try common alternative field names
                         ?: try {
                             extJson.decodeFromString<Map<String, Any>>(raw)
