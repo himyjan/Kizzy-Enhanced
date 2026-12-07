@@ -4,8 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlin.math.min
-import kotlin.random.Random
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
@@ -13,9 +11,24 @@ import java.util.Base64
  * Coherent client fingerprint definition shared by User-Agent, Gateway IDENTIFY,
  * and X-Super-Properties so platform, OS, and version fields never contradict one another.
  *
- * All fields must be mutually consistent: a Discord Android browser should pair with an
- * Android OS, never with Windows or iOS; a Discord Desktop browser should pair with
- * Windows/macOS/Linux OS, never with Android or iOS.
+ * Best practices implemented here:
+ *   1. Single source of truth for identity fields (os, operatingSystem, browser,
+ *      device, clientVersion, clientBuildNumber, systemVersion). All three
+ *      outbound representations (User-Agent header, IDENTIFY payload, X-Super-Properties)
+ *      derive from this one data class, preventing contradictions like an Android
+ *      browser paired with Windows OS.
+ *   2. Factory methods produce internally consistent profiles:
+ *      - androidDefault: os=Android, operatingSystem=android, browser=Discord Android
+ *      - desktopDefault: os=Windows, operatingSystem=windows, browser=Discord Client
+ *      - webDefault: os=Windows, operatingSystem=windows, browser=Discord Web
+ *   3. [isConsistent] validation catches mismatches before they hit the wire.
+ *   4. No synthetic flags (developer_mode, browser_automatic_tracker) or library
+ *      version leaks that could fingerprint the client as non-official.
+ *   5. Immutable data class — safe to share across coroutines and threads.
+ *
+ * NOTE: Android-specific values (Build.MODEL, Build.VERSION.RELEASE) are NOT
+ * referenced here. Callers (e.g. GatewayModule) inject device-specific strings
+ * so this class remains pure-JVM testable without Android framework dependencies.
  */
 data class ClientIdentityProfile(
     val os: String,
@@ -48,9 +61,42 @@ data class ClientIdentityProfile(
         return java.util.Base64.getEncoder().encodeToString(payload.toByteArray(StandardCharsets.UTF_8))
     }
 
+    /**
+     * Validates internal consistency of this profile so mismatched platform/OS/
+     * browser combinations are caught before sending to Discord.
+     *
+     * Returns null when consistent, or a human-readable description of the
+     * first inconsistency found.
+     */
+    fun consistencyCheck(): String? {
+        val osLower = os.lowercase()
+        val browserLower = browser.lowercase()
+        val opSysLower = operatingSystem.lowercase()
+
+        // Android browser must pair with Android OS.
+        if (browserLower.contains("android") && osLower != "android") {
+            return "Browser '$browser' is Android but os='$os' is not Android"
+        }
+        // Discord Client browser must pair with Windows/macOS/Linux, not Android.
+        if (browserLower.contains("discord client") && osLower == "android") {
+            return "Browser 'Discord Client' should not pair with os='Android'"
+        }
+        // operatingSystem must match os family.
+        if (osLower == "android" && opSysLower != "android") {
+            return "os='Android' but operatingSystem='$operatingSystem' is not 'android'"
+        }
+        if (osLower == "windows" && opSysLower != "windows") {
+            return "os='Windows' but operatingSystem='$operatingSystem' is not 'windows'"
+        }
+        return null
+    }
+
     companion object {
         /**
-         * Android mobile client profile.
+         * Android mobile client profile. All values are injected by the caller
+         * (typically from Build.MODEL / Build.VERSION.RELEASE on Android, or
+         * hardcoded defaults in JVM tests) so this class has no android.os
+         * dependency and remains pure-JVM testable.
          */
         fun androidDefault(
             clientVersion: String,
