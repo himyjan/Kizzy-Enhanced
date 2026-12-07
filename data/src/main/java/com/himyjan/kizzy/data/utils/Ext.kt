@@ -102,9 +102,11 @@ suspend fun HttpResponse.toExternalAsset(): String? = try {
  * activity asset key.
  *
  * Supported inputs:
- *  - `mp:attachments/<channel>/<attachment>/<file>?<signature>` — kept verbatim.
- *    The signed query string is part of the CDN URL; stripping it makes Discord
- *    render a broken image, so it must never be removed.
+ *  - `mp:attachments/<channel>/<attachment>/<file>?<signature>` — converted to the
+ *    equivalent public `https://cdn.discordapp.com/attachments/...` URL. An `mp:`
+ *    attachment reference is for messages and is not reliably rendered in a
+ *    presence activity; a direct https URL always is. The signed query string is
+ *    preserved because it authenticates the CDN object.
  *  - `mp:external/<id>` / `external/<id>` — reduced to the asset id.
  *  - A bare asset id — wrapped as `mp:external/<id>`.
  *  - Raw URLs are rejected because Discord only accepts `mp:` keys or a direct
@@ -115,13 +117,13 @@ fun toDiscordAssetKey(raw: String?): String? {
     if (value.isEmpty()) return null
     return when {
         value.startsWith("mp:attachments/", ignoreCase = true) ->
-            value.takeIf(::isValidAttachmentAssetKey)
+            value.toPublicAttachmentUrl()
 
         value.startsWith("mp:external/", ignoreCase = true) ->
             normalizeExternalAsset(value).takeIf(::isValidDiscordAssetKey)
 
         value.startsWith("attachments/", ignoreCase = true) ->
-            "mp:$value".takeIf(::isValidAttachmentAssetKey)
+            "mp:$value".toPublicAttachmentUrl()
 
         value.startsWith("external/", ignoreCase = true) ->
             normalizeExternalAsset("mp:$value").takeIf(::isValidDiscordAssetKey)
@@ -130,6 +132,20 @@ fun toDiscordAssetKey(raw: String?): String? {
 
         else -> null
     }
+}
+
+/**
+ * Converts an `mp:attachments/<channel>/<attachment>/<file>?<signature>` key into
+ * the public https CDN URL that Discord fetches for an activity asset.
+ *
+ * Manual/gallery image uploads and locally decoded Bitmaps both end up here.
+ * Keeping the signed query parameters is required — they authorize the CDN object.
+ */
+fun String.toPublicAttachmentUrl(): String? {
+    if (!startsWith("mp:attachments/", ignoreCase = true)) return null
+    if (!isValidAttachmentAssetKey(this)) return null
+    val path = substringAfter("mp:attachments/")
+    return "https://cdn.discordapp.com/attachments/$path"
 }
 
 /**

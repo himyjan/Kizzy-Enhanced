@@ -19,6 +19,7 @@ import com.himyjan.kizzy.data.utils.normalizeExternalAsset
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
 import com.himyjan.kizzy.data.utils.toBitmap
 import com.himyjan.kizzy.data.utils.toFile
+import com.himyjan.kizzy.data.utils.toPublicAttachmentUrl
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import java.io.File
@@ -339,8 +340,13 @@ sealed class RpcImage {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
             return when {
+                // Legacy manual/gallery uploads were stored as mp:attachments keys.
+                // Convert them to the public CDN URL Discord can fetch for an asset.
+                trimmed.startsWith("mp:attachments/") ||
+                    trimmed.startsWith("attachments/") ->
+                    trimmed.toPublicAttachmentUrl() ?: trimmed
+
                 trimmed.startsWith("mp:") ||
-                    trimmed.startsWith("attachments/") ||
                     trimmed.startsWith("external/") ||
                     trimmed.startsWith("app-assets/") -> trimmed
 
