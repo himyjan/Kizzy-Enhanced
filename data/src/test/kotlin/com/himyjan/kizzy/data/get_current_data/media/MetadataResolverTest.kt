@@ -8,7 +8,6 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -16,6 +15,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -334,7 +334,7 @@ class MetadataResolverTest {
     // --- getChannelIconUrl & Profile HTML Extraction ---
 
     @Test
-    fun `getChannelIconUrl extracts og image from profile html and caches result`() = runTest {
+    fun `getChannelIconUrl extracts og image from profile html and caches result`() = runBlocking {
         val body = """
             <html>
               <head>
@@ -342,11 +342,17 @@ class MetadataResolverTest {
               </head>
             </html>
         """.trimIndent()
-        val client = mockk<HttpClient>(relaxed = true)
-        val response = mockk<HttpResponse>(relaxed = true)
-        coEvery { response.bodyAsText() } returns body
-        coEvery { client.get(any(), any()) } returns response
-
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler { request ->
+                    respond(
+                        content = body,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
+                    )
+                }
+            }
+        }
         val customResolver = MetadataResolver(logger = logger, client = client)
         val meta = mockMetadata(
             mapOf(
@@ -360,6 +366,7 @@ class MetadataResolverTest {
 
         assertEquals("https://cdn.example.com/avatars/creator-128.png", first)
         assertEquals(first, second)
+        client.close()
     }
 
     @Test
@@ -427,13 +434,19 @@ class MetadataResolverTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun `onTrimMemory clears cached lookup entries on UI_HIDDEN or BACKGROUND`() = runTest {
+    fun `onTrimMemory clears cached lookup entries on UI_HIDDEN or BACKGROUND`() = runBlocking {
         val body = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />"""
-        val client = mockk<HttpClient>(relaxed = true)
-        val response = mockk<HttpResponse>(relaxed = true)
-        coEvery { response.bodyAsText() } returns body
-        coEvery { client.get(any(), any()) } returns response
-
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler { request ->
+                    respond(
+                        content = body,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+                }
+            }
+        }
         val trimResolver = MetadataResolver(logger = logger, client = client)
         val meta = mockMetadata(
             mapOf(
@@ -449,6 +462,7 @@ class MetadataResolverTest {
 
         val afterTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
         assertEquals("https://cdn.example.com/avatar.png", afterTrim)
+        client.close()
     }
 
     // --- Oldest-Timestamp Cache Eviction ---
