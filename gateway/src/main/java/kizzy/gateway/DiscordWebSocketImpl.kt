@@ -350,9 +350,9 @@ open class DiscordWebSocketImpl(
                     logger.i(logTag, "Replaced connection finished")
                 }
             } catch (e: CancellationException) {
-                if (deliberateClose || !scopeJob.isActive || gen != generation) throw e
-                logger.e(logTag, "Receive loop cancelled unexpectedly: ${e.message ?: ""}")
-                scheduleReconnect(gen)
+                // Best practice: always rethrow cancellation; scheduling reconnect from a
+                // cancelled job converts structured cancellation into runaway work.
+                throw e
             } catch (e: Exception) {
                 if (gen != generation) return@launch
                 logger.e(logTag, e.message ?: "Gateway connection error")
@@ -545,6 +545,8 @@ open class DiscordWebSocketImpl(
                     message = "Attempting to reconnect"
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.e(logTag, "Error closing socket for reconnect: ${e.message ?: ""}")
             scheduleReconnect(generation)
@@ -552,14 +554,18 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun sendIdentify() {
+        // Strict boundary check: reject an inconsistent identity before it reaches the wire.
+        val issue = identifyProfile.consistencyCheck()
+        if (issue != null) {
+            logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
+            emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
+            return
+        }
         logger.i(logTag, "Sending $IDENTIFY")
+        // Best practice: IDENTIFY uses the same unified profile as User-Agent / X-Super-Properties.
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(
-                browser = identifyProfile.browser,
-                os = identifyProfile.os,
-                device = identifyProfile.device,
-            )
+            d = token.toIdentifyPayload(identifyProfile.toIdentifyProperties())
         )
     }
 
@@ -676,6 +682,9 @@ open class DiscordWebSocketImpl(
             connectionMutex.withLock {
                 stopConnectionInternally()
             }
+            // Best practice: release the HTTP client and its connection pool on teardown
+            // instead of leaking it for the lifetime of the process.
+            client.close()
             logger.i(logTag, "Connection to gateway closed")
         }
     }
@@ -799,6 +808,9 @@ open class DiscordWebSocketImpl(
             startConnectionLocked()
         }
     }
+
+    /** Current unified identity profile (exposed so callers can detect runtime spoof changes). */
+    val currentIdentifyProfile: ClientIdentityProfile get() = identifyProfile
 
     fun refreshIdentifyProperties(
         token: String,

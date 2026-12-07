@@ -87,7 +87,7 @@ class DiscordOAuth2RpcService : Service() {
 
         // Fulfill startForegroundService() contract immediately on startup.
         startForeground(
-            Constants.NOTIFICATION_ID_APP_DETECTION,
+            Constants.NOTIFICATION_ID_OAUTH2_RPC,
             buildStartForegroundNotification(),
         )
     }
@@ -97,6 +97,8 @@ class DiscordOAuth2RpcService : Service() {
 
         // Allow stopping the service directly from the notification action intent.
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
+            // Best practice: remove the foreground notification before stopping.
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -107,7 +109,8 @@ class DiscordOAuth2RpcService : Service() {
 
         serviceScope.launch {
             try {
-                session.refreshFromPrefs()
+                // session() is nullable when no credential is configured.
+                session?.refreshFromPrefs()
             } catch (e: CancellationException) {
                 // Always propagate coroutine cancellation rather than swallowing it.
                 throw e
@@ -132,7 +135,7 @@ class DiscordOAuth2RpcService : Service() {
 
         // Cancel the foreground notification cleanly.
         val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager?.cancel(Constants.NOTIFICATION_ID_APP_DETECTION)
+        notificationManager?.cancel(Constants.NOTIFICATION_ID_OAUTH2_RPC)
 
         // Clear presence and close the RPC client off the main thread, then cancel teardownScope.
         if (rpc != null) {
@@ -195,7 +198,7 @@ class DiscordOAuth2RpcService : Service() {
         }
         val pendingStop = PendingIntent.getService(
             this,
-            Constants.NOTIFICATION_ID_APP_DETECTION,
+            Constants.NOTIFICATION_ID_OAUTH2_RPC,
             stopIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

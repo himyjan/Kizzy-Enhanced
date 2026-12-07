@@ -209,6 +209,8 @@ class CustomRpcService : Service(), RpcTargetHost {
                         ?: Constants.NOTIFICATION_ID_CUSTOM_RPC
                 }
                 if (customRpcs.isEmpty()) {
+                    // Best practice: pair stopSelf() with foreground teardown.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return START_NOT_STICKY
                 } else {
@@ -286,6 +288,8 @@ class CustomRpcService : Service(), RpcTargetHost {
                     }
                 }
                 if (customRpcs.isEmpty()) {
+                    // Best practice: pair stopSelf() with foreground teardown.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return START_NOT_STICKY
                 } else {

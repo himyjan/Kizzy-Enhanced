@@ -63,6 +63,17 @@ object Prefs {
 
     private const val TAG = "Prefs"
 
+    /**
+     * Explicit, inspectable record that credential encryption is degraded.
+     *
+     * Best practice: never silently downgrade secrets to plaintext. We keep the raw
+     * account-token path usable (per product requirement) but surface the degradation
+     * here and in logcat so UI/diagnostics can warn the user instead of assuming safety.
+     */
+    @Volatile
+    var credentialsStoredUnencrypted: Boolean = false
+        private set
+
     private val prefsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val toggleLock = Any()
 
@@ -122,7 +133,14 @@ object Prefs {
     private fun encodeForStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
         val ctx = appContext ?: return value
-        return SecurePrefs.encrypt(ctx, value) ?: value
+        val encrypted = SecurePrefs.encrypt(ctx, value)
+        if (encrypted == null) {
+            // Explicit failure reporting: record + log instead of silently treating a
+            // plaintext secret as if it were protected.
+            credentialsStoredUnencrypted = true
+            Log.e(TAG, "Keystore/Tink encryption unavailable; sensitive key '$key' stored unencrypted")
+        }
+        return encrypted ?: value
     }
 
     /**
@@ -546,6 +564,12 @@ object Prefs {
     const val DISCORD_OAUTH2_USERNAME = "discord_oauth_username"
     const val DISCORD_OAUTH2_ACCESS_TOKEN_2 = "discord_oauth_access_token_2"
     const val DISCORD_OAUTH2_ACCESS_TOKEN_3 = "discord_oauth_access_token_3"
+    // Best practice: refresh/expiry metadata must be persisted for every slot, not just slot 1,
+    // otherwise slot 2/3 sessions silently expire and can never be refreshed.
+    const val DISCORD_OAUTH2_REFRESH_TOKEN_2 = "discord_oauth_refresh_token_2"
+    const val DISCORD_OAUTH2_REFRESH_TOKEN_3 = "discord_oauth_refresh_token_3"
+    const val DISCORD_OAUTH2_EXPIRES_AT_2 = "discord_oauth_expires_at_2"
+    const val DISCORD_OAUTH2_EXPIRES_AT_3 = "discord_oauth_expires_at_3"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2 = "discord_oauth2_client_id_2"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3 = "discord_oauth2_client_id_3"
     const val RPC_SESSION_2_ENABLED = "rpc_session_2_enabled"

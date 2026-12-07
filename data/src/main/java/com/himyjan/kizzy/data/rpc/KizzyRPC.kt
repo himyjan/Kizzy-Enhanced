@@ -23,6 +23,7 @@ import kotlin.concurrent.withLock
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kizzy.gateway.ClientIdentityProfile
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kizzy.gateway.entities.presence.Activity
@@ -193,14 +194,34 @@ class KizzyRPC @Inject constructor(
             ?: applicationId?.takeIf { it.isNotBlank() }
             ?: spooferDevice
 
-        // Build a coherent DiscordClientIdentityProfile for Gateway connections only.
-        val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            null
-        } else {
-            null
-        }
-        if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            // discordWebSocket.refreshIdentifyProperties(token, null)
+        // Best practice: propagate runtime spoof-platform changes into IDENTIFY.
+        // Previously this was dead code (profile = null, commented-out refresh), so a
+        // platform change while the socket was live never reached the gateway.
+        val ws = discordWebSocket as? DiscordWebSocketImpl
+        if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY && ws != null) {
+            val (browser, os, spooferDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
+            val profile = ClientIdentityProfile(
+                os = os,
+                operatingSystem = if (os.equals("Android", ignoreCase = true)) "android" else "windows",
+                systemVersion = if (os.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
+                browser = browser,
+                device = pinnedApplicationId?.takeIf { it.isNotBlank() }
+                    ?: applicationId?.takeIf { it.isNotBlank() }
+                    ?: spooferDevice,
+                clientVersion = DEFAULT_CLIENT_VERSION,
+                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+            )
+            val issue = profile.consistencyCheck()
+            if (issue != null) {
+                logger.w(logTag, "Ignoring inconsistent spoof profile: $issue")
+            } else {
+                val identityChanged = profile != ws.currentIdentifyProfile
+                ws.refreshIdentifyProperties(token, profile)
+                if (tokenChanged || identityChanged) {
+                    // Reconnect so IDENTIFY is re-sent with the new profile.
+                    ws.updateTokenAndReconnect(token)
+                }
+            }
         }
     }
 

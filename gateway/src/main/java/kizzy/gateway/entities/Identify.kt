@@ -2,10 +2,15 @@ package kizzy.gateway.entities
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kizzy.gateway.IdentifyClientProperties
 
 /**
  * Payload sent for Gateway opcode 2 (`IDENTIFY`) to authenticate a session and advertise
  * client environment properties.
+ *
+ * Best practice: [properties] is the same [IdentifyClientProperties] profile used for
+ * User-Agent and X-Super-Properties, so IDENTIFY can never contradict those headers
+ * (previously it carried only browser/os/device and fell back to a "ktor" string).
  */
 @Serializable
 data class Identify(
@@ -16,7 +21,7 @@ data class Identify(
     @SerialName("largeThreshold")
     val largeThreshold: Int,
     @SerialName("properties")
-    val properties: Properties,
+    val properties: IdentifyClientProperties,
     @SerialName("token")
     val token: String,
     // Required by the Social SDK presence flow (and ignored by account tokens).
@@ -26,40 +31,14 @@ data class Identify(
     companion object {
         private const val DEFAULT_CAPABILITIES = 65
         private const val DEFAULT_LARGE_THRESHOLD = 100
-        private const val DEFAULT_BROWSER = "Discord Client"
-        private const val DEFAULT_OS = "Windows"
-        private const val DEFAULT_DEVICE = "ktor"
 
-        /**
-         * Builds an [Identify] payload using explicit or overridden `browser`, `os`, and `device` values.
-         */
-        fun String.toIdentifyPayload(
-            browser: String = DEFAULT_BROWSER,
-            os: String = DEFAULT_OS,
-            device: String = DEFAULT_DEVICE,
-        ): Identify = Identify(
+        /** Builds an [Identify] payload from the single unified identity profile. */
+        fun String.toIdentifyPayload(properties: IdentifyClientProperties): Identify = Identify(
             capabilities = DEFAULT_CAPABILITIES,
             compress = false,
             largeThreshold = DEFAULT_LARGE_THRESHOLD,
-            properties = Properties(
-                browser = browser.takeIf { it.isNotBlank() } ?: DEFAULT_BROWSER,
-                device = device.takeIf { it.isNotBlank() } ?: DEFAULT_DEVICE,
-                os = os.takeIf { it.isNotBlank() } ?: DEFAULT_OS,
-            ),
+            properties = properties,
             token = this,
         )
     }
 }
-
-/**
- * Client metadata embedded inside an [Identify] payload.
- */
-@Serializable
-data class Properties(
-    @SerialName("browser")
-    val browser: String,
-    @SerialName("device")
-    val device: String,
-    @SerialName("os")
-    val os: String,
-)

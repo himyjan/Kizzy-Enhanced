@@ -163,7 +163,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleOAuthCallbackIntent(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (uri.scheme == "kizzy" && uri.host == "oauth2") {
+        // Best practice (OAuth 2.1 exact redirect match): scheme + host alone lets a
+        // third-party app forge a callback and abort a live authorization.
+        if (uri.scheme == "kizzy" && uri.host == "oauth2" && uri.path == "/callback") {
             Log.d(LogTags.MAIN, "Received OAuth2 deep link intent: $uri")
             deliverOAuthResult(Activity.RESULT_OK, Intent(Intent.ACTION_VIEW, uri))
         }

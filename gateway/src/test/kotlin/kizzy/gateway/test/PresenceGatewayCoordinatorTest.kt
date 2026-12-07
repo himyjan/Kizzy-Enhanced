@@ -3,24 +3,38 @@ package kizzy.gateway.test
 import kizzy.gateway.GatewayConnectionState
 import kizzy.gateway.PresenceGatewayCoordinator
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Best-practice JVM tests: virtual time via [runTest]/[StandardTestDispatcher], real JSON
+ * payloads (no stringified Maps), and expectations aligned with the coordinator contract.
+ */
 private class TestPresence(
     val name: String,
     val state: String?,
     val assets: Map<String, String>?,
-) {
-    override fun toString(): String = "Presence(name=$name, state=$state, assets=$assets)"
-}
+)
 
-private fun serializePresence(p: TestPresence): String {
-    return """{"name":"${p.name}","state":"${p.state}","assets":"${p.assets}"}"""
-}
+private fun serializePresence(p: TestPresence): String = buildJsonObject {
+    put("name", p.name)
+    if (p.state == null) put("state", JsonNull) else put("state", p.state)
+    if (p.assets == null) {
+        put("assets", JsonNull)
+    } else {
+        putJsonObject("assets") { p.assets.forEach { (key, value) -> put(key, value) } }
+    }
+}.toString()
 
 private class TestContext {
     val sentPayloads = mutableListOf<String>()
@@ -30,29 +44,32 @@ private class TestContext {
         sentPayloads.add(serializePresence(presence))
         return true
     }
-
-    suspend fun ensureConnected() {
-        ensureConnectedCalls++
-    }
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PresenceGatewayCoordinatorTest {
 
+    private fun TestScope.coordinator(
+        ctx: TestContext,
+        coalesceDelayMs: Long = 50,
+    ) = PresenceGatewayCoordinator<TestPresence>(
+        scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+        serialize = { serializePresence(it) },
+        coalesceDelayMs = coalesceDelayMs,
+        sendPresence = { ctx.sendPresence(it) },
+        ensureConnected = { ctx.ensureConnectedCalls++ },
+    )
+
     @Test
-    fun submitPresenceSendsPayloadWhenGatewayIsReady() = runBlocking {
+    fun submitPresenceSendsPayloadWhenGatewayIsReady() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
 
         coordinator.onReady("session_1")
-        coordinator.submitPresence(TestPresence("Playing", "Listening to music", mapOf("large_image" to "cover_art")))
-
-        Thread.sleep(200)
+        coordinator.submitPresence(
+            TestPresence("Playing", "Listening to music", mapOf("large_image" to "cover_art"))
+        )
+        advanceUntilIdle()
 
         assertEquals(1, ctx.sentPayloads.size)
         assertEquals(
@@ -62,57 +79,41 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun submitPresenceDoesNotSendWhenNotReady() = runBlocking {
+    fun submitPresenceDoesNotSendOrConnectWhileConnecting() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
 
+        // CONNECTING/IDENTIFYING is not READY: buffer, but don't start a second connect.
+        coordinator.onConnecting()
         coordinator.submitPresence(TestPresence("Playing", null, null))
+        advanceUntilIdle()
 
-        Thread.sleep(200)
-        assertEquals(0, ctx.sentPayloads.size)
+        assertTrue(ctx.sentPayloads.isEmpty())
         assertEquals(0, ctx.ensureConnectedCalls)
     }
 
     @Test
-    fun submitPresenceTriggersConnectionWhenDisconnected() = runBlocking {
+    fun submitPresenceTriggersConnectionWhenDisconnected() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
 
         coordinator.submitPresence(TestPresence("Playing", null, null))
+        advanceUntilIdle()
 
         assertEquals(1, ctx.ensureConnectedCalls)
     }
 
     @Test
-    fun coalescingRapidUpdatesCollapseToSingleSend() = runBlocking {
+    fun coalescingRapidUpdatesCollapseToSingleSend() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 1000,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx, coalesceDelayMs = 1_000)
 
         coordinator.onReady("session_1")
-
         coordinator.submitPresence(TestPresence("Playing", null, null))
         coordinator.submitPresence(TestPresence("Playing", "Track A", null))
         coordinator.submitPresence(TestPresence("Playing", "Track B", null))
-
-        Thread.sleep(1500)
+        advanceTimeBy(1_001)
+        advanceUntilIdle()
 
         assertEquals(1, ctx.sentPayloads.size)
         assertEquals(
@@ -122,64 +123,59 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun deduplicationIdenticalConsecutivePayloadsAreNotSentTwice() = runBlocking {
+    fun deduplicationIdenticalConsecutivePayloadsAreNotSentTwice() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
 
         coordinator.onReady("session_1")
-
         coordinator.submitPresence(TestPresence("Playing", "Track A", null))
-        Thread.sleep(100)
+        advanceUntilIdle()
         assertEquals(1, ctx.sentPayloads.size)
 
         coordinator.submitPresence(TestPresence("Playing", "Track A", null))
-        Thread.sleep(100)
+        advanceUntilIdle()
         assertEquals(1, ctx.sentPayloads.size)
 
         coordinator.submitPresence(TestPresence("Playing", "Track B", null))
-        Thread.sleep(100)
+        advanceUntilIdle()
         assertEquals(2, ctx.sentPayloads.size)
     }
 
     @Test
-    fun stateTransitionsToConnectingAndIdentifying() = runBlocking {
+    fun dedupeStateIsClearedOnEveryReady() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
+
+        coordinator.onReady("session_1")
+        coordinator.submitPresence(TestPresence("Playing", "Track A", null))
+        advanceUntilIdle()
+        assertEquals(1, ctx.sentPayloads.size)
+
+        // Same payload after a new READY (RESUMED with same ID) must be transmitted again.
+        coordinator.onReady("session_1")
+        coordinator.submitPresence(TestPresence("Playing", "Track A", null))
+        advanceUntilIdle()
+        assertEquals(2, ctx.sentPayloads.size)
+    }
+
+    @Test
+    fun stateTransitionsToConnectingAndIdentifying() = runTest {
+        val ctx = TestContext()
+        val coordinator = coordinator(ctx)
 
         assertEquals(GatewayConnectionState.DISCONNECTED, coordinator.connectionState.value)
-
         coordinator.onConnecting()
         assertEquals(GatewayConnectionState.CONNECTING, coordinator.connectionState.value)
-
         coordinator.onIdentifying()
         assertEquals(GatewayConnectionState.IDENTIFYING, coordinator.connectionState.value)
-
         coordinator.onReady("session_123")
         assertEquals(GatewayConnectionState.READY, coordinator.connectionState.value)
     }
 
     @Test
-    fun onDisconnectedResetsStateToDisconnected() = runBlocking {
+    fun onDisconnectedResetsStateToDisconnected() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 50,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx)
 
         coordinator.onReady("session_1")
         assertEquals(GatewayConnectionState.READY, coordinator.connectionState.value)
@@ -188,27 +184,21 @@ class PresenceGatewayCoordinatorTest {
         assertEquals(GatewayConnectionState.DISCONNECTED, coordinator.connectionState.value)
 
         coordinator.submitPresence(TestPresence("Playing", null, null))
+        advanceUntilIdle()
         assertEquals(1, ctx.ensureConnectedCalls)
     }
 
     @Test
-    fun shutdownCancelsPendingFlush() = runBlocking {
+    fun shutdownCancelsPendingFlush() = runTest {
         val ctx = TestContext()
-        val coordinator = PresenceGatewayCoordinator<TestPresence>(
-            scope = CoroutineScope(Dispatchers.IO),
-            serialize = { serializePresence(it) },
-            coalesceDelayMs = 5000,
-            sendPresence = { ctx.sendPresence(it) },
-            ensureConnected = { ctx.ensureConnectedCalls++ },
-        )
+        val coordinator = coordinator(ctx, coalesceDelayMs = 5_000)
 
         coordinator.onReady("session_1")
         coordinator.submitPresence(TestPresence("Playing", null, null))
-
         coordinator.shutdown()
+        advanceUntilIdle()
 
-        Thread.sleep(6000)
-        assertEquals(0, ctx.sentPayloads.size)
+        assertTrue(ctx.sentPayloads.isEmpty())
         assertEquals(GatewayConnectionState.DISCONNECTED, coordinator.connectionState.value)
     }
 }

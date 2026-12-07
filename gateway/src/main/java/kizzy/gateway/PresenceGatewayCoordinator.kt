@@ -97,16 +97,22 @@ class PresenceGatewayCoordinator<TPresence : Any>(
      */
     fun onReady(newSessionId: String?) {
         reconnectAttempts = 0
-        if (newSessionId != null && newSessionId != sessionId) {
-            sessionId = newSessionId
-            lastSentPayloadJson = null
-        }
+        sessionId = newSessionId
+        // Best practice: clear dedupe state on EVERY READY/RESUMED, not just when the
+        // session ID changes, so the first presence after a reconnect is never dropped.
+        lastSentPayloadJson = null
         _connectionState.value = GatewayConnectionState.READY
         scheduleFlush(delayMs = 0L)
     }
 
     fun onDisconnected() {
         _connectionState.value = GatewayConnectionState.DISCONNECTED
+        // Best practice: stale dedupe/pending state must not survive a disconnect.
+        lastSentPayloadJson = null
+        pendingPresence = null
+        sessionId = null
+        flushJob?.cancel()
+        flushJob = null
     }
 
     /**

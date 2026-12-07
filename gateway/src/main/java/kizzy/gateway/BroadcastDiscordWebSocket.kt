@@ -106,18 +106,25 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
 
     override suspend fun sendActivity(presence: Presence): Boolean {
         val now = System.currentTimeMillis()
-        val waitMs = throttler.delayFor(now, presence)
-        pendingPresence = presence
-        flushJob?.cancel()
+        // Best practice: all documented guarded fields are actually mutated under `lock`.
+        // Previously throttler/pendingPresence/flushJob were touched unsynchronized.
+        val waitMs = synchronized(lock) {
+            val delayNeeded = throttler.delayFor(now, presence)
+            pendingPresence = presence
+            flushJob?.cancel()
+            delayNeeded
+        }
         if (waitMs <= 0L) {
-            flushJob = null
+            synchronized(lock) { flushJob = null }
             return sendNow(presence, now)
         }
-        flushJob = launch {
+        val job = launch {
             delay(waitMs)
-            pendingPresence?.let { sendNow(it, System.currentTimeMillis()) }
-            flushJob = null
+            val pending = synchronized(lock) { pendingPresence }
+            if (pending != null) sendNow(pending, System.currentTimeMillis())
+            synchronized(lock) { flushJob = null }
         }
+        synchronized(lock) { flushJob = job }
         return true
     }
 
@@ -144,7 +151,8 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
                 }.getOrDefault(false)
             }
         }.awaitAll()
-        throttler.markSent(now, presence)
+        // Best practice: throttle state is shared mutable state — mutate under the same lock.
+        synchronized(lock) { throttler.markSent(now, presence) }
         return results.any { it }
     }
 

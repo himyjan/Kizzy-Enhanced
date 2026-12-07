@@ -1,11 +1,16 @@
 package com.himyjan.kizzy.discord_ipc
 
 import android.content.Context
+import android.util.Log
 import com.himyjan.kizzy.discord_ipc.ActivityGamePlatform.ANDROID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeout
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.entities.presence.Activity as GatewayActivity
 import kizzy.gateway.entities.presence.ActivityButton as GatewayButton
@@ -50,12 +55,47 @@ class LocalDiscordWebSocket(
         client.connect(applicationId)
     }
 
+    /**
+     * Sends a presence frame and waits for Discord's bounded acknowledgement.
+     *
+     * Best practice: never report success optimistically. The client correlates the
+     * SET_ACTIVITY response by nonce; a timeout/error is returned as false so KizzyRPC
+     * can decide (with its own cooldown) whether to retry. Cancellation is rethrown,
+     * and the nonce callback is unregistered on every exit path to avoid leaks.
+     */
     override suspend fun sendActivity(presence: Presence): Boolean {
         if (!isWebSocketConnected()) return false
         val activity = presence.activities?.firstOrNull()?.let(::mapActivity)
-        // An empty activity list is how Kizzy clears presence.
-        client.setActivity(activity)
-        return true
+        var nonce: String? = null
+        return try {
+            withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
+                suspendCancellableCoroutine<Boolean> { cont ->
+                    // An empty activity list is how Kizzy clears presence.
+                    nonce = client.setActivity(activity) { result ->
+                        if (cont.isActive) {
+                            cont.resumeWith(Result.success(result.isSuccess))
+                        }
+                    }
+                    // Cleanup is handled by the outer `finally` (also runs on cancellation).
+                }
+            }
+        } catch (e: TimeoutCancellationException) {
+            // Transient binder/app hiccup: report failure, no tight retry loop here.
+            Log.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
+            false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "setActivity failed: ${e.message}")
+            false
+        } finally {
+            client.forgetCallback(nonce)
+        }
+    }
+
+    companion object {
+        private const val TAG = "LocalDiscordWebSocket"
+        private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
     }
 
     override fun isWebSocketConnected(): Boolean =
