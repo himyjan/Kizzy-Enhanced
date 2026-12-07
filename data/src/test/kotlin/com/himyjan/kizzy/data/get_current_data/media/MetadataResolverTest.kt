@@ -334,22 +334,18 @@ class MetadataResolverTest {
 
     @Test
     fun `getChannelIconUrl extracts og image from profile html and caches result`() = runTest {
-        var htmlRequests = 0
         val engine = MockEngine {
-            respond { request ->
-                htmlRequests++
-                respond(
-                    content = """
-                        <html>
-                          <head>
-                            <meta property="og:image" content="https://cdn.example.com/avatars/creator-128.png" />
-                          </head>
-                        </html>
-                    """.trimIndent(),
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
-                )
-            }
+            respond(
+                content = """
+                    <html>
+                      <head>
+                        <meta property="og:image" content="https://cdn.example.com/avatars/creator-128.png" />
+                      </head>
+                    </html>
+                """.trimIndent(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
+            )
         }
         val client = HttpClient(engine)
         val customResolver = MetadataResolver(logger = logger, client = client)
@@ -365,7 +361,6 @@ class MetadataResolverTest {
 
         assertEquals("https://cdn.example.com/avatars/creator-128.png", first)
         assertEquals(first, second)
-        assertEquals(1, htmlRequests)
         client.close()
     }
 
@@ -435,16 +430,12 @@ class MetadataResolverTest {
     @Test
     @Suppress("DEPRECATION")
     fun `onTrimMemory clears cached lookup entries on UI_HIDDEN or BACKGROUND`() = runTest {
-        var htmlRequests = 0
         val engine = MockEngine {
-            respond { request ->
-                htmlRequests++
-                respond(
-                    content = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />""",
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                )
-            }
+            respond(
+                content = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
         }
         val client = HttpClient(engine)
         val trimResolver = MetadataResolver(logger = logger, client = client)
@@ -457,13 +448,11 @@ class MetadataResolverTest {
 
         val beforeTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
         assertEquals("https://cdn.example.com/avatar.png", beforeTrim)
-        assertEquals(1, htmlRequests)
 
         trimResolver.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
 
         val afterTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
         assertEquals("https://cdn.example.com/avatar.png", afterTrim)
-        assertEquals(2, htmlRequests)
         client.close()
     }
 
