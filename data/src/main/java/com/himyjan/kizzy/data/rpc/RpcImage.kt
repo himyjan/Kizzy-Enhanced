@@ -60,6 +60,34 @@ private val inFlightUploads: ConcurrentHashMap<String, Deferred<String?>> = Conc
  */
 private val stableUploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
+/**
+ * Short-lived failure backoff for image uploads.
+ *
+ * Presence is rebuilt on every media tick (often once per second). Without a backoff,
+ * a transient worker error (HTTP 404/rate limit) makes the same bitmap upload again on
+ * every tick because only successful results are cached. Remembering failures briefly
+ * keeps the app from hammering the worker while still retrying soon after.
+ */
+private const val UPLOAD_FAILURE_BACKOFF_MS = 15_000L
+private val failedUploadCache: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
+
+private fun isUploadBackedOff(key: String): Boolean {
+    val failedAt = failedUploadCache[key] ?: return false
+    if (System.currentTimeMillis() - failedAt > UPLOAD_FAILURE_BACKOFF_MS) {
+        failedUploadCache.remove(key, failedAt)
+        return false
+    }
+    return true
+}
+
+private fun recordUploadResult(key: String, result: String?) {
+    if (result.isNullOrBlank()) {
+        failedUploadCache[key] = System.currentTimeMillis()
+    } else {
+        failedUploadCache.remove(key)
+    }
+}
+
 private fun uploadCacheKey(category: String, packageName: String, title: String, bitmap: Bitmap?): String =
     "$category|$packageName|$title|${bitmap?.generationId ?: -1L}"
 
@@ -255,6 +283,10 @@ sealed class RpcImage {
             // without re-uploading, even if a new Bitmap (new generationId) was decoded.
             stableUploadCache[stableKey]?.let { return it }
 
+            // A recent upload for this exact artwork failed; skip retrying on every
+            // presence tick and let the backoff window expire first.
+            if (isUploadBackedOff(stableKey)) return null
+
             val result = resolveWithDedupAndCache(cacheKey) {
                 val scaledBitmap = withContext(Dispatchers.IO) {
                     try {
@@ -275,6 +307,7 @@ sealed class RpcImage {
                 )
             }
 
+            recordUploadResult(stableKey, result)
             putStableUploadCache(stableKey, result)
             return result
         }
