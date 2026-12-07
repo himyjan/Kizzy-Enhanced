@@ -44,6 +44,23 @@ class RpcImageTest {
     }
 
     @Test
+    fun discordImageConvertsLegacyAttachmentKeyToPublicCdnUrl() = runTest {
+        // Manual/gallery uploads used to be stored as mp:attachments keys, which
+        // Discord does not render in presence assets. They must be forwarded as
+        // the equivalent public https CDN URL instead.
+        val legacyKey =
+            "mp:attachments/1481319423485935646/1579522247641661551/image.jpg?ex=6b182439&is=6b16d2b9&hm=abc123"
+        val expected =
+            "https://cdn.discordapp.com/attachments/1481319423485935646/1579522247641661551/image.jpg" +
+                "?ex=6b182439&is=6b16d2b9&hm=abc123"
+
+        val resolved = RpcImage.DiscordImage(legacyKey).resolveImage(repository)
+
+        assertEquals(expected, resolved)
+        coVerify(exactly = 0) { repository.getImage(any()) }
+    }
+
+    @Test
     fun externalImageUploadsLocalUriViaRepository() = runTest {
         val localUri = "content://media/external/images/media/42"
         val assetKey = "mp:attachments/100/200/cover.jpg"
