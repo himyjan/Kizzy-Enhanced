@@ -18,4 +18,10 @@ interface OAuthTokenProvider {
 
     /** Epoch millis at which the slot's token expires, or 0 when unknown. */
     fun expiresAtEpochMs(slot: String): Long
+
+    /**
+     * Whether the active connection method is OAuth2. Kept on this interface so the
+     * data layer never reads Prefs directly and unit tests can supply a fake.
+     */
+    fun isOAuth2(): Boolean
 }
