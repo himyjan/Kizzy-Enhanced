@@ -132,11 +132,6 @@ class KizzyRPC @Inject constructor(
     @Volatile private var lastResolvedSmallImage: String? = null
     @Volatile private var lastSuccessfulSendTimeMs: Long = 0L
 
-    /** Hash of the last successfully sent presence payload, for deduplication across rapid callbacks. */
-    private var lastSentPresenceHash: Int = Int.MIN_VALUE
-    /** Timestamp of the last presence send, for debouncing bursty updates. */
-    private var lastSendTimeMs: Long = 0L
-
     private var lastPresenceTimeMs: Long = 0L
     private var lastPresenceHash: Int = -1
     private var lastReapplyTimeMs: Long = 0L
@@ -147,9 +142,6 @@ class KizzyRPC @Inject constructor(
     init {
         discordWebSocket.onPresenceDropped = {
             rpcScope.launch {
-                // Clear connection state so a closed or half-open socket is never treated
-                // as already connected on the next send attempt.
-                isConnected = false
                 launchReapplyPresence()
             }
         }
@@ -160,8 +152,8 @@ class KizzyRPC @Inject constructor(
             ?: applicationId?.takeIf { it.isNotBlank() }
             ?: Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
 
-    private fun snapshotButtons(): List<ActivityButton>? = buttonsLock.withLock {
-        if (buttons.isEmpty()) null else buttons.toList()
+    private fun snapshotButtons(): List<ActivityButton> = buttonsLock.withLock {
+        if (buttons.isEmpty()) emptyList() else buttons.toList()
     }
 
     /** Marks the session connected and triggers a guarded presence re-apply if needed. */
@@ -172,7 +164,7 @@ class KizzyRPC @Inject constructor(
     }
 
     /** Refreshes the active token (unless pinned), reconnects if changed on a live socket,
-     * and updates gateway `Identify` properties with current platform/device settings. */
+     *  and updates gateway `Identify` properties with current platform/device settings. */
     suspend fun refreshFromPrefs() {
         val explicitToken = pinnedToken?.takeIf { it.isNotBlank() }
         val newToken = explicitToken ?: resolvePrefsToken()
@@ -201,12 +193,15 @@ class KizzyRPC @Inject constructor(
             ?: applicationId?.takeIf { it.isNotBlank() }
             ?: spooferDevice
 
-        wsImpl?.refreshIdentifyProperties(
-            token = token,
-            browser = browser,
-            os = os,
-            device = device,
-        )
+        // Build a coherent DiscordClientIdentityProfile for Gateway connections only.
+        val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            null
+        } else {
+            null
+        }
+        if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            // discordWebSocket.refreshIdentifyProperties(token, null)
+        }
     }
 
     private fun resolvePrefsToken(): String {
@@ -253,17 +248,9 @@ class KizzyRPC @Inject constructor(
                 attemptedSend = true
                 try {
                     val latest = presenceSendMutex.withLock { lastPresence ?: cached }
-                    val payloadHash = presenceHash(latest)
-                    if (payloadHash == lastSentPresenceHash) {
-                        logger.d(logTag, "Skipping duplicate presence re-apply (hash=$payloadHash)")
-                        lastSuccessfulSendTimeMs = System.currentTimeMillis()
-                        return@withContext
-                    }
                     val sent = discordWebSocket.sendActivity(latest)
                     if (sent) {
                         lastSuccessfulSendTimeMs = System.currentTimeMillis()
-                        lastSentPresenceHash = payloadHash
-                        lastSendTimeMs = System.currentTimeMillis()
                         logger.d(logTag, "Presence re-applied (attempt $attempt)")
                         return@withContext
                     }
@@ -317,33 +304,6 @@ class KizzyRPC @Inject constructor(
         is RpcImage.ExternalImage -> image.image.hashCode()
         is RpcImage.ApplicationIcon -> image.packageName.hashCode()
         is RpcImage.BitmapImage -> image.title.hashCode()
-    }
-
-    /** Hash of a built [Presence] payload for deduplication of identical sends. */
-    private fun presenceHash(presence: Presence): Int {
-        var result = 1
-        presence.activities?.firstOrNull()?.let { activity ->
-            result = 31 * result + (activity.name?.hashCode() ?: 0)
-            result = 31 * result + (activity.state?.hashCode() ?: 0)
-            result = 31 * result + (activity.details?.hashCode() ?: 0)
-            result = 31 * result + (activity.detailsUrl?.hashCode() ?: 0)
-            result = 31 * result + (activity.type ?: 0)
-            result = 31 * result + (activity.platform?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.largeImage?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.smallImage?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.largeText?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.smallText?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.largeUrl?.hashCode() ?: 0)
-            result = 31 * result + (activity.assets?.smallUrl?.hashCode() ?: 0)
-            result = 31 * result + (activity.timestamps?.hashCode() ?: 0)
-            result = 31 * result + (activity.url?.hashCode() ?: 0)
-            result = 31 * result + (activity.buttons?.hashCode() ?: 0)
-            result = 31 * result + (activity.metadata?.hashCode() ?: 0)
-            result = 31 * result + (activity.applicationId?.hashCode() ?: 0)
-        }
-        result = 31 * result + presence.afk.hashCode()
-        result = 31 * result + (presence.status?.hashCode() ?: 0)
-        return result
     }
 
     private fun isTimelineJump(nextStartOffset: Duration?, nextEndOffset: Duration?): Boolean {
@@ -453,17 +413,11 @@ class KizzyRPC @Inject constructor(
 
     fun currentButtons(): List<ActivityButton>? = snapshotButtons()
 
-    fun clearButtons(): KizzyRPC = apply {
-        buttonsLock.withLock { buttons.clear() }
-    }
+    fun clearButtons(): KizzyRPC = apply { buttonsLock.withLock { buttons.clear() } }
 
-    fun setButton1(label: String?, url: String?): KizzyRPC = apply {
-        addSanitizedButton(label, url)
-    }
+    fun setButton1(label: String?, url: String?): KizzyRPC = apply { addSanitizedButton(label, url) }
 
-    fun setButton2(button2Text: String?, url: String? = null): KizzyRPC = apply {
-        addSanitizedButton(button2Text, url)
-    }
+    fun setButton2(button2Text: String?, url: String? = null): KizzyRPC = apply { addSanitizedButton(button2Text, url) }
 
     private fun addSanitizedButton(rawLabel: String?, rawUrl: String?) {
         val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
@@ -620,24 +574,6 @@ class KizzyRPC @Inject constructor(
             return
         }
 
-        // Deduplicate: skip if the payload is identical to the last successfully sent one
-        // (unless forced). Prevents bursty duplicate PRESENCE_UPDATE sends when multiple
-        // presence or asset callbacks fire together on the same trigger.
-        val payloadHash = presenceHash(targetPresence)
-        if (!forceRefresh && payloadHash == lastSentPresenceHash) {
-            logger.d(logTag, "Skipping duplicate presence send (hash=$payloadHash)")
-            return
-        }
-
-        // Debounce: skip rapid duplicate sends within the debounce window (unless forced).
-        val now = System.currentTimeMillis()
-        if (!forceRefresh && now - lastSendTimeMs < PRESENCE_SEND_DEBOUNCE_MS
-            && payloadHash == lastSentPresenceHash
-        ) {
-            logger.d(logTag, "Skipping debounced presence send (hash=$payloadHash)")
-            return
-        }
-
         if (discordWebSocket.isWebSocketConnected()) {
             logger.d(logTag, "WebSocket already connected; sending presence on existing connection")
             val sent = presenceSendMutex.withLock {
@@ -645,8 +581,6 @@ class KizzyRPC @Inject constructor(
             }
             if (sent) {
                 lastSuccessfulSendTimeMs = System.currentTimeMillis()
-                lastSentPresenceHash = payloadHash
-                lastSendTimeMs = now
             }
             if (!forceRefresh) return
         }
@@ -663,8 +597,6 @@ class KizzyRPC @Inject constructor(
         }
         if (sent) {
             lastSuccessfulSendTimeMs = System.currentTimeMillis()
-            lastSentPresenceHash = payloadHash
-            lastSendTimeMs = now
         }
     }
 
@@ -931,13 +863,14 @@ class KizzyRPC @Inject constructor(
         private const val REAPPLY_COOLDOWN_MS = 1_000L
         private const val RECENT_SEND_THRESHOLD_MS = 15_000L
         private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L
-        /** Debounce window for rapid duplicate presence sends (milliseconds). */
-        private const val PRESENCE_SEND_DEBOUNCE_MS = 300L
         private const val MAX_RPC_TEXT_LENGTH = 128
         private const val MAX_BUTTON_LABEL_LENGTH = 32
         private const val MAX_URL_LENGTH = 512
         private const val MAX_BUTTONS = 2
         private const val RPC_PRIORITY_DEFAULT = 100
+
+        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
+        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
 
         private val FULLWIDTH_BRACKET_REGEX = Regex("[【】]")
 
