@@ -27,7 +27,7 @@ hilt-androidx = "1.4.0"
 jakarta-inject = "2.0.1"
 # Diagnostics & testing
 junit = "4.13.2"
-kotlin = "2.5.0-RC2"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization-json = "1.13.0"
 ksp = "2.3.15"
