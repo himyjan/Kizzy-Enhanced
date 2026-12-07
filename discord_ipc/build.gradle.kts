@@ -22,4 +22,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(projects.gateway)
+
+    // JVM tests for the pure acknowledgement/nonce registry (no Android Binder needed).
+    testImplementation(libs.junit)
 }
