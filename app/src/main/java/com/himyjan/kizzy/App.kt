@@ -102,6 +102,11 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     override fun onCreate() {
         super.onCreate()
 
+        // Initialize PreferenceConfig (ThemePrefs) synchronously BEFORE any UI composition
+        // so Composables that access ThemePrefs don't crash on first launch (release builds
+        // with R8 can initialize faster than debug, exposing the async race).
+        PreferenceConfig.apply(applicationContext)
+
         // Application implements ComponentCallbacks2 directly, so it already receives
         // onTrimMemory/onConfigurationChanged/onLowMemory callbacks. Do NOT call
         // registerComponentCallbacks(this) — that registers a second listener and causes
@@ -156,8 +161,8 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    // Initialize PreferenceConfig (ThemePrefs) first - fast, no disk I/O.
-                    PreferenceConfig.apply(applicationContext)
+                    // PreferenceConfig (ThemePrefs) was applied synchronously above
+                    // before any UI composition could access it.
                     // Then initialize DataStore + SecurePrefs (disk I/O) in background.
                     Prefs.initDataStore(applicationContext)
                     // Initialize ThemePrefs theme state - requires DataStore to be ready.
