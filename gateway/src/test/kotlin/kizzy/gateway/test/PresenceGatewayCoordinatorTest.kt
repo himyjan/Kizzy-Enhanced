@@ -38,10 +38,8 @@ private class TestContext {
 
 class PresenceGatewayCoordinatorTest {
 
-    private val json = kotlinx.serialization.json.Json { encodeDefaults = true }
-
     @Test
-    fun `submitPresence sends payload when gateway is READY`() = runBlocking {
+    fun submitPresenceSendsPayloadWhenGatewayIsReady() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -64,7 +62,7 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun `submitPresence does not send when not READY`() = runBlocking {
+    fun submitPresenceDoesNotSendWhenNotReady() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -74,7 +72,6 @@ class PresenceGatewayCoordinatorTest {
             ensureConnected = { ctx.ensureConnectedCalls++ },
         )
 
-        // DISCONNECTED state - should not send
         coordinator.submitPresence(TestPresence("Playing", null, null))
 
         Thread.sleep(200)
@@ -83,7 +80,7 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun `submitPresence triggers connection when DISCONNECTED`() = runBlocking {
+    fun submitPresenceTriggersConnectionWhenDisconnected() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -95,12 +92,11 @@ class PresenceGatewayCoordinatorTest {
 
         coordinator.submitPresence(TestPresence("Playing", null, null))
 
-        // Should attempt to connect
         assertEquals(1, ctx.ensureConnectedCalls)
     }
 
     @Test
-    fun `coalescing rapid updates collapse to single send`() = runBlocking {
+    fun coalescingRapidUpdatesCollapseToSingleSend() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -116,7 +112,6 @@ class PresenceGatewayCoordinatorTest {
         coordinator.submitPresence(TestPresence("Playing", "Track A", null))
         coordinator.submitPresence(TestPresence("Playing", "Track B", null))
 
-        // All three submitted within coalesce window - only the last should be sent
         Thread.sleep(1500)
 
         assertEquals(1, ctx.sentPayloads.size)
@@ -127,7 +122,7 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun `deduplication: identical consecutive payloads are not sent twice`() = runBlocking {
+    fun deduplicationIdenticalConsecutivePayloadsAreNotSentTwice() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -143,19 +138,17 @@ class PresenceGatewayCoordinatorTest {
         Thread.sleep(100)
         assertEquals(1, ctx.sentPayloads.size)
 
-        // Same payload again - should be deduplicated
         coordinator.submitPresence(TestPresence("Playing", "Track A", null))
         Thread.sleep(100)
         assertEquals(1, ctx.sentPayloads.size)
 
-        // Different payload - should send
         coordinator.submitPresence(TestPresence("Playing", "Track B", null))
         Thread.sleep(100)
         assertEquals(2, ctx.sentPayloads.size)
     }
 
     @Test
-    fun `state transitions to CONNECTING and IDENTIFYING`() = runBlocking {
+    fun stateTransitionsToConnectingAndIdentifying() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -178,7 +171,7 @@ class PresenceGatewayCoordinatorTest {
     }
 
     @Test
-    fun `onDisconnected resets state to DISCONNECTED`() = runBlocking {
+    fun onDisconnectedResetsStateToDisconnected() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -194,13 +187,12 @@ class PresenceGatewayCoordinatorTest {
         coordinator.onDisconnected()
         assertEquals(GatewayConnectionState.DISCONNECTED, coordinator.connectionState.value)
 
-        // After disconnect, sending should attempt to reconnect
         coordinator.submitPresence(TestPresence("Playing", null, null))
         assertEquals(1, ctx.ensureConnectedCalls)
     }
 
     @Test
-    fun `shutdown cancels pending flush`() = runBlocking {
+    fun shutdownCancelsPendingFlush() = runBlocking {
         val ctx = TestContext()
         val coordinator = PresenceGatewayCoordinator<TestPresence>(
             scope = CoroutineScope(Dispatchers.IO),
@@ -215,7 +207,6 @@ class PresenceGatewayCoordinatorTest {
 
         coordinator.shutdown()
 
-        // After shutdown, no flush should occur
         Thread.sleep(6000)
         assertEquals(0, ctx.sentPayloads.size)
         assertEquals(GatewayConnectionState.DISCONNECTED, coordinator.connectionState.value)
