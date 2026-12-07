@@ -13,15 +13,19 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -114,7 +118,7 @@ internal fun Kizzy(
         // Guards NavHost rendering until the start route has been resolved
         // from DataStore. Prevents showing Setup to returning users on cold
         // / warm restart while prefs load asynchronously.
-        var navReady by remember { mutableStateOf(false) }
+        var navReady by remember { mutableStateOf<Boolean>(false) }
 
         // ┌─────────────────────────────────────────────────────────────────┐
         // │ Result event bus — cleared on flow reset                        │
@@ -614,4 +618,5 @@ internal fun Kizzy(
             }
         )
     }  // closes else { NavDisplay(...) }
-}
+}  // closes MaterialTheme {
+}  // closes Kizzy composable
