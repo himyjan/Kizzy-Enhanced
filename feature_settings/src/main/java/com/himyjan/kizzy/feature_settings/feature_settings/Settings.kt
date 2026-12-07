@@ -76,10 +76,6 @@ fun SettingsDrawer(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleSmall
                 )
-                Text(
-                    text = "Enhanced",
-                    style = MaterialTheme.typography.titleSmall
-                )
             }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(5.dp),
