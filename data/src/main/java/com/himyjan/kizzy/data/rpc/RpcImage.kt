@@ -314,7 +314,8 @@ sealed class RpcImage {
     }
 
     /**
-     * Resolves a pre-existing Discord asset path, `mp:` reference, or external image URL.
+     * Resolves a pre-existing Discord asset key (`mp:` / `app-assets/`), a remote
+     * `http(s)://` image URL, or a bare asset id.
      */
     @Serializable
     data class DiscordImage(
@@ -333,11 +334,10 @@ sealed class RpcImage {
                     trimmed.startsWith("external/") ||
                     trimmed.startsWith("app-assets/") -> trimmed
 
+                // Remote thumbnail URLs are already public: hand them straight to
+                // Discord's activity assets instead of re-uploading via Cloudflare.
                 trimmed.startsWith("http://", ignoreCase = true) ||
-                    trimmed.startsWith("https://", ignoreCase = true) ->
-                    withContext(Dispatchers.IO) {
-                        kizzyRepository.getImage(trimmed)
-                    }
+                    trimmed.startsWith("https://", ignoreCase = true) -> trimmed
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
                     normalizeExternalAsset(
@@ -351,7 +351,12 @@ sealed class RpcImage {
     }
 
     /**
-     * Resolves an external image URL into a Discord-usable image reference via [kizzyRepository].
+     * Resolves an image URL into a Discord-usable asset reference.
+     *
+     * Remote `http(s)://` URLs (streaming thumbnails, channel avatars) are passed
+     * through directly — Discord fetches them for the activity asset. Only local
+     * sources (`content://`, `file://`) that have no public URL are uploaded via
+     * the Cloudflare `/upload` endpoint through [kizzyRepository].
      */
     @Serializable
     data class ExternalImage(
@@ -364,6 +369,11 @@ sealed class RpcImage {
         ): String? {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
+            if (trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true)
+            ) {
+                return trimmed
+            }
             return withContext(Dispatchers.IO) {
                 kizzyRepository.getImage(trimmed)
             }
