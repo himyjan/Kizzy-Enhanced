@@ -69,7 +69,7 @@ class KizzyRepositoryTest {
                     url.contains("/upload") -> {
                         println("MOCK_DEBUG: returning upload response")
                         respond(
-                            content = """{"external_asset_path": "https://cdn.example.com/uploaded/test"}""",
+                            content = """{"id": "test_asset_123"}""",
                             status = HttpStatusCode.OK,
                             headers = headersOf(HttpHeaders.ContentType, "application/json"),
                         )
@@ -90,7 +90,7 @@ class KizzyRepositoryTest {
                     }
                     else -> {
                         respond(
-                            content = """{"external_asset_path": "https://cdn.example.com/uploaded/test"}""",
+                            content = """{"id": "test_asset_123"}""",
                             status = HttpStatusCode.OK,
                             headers = headersOf(HttpHeaders.ContentType, "application/json"),
                         )
