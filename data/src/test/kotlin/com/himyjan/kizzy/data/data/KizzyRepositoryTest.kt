@@ -18,12 +18,15 @@ import com.himyjan.kizzy.data.remote.ImgurApiService
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -56,7 +59,42 @@ class KizzyRepositoryTest {
         kizzyRepository = KizzyRepositoryImpl(apiService, imgurService, json)
     }
 
-    private fun setupClient(): HttpClient = HttpClient(OkHttp) {
+    private fun setupClient(): HttpClient = HttpClient(MockEngine) {
+        engine {
+            addHandler { request ->
+                val url = request.url.toString()
+                when {
+                    url.contains("/upload") -> {
+                        respond(
+                            content = """{"external_asset_path": "https://cdn.example.com/uploaded/test"}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                    url.contains("games.json") -> {
+                        respond(
+                            content = """[{"label":"nintendo","title":"Nintendo","link":"https://example.com/nintendo"}]""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                    url.contains("/user/") -> {
+                        respond(
+                            content = """{"username":"yzzik","verified":true,"id":"888890990956511263"}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                    else -> {
+                        respond(
+                            content = """{"external_asset_path": "https://cdn.example.com/uploaded/test"}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                }
+            }
+        }
         install(ContentNegotiation) {
             json(Json {
                 ignoreUnknownKeys = true
