@@ -40,7 +40,14 @@ class WebViewActivity : ComponentActivity() {
     private var tokenResult: String? = null
 
     /**
-     * JavaScript bridge that receives the Discord token extracted from the page.
+     * LEGACY / UNSUPPORTED BY DISCORD: receives a raw *user account token* extracted
+     * from discord.com. This is NOT OAuth2 and is not a PKCE flow.
+     *
+     * Best-practice note kept deliberately in code: using user tokens to automate a
+     * client (self-bot) violates Discord's Terms of Service and risks account
+     * termination. This path is preserved because existing users rely on it for
+     * Gateway v10 + platform-spoofed presence. Never expose this bridge to any
+     * origin other than Discord, and never log the token itself.
      */
     private class TokenBridge(private val callback: (String) -> Unit) {
         @JavascriptInterface
@@ -60,7 +67,8 @@ class WebViewActivity : ComponentActivity() {
 
         // Register JS bridge so Discord's page can send the extracted token back to Android
         webView.addJavascriptInterface(TokenBridge { token ->
-            Log.d("WebViewActivity", "Token received via JS bridge: ${token.takeIf { it.isNotBlank() } ?: "empty"}")
+            // Never log credential values — only the fact that a token was delivered.
+            Log.d("WebViewActivity", "Token received via JS bridge")
             tokenResult = token.takeIf { it.isNotBlank() }
             if (tokenResult != null) {
                 val intent = Intent()
@@ -74,8 +82,9 @@ class WebViewActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                 Log.d("WebViewActivity", "Loading URL: $url")
 
-                // OAuth2 callback redirect (used when authorize URL is loaded)
-                if (url.startsWith("kizzy://oauth2/callback")) {
+                // OAuth2 callback redirect — exact scheme/host/path match (OAuth 2.1).
+                val uri = android.net.Uri.parse(url)
+                if (uri.scheme == "kizzy" && uri.host == "oauth2" && uri.path == "/callback") {
                     val intent = Intent()
                     intent.data = android.net.Uri.parse(url)
                     setResult(android.app.Activity.RESULT_OK, intent)

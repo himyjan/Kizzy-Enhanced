@@ -16,6 +16,7 @@ import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
@@ -39,6 +40,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -72,22 +75,29 @@ import kotlin.coroutines.resumeWithException
  *      cleanup; CancellationException always rethrown.
  *
  * NOTE ON TOKEN STORAGE:
- *   Tokens are persisted via Preference DataStore (Prefs). For production
- *   deployments handling real Discord access tokens, consider migrating to
- *   Android EncryptedSharedPreferences or Android Keystore-backed storage so
- *   tokens are encrypted at rest. Prefs currently stores plaintext values.
+ *   Tokens are persisted through Prefs, which encrypts sensitive keys with a
+ *   Keystore-backed Tink AEAD (both per-value and at the DataStore file level).
+ *   If Keystore setup fails, the failure is recorded/surfaced explicitly; the
+ *   raw account-token path is intentionally left usable (see Prefs/SecurePrefs).
  *
  * NOTE ON REDIRECT URI:
  *   The redirect URI must exactly match one registered in the Discord
  *   Developer Portal for the OAuth2 application. For mobile native apps,
  *   Discord supports custom-scheme redirects like
  *   discord-<CLIENT_ID>:/authorize/callback. The value here
- *   (kizzy://oauth2/callback) must be registered in the portal.
+ *   (kizzy://oauth2/callback) must be registered in the portal. Callbacks are
+ *   validated against scheme + host + exact path before any auth state is consumed.
+ *
+ * BEST-PRACTICE TESTability: [nowMillis] is injectable so expiry and the 60 s
+ * safety buffer can be exercised deterministically on the JVM.
  */
 class DiscordOAuth2Auth(
     @Suppress("unused") private val context: Context,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val authTabLauncher: ActivityResultLauncher<Intent>? = null,
+    private val nowMillis: () -> Long = { System.currentTimeMillis() },
+    // Injectable HttpClient for unit testing; falls back to the real OkHttp client in production.
+    private val httpClient: HttpClient? = null,
 ) {
 
     companion object {
@@ -104,6 +114,12 @@ class DiscordOAuth2Auth(
         // accepts discord-<CLIENT_ID>:/authorize/callback as a redirect scheme.
         private const val REDIRECT_URI = "kizzy://oauth2/callback"
         private const val REDIRECT_SCHEME = "kizzy"
+
+        /**
+         * OAuth 2.1-style safety buffer: treat a token as expired 60 s early so a token
+         * never dies mid-presence-update while a refresh is in flight.
+         */
+        private const val EXPIRY_BUFFER_MS = 60_000L
 
         private const val DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID = "1571063796418744412"
         private const val DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID2 = "1573725984845201438"
@@ -154,6 +170,10 @@ class DiscordOAuth2Auth(
 
     private var continuation: CancellableContinuation<DiscordOAuth2Result>? = null
     private var pendingAuth: PendingAuth? = null
+
+    // Single-flight refresh: concurrent callers share one refresh-token rotation so a
+    // rotated refresh token can never be used twice (OAuth 2.1 refresh-token hygiene).
+    private val refreshMutex = Mutex()
 
     private data class PendingAuth(
         val slot: String,
@@ -295,12 +315,13 @@ class DiscordOAuth2Auth(
         Log.d(LogTags.OAUTH, "onActivityResult: resultCode=$resultCode, uri=${data?.data}, hasCont=${cont != null}, hasPending=${auth != null}")
 
         if (cont == null) return
-        this.continuation = null
-        this.pendingAuth = null
 
+        // Best practice: do NOT consume continuation/pendingAuth until the callback URI and
+        // state have both been validated. A forged or stale intent must not abort a live login.
         when (resultCode) {
             Activity.RESULT_OK -> {
                 if (auth == null) {
+                    consumePending(cont)
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(IOException("Missing pending auth state")))
                     }
@@ -308,42 +329,58 @@ class DiscordOAuth2Auth(
                 }
 
                 val callbackUri = data?.data
-                val code = callbackUri?.getQueryParameter("code")
-                val state = callbackUri?.getQueryParameter("state")
+                // Step 6a: exact redirect-URI match (scheme, host, path, port) per OAuth 2.1.
+                if (!isExpectedCallback(callbackUri, auth.redirectUri)) {
+                    Log.w(LogTags.OAUTH, "onActivityResult: rejecting unexpected callback uri=$callbackUri")
+                    consumePending(cont)
+                    if (cont.isActive) {
+                        cont.resumeWithException(DiscordOAuth2Exception.OAuthError("Invalid OAuth2 redirect URI"))
+                    }
+                    return
+                }
 
-                // Step 6a: Check for OAuth error from Discord (e.g. access_denied).
-                val oauthError = callbackUri?.getQueryParameter("error")
+                // Step 6b: Discord error params. access_denied is a user cancellation, not a failure.
+                val oauthError = callbackUri!!.getQueryParameter("error")
                 if (!oauthError.isNullOrBlank()) {
                     val description = callbackUri.getQueryParameter("error_description")
                         ?.replace("+", " ")
                         ?.let { ": $it" }.orEmpty()
                     val message = "$oauthError$description"
                     Log.w(LogTags.OAUTH, "onActivityResult: OAuth error: $message")
+                    consumePending(cont)
                     if (cont.isActive) {
-                        cont.resumeWithException(DiscordOAuth2Exception.OAuthError(message))
+                        if (oauthError.equals("access_denied", ignoreCase = true)) {
+                            cont.resumeWithException(DiscordOAuth2Exception.UserCancelled())
+                        } else {
+                            cont.resumeWithException(DiscordOAuth2Exception.OAuthError(message))
+                        }
                     }
                     return
                 }
 
-                // Step 6b: Validate state against pending auth (CSRF protection).
+                // Step 6c: state validation (CSRF protection) before any code exchange.
+                val state = callbackUri.getQueryParameter("state")
                 if (state != auth.state) {
                     Log.w(LogTags.OAUTH, "onActivityResult: state mismatch expected=${auth.state} actual=$state")
+                    consumePending(cont)
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.StateMismatch())
                     }
                     return
                 }
 
-                // Step 6c: Ensure authorization code is present.
+                val code = callbackUri.getQueryParameter("code")
                 if (code.isNullOrBlank()) {
                     Log.w(LogTags.OAUTH, "onActivityResult: missing authorization code in uri=$callbackUri")
+                    consumePending(cont)
                     if (cont.isActive) {
                         cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(IOException("Missing code")))
                     }
                     return
                 }
 
-                // Step 6d: Exchange code + PKCE verifier for tokens (off-main thread).
+                // Only now is the callback valid: consume auth state and exchange code+verifier.
+                consumePending(cont)
                 scope.launch {
                     try {
                         val result = exchangeAuthorizationCode(
@@ -353,38 +390,49 @@ class DiscordOAuth2Auth(
                             clientId = auth.clientId,
                             slot = auth.slot
                         )
-                        if (cont.isActive) {
-                            cont.resume(result)
-                        }
+                        if (cont.isActive) cont.resume(result)
                     } catch (e: CancellationException) {
-                        if (cont.isActive) {
-                            cont.cancel(e)
-                        }
+                        if (cont.isActive) cont.cancel(e)
                         throw e
                     } catch (e: DiscordOAuth2Exception) {
-                        if (cont.isActive) {
-                            cont.resumeWithException(e)
-                        }
+                        if (cont.isActive) cont.resumeWithException(e)
                     } catch (e: Exception) {
-                        if (cont.isActive) {
-                            cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(e))
-                        }
+                        if (cont.isActive) cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(e))
                     }
                 }
             }
 
             Activity.RESULT_CANCELED -> {
-                if (cont.isActive) {
-                    cont.resumeWithException(DiscordOAuth2Exception.UserCancelled())
-                }
+                consumePending(cont)
+                if (cont.isActive) cont.resumeWithException(DiscordOAuth2Exception.UserCancelled())
             }
 
             else -> {
+                consumePending(cont)
                 if (cont.isActive) {
                     cont.resumeWithException(DiscordOAuth2Exception.NetworkFailure(IOException("Unknown result code: $resultCode")))
                 }
             }
         }
+    }
+
+    /** Clears continuation and pending auth only for the continuation that is still current. */
+    private fun consumePending(cont: CancellableContinuation<DiscordOAuth2Result>) {
+        if (continuation === cont) continuation = null
+        pendingAuth = null
+    }
+
+    /**
+     * Exact redirect-URI validation: OAuth 2.1 requires an exact match against the
+     * registered URI. Comparing only scheme/host makes forged deep links abort live logins.
+     */
+    private fun isExpectedCallback(callback: Uri?, expectedRedirect: String): Boolean {
+        if (callback == null) return false
+        val expected = expectedRedirect.toUri()
+        return callback.scheme == expected.scheme &&
+            callback.host == expected.host &&
+            callback.path == expected.path &&
+            callback.port == expected.port
     }
 
     /**
@@ -425,6 +473,12 @@ class DiscordOAuth2Auth(
         redirectUri: String = REDIRECT_URI,
         clientId: String = "",
     ): DiscordOAuth2Result {
+        // Best practice: PKCE is mandatory for the native client. Reject a blank verifier
+        // so this legacy helper can never silently perform a non-PKCE code exchange.
+        if (verifier.isBlank()) {
+            Log.w(LogTags.OAUTH, "exchangeCodeForToken rejected: blank PKCE verifier")
+            throw DiscordOAuth2Exception.InvalidGrant("PKCE verifier is required")
+        }
         val resolvedClientId = clientId.ifBlank { resolveClientId("1") }
         return exchangeAuthorizationCode(
             code = code,
@@ -439,15 +493,17 @@ class DiscordOAuth2Auth(
      * Refreshes an expired access token using the refresh_token grant.
      * Returns new DiscordOAuth2Result (may contain a new refresh_token).
      */
-    suspend fun refresh(refreshToken: String, slot: String = "1"): DiscordOAuth2Result {
-        val clientId = resolveClientId(slot)
-        val params = mapOf(
-            "client_id" to clientId,
-            "grant_type" to "refresh_token",
-            "refresh_token" to refreshToken
-        )
-        return performTokenExchange(params, slot)
-    }
+    suspend fun refresh(refreshToken: String, slot: String = "1"): DiscordOAuth2Result =
+        // Single flight: a rotated refresh token is consumed once, even under concurrent calls.
+        refreshMutex.withLock {
+            val clientId = resolveClientId(slot)
+            val params = mapOf(
+                "client_id" to clientId,
+                "grant_type" to "refresh_token",
+                "refresh_token" to refreshToken
+            )
+            performTokenExchange(params, slot)
+        }
 
     /**
      * Core token exchange: form-encoded POST to Discord /oauth2/token.
@@ -455,12 +511,22 @@ class DiscordOAuth2Auth(
      *
      * Cancellation safety: withContext(Dispatchers.IO); CancellationException rethrown.
      */
+    /**
+     * Core token exchange: form-encoded POST to Discord /oauth2/token.
+     * Parses JSON response, persists tokens to Preferences, returns result.
+     *
+     * Cancellation safety: withContext(Dispatchers.IO); CancellationException rethrown.
+     *
+     * Uses [httpClient] when injected (for unit testing); otherwise the production
+     * [tokenHttpClient].
+     */
     private suspend fun performTokenExchange(params: Map<String, String>, slot: String = "1"): DiscordOAuth2Result {
         return withContext(Dispatchers.IO) {
             val postData = params.entries.joinToString("&") { (key, value) ->
                 "${URLEncoder.encode(key, StandardCharsets.UTF_8.name())}=${URLEncoder.encode(value, StandardCharsets.UTF_8.name())}"
             }
-            val response = tokenHttpClient.post {
+            val client = httpClient ?: tokenHttpClient
+            val response = client.post {
                 contentType(ContentType.Application.FormUrlEncoded)
                 setBody(postData)
             }
@@ -476,14 +542,24 @@ class DiscordOAuth2Auth(
 
                 Log.d(LogTags.OAUTH, "token exchange: success for slot $slot")
 
-                // Persist tokens and mark identity established.
+                // Persist tokens AND their lifecycle metadata for every slot. Best practice:
+                // a session without refresh_token/expires_at can never recover from expiry.
+                val expiresAt = nowMillis() + expiresIn * 1000
                 when (slot) {
                     "2" -> {
                         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2] = accessToken
+                        if (refreshToken.isNotEmpty()) {
+                            Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_2] = refreshToken
+                        }
+                        Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_2] = expiresAt
                         Prefs[Prefs.RPC_SESSION_2_ENABLED] = true
                     }
                     "3" -> {
                         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3] = accessToken
+                        if (refreshToken.isNotEmpty()) {
+                            Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_3] = refreshToken
+                        }
+                        Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_3] = expiresAt
                         Prefs[Prefs.RPC_SESSION_3_ENABLED] = true
                     }
                     else -> {
@@ -491,7 +567,7 @@ class DiscordOAuth2Auth(
                         if (refreshToken.isNotEmpty()) {
                             Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN] = refreshToken
                         }
-                        Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] = System.currentTimeMillis() + expiresIn * 1000
+                        Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] = expiresAt
                         // Mark identity as established so the app doesn't route to Setup
                         // on cold launch after OAuth bypasses StartUp.navigateToHome.
                         Prefs[Prefs.IS_FIRST_LAUNCHED] = false
@@ -582,16 +658,26 @@ class DiscordOAuth2Auth(
         return token.isNotEmpty() && !isTokenExpired(slot)
     }
 
-    /** Returns true if the slot-1 access token has expired (based on stored expires_at). */
-    fun isTokenExpired(slot: String = "1"): Boolean {
-        if (slot != "1") return false
-        val expiresAt = Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT, 0L]
-        return expiresAt > 0L && System.currentTimeMillis() >= expiresAt
+    /** Epoch millis at which [slot]'s token expires, or 0 when unknown. */
+    fun expiresAtEpochMs(slot: String): Long = when (slot) {
+        "2" -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_2, 0L]
+        "3" -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_3, 0L]
+        else -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT, 0L]
     }
 
     /**
-     * Returns a valid access token for [slot], refreshing via refresh_token if expired.
-     * Falls back to the stale token if refresh fails.
+     * Returns true when the token is expired or within the 60 s safety buffer.
+     * All slots are checked — previously slots 2/3 always reported "not expired".
+     */
+    fun isTokenExpired(slot: String = "1"): Boolean {
+        val expiresAt = expiresAtEpochMs(slot)
+        return expiresAt > 0L && nowMillis() >= expiresAt - EXPIRY_BUFFER_MS
+    }
+
+    /**
+     * Single entry point for token access: returns a valid token for [slot], refreshing
+     * via refresh_token when inside the expiry buffer. Falls back to the stale token if
+     * refresh fails so presence keeps working through transient network errors.
      */
     suspend fun getValidAccessToken(slot: String = "1"): String? {
         val token = when (slot) {
@@ -601,13 +687,17 @@ class DiscordOAuth2Auth(
         }
         if (token.isEmpty()) return null
         if (!isTokenExpired(slot)) return token
-        val refreshToken = Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN, ""]
+        val refreshToken = when (slot) {
+            "2" -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_2, ""]
+            "3" -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_3, ""]
+            else -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN, ""]
+        }
         if (refreshToken.isEmpty()) return token
         return try {
             val refreshed = refresh(refreshToken, slot)
             refreshed.accessToken
         } catch (e: Exception) {
-            Log.w(LogTags.OAUTH, "getValidAccessToken: refresh failed", e)
+            Log.w(LogTags.OAUTH, "getValidAccessToken: refresh failed, using cached token", e)
             token
         }
     }
@@ -622,6 +712,12 @@ class DiscordOAuth2Auth(
         Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
         Prefs.remove(Prefs.DISCORD_OAUTH2_REFRESH_TOKEN)
         Prefs.remove(Prefs.DISCORD_OAUTH2_EXPIRES_AT)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_2)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_EXPIRES_AT_2)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_3)
+        Prefs.remove(Prefs.DISCORD_OAUTH2_EXPIRES_AT_3)
         Prefs.remove(Prefs.DISCORD_OAUTH2_USER_ID)
         Prefs.remove(Prefs.DISCORD_OAUTH2_USERNAME)
     }

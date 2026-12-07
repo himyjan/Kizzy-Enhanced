@@ -31,4 +31,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.bundles.network.ktor)
     testImplementation(libs.junit)
+    // Deterministic virtual-time tests for coroutine coordinators (no Thread.sleep).
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1829,6 +1829,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
                 if (activeInstanceIds.isEmpty() || multiRpc.instanceCount("1") == 0) {
                     explicitStop = true
+                    // Best practice: remove the foreground notification before stopping.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
                     serviceScope.launch {
@@ -1857,6 +1859,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                         Prefs[Prefs.MEDIA_RPC_ENABLED] = false
                     }
                 }
+                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }

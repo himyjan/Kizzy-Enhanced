@@ -291,8 +291,13 @@ class LocalDiscordRpcClient(
         }
     }
 
-    /** Sets the current activity, or clears it when [activity] is null. */
-    fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null) {
+    /**
+     * Sets the current activity, or clears it when [activity] is null.
+     *
+     * Best practice: returns the nonce so a caller that times out waiting for the
+     * acknowledgement can unregister its callback instead of leaking it forever.
+     */
+    fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String? {
         val nonce = if (callback != null) UUID.randomUUID().toString() else null
         if (nonce != null && callback != null) callbacks[nonce] = callback
 
@@ -305,7 +310,7 @@ class LocalDiscordRpcClient(
             json.encodeToString(payload)
         } catch (e: Exception) {
             complete(nonce, Result.failure(LocalRpcException("Failed to encode frame: ${e.message}")))
-            return
+            return nonce
         }
 
         if (!sendFrame(frame)) {
@@ -317,6 +322,12 @@ class LocalDiscordRpcClient(
                 pendingFrames.addLast(frame)
             }
         }
+        return nonce
+    }
+
+    /** Removes a pending callback (e.g. after the caller's ack timeout). */
+    fun forgetCallback(nonce: String?) {
+        if (nonce != null) callbacks.remove(nonce)
     }
 
     fun clearActivity() = setActivity(null)

@@ -11,6 +11,7 @@
 
 package com.himyjan.kizzy.data.rpc
 
+import com.himyjan.kizzy.preference.OAuthTokenProvider
 import com.himyjan.kizzy.preference.Prefs
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -52,9 +53,14 @@ sealed interface OAuthSessionState {
  */
 class OAuthSessionManager @Inject constructor(
     private val appIndex: Int,
+    // Best practice: token freshness is delegated to the single owner of OAuth2 lifecycle
+    // (DiscordOAuth2Auth via OAuthTokenProvider). No more hardcoded expiresAtEpochMs = 0L.
+    private val tokenProvider: OAuthTokenProvider,
     private val scope: CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
+    /** OAuth 2.1-style safety buffer: refresh before the token actually dies. */
+    private val expiryBufferMs = 60_000L
 
     private val _state = MutableStateFlow<OAuthSessionState>(OAuthSessionState.LoggedOut)
     val state: StateFlow<OAuthSessionState> = _state.asStateFlow()
@@ -109,7 +115,8 @@ class OAuthSessionManager @Inject constructor(
                         } else {
                             OAuthSessionState.Authorized(
                                 accessToken = token,
-                                expiresAtEpochMs = 0L,
+                                // Keep real expiry so the 60 s buffer actually triggers a refresh.
+                                expiresAtEpochMs = resolveExpiry(),
                             )
                         }
                     } finally {
@@ -126,18 +133,18 @@ class OAuthSessionManager @Inject constructor(
         return result
     }
 
+    /**
+     * Resolves a token from the OAuth2 provider when the connection method is OAuth2.
+     * The raw account-token / self-bot gateway path is deliberately preserved unchanged.
+     */
     private suspend fun resolveToken(): String = withContext(Dispatchers.Default) {
-        val slotApp = if (appIndex > 0) Prefs.getOAuthApp(appIndex) else null
-        val accountToken = Prefs[Prefs.TOKEN, ""]
-        val oauthToken = slotApp?.token?.takeIf { it.isNotBlank() }
-            ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val isOAuth2 = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
-
-        val raw = when {
-            isOAuth2 && oauthToken.isNotBlank() -> oauthToken
-            isOAuth2 -> ""
-            else -> accountToken
+        val raw = if (!isOAuth2) {
+            Prefs[Prefs.TOKEN, ""]
+        } else {
+            val slot = if (appIndex > 0) appIndex.toString() else "1"
+            tokenProvider.getValidAccessToken(slot).orEmpty()
         }
 
         val trimmed = raw.trim()
@@ -149,8 +156,17 @@ class OAuthSessionManager @Inject constructor(
         }
     }
 
+    /** Expiry comes from the token owner; raw account tokens have no OAuth expiry. */
+    private fun resolveExpiry(): Long {
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        if (connectionMethod != Prefs.RPC_CONNECTION_METHOD_OAUTH2) return 0L
+        val slot = if (appIndex > 0) appIndex.toString() else "1"
+        return tokenProvider.expiresAtEpochMs(slot)
+    }
+
     private fun isExpired(authorized: OAuthSessionState.Authorized): Boolean =
-        authorized.expiresAtEpochMs > 0L && System.currentTimeMillis() >= authorized.expiresAtEpochMs
+        authorized.expiresAtEpochMs > 0L &&
+            System.currentTimeMillis() >= authorized.expiresAtEpochMs - expiryBufferMs
 
     /** Cancels background refresh work when this session manager is torn down. */
     fun shutdown() {
