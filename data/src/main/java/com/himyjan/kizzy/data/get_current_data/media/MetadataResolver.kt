@@ -278,6 +278,34 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
+    /**
+     * Returns a public `https://` cover/thumbnail URL already published by the
+     * media session, or `null` when only a local Bitmap/URI is available.
+     *
+     * Streaming clients such as YouTube Music expose a remote thumbnail rather
+     * than a device-local image. Forwarding that URL directly into the presence
+     * asset lets Discord fetch it, avoiding a decode + Cloudflare re-upload on
+     * every media tick. Only the track-scoped YouTube thumbnail is synthesized
+     * from a video id (never an album/playlist-wide artwork URI, which would
+     * leak the same cover across every track of a playlist).
+     */
+    fun getCoverArtUrl(metadata: MediaMetadata, packageName: String?): String? {
+        val artworkUri = getArtworkUri(metadata)
+        if (artworkUri?.startsWith("https://", ignoreCase = true) == true ||
+            artworkUri?.startsWith("http://", ignoreCase = true) == true
+        ) {
+            return artworkUri
+        }
+
+        if (MediaServiceResolver.isYouTube(packageName)) {
+            val videoId = findVideoIdInMetadata(metadata)
+            if (videoId != null) {
+                return "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+            }
+        }
+        return null
+    }
+
     fun getArtistOrAuthor(metadata: MediaMetadata): String? =
         safeGetString(metadata, MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
             ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_AUTHOR)?.takeIf { it.isNotBlank() }
