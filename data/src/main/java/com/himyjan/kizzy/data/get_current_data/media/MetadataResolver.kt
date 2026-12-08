@@ -3,6 +3,7 @@ package com.himyjan.kizzy.data.get_current_data.media
 import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.media.MediaMetadata
+import com.himyjan.kizzy.data.get_current_data.media.MediaMetadataReader
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
@@ -133,6 +134,9 @@ class MetadataResolver @Inject constructor(
         }
 
         // Metadata keys whose values are non-String types (Long, Bitmap, Rating, etc.).
+        // IS_EXPLICIT is often written as Long (0L / 1L) by YouTube Music / Morphe /
+        // other players; reading it via getString() triggers ClassCastException inside
+        // BaseBundle and a noisy W-level logcat warning.
         private val NON_STRING_METADATA_KEYS = setOf(
             MediaMetadata.METADATA_KEY_DURATION,
             MediaMetadata.METADATA_KEY_NUM_TRACKS,
@@ -145,6 +149,7 @@ class MetadataResolver @Inject constructor(
             MediaMetadata.METADATA_KEY_ALBUM_ART,
             MediaMetadata.METADATA_KEY_ART,
             MediaMetadata.METADATA_KEY_DISPLAY_ICON,
+            MediaMetadataReader.KEY_IS_EXPLICIT,
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_HEIGHT_PX",
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",
         )
