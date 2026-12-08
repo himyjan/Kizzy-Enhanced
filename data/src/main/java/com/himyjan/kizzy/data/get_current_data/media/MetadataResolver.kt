@@ -436,7 +436,20 @@ class MetadataResolver @Inject constructor(
             }
             ?: return null
 
-        return lookupTrackUrlWithCache(providerArtworkCache, providerArtworkInFlight, sourceUrl) {
+        // If the first path segment looks like a hostname (contains a dot), it's likely a
+        // CDN hostname mistakenly placed in the URL path (e.g.
+        // https://soundcloud.com/a-v2.sndcn.com/...). Treat as protocol-relative:
+        // https://a-v2.sndcn.com/...
+        val resolvedUrl = parseSafeUri(sourceUrl)?.let { uri ->
+            val firstSegment = uri.path?.removePrefix("/")?.takeWhile { it != '/' } ?: ""
+            if (firstSegment.contains('.')) {
+                "https://$firstSegment/"
+            } else {
+                sourceUrl
+            }
+        } ?: sourceUrl
+
+        return lookupTrackUrlWithCache(providerArtworkCache, providerArtworkInFlight, resolvedUrl) {
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                 client.get(sourceUrl) {
                     headers.append("User-Agent", DESKTOP_USER_AGENT)
@@ -1450,11 +1463,20 @@ class MetadataResolver @Inject constructor(
                     trimmed.startsWith("http://", ignoreCase = true) -> trimmed
                 trimmed.startsWith("//") -> "https:$trimmed"
                 trimmed.startsWith("/") -> {
-                    val root = parseSafeUri(baseUrl)?.let { u ->
-                        val port = if (u.port > 0) ":${u.port}" else ""
-                        "${u.scheme ?: "https"}://${u.host}$port"
+                    // If the path looks like a hostname (contains a dot), it's likely a
+                    // protocol-relative URL missing the leading "//" (e.g. "/a-v2.sndcdn.com/...").
+                    // Treat it as https://hostname/... instead of resolving against the
+                    // base URL's host, which would produce an invalid URL like
+                    // https://soundcloud.com/a-v2.sndcdn.com/... (404).
+                    if (trimmed.contains('.')) {
+                        "https:${trimmed.replaceFirst("/", "//")}"
+                    } else {
+                        val root = parseSafeUri(baseUrl)?.let { u ->
+                            val port = if (u.port > 0) ":${u.port}" else ""
+                            "${u.scheme ?: "https"}://${u.host}$port"
+                        }
+                        if (root != null) "$root$trimmed" else null
                     }
-                    if (root != null) "$root$trimmed" else null
                 }
                 else -> null
             } ?: continue
@@ -1491,7 +1513,7 @@ class MetadataResolver @Inject constructor(
             val avatar = try {
                 avatarResolver.resolveAvatarUrl(
                     videoId = videoId,
-                    fallbackChannelUrl = video?.channelUrl,
+                    fallbackChannelUrl = video.channelUrl,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -1511,7 +1533,7 @@ class MetadataResolver @Inject constructor(
         val channelUrl = extraValues.firstOrNull { it.isNotBlank() && it.contains("youtube.com", ignoreCase = true) }
             ?: safeGetString(metadata, METADATA_KEY_SOURCE_URL)
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)
-        if (channelUrl?.isNotBlank() == true && channelUrl?.isUsableDirectUrl() == true) {
+        if (channelUrl?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() } != null) {
             val channelAvatar = YouTubeResolver.lookupChannelAvatarByChannelUrl(channelUrl)
             if (channelAvatar != null) {
                 logger.v("MediaImage", "Channel avatar from channel URL $channelUrl -> $channelAvatar")
