@@ -400,19 +400,9 @@ class MetadataResolver @Inject constructor(
 
         return values.asSequence()
             .filter { url ->
-                url.startsWith("http://", ignoreCase = true) ||
-                    url.startsWith("https://", ignoreCase = true)
-            }
-            .filter { url ->
-                val lower = url.lowercase()
-                // Image file extensions
-                lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") ||
-                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".bmp") ||
-                    // Image-related path segments
-                    lower.contains("/image/") || lower.contains("/img/") || lower.contains("/photo/") ||
-                    lower.contains("/cover/") || lower.contains("/art/") || lower.contains("/avatar/") ||
-                    lower.contains("/uploads/") || lower.contains("/media/") ||
-                    lower.contains("/thumbs/") || lower.contains("/static/")
+                (url.startsWith("http://", ignoreCase = true) ||
+                    url.startsWith("https://", ignoreCase = true)) &&
+                    url.isUsableDirectUrl()
             }
             .firstOrNull()
     }
