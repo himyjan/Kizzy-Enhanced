@@ -1438,10 +1438,14 @@ class MediaRpcService : Service(), RpcTargetHost {
             .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
+        // Best practice: the clickable "describe" link (detailsUrl) must point at the
+        // direct song/track/video, never at a channel. Channel links belong only in
+        // stateUrl (playingMedia.stateUrl), so channelUrl is intentionally excluded
+        // from the detailsUrl fallback chain.
         val songLink = YouTubeResolver.primaryMediaUrl(
             playingMedia.mediaUrl,
             playingMedia.albumUrl,
-            playingMedia.channelUrl,
+            null,
         )
         val detailsUrl = songLink?.takeIf { isDirectMediaUrl(it) }
             ?: playingMedia.detailsUrl.takeIf { isDirectMediaUrl(it) }
