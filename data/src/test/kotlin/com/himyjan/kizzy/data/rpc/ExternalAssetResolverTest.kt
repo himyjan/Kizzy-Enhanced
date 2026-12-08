@@ -1,0 +1,397 @@
+package com.himyjan.kizzy.data.rpc
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.json.json
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * Pure-JVM tests for [ExternalAssetResolver] using [MockEngine].
+ *
+ * A controllable [nowMs] clock makes the 429 cooldown, negative-cache TTL, and
+ * expiry deterministic without wall-clock timing or Android dependencies.
+ *
+ * Note: the test client installs [ContentNegotiation] with kotlinx JSON so the resolver
+ * can serialize the request body and deserialize `external_asset_path` responses, and
+ * [HttpTimeout] so per-request `timeout { ... }` blocks are honored.
+ */
+class ExternalAssetResolverTest {
+
+    private val jsonConfig = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private fun credential(
+        applicationId: String = "app-1",
+        authToken: String = "Bearer token-1",
+    ) = DiscordAssetCredential(applicationId, authToken)
+
+    private fun createTestClient(
+        handler: suspend (url: String, method: String) -> Pair<HttpStatusCode, String>,
+    ): HttpClient = HttpClient(MockEngine) {
+        install(ContentNegotiation) {
+            json(jsonConfig)
+        }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 5_000L
+        }
+        engine {
+            addHandler { request ->
+                val (status, body) = handler(request.url.toString(), request.method.value)
+                respond(
+                    content = body,
+                    status = status,
+                    headers = headersOf(
+                        HttpHeaders.ContentType to listOf("application/json"),
+                        // Discord sends Retry-After on 429; harmless on other responses.
+                        HttpHeaders.RetryAfter to listOf("10"),
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `already resolved external key is returned without network calls`() = runTest {
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/unexpected"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { 100_000L },
+        )
+
+        val key = resolver.resolve(
+            imageUrl = "mp:external/already-resolved-id",
+            credentials = listOf(credential()),
+        )
+        assertEquals("mp:external/already-resolved-id", key)
+        assertEquals(0, discordCalls.get())
+        assertEquals(0, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `Discord CDN URLs skip external-assets and return null`() = runTest {
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/unexpected"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { 100_000L },
+        )
+
+        val cdnKey = resolver.resolve(
+            imageUrl = "https://cdn.discordapp.com/attachments/123/456/file.png?ex=abc",
+            credentials = listOf(credential()),
+        )
+        assertNull(cdnKey)
+        assertEquals(0, discordCalls.get())
+        assertEquals(0, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `429 triggers per-appId cooldown and falls back to Cloudflare until cooldown expires`() = runTest {
+        val currentTimeMs = AtomicLong(100_000L)
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+        var discordShouldRateLimit = true
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    if (discordShouldRateLimit) {
+                        HttpStatusCode.TooManyRequests to """{"message":"You are being rate limited.","retry_after":10}"""
+                    } else {
+                        HttpStatusCode.OK to """[{"external_asset_path":"mp:external/from_discord_after_cooldown"}]"""
+                    }
+                }
+
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/from_cloudflare"}"""
+                }
+
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { currentTimeMs.get() },
+        )
+        val creds = listOf(credential("app-1", "Bearer token-1"))
+
+        // 1. First URL: Discord returns 429 with Retry-After: 10s -> fallback to Cloudflare.
+        val firstKey = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            credentials = creds,
+        )
+        assertEquals("mp:external/from_cloudflare", firstKey)
+        assertEquals(1, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+
+        // 2. Advance 5s (still inside the 10s cooldown): skips Discord entirely, hits Cloudflare directly.
+        currentTimeMs.addAndGet(5_000L)
+        val secondKey = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/def456/hqdefault.jpg",
+            credentials = creds,
+        )
+        assertEquals("mp:external/from_cloudflare", secondKey)
+        assertEquals(1, discordCalls.get()) // Cooldown prevented another Discord call
+        assertEquals(2, cloudflareCalls.get())
+
+        // 3. Advance past the cooldown; Discord now succeeds, so no Cloudflare fallback is needed.
+        currentTimeMs.addAndGet(6_000L)
+        discordShouldRateLimit = false
+        val thirdKey = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/ghi789/hqdefault.jpg",
+            credentials = creds,
+        )
+        assertEquals("mp:external/from_discord_after_cooldown", thirdKey)
+        assertEquals(2, discordCalls.get())
+        assertEquals(2, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `429 rotates to next credential before falling back to Cloudflare`() = runTest {
+        val currentTimeMs = AtomicLong(400_000L)
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+        var app1ShouldRateLimit = true
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    // Only app-1 is rate limited; app-2 succeeds.
+                    if (url.contains("/applications/app-1/") && app1ShouldRateLimit) {
+                        HttpStatusCode.TooManyRequests to """{"message":"rate limited","retry_after":10}"""
+                    } else {
+                        HttpStatusCode.OK to """[{"external_asset_path":"mp:external/from_app2"}]"""
+                    }
+                }
+
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/from_cloudflare"}"""
+                }
+
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { currentTimeMs.get() },
+        )
+        // app-1 first (rate limited), app-2 second (succeeds) -> rotation avoids Cloudflare.
+        val creds = listOf(
+            credential("app-1", "Bearer token-1"),
+            credential("app-2", "Bearer token-2"),
+        )
+
+        val key = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            credentials = creds,
+        )
+        assertEquals("mp:external/from_app2", key)
+        assertEquals(2, discordCalls.get()) // app-1 (429) + app-2 (success)
+        assertEquals(0, cloudflareCalls.get()) // No fallback needed
+
+        client.close()
+    }
+
+    @Test
+    fun `all credentials cooldown then Cloudflare fallback`() = runTest {
+        val currentTimeMs = AtomicLong(500_000L)
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    HttpStatusCode.TooManyRequests to """{"message":"rate limited","retry_after":10}"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/from_cloudflare"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { currentTimeMs.get() },
+        )
+        val creds = listOf(
+            credential("app-1", "Bearer token-1"),
+            credential("app-2", "Bearer token-2"),
+        )
+
+        // Both credentials rate limited -> Cloudflare fallback.
+        val key = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            credentials = creds,
+        )
+        assertEquals("mp:external/from_cloudflare", key)
+        assertEquals(2, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `failed URL is negative cached and concurrent requests are coalesced`() = runTest {
+        val currentTimeMs = AtomicLong(200_000L)
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    HttpStatusCode.InternalServerError to ""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.BadGateway to ""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            failureCacheTtlMs = 45_000L,
+            nowMs = { currentTimeMs.get() },
+        )
+
+        val badUrl = "https://example.com/broken.png"
+        val creds = listOf(credential())
+
+        // Start both coroutines concurrently so they overlap and share a single in-flight request.
+        val callA = async { resolver.resolve(badUrl, creds) }
+        val callB = async { resolver.resolve(badUrl, creds) }
+
+        assertNull(callA.await())
+        assertNull(callB.await())
+        assertEquals(1, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+
+        // Within failureCacheTtlMs, the cached failure returns null without hitting the network.
+        currentTimeMs.addAndGet(10_000L)
+        assertNull(resolver.resolve(badUrl, creds))
+        assertEquals(1, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+
+        // After the TTL expires, both endpoints are retried once more.
+        currentTimeMs.addAndGet(40_000L)
+        assertNull(resolver.resolve(badUrl, creds))
+        assertEquals(2, discordCalls.get())
+        assertEquals(2, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `empty credentials skips direct Discord and uses Cloudflare`() = runTest {
+        val currentTimeMs = AtomicLong(600_000L)
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    // Should never be reached when credentials are empty.
+                    HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to "mp:external/from_cloudflare_no_auth"
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { currentTimeMs.get() },
+        )
+
+        val key = resolver.resolve(
+            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            credentials = emptyList(),
+        )
+        assertEquals("mp:external/from_cloudflare_no_auth", key)
+        assertEquals(0, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+
+        client.close()
+    }
+}

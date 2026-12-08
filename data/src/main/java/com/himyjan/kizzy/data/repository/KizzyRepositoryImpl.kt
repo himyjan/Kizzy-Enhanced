@@ -18,8 +18,9 @@ import com.himyjan.kizzy.data.remote.ImgurApiService
 import com.himyjan.kizzy.data.remote.toGame
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.rpc.DiscordAssetKeyResolver
+import com.himyjan.kizzy.data.rpc.DiscordAssetCredential
+import com.himyjan.kizzy.data.rpc.ExternalAssetResolver
 import com.himyjan.kizzy.data.utils.toAttachmentAsset
-import com.himyjan.kizzy.data.utils.toExternalAsset
 import com.himyjan.kizzy.data.utils.toImageURL
 import com.himyjan.kizzy.domain.model.Contributor
 import com.himyjan.kizzy.domain.model.Game
@@ -45,22 +46,27 @@ import kotlinx.serialization.json.Json
 private val UPDATE_CHECK_COOLDOWN = 1.hours
 
 /**
- * Default implementation of [KizzyRepository] backed by Ktor remote services,
- * shared preferences, and `kotlinx.serialization`.
+ * Repository implementation backed by Ktor remote endpoints, SharedPreferences (DataStore),
+ * and `kotlinx.serialization`.
  *
- * [elapsedRealtimeMs] is injectable so unit tests can provide a deterministic
- * clock instead of relying on Android framework classes that are unavailable
- * on plain JVM.
+ * Image resolution now goes through [ExternalAssetResolver], which prefers a direct call to
+ * Discord `POST /api/v9/applications/{app_id}/external-assets` and falls back to the
+ * Cloudflare Worker endpoint on 401/403/429/5xx, network failure, or an empty/invalid path.
+ * The shared [DiscordAssetKeyResolver] (`assetKeyResolver`) keeps LRU caching and
+ * single-flight deduplication so the same URL is never re-resolved on every presence tick.
+ *
+ * Injecting [elapsedRealtimeMs] keeps time-based caches and cooldowns deterministic in JVM
+ * unit tests without depending on Android clock APIs.
  */
 class KizzyRepositoryImpl @Inject constructor(
     private val api: ApiService,
     private val imgurApi: ImgurApiService,
     private val json: Json,
+    private val externalAssetResolver: ExternalAssetResolver,
     private val elapsedRealtimeMs: () -> Long = System::currentTimeMillis,
 ) : KizzyRepository {
 
-    // Singleton-scoped resolver keeps the LRU cache and single-flight map alive
-    // across presence ticks instead of recreating them per image request.
+    // Shared across presence updates: LRU cache + single-flight deduplication for resolved keys.
     private val assetKeyResolver = DiscordAssetKeyResolver(
         maxCacheEntries = 128,
         uploadTimeoutMs = 5_000L,
@@ -68,7 +74,7 @@ class KizzyRepositoryImpl @Inject constructor(
         resolveExternalKey = { url -> resolveExternalAssetKey(url) },
     )
 
-    // In-memory cache for the games list to prevent repeated games.json fetches.
+    // Guards reads/writes of the in-memory games cache.
     private val gamesCacheMutex = Mutex()
 
     @Volatile
@@ -82,27 +88,102 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Resolves an external image URL to a Discord asset key via the worker's
-     * `/image?url=` endpoint. The worker fetches the image server-side and returns
-     * a signed `mp:external/<id>` key — no image bytes are downloaded or uploaded
-     * by this device. The result is cached by [assetKeyResolver], so this is called
-     * at most once per distinct URL rather than on every presence tick.
+     * Builds the Discord credential pool used to call
+     * `POST /api/v9/applications/{app_id}/external-assets`, in priority order:
+     *
+     * 1. The currently active custom application ID (if configured) paired with the
+     *    current connection token.
+     * 2. The OAuth2 client ID (current connection) paired with the current connection token.
+     * 3. Any other saved OAuth2 applications that already have non-blank tokens and
+     *    distinct application IDs.
+     *
+     * When direct Discord is rate-limited (429) on one applicationId,
+     * [ExternalAssetResolver] records a per-applicationId cooldown and rotates to the next
+     * already-authenticated credential before falling back to Cloudflare.
+     *
+     * Returns an empty list when no usable token exists, in which case only Cloudflare
+     * (if configured) is attempted.
+     */
+    private fun resolveCurrentCredentials(): List<DiscordAssetCredential> {
+        val credentials = mutableListOf<DiscordAssetCredential>()
+        val seenAppIds = HashSet<String>()
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val authToken = resolveCurrentAuthToken() ?: return emptyList()
+
+        fun add(appId: String?, token: String) {
+            val id = appId?.trim()?.takeIf { it.isNotEmpty() } ?: return
+            if (seenAppIds.add(id)) {
+                credentials += DiscordAssetCredential(id, token)
+            }
+        }
+
+        // 1. Currently active custom application ID.
+        add(Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""], authToken)
+
+        // 2. OAuth2 client ID (current connection).
+        if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
+            add(Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""], authToken)
+        }
+
+        // 3. Other configured OAuth apps with tokens (deduplicated by applicationId).
+        for (app in Prefs.getConfiguredOAuthApps()) {
+            if (app.token.isNotBlank() && app.appId.isNotBlank()) {
+                add(app.appId, app.token)
+            }
+        }
+
+        return credentials
+    }
+
+    /**
+     * Resolves the Authorization header value for the current connection mode:
+     * - OAuth2: `Bearer <access_token>` from [Prefs.DISCORD_OAUTH2_ACCESS_TOKEN].
+     * - Gateway/local: the raw [Prefs.TOKEN].
+     *
+     * Returns null when no usable token exists, which lets [ExternalAssetResolver] skip
+     * the direct Discord call and fall straight through to Cloudflare.
+     */
+    private fun resolveCurrentAuthToken(): String? {
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        return if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
+            val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim()
+            if (oauthToken.isNotEmpty()) "Bearer $oauthToken" else null
+        } else {
+            Prefs[Prefs.TOKEN, ""].trim().takeIf { it.isNotEmpty() }
+        }
+    }
+
+    /**
+     * Resolves an external image URL to a Discord asset key via [ExternalAssetResolver].
+     *
+     * Direct Discord is attempted first across the credential pool (custom app ID, current
+     * OAuth2 client ID, then other saved OAuth apps). On 401/403/429/5xx, network failure,
+     * or an empty/invalid path, resolution automatically rotates to the next credential and
+     * finally falls back to the Cloudflare Worker endpoint. Blank results are rejected so
+     * invalid asset keys are never cached or returned.
      */
     private suspend fun resolveExternalAssetKey(url: String): String? {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return null
 
-        val response = api.getImage(trimmedUrl).getOrNull() ?: return null
-        if (!response.status.isSuccess()) return null
+        val resolved = externalAssetResolver.resolve(
+            imageUrl = trimmedUrl,
+            credentials = resolveCurrentCredentials(),
+        )?.trim()
 
-        return response.toExternalAsset()
+        return resolved?.takeIf { it.isNotEmpty() }
     }
 
+    /**
+     * Resolves a remote image URL to a Discord asset key. Propagates
+     * [CancellationException] so coroutine cancellation is never swallowed; any other
+     * exception yields null and lets the caller fall back to a known-good asset.
+     */
     override suspend fun getImage(url: String): String? = withContext(Dispatchers.IO) {
         val trimmed = url.trim()
         if (trimmed.isEmpty()) return@withContext null
         try {
-            assetKeyResolver.resolve(trimmed)
+            assetKeyResolver.resolve(trimmed)?.trim()?.takeIf { it.isNotEmpty() }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -110,8 +191,13 @@ class KizzyRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Uploads a local file: when Imgur is enabled, uploads to Imgur first, then resolves the
+     * public URL to an external asset key; otherwise uploads directly via
+     * [ApiService.uploadImage] and converts the response to an attachment asset string.
+     */
     override suspend fun uploadImage(file: File): String? = withContext(Dispatchers.IO) {
-        if (!file.exists() || !file.isFile) return@withContext null
+        if (!file.exists() || !file.isFile || file.length() <= 0L) return@withContext null
         try {
             if (Prefs[Prefs.USE_IMGUR, false]) {
                 val clientId = Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID]
@@ -124,10 +210,13 @@ class KizzyRepositoryImpl @Inject constructor(
                     ?.trim()
                     ?.takeIf { it.isNotEmpty() }
                     ?: return@withContext null
-                assetKeyResolver.resolve(uploadedUrl)
+                assetKeyResolver.resolve(uploadedUrl)?.trim()?.takeIf { it.isNotEmpty() }
             } else {
-                // Direct file uploads return an attachment payload parsed by toAttachmentAsset().
-                api.uploadImage(file).getOrNull()?.toAttachmentAsset()?.trim()?.takeIf { it.isNotEmpty() }
+                api.uploadImage(file)
+                    .getOrNull()
+                    ?.toAttachmentAsset()
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
             }
         } catch (e: CancellationException) {
             throw e
@@ -136,11 +225,20 @@ class KizzyRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Returns the parsed games catalog from the 1-hour in-memory cache when valid,
+     * falling back to an empty list on network or parse errors.
+     */
     override suspend fun getGames(): List<Game> = withContext(Dispatchers.IO) {
-        // Return cached games if still valid (1-hour TTL).
         val now = elapsedRealtimeMs()
-        val cachedSnapshot = gamesCacheMutex.withLock { cachedGames }
-        if (cachedSnapshot != null && now < gamesCacheExpiresAtMs) {
+        val cachedSnapshot = gamesCacheMutex.withLock {
+            if (cachedGames != null && now < gamesCacheExpiresAtMs) {
+                cachedGames
+            } else {
+                null
+            }
+        }
+        if (cachedSnapshot != null) {
             return@withContext cachedSnapshot
         }
 
@@ -188,8 +286,10 @@ class KizzyRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Checks for app updates unless skipped by the 1-hour cooldown window or overridden by [force].
+     */
     override suspend fun checkForUpdate(force: Boolean): Release = withContext(Dispatchers.IO) {
-        // Cooldown guard: skip network fetch if checked recently (unless forced).
         if (!force) {
             val lastCheck = Prefs.getLastUpdateCheckMillis()
             val now = elapsedRealtimeMs()
@@ -205,7 +305,6 @@ class KizzyRepositoryImpl @Inject constructor(
             val release = api.checkForUpdate().getOrNull()?.releaseBody()
                 ?: Prefs.getSavedLatestRelease()
                 ?: Release()
-            // Record successful check time.
             Prefs.saveLastUpdateCheckMillis(elapsedRealtimeMs())
             release
         } catch (e: CancellationException) {
@@ -217,8 +316,8 @@ class KizzyRepositoryImpl @Inject constructor(
 }
 
 /**
- * Parses a GitHub release response on HTTP 200 and caches it in [Prefs],
- * falling back to the last saved release on non-200 or decode failure.
+ * Decodes a GitHub release response on HTTP 200 and persists it to [Prefs],
+ * returning the previously saved release or an empty [Release] on failure.
  */
 suspend fun HttpResponse.releaseBody(): Release {
     return if (this.status.value == HttpStatusCode.OK.value) {
