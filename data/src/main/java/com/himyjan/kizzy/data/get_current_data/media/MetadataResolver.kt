@@ -63,6 +63,7 @@ class MetadataResolver @Inject constructor(
             shortUrlRedirectCache.clear()
             soundCloudSearchTrackCache.clear()
             streetVoiceSearchTrackCache.clear()
+            streetVoiceSearchAvatarCache.clear()
         } else {
             val now = System.currentTimeMillis()
             evictExpired(streetVoiceAvatarCache, now, AVATAR_CACHE_TTL_MS)
@@ -72,6 +73,7 @@ class MetadataResolver @Inject constructor(
             evictExpired(shortUrlRedirectCache, now, SHORT_LINK_CACHE_TTL_MS)
             evictExpired(soundCloudSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
+            evictExpired(streetVoiceSearchAvatarCache, now, AVATAR_CACHE_TTL_MS)
         }
     }
 
@@ -187,9 +189,12 @@ class MetadataResolver @Inject constructor(
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
+    /** Search-page avatar URLs keyed by the normalized (artist + title) query. */
+    private val streetVoiceSearchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val streetVoiceSearchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
     private val providerArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val providerArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -1094,6 +1099,94 @@ class MetadataResolver @Inject constructor(
         }
     }
 
+    /**
+     * Extracts candidate profile avatars directly from a StreetVoice search results
+     * page. The site's search results contain profile avatars (`akstatic.streetvoice.com/
+     * profile_images/...`) even when no `/songs/...` links are present — a search for
+     * "KNOWTIS 03. Baggy Pants" returns the KNOWTIS artist card with its avatar but
+     * zero song links. Harvesting the avatar here lets the small "channel icon" render
+     * even though the track URL lookup fails.
+     *
+     * Results are scored so the artist whose name best matches the query wins.
+     */
+    private fun extractStreetVoiceAvatarFromSearchHtml(
+        html: String,
+        query: String,
+    ): String? {
+        val cleanedHtml = html.replace("\\/", "/").replace("&amp;", "&")
+        val pattern = Regex(
+            """<a\s+href="(/[A-Za-z0-9._-]+/)"[^>]*>\s*<img\s+src="([^"]+)"[^>]*alt="([^"]*)"""",
+            RegexOption.IGNORE_CASE,
+        )
+        val tokens = query.lowercase()
+            .split(Regex("[\\s,._-]+"))
+            .filter { it.length > 1 }
+            .toSet()
+        if (tokens.isEmpty()) return null
+
+        data class Candidate(val url: String, val score: Int)
+        val candidates = pattern.findAll(cleanedHtml).mapNotNull { match ->
+            val username = match.groupValues[1].trim('/').lowercase()
+            val displayName = htmlUnescape(match.groupValues[3]).lowercase()
+            val rawUrl = decodeUrlIfNeeded(match.groupValues[2]).trim()
+            if (!rawUrl.contains("streetvoice.com/profile_images/", ignoreCase = true)) return@mapNotNull null
+            if (!rawUrl.isUsableDirectUrl()) return@mapNotNull null
+            val haystack = "$username $displayName"
+            val score = tokens.sumOf { token ->
+                when {
+                    username == token || displayName == token -> 3
+                    haystack.contains(token) -> 1
+                    else -> 0
+                }
+            }
+            if (score == 0) null else Candidate(rawUrl, score)
+        }
+        // Highest-scoring artist card; ties keep the first result the site returned.
+        return candidates.maxByOrNull { it.score }?.url
+    }
+
+    private fun htmlUnescape(value: String): String = value
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+
+    /** Looks up the channel avatar using the same search query used for track URLs. */
+    private suspend fun lookupStreetVoiceAvatarByQuery(query: String): String? {
+        val key = query.lowercase()
+        cacheGet(streetVoiceSearchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it }
+        val existing = streetVoiceSearchAvatarInFlight[key]
+        if (existing != null) return existing.await()
+
+        val deferred = CompletableDeferred<String?>()
+        val raced = streetVoiceSearchAvatarInFlight.putIfAbsent(key, deferred)
+        if (raced != null) return raced.await()
+
+        try {
+            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                client.get("https://streetvoice.com/search/") {
+                    parameter("q", query)
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7")
+                }.bodyAsText()
+            }
+            val avatar = html?.let { extractStreetVoiceAvatarFromSearchHtml(it, query) }
+            if (avatar != null) cachePut(streetVoiceSearchAvatarCache, key, avatar)
+            deferred.complete(avatar)
+            return avatar
+        } catch (e: CancellationException) {
+            deferred.cancel(e)
+            throw e
+        } catch (e: Exception) {
+            logger.v("MediaImage", "StreetVoice search avatar lookup failed for '$query': ${e.message}")
+            deferred.complete(null)
+            return null
+        } finally {
+            streetVoiceSearchAvatarInFlight.remove(key, deferred)
+        }
+    }
+
     private fun extractFirstStreetVoiceTrackUrlFromHtml(html: String): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
         val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
@@ -1425,8 +1518,21 @@ class MetadataResolver @Inject constructor(
             ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("streetvoice.com", ignoreCase = true) && it.isUsableDirectUrl() }
             ?: lookupStreetVoiceTrackUrlByMetadata(metadata)
 
-        val channelId = extractStreetVoiceChannelId(sourceUrl) ?: return null
-        return lookupStreetVoiceAvatar(channelId)
+        // A profile URL gives the most accurate avatar via the profile page.
+        val channelId = extractStreetVoiceChannelId(sourceUrl)
+        if (channelId != null) {
+            lookupStreetVoiceAvatar(channelId)?.let { return it }
+        }
+
+        // StreetVoice search results often contain no /songs/ link at all (e.g. a
+        // track title search returns artist cards only), so the profile URL above
+        // is unavailable. Harvest the artist avatar directly from the search HTML.
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
+        if (title.isEmpty() && artist.isEmpty()) return null
+        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
+        logger.v("MediaImage", "StreetVoice search avatar fallback for '$query'")
+        return lookupStreetVoiceAvatarByQuery(query)
     }
 
     private fun extractStreetVoiceChannelId(url: String?): String? {
