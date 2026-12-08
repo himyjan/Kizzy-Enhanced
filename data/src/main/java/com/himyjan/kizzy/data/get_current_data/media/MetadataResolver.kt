@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -108,6 +110,8 @@ class MetadataResolver @Inject constructor(
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
+        /** Misses are cached briefly so a track with no listing is not re-searched every tick. */
+        private const val TRACK_LOOKUP_NEGATIVE_TTL_MS = 10L * 60L * 1_000L
         private const val HTML_LOOKUP_TIMEOUT_MS = 15_000L
         private const val MAX_CACHE_ENTRIES = 128
         private const val CHANNEL_ID_PREFIX = "UC"
@@ -204,6 +208,14 @@ class MetadataResolver @Inject constructor(
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
 
+    /** Concurrent callers for the same search query share one HTTP request. */
+    private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+
+    /** Artwork URLs harvested from provider page HTML (og:image). */
+    private val providerArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val providerArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+
     private data class CachedStringEntry(val value: String?, val timestamp: Long)
 
     private fun cacheGet(
@@ -236,6 +248,57 @@ class MetadataResolver @Inject constructor(
             }
         }
         map[key] = CachedStringEntry(value, now)
+    }
+
+    /**
+     * Runs a provider search with positive/negative caching and per-query
+     * single-flight deduplication.
+     *
+     * A track with no search result used to be re-queried on every presence tick
+     * (and several times within one payload build), adding latency and failed
+     * network calls. Misses are now cached briefly and concurrent lookups for the
+     * same query share one request.
+     */
+    private suspend fun lookupTrackUrlWithCache(
+        cache: ConcurrentHashMap<String, CachedStringEntry>,
+        inFlight: ConcurrentHashMap<String, Deferred<String?>>,
+        query: String,
+        loader: suspend () -> String?,
+    ): String? {
+        val key = query.lowercase()
+        val now = System.currentTimeMillis()
+        val cached = cache[key]
+        if (cached != null) {
+            val ttl = if (cached.value.isNullOrBlank()) {
+                TRACK_LOOKUP_NEGATIVE_TTL_MS
+            } else {
+                TRACK_LOOKUP_CACHE_TTL_MS
+            }
+            if (now - cached.timestamp <= ttl) return cached.value?.takeIf { it.isUsableDirectUrl() }
+            cache.remove(key, cached)
+        }
+
+        inFlight[key]?.let { return it.await() }
+        val deferred = CompletableDeferred<String?>()
+        val raced = inFlight.putIfAbsent(key, deferred)
+        if (raced != null) return raced.await()
+
+        try {
+            val result = loader()?.takeIf { it.isUsableDirectUrl() }
+            cache[key] = CachedStringEntry(result, System.currentTimeMillis())
+            deferred.complete(result)
+            return result
+        } catch (e: CancellationException) {
+            deferred.cancel(e)
+            throw e
+        } catch (_: Exception) {
+            // Treat transient failures as a short-lived miss so retries are bounded.
+            cache[key] = CachedStringEntry(null, System.currentTimeMillis())
+            deferred.complete(null)
+            return null
+        } finally {
+            inFlight.remove(key, deferred)
+        }
     }
 
     // --- Safe metadata & artwork readers ---
@@ -304,6 +367,43 @@ class MetadataResolver @Inject constructor(
             }
         }
         return null
+    }
+
+    /**
+     * Last-resort artwork harvest from a provider page for any host in [MEDIA_HOSTS].
+     *
+     * Only call this when the notification/session provided no artwork bitmap or
+     * URL — otherwise the page fetch would be wasted work. Uses the track/media
+     * URL already present in metadata (never the search endpoint), caches the
+     * result (including misses) and deduplicates concurrent lookups.
+     *
+     * @return a public https:// og:image/twitter:image URL, or null when nothing
+     *   usable was found.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    suspend fun harvestProviderArtworkUrl(
+        metadata: MediaMetadata,
+        packageName: String?,
+    ): String? {
+        val sourceUrl = firstMetadataUrl(metadata)
+            ?.takeIf {
+                it.isUsableDirectUrl() &&
+                    !it.contains("/search", ignoreCase = true) &&
+                    it.matchesAnyMediaHost()
+            }
+            ?: return null
+
+        return lookupTrackUrlWithCache(providerArtworkCache, providerArtworkInFlight, sourceUrl) {
+            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                client.get(sourceUrl) {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+            } ?: return@lookupTrackUrlWithCache null
+
+            extractChannelIconUrlFromHtml(html, sourceUrl)
+                ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+        }
     }
 
     fun getArtistOrAuthor(metadata: MediaMetadata): String? =
@@ -982,31 +1082,18 @@ class MetadataResolver @Inject constructor(
         if (title.isEmpty() && artist.isEmpty()) return null
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
-        val cacheKey = query.lowercase()
-        cacheGet(soundCloudSearchTrackCache, cacheKey, TRACK_LOOKUP_CACHE_TTL_MS)?.let { cached ->
-            return cached.takeIf { it.isUsableDirectUrl() }
-        }
-
-        return try {
+        return lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, query) {
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                 client.get("https://soundcloud.com/search/sounds") {
                     parameter("q", query)
                     headers.append("User-Agent", DESKTOP_USER_AGENT)
                     headers.append("Accept-Language", "en-US,en;q=0.9")
                 }.bodyAsText()
-            } ?: return null
+            } ?: return@lookupTrackUrlWithCache null
 
             val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
             logger.d("SoundCloud", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
-            if (resolvedTrack != null) {
-                cachePut(soundCloudSearchTrackCache, cacheKey, resolvedTrack, TRACK_LOOKUP_CACHE_TTL_MS)
-            }
             resolvedTrack
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MetadataResolver", "SoundCloud track lookup failed for '$query': ${e.message}")
-            null
         }
     }
 
@@ -1041,31 +1128,18 @@ class MetadataResolver @Inject constructor(
         if (title.isEmpty() && artist.isEmpty()) return null
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
-        val cacheKey = query.lowercase()
-        cacheGet(streetVoiceSearchTrackCache, cacheKey, TRACK_LOOKUP_CACHE_TTL_MS)?.let { cached ->
-            return cached.takeIf { it.isUsableDirectUrl() }
-        }
-
-        return try {
+        return lookupTrackUrlWithCache(streetVoiceSearchTrackCache, streetVoiceSearchInFlight, query) {
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                 client.get("https://streetvoice.com/search/") {
                     parameter("q", query)
                     headers.append("User-Agent", DESKTOP_USER_AGENT)
                     headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7")
                 }.bodyAsText()
-            } ?: return null
+            } ?: return@lookupTrackUrlWithCache null
 
             val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html)
             logger.d("StreetVoice", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
-            if (resolvedTrack != null) {
-                cachePut(streetVoiceSearchTrackCache, cacheKey, resolvedTrack, TRACK_LOOKUP_CACHE_TTL_MS)
-            }
             resolvedTrack
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MetadataResolver", "StreetVoice track lookup failed for '$query': ${e.message}")
-            null
         }
     }
 
@@ -1224,7 +1298,10 @@ class MetadataResolver @Inject constructor(
                 getSoundCloudChannelAvatarUrl(metadata, packageName)?.let { return it }
         }
 
-        val profileUrl = getArtistUrl(metadata, packageName)
+        // Reuse the artist URL the caller already resolved instead of calling
+        // getArtistUrl() again — for SoundCloud that would re-run the track search.
+        val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
+            ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues)
             ?: return null
         if (!profileUrl.isUsableDirectUrl()) return null
@@ -1452,18 +1529,21 @@ class MetadataResolver @Inject constructor(
 
     private fun extractStreetVoiceAvatarFromHtml(html: String): String? {
         val cleanedHtml = html.replace("\\/", "/").replace("&amp;", "&")
-        val patterns = listOf(
+        val absolutePatterns = listOf(
             Regex("""https://akstatic\.streetvoice\.com/profile_images/[^\s"'<>\\]+"""),
             Regex("""https://streetvoice\.com/profile_images/[^\s"'<>\\]+"""),
-            Regex("""["'](/profile_images/[^"']+)["']"""),
         )
-        for (pattern in patterns) {
+        for (pattern in absolutePatterns) {
             val rawUrl = pattern.find(cleanedHtml)?.value ?: continue
-            val normalized = if (rawUrl.startsWith("/")) "https://streetvoice.com$rawUrl" else rawUrl
-            val cleaned = normalized.trimEnd(',', ';', ')', '"', '\'')
+            val cleaned = rawUrl.trimEnd(',', ';', ')', '"', '\'')
             if (cleaned.isUsableDirectUrl()) return cleaned
         }
-        return null
+        // The relative-path regex must use group 1: match.value includes the quotes,
+        // which made the URL unusable and silently dropped relative avatars.
+        val relativePath = Regex("""["'](/profile_images/[^"']+)["']""")
+            .find(cleanedHtml)?.groupValues?.getOrNull(1) ?: return null
+        val normalized = "https://streetvoice.com$relativePath"
+        return normalized.takeIf { it.isUsableDirectUrl() }
     }
 
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
@@ -1870,6 +1950,21 @@ class MetadataResolver @Inject constructor(
 
     private fun String.isUsableDirectUrl(): Boolean =
         isValidMediaUrl() && !isSearchUrl() && !isNonMediaStaticPageUrl()
+
+    /**
+     * True when [this] points at any supported media host in [MEDIA_HOSTS].
+     * Handles hosts that include a path (e.g. `amazon.com/music`) by comparing
+     * the full `host + path` target as well as the bare host.
+     */
+    private fun String.matchesAnyMediaHost(): Boolean {
+        val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
+        val fullTarget = "$host${uri.path.orEmpty()}"
+        return MEDIA_HOSTS.any { allowed ->
+            val clean = allowed.removePrefix("www.")
+            host == clean || host.endsWith(".$clean") || fullTarget.startsWith(clean)
+        }
+    }
 
     private fun String.isNonMediaStaticPageUrl(): Boolean {
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false

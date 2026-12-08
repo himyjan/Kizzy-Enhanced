@@ -509,4 +509,96 @@ class MetadataResolverTest {
         assertNull("Oldest timestamp entry key-0 should be evicted first", map["key-0"])
         assertNotNull("Newer entry key-1 should remain", map["key-1"])
     }
+
+    // --- Provider search: negative cache + single-flight ---
+
+    @Test
+    fun `soundcloud search miss is cached and concurrent lookups share one request`() = runBlocking {
+        var searchCalls = 0
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler { request ->
+                    if (request.url.encodedPath.contains("/search/sounds")) searchCalls++
+                    respond(
+                        content = "<html><body>no results</body></html>",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+                }
+            }
+        }
+        val searchResolver = MetadataResolver(logger = logger, client = client)
+        val meta = mockMetadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Missing Track",
+                MediaMetadata.METADATA_KEY_ARTIST to "Unknown Artist",
+            ),
+        )
+
+        val first = searchResolver.getDirectMediaUrl(meta, "com.soundcloud.android")
+        val second = searchResolver.getDirectMediaUrl(meta, "com.soundcloud.android")
+
+        // getDirectMediaUrl falls back to a URL synthesized from artist/title, but the
+        // failed search itself must not be repeated on every tick.
+        assertNotNull(first)
+        assertNotNull(second)
+        assertEquals("A failed search must not be repeated on every tick", 1, searchCalls)
+        client.close()
+    }
+
+    // --- HTML artwork harvest (last resort) ---
+
+    @Test
+    fun `harvestProviderArtworkUrl extracts og image from provider page`() = runBlocking {
+        val artworkUrl = "https://i1.sndcdn.com/artworks-abc123-large.jpg"
+        var pageCalls = 0
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler { request ->
+                    pageCalls++
+                    respond(
+                        content = """<meta property="og:image" content="$artworkUrl" />""",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+                }
+            }
+        }
+        val harvestResolver = MetadataResolver(logger = logger, client = client)
+        val meta = mockMetadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Sample Track",
+                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator/sample-track",
+            ),
+        )
+
+        assertEquals(artworkUrl, harvestResolver.harvestProviderArtworkUrl(meta, "com.soundcloud.android"))
+        assertEquals(1, pageCalls)
+        client.close()
+    }
+
+    @Test
+    fun `harvestProviderArtworkUrl skips search result pages`() = runBlocking {
+        var pageCalls = 0
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler {
+                    pageCalls++
+                    respond(
+                        content = """<meta property="og:image" content="https://cdn.example.com/x.jpg" />""",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+                }
+            }
+        }
+        val harvestResolver = MetadataResolver(logger = logger, client = client)
+        val meta = mockMetadata(
+            mapOf("android.media.metadata.SOURCE_URL" to "https://soundcloud.com/search/sounds?q=abc"),
+        )
+
+        assertNull(harvestResolver.harvestProviderArtworkUrl(meta, "com.soundcloud.android"))
+        assertEquals(0, pageCalls)
+        client.close()
+    }
 }

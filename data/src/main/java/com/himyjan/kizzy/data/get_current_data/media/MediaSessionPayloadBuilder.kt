@@ -329,7 +329,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         return null
     }
 
-    private fun resolveCoverArt(
+    private suspend fun resolveCoverArt(
         showCoverArt: Boolean,
         metadata: MediaMetadata,
         pkg: String,
@@ -382,7 +382,18 @@ class MediaSessionPayloadBuilder @Inject constructor(
                     ) to decoded
                 }
             }
-            return artworkUri.toRpcImage() to null
+            // http(s) artwork URIs are already handled by getCoverArtUrl above.
+        }
+
+        // Last resort: harvest a public og:image URL from the provider page
+        // (SoundCloud/StreetVoice). This only runs when the notification and
+        // metadata supplied no artwork, so it never adds work for tracks whose
+        // cover is already available locally.
+        val harvested = metadataResolver.harvestProviderArtworkUrl(metadata, pkg)
+        val harvestedImage = harvested?.takeIf { it.isNotBlank() }?.toRpcImage()
+        if (harvestedImage != null) {
+            logger.v("MediaImage", "'$title': harvested artwork URL $harvested for $pkg")
+            return harvestedImage to null
         }
 
         return null to null
