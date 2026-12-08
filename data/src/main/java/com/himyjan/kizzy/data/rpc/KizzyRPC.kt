@@ -12,6 +12,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.media.session.PlaybackState
+import com.himyjan.kizzy.data.utils.isValidDiscordExternalAssetKey
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
@@ -56,7 +57,7 @@ private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): Stri
  * Normalizes asset strings for presence payloads.
  * Remote `http(s)://` URLs pass straight through without uploading.
  */
-private fun String.safeDiscordAsset(): String? {
+internal fun String.safeDiscordAsset(): String? {
     val trimmed = trim()
     if (trimmed.isEmpty()) return null
 
@@ -66,8 +67,11 @@ private fun String.safeDiscordAsset(): String? {
 
         trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
 
+        // Discord's canonical external key embeds the source URL
+        // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.
+        // Validate the asset ID instead of rejecting any key with an embedded URL.
         trimmed.startsWith("mp:external/", ignoreCase = true) ->
-            trimmed.takeIf { !it.contains("/http", ignoreCase = true) }
+            trimmed.takeIf { isValidDiscordExternalAssetKey(it) }
 
         else -> {
             if (trimmed.length >= 4 && trimmed.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
