@@ -13,6 +13,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -24,13 +25,27 @@ class RpcImageTest {
     private val repository = mockk<KizzyRepository>(relaxed = true)
 
     @Test
-    fun externalImageForwardsHttpsUrlWithoutUpload() = runTest {
+    fun externalImageResolvesHttpsUrlThroughRepository() = runTest {
         val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        val assetKey = "mp:external/dQw4w9WgXcQ"
+
+        coEvery { repository.getImage(url) } returns assetKey
 
         val resolved = RpcImage.ExternalImage(url).resolveImage(repository)
 
-        assertEquals(url, resolved)
-        coVerify(exactly = 0) { repository.getImage(any()) }
+        assertEquals(assetKey, resolved)
+        coVerify(exactly = 1) { repository.getImage(url) }
+    }
+
+    @Test
+    fun externalImageReturnsNullWhenHttpsUrlResolutionFails() = runTest {
+        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        coEvery { repository.getImage(url) } returns null
+
+        val resolved = RpcImage.ExternalImage(url).resolveImage(repository)
+
+        assertNull(resolved)
+        coVerify(exactly = 1) { repository.getImage(url) }
     }
 
     @Test
@@ -44,17 +59,18 @@ class RpcImageTest {
     }
 
     @Test
-    fun channelAvatarHttpsUrlIsForwardedDirectly() = runTest {
-        // The channel icon is a public https URL (yt3.ggpht.com). It must reach
-        // Discord's small_image unchanged, with no Cloudflare re-upload.
+    fun channelAvatarHttpsUrlIsResolvedThroughRepository() = runTest {
         val avatarUrl =
             "https://yt3.ggpht.com/2Es86dnGlFr2pl31NeIXUXIf4aW3xECMfQVZTrVdjuLY9QiZYHtAH14akERmiKPQfjJUDBnjvhM" +
                 "=s48-c-k-c0x00ffffff-no-rj"
+        val assetKey = "mp:external/avatar_2Es86dn"
+
+        coEvery { repository.getImage(avatarUrl) } returns assetKey
 
         val resolved = RpcImage.ExternalImage(avatarUrl).resolveImage(repository)
 
-        assertEquals(avatarUrl, resolved)
-        coVerify(exactly = 0) { repository.getImage(any()) }
+        assertEquals(assetKey, resolved)
+        coVerify(exactly = 1) { repository.getImage(avatarUrl) }
     }
 
     @Test

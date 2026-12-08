@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.data.rpc
 
+import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -89,6 +91,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { 100_000L },
+            logger = NoOpLogger,
         )
 
         val key = resolver.resolve(
@@ -126,6 +129,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { 100_000L },
+            logger = NoOpLogger,
         )
 
         val cdnKey = resolver.resolve(
@@ -171,6 +175,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { currentTimeMs.get() },
+            logger = NoOpLogger,
         )
         val creds = listOf(credential("app-1", "Bearer token-1"))
 
@@ -240,6 +245,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { currentTimeMs.get() },
+            logger = NoOpLogger,
         )
         // app-1 first (rate limited), app-2 second (succeeds) -> rotation avoids Cloudflare.
         val creds = listOf(
@@ -283,6 +289,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { currentTimeMs.get() },
+            logger = NoOpLogger,
         )
         val creds = listOf(
             credential("app-1", "Bearer token-1"),
@@ -327,6 +334,7 @@ class ExternalAssetResolverTest {
             cloudflareImageEndpoint = "https://worker.example.com/image",
             failureCacheTtlMs = 45_000L,
             nowMs = { currentTimeMs.get() },
+            logger = NoOpLogger,
         )
 
         val badUrl = "https://example.com/broken.png"
@@ -382,6 +390,7 @@ class ExternalAssetResolverTest {
             json = jsonConfig,
             cloudflareImageEndpoint = "https://worker.example.com/image",
             nowMs = { currentTimeMs.get() },
+            logger = NoOpLogger,
         )
 
         val key = resolver.resolve(

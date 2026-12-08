@@ -15,6 +15,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import com.himyjan.kizzy.domain.interfaces.Logger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -99,6 +100,7 @@ class ExternalAssetResolver(
     private val httpClient: HttpClient,
     private val json: Json,
     private val cloudflareImageEndpoint: String,
+    private val logger: Logger,
     private val requestTimeoutMs: Long = 2_500L,
     private val defaultRateLimitBackoffMs: Long = 15_000L,
     private val maxRateLimitBackoffMs: Long = 60_000L,
@@ -221,19 +223,25 @@ class ExternalAssetResolver(
             if (appId.isEmpty() || token.isEmpty() || !seenAppIds.add(appId)) continue
 
             val blockedUntil = discordBlockedUntilByAppId[appId] ?: 0L
-            if (nowMs() < blockedUntil) continue
+            if (nowMs() < blockedUntil) {
+                logger.d("ExternalAssetResolver", "Skipping appId $appId: in 429 cooldown until $blockedUntil ms")
+                continue
+            }
 
+            logger.d("ExternalAssetResolver", "Trying direct Discord external-assets for appId=$appId url=$imageUrl")
             val assetPath = tryResolveDirectDiscord(
                 imageUrl = imageUrl,
                 applicationId = appId,
                 authToken = token,
             )
             if (!assetPath.isNullOrBlank()) {
+                logger.d("ExternalAssetResolver", "Direct Discord resolved asset key: $assetPath for url=$imageUrl")
                 return assetPath
             }
         }
 
         // All eligible credentials exhausted (cooldown, missing auth, or non-2xx/empty).
+        logger.d("ExternalAssetResolver", "All Discord credentials exhausted for url=$imageUrl; falling back to Cloudflare Worker")
         return tryResolveViaCloudflare(imageUrl)
     }
 
@@ -252,7 +260,11 @@ class ExternalAssetResolver(
         applicationId: String,
         authToken: String,
     ): String? {
-        if (applicationId.isEmpty() || authToken.isEmpty()) return null
+        // applicationId is required to address Discord's endpoint; authToken may be blank
+        // (Discord will respond 401/403, and resolution will rotate to the next credential
+        // or fall back to Cloudflare). We intentionally do NOT short-circuit on blank token
+        // so v9 is always tried first when an applicationId exists.
+        if (applicationId.isEmpty()) return null
 
         return try {
             val response = httpClient.post(
@@ -272,6 +284,7 @@ class ExternalAssetResolver(
                         ?: defaultRateLimitBackoffMs
                     val clampedBackoff = retryAfterMs.coerceIn(1_000L, maxRateLimitBackoffMs)
                     discordBlockedUntilByAppId[applicationId] = nowMs() + clampedBackoff
+                    logger.d("ExternalAssetResolver", "Discord 429 for appId=$applicationId; cooling down for $clampedBackoff ms, will rotate to next credential")
                     null
                 }
 
@@ -318,10 +331,12 @@ class ExternalAssetResolver(
             if (!response.status.isSuccess()) return null
 
             val rawBody = response.bodyAsText().trim()
+            logger.d("ExternalAssetResolver", "Cloudflare Worker raw body for url=$imageUrl: '$rawBody' (len=${rawBody.length})")
             if (rawBody.isEmpty()) return null
 
             // Worker may return the asset key directly as plain text.
             if (rawBody.startsWith("mp:external/", ignoreCase = true)) {
+                logger.d("ExternalAssetResolver", "Cloudflare Worker resolved plain-text asset key: $rawBody for url=$imageUrl")
                 return rawBody
             }
 
@@ -338,7 +353,9 @@ class ExternalAssetResolver(
                 }
             }.getOrNull()?.trim()
 
-            parsedPath?.takeIf { it.isNotEmpty() }
+            parsedPath?.takeIf { it.isNotEmpty() }?.also { clean ->
+                logger.d("ExternalAssetResolver", "Cloudflare Worker resolved asset key: $clean for url=$imageUrl")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

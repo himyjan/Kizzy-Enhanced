@@ -90,10 +90,12 @@ object AppModule {
     fun provideExternalAssetResolver(
         httpClient: HttpClient,
         json: Json,
+        kLogger: Logger,
     ): ExternalAssetResolver = ExternalAssetResolver(
         httpClient = httpClient,
         json = json,
         cloudflareImageEndpoint = resolveCloudflareImageEndpoint(),
+        logger = kLogger,
     )
 
     private fun resolveCloudflareImageEndpoint(): String =
@@ -114,8 +116,12 @@ object AppModule {
             socketTimeoutMillis = DEFAULT_TIMEOUT_MS
         }
         install(Logging) {
-            level = if (BuildConfig.DEBUG) LogLevel.HEADERS else LogLevel.NONE
-            sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            level = if (BuildConfig.DEBUG) LogLevel.INFO else LogLevel.NONE
+            sanitizeHeader { header ->
+                header == HttpHeaders.Authorization ||
+                    header.equals("content-security-policy", ignoreCase = true) ||
+                    header.equals("content-security-policy-report-only", ignoreCase = true)
+            }
             logger = object : io.ktor.client.plugins.logging.Logger {
                 override fun log(message: String) {
                     kLogger.d("Ktor", message)

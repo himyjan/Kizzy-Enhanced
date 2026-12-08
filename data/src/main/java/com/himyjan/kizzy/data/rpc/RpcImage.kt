@@ -339,27 +339,32 @@ sealed class RpcImage {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
 
-            // Remote URLs always pass through directly without uploading.
-            if (trimmed.isRemoteHttpUrl()) {
-                return normalizeDirectRemoteUrl(trimmed)
+            // Already-resolved Discord asset keys pass through directly.
+            if (trimmed.startsWith("mp:", ignoreCase = true)) {
+                return trimmed
             }
 
-            // Already resolved asset keys / Discord CDN URLs pass through directly.
-            if (trimmed.startsWith("mp:", ignoreCase = true) ||
-                trimmed.startsWith("https://cdn.discordapp.com/", ignoreCase = true) ||
+            // Discord CDN URLs are directly usable by Discord; pass through without resolution.
+            if (trimmed.startsWith("https://cdn.discordapp.com/", ignoreCase = true) ||
                 trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)
             ) {
                 return trimmed
             }
 
-            // Only local Android override URIs upload.
+            // Remote http(s) URLs: resolve through the repository
+            // (ExternalAssetResolver → Discord v9 external-assets / Cloudflare fallback)
+            // into an mp:external/... asset key. Omit (null) if resolution fails so
+            // Discord never receives a raw https:// URL it cannot render as an asset.
+            if (trimmed.isRemoteHttpUrl()) {
+                return kizzyRepository.getImage(trimmed)
+            }
+
+            // Only local Android override URIs upload image bytes.
             if (!trimmed.isLocalAndroidUri()) {
                 return null
             }
 
-            return withContext(Dispatchers.IO) {
-                kizzyRepository.getImage(trimmed)
-            }
+            return kizzyRepository.getImage(trimmed)
         }
     }
 }

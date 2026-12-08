@@ -108,7 +108,11 @@ class KizzyRepositoryImpl @Inject constructor(
         val credentials = mutableListOf<DiscordAssetCredential>()
         val seenAppIds = HashSet<String>()
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        val authToken = resolveCurrentAuthToken() ?: return emptyList()
+        // Never bail early: even without a usable token, we still build credentials with the
+        // configured applicationId(s) so Discord v9 external-assets is attempted first.
+        // Discord will respond 401/403 if auth is invalid, and resolution rotates to the next
+        // credential or falls back to Cloudflare.
+        val authToken = resolveCurrentAuthToken().orEmpty()
 
         fun add(appId: String?, token: String) {
             val id = appId?.trim()?.takeIf { it.isNotEmpty() } ?: return
@@ -125,10 +129,10 @@ class KizzyRepositoryImpl @Inject constructor(
             add(Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""], authToken)
         }
 
-        // 3. Other configured OAuth apps with tokens (deduplicated by applicationId).
+        // 3. Other configured OAuth apps with their own tokens (deduplicated by applicationId).
         for (app in Prefs.getConfiguredOAuthApps()) {
-            if (app.token.isNotBlank() && app.appId.isNotBlank()) {
-                add(app.appId, app.token)
+            if (app.appId.isNotBlank()) {
+                add(app.appId, app.token.orEmpty())
             }
         }
 

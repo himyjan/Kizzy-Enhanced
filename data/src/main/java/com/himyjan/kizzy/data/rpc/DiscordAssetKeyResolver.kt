@@ -139,11 +139,14 @@ class DiscordAssetKeyResolver(
         // 1. Fast path: return cached key if already resolved.
         cache.get(normalizedUrl)?.let { cached ->
             if (isRemoteUrl) {
-                if (cached == normalizedUrl || normalizeCachedKey(cached, normalizedUrl) != null) return cached
+                if (normalizeCachedKey(cached, normalizedUrl) != null) return cached
+                // Any cached value that isn't a valid mp:external/... key means a
+                // previous resolution failed (raw URL was stored as fallback). Evict
+                // it and re-resolve so Discord never receives a broken key.
+                cache.remove(normalizedUrl)
             } else {
                 normalizeCachedKey(cached, normalizedUrl)?.let { return it }
             }
-            cache.remove(normalizedUrl)
         }
 
         // 2. Remote URLs: resolve to a signed Discord asset key via the worker.
@@ -151,9 +154,14 @@ class DiscordAssetKeyResolver(
         if (isRemoteUrl) {
             val key = resolveExternalKey?.invoke(normalizedUrl)
                 ?.let { normalizeExternalKey(it, normalizedUrl) }
-            val resolved = key ?: normalizedUrl
-            cache.put(normalizedUrl, resolved)
-            return resolved
+            if (key != null) {
+                cache.put(normalizedUrl, key)
+                return key
+            }
+            // Discord + Cloudflare both failed: do not cache the raw URL as a key.
+            // Returning null lets the caller omit the image instead of sending a broken
+            // https:// string that Discord renders as [?].
+            return null
         }
 
         // 3. Deduplicate concurrent uploads for non-HTTP sources via Cloudflare worker.

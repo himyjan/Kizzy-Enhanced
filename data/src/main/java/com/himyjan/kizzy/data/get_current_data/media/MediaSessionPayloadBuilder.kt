@@ -355,7 +355,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(metadata, pkg)
-            ?: resolvedYouTubeVideoId?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+            ?: resolvedYouTubeVideoId?.takeIf { YouTubeResolver.isValidVideoId(it) }
+                ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
 
         val remoteCover = remoteCoverUrl?.takeIf { it.isNotBlank() }?.toRpcImage()
         if (remoteCover != null) {
