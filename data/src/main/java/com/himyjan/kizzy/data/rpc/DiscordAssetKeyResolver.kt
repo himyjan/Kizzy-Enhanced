@@ -119,15 +119,15 @@ class DiscordAssetKeyResolver(
     /**
      * Resolves [sourceUrl] to a Discord-usable asset reference.
      *
-     * Public `http(s)://` URLs are forwarded verbatim: streaming clients such as
-     * YouTube/YouTube Music already publish a thumbnail URL in their metadata, and
-     * Discord fetches that URL itself for `assets.large_image` / `small_image`. No
-     * Cloudflare upload is needed (and re-uploading the same remote image on every
-     * presence tick caused rate-limiting and broken covers).
+     * Public `http(s)://` URLs (YouTube thumbnails, Play Store icons, channel
+     * avatars) are the *source* — the image is never decoded or uploaded from the
+     * device. They are resolved once through the worker's `/image` endpoint to a
+     * signed `mp:external/<id>/...` key, which is what Discord's media proxy needs
+     * to actually render the asset. The result is cached, so the worker is called
+     * at most once per URL instead of on every presence tick.
      *
-     * Cloudflare upload is reserved for sources that have no public URL — local
-     * bitmaps, `content://` and `file://` images picked or captured by the user.
-     * Returns `null` on timeout/failure for those sources.
+     * Local bitmaps / `content://` / `file://` sources still use the Cloudflare
+     * `/upload` endpoint because they have no public URL.
      */
     suspend fun resolve(sourceUrl: String?): String? {
         val normalizedUrl = sourceUrl?.trim().orEmpty()
@@ -136,23 +136,24 @@ class DiscordAssetKeyResolver(
         val isRemoteUrl = normalizedUrl.startsWith("http://", ignoreCase = true) ||
             normalizedUrl.startsWith("https://", ignoreCase = true)
 
-        // 1. Fast path: return cached key if already resolved. Remote URLs are cached
-        //    as themselves, so they must bypass the mp:-key validator below.
+        // 1. Fast path: return cached key if already resolved.
         cache.get(normalizedUrl)?.let { cached ->
             if (isRemoteUrl) {
-                if (cached == normalizedUrl) return cached
+                if (cached == normalizedUrl || normalizeCachedKey(cached, normalizedUrl) != null) return cached
             } else {
                 normalizeCachedKey(cached, normalizedUrl)?.let { return it }
             }
             cache.remove(normalizedUrl)
         }
 
-        // 2. Direct HTTP(S) URLs: forward as-is, no Cloudflare upload. This mirrors
-        //    how streaming clients hand a remote thumbnail to Discord, which then
-        //    fetches it directly for the activity asset.
+        // 2. Remote URLs: resolve to a signed Discord asset key via the worker.
+        //    No image bytes leave the device — only the URL string is sent.
         if (isRemoteUrl) {
-            cache.put(normalizedUrl, normalizedUrl)
-            return normalizedUrl
+            val key = resolveExternalKey?.invoke(normalizedUrl)
+                ?.let { normalizeExternalKey(it, normalizedUrl) }
+            val resolved = key ?: normalizedUrl
+            cache.put(normalizedUrl, resolved)
+            return resolved
         }
 
         // 3. Deduplicate concurrent uploads for non-HTTP sources via Cloudflare worker.

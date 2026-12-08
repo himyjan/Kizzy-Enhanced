@@ -82,15 +82,17 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Uploads an external image URL to the worker and extracts the Discord asset key
-     * (`mp:attachments/...` from `/upload`, or `mp:external/...` from `/image`) via
-     * [toExternalAsset], rejecting blank or invalid responses so they are not cached.
+     * Resolves an external image URL to a Discord asset key via the worker's
+     * `/image?url=` endpoint. The worker fetches the image server-side and returns
+     * a signed `mp:external/<id>` key — no image bytes are downloaded or uploaded
+     * by this device. The result is cached by [assetKeyResolver], so this is called
+     * at most once per distinct URL rather than on every presence tick.
      */
     private suspend fun resolveExternalAssetKey(url: String): String? {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return null
 
-        val response = api.uploadImageUrl(trimmedUrl).getOrNull() ?: return null
+        val response = api.getImage(trimmedUrl).getOrNull() ?: return null
         if (!response.status.isSuccess()) return null
 
         return response.toExternalAsset()
