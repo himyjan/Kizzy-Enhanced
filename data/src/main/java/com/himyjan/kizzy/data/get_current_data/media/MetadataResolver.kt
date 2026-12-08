@@ -1142,9 +1142,16 @@ class MetadataResolver @Inject constructor(
 
     private fun extractFirstSoundCloudTrackUrlFromHtml(html: String): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
-        val matches = Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
-            .findAll(cleaned)
-            .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
+        val matches = (
+            Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+                .findAll(cleaned)
+                .map { it.value } +
+            // SoundCloud search markup also emits relative <a href="/artist/track"> links.
+            Regex("""/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+                .findAll(cleaned)
+                .map { "https://soundcloud.com${it.value}" }
+        )
+            .map { decodeUrlIfNeeded(it).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
 
         for (candidate in matches) {
