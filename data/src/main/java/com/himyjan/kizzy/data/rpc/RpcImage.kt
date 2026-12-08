@@ -196,7 +196,12 @@ sealed class RpcImage {
 
             val playStoreUrl = PlayStoreIconResolver.Default.resolve(packageName)
             if (!playStoreUrl.isNullOrBlank() && playStoreUrl.isRemoteHttpUrl()) {
-                return normalizeDirectRemoteUrl(playStoreUrl)
+                // Discord only accepts mp: asset keys, not raw https URLs. Resolve the
+                // public Play Store URL through the same Discord/Cloudflare pipeline as
+                // cover art so the small icon actually renders. If resolution fails,
+                // fall through to uploading the locally rendered app icon instead.
+                return kizzyRepository.getImage(playStoreUrl)
+                    ?.takeIf { it.isNotBlank() }
             }
 
             val targetContext = this.context ?: context ?: return null
