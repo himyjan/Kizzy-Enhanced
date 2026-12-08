@@ -140,7 +140,7 @@ class MultiRpcManager @Inject constructor(
             ?.let { Prefs.getOAuthApp(it) }
             ?: firstConfiguredCredential()
             ?: return null
-        if (credential.token.isBlank()) return null
+        if (credential.appId.isBlank()) return null
 
         val label = instance.label.takeIf { it.isNotBlank() }
         val nameSuffix = if (instanceId == builtInInstanceId(slotId) || label.isNullOrBlank()) {
@@ -184,10 +184,10 @@ class MultiRpcManager @Inject constructor(
         }
 
         val credential = firstConfiguredCredential() ?: return null
-        if (credential.token.isBlank()) {
+        if (credential.appId.isBlank()) {
             logger.w(
                 "MultiRpcManager",
-                "App detection session: no OAuth token available — configure an OAuth2 app or legacy token",
+                "App detection session: no appId available — configure an OAuth2 app or local appId",
             )
             return null
         }
@@ -238,7 +238,7 @@ class MultiRpcManager @Inject constructor(
         }
 
         val credential = firstConfiguredCredential() ?: return null
-        if (credential.token.isBlank()) return null
+        if (credential.appId.isBlank()) return null
 
         val candidate = buildRpcInstance(
             instanceId = instanceId,
@@ -452,16 +452,21 @@ class MultiRpcManager @Inject constructor(
             groups[slotId]?.let { return it }
         }
         val credential = firstConfiguredCredential() ?: return null
-        if (credential.token.isBlank()) return null
+        if (credential.appId.isBlank()) return null
 
         val builtInId = builtInInstanceId(slotId)
         // Built-in RPC instances must each get their own Discord application ID so multiple
         // presences (e.g. Media RPC + Manual RPC) can show simultaneously instead of
         // Discord collapsing them to a single activity per application_id.
+        // Local mode: pass the credential's appId directly so LocalDiscordWebSocket binds
+        // to the correct Discord application. Remote modes: let assignAppIdLocked() pick
+        // from the pool as before.
+        val explicitAppId = if (Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL) credential.appId else null
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
-            explicitAppId = null,
+            explicitAppId = explicitAppId,
         )
 
         val created = synchronized(lock) {
@@ -485,14 +490,51 @@ class MultiRpcManager @Inject constructor(
         return created.first
     }
 
-    private fun firstConfiguredCredential(): OAuthAppCredential? =
+    /**
+     * Resolves the active credential for the current connection mode.
+     *
+     * Best practice: token-free sessions are permitted ONLY when the connection
+     * method is LOCAL and a valid appId is present. Gateway/OAuth2 modes still
+     * require a non-blank token.
+     */
+    private fun firstConfiguredCredential(): OAuthAppCredential? {
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val localAppId = resolveLocalAppId()
+
+        // OAuth2 apps first (token-based).
         Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
-            OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
-        } ?: OAuthAppCredential(
+            return OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
+        }
+
+        // Local mode: token-free credential with the configured appId.
+        if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL && localAppId.isNotBlank()) {
+            return OAuthAppCredential(
+                index = 0,
+                token = "",
+                appId = localAppId,
+            )
+        }
+
+        // Fallback to main token (OAuth2 / legacy) for non-local modes.
+        val token = mainToken()
+        return OAuthAppCredential(
             index = 1,
-            token = mainToken(),
+            token = token,
             appId = DEFAULT_OAUTH_APP_ID_1,
         ).takeIf { it.token.isNotBlank() }
+    }
+
+    /**
+     * Resolves the local Discord application ID from preferences.
+     * Returns blank when no local appId is configured.
+     */
+    private fun resolveLocalAppId(): String {
+        return Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
+            .takeIf { it.isNotBlank() }
+            ?: Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+            .takeIf { it.isNotBlank() }
+            ?: ""
+    }
 
     private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
         .takeIf { it.isNotBlank() }
