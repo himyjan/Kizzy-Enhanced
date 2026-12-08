@@ -381,11 +381,13 @@ class MetadataResolver @Inject constructor(
     }
 
     /**
-     * Finds a known public artwork URL stored in non-standard MediaMetadata fields.
+     * Finds a public artwork URL stored in any MediaMetadata field.
      *
-     * SoundCloud notifications often carry both an embedded Bitmap and a public
-     * `i*.sndcdn.com/artworks-...` URL in another metadata value. Prefer that URL
-     * so Discord can fetch it directly instead of uploading the Bitmap.
+     * Scans every string-valued metadata field for any https URL that looks
+     * like an image (image file extension or image-related path segment).
+     * This catches cover art URLs from any provider (Streetvoice, SoundCloud,
+     * Bandcamp, etc.) without needing to know their specific CDN domain in
+     * advance.
      */
     private fun findPublicArtworkUrlInMetadata(metadata: MediaMetadata): String? {
         val values = metadata.keySet().mapNotNull { key ->
@@ -396,20 +398,23 @@ class MetadataResolver @Inject constructor(
                 ?.takeIf { it.length <= 2048 }
         }
 
-        val patterns = listOf(
-            Regex(
-                """https?://(?:i[0-9]{0,2}|a[0-9]{0,2})\.sndcdn\.com/artworks-[^\s"'<>]+""",
-                RegexOption.IGNORE_CASE,
-            ),
-            Regex(
-                """https?://akstatic\.streetvoice\.com/(?:song_covers|music_albums)/[^\s"'<>]+""",
-                RegexOption.IGNORE_CASE,
-            ),
-        )
         return values.asSequence()
-            .flatMap { value -> patterns.asSequence().flatMap { it.findAll(value) } }
-            .map { it.value }
-            .firstOrNull { it.isUsableDirectUrl() }
+            .filter { url ->
+                url.startsWith("http://", ignoreCase = true) ||
+                    url.startsWith("https://", ignoreCase = true)
+            }
+            .filter { url ->
+                val lower = url.lowercase()
+                // Image file extensions
+                lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") ||
+                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".bmp") ||
+                    // Image-related path segments
+                    lower.contains("/image/") || lower.contains("/img/") || lower.contains("/photo/") ||
+                    lower.contains("/cover/") || lower.contains("/art/") || lower.contains("/avatar/") ||
+                    lower.contains("/uploads/") || lower.contains("/media/") ||
+                    lower.contains("/thumbs/") || lower.contains("/static/")
+            }
+            .firstOrNull()
     }
 
     /**
