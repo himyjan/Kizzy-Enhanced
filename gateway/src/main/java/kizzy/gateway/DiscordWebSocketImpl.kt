@@ -60,10 +60,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
-import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -111,6 +108,10 @@ sealed interface ConnectionState {
     data object Connected : ConnectionState
 }
 
+/**
+ * Discord Gateway WebSocket client handling IDENTIFY/RESUME, heartbeats with zombie detection,
+ * presence dispatch, generation-guarded reconnection, and non-resumable close codes[cite: 5].
+ */
 open class DiscordWebSocketImpl(
     private var token: String,
     private val logger: Logger = NoOpLogger,
@@ -118,7 +119,7 @@ open class DiscordWebSocketImpl(
         clientVersion = DEFAULT_CLIENT_VERSION,
         clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
     ),
-    private val externalScope: CoroutineScope? = null,
+    externalScope: CoroutineScope? = null,
     private val isOnlineState: StateFlow<Boolean>? = null,
     private val trackAsPrimaryInstance: Boolean = true,
     private val logTag: String = "Gateway",
@@ -178,7 +179,7 @@ open class DiscordWebSocketImpl(
 
     private val json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = true
+        encodeDefaults = false
     }
 
     private val scopeJob = SupervisorJob(externalScope?.coroutineContext?.get(Job))
@@ -257,13 +258,11 @@ open class DiscordWebSocketImpl(
      * Uses ClientIdentityProfile.encodeSuperPropertiesBase64 (no
      * ExperimentalEncodingApi needed — pure kotlin.io.encoding.Base64).
      */
-    private fun buildSuperPropertiesBase64(): String {
-        return identifyProfile.encodeSuperPropertiesBase64(json)
-    }
+    private fun buildSuperPropertiesBase64(): String =
+        identifyProfile.encodeSuperPropertiesBase64(json)
 
-    private fun buildUserAgent(): String {
-        return identifyProfile.buildUserAgent()
-    }
+    private fun buildUserAgent(): String =
+        identifyProfile.buildUserAgent()
 
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
@@ -350,8 +349,7 @@ open class DiscordWebSocketImpl(
                     logger.i(logTag, "Replaced connection finished")
                 }
             } catch (e: CancellationException) {
-                // Best practice: always rethrow cancellation; scheduling reconnect from a
-                // cancelled job converts structured cancellation into runaway work.
+                // Always rethrow cancellation so structured concurrency is preserved.
                 throw e
             } catch (e: Exception) {
                 if (gen != generation) return@launch
@@ -408,10 +406,6 @@ open class DiscordWebSocketImpl(
                         logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
                     } else {
                         logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — skipping reactive re-apply")
-                        // Reactive re-apply on every SESSIONS_REPLACE makes multiple
-                        // local sessions ping-pong presence updates and Discord ends
-                        // up discarding the activity entirely. Scheduled refresh
-                        // from the service keeps presence alive instead.
                     }
                 }
             }
@@ -498,8 +492,8 @@ open class DiscordWebSocketImpl(
         return sessions.any { session ->
             session.activities.any { activity ->
                 activity.type != CUSTOM_STATUS_TYPE &&
-                        ((appId != null && activity.applicationId == appId) ||
-                                (name != null && activity.name == name))
+                    ((appId != null && activity.applicationId == appId) ||
+                        (name != null && activity.name == name))
             }
         }
     }
@@ -554,7 +548,6 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun sendIdentify() {
-        // Strict boundary check: reject an inconsistent identity before it reaches the wire.
         val issue = identifyProfile.consistencyCheck()
         if (issue != null) {
             logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
@@ -562,7 +555,6 @@ open class DiscordWebSocketImpl(
             return
         }
         logger.i(logTag, "Sending $IDENTIFY")
-        // Best practice: IDENTIFY uses the same unified profile as User-Agent / X-Super-Properties.
         send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(identifyProfile.toIdentifyProperties())
@@ -606,12 +598,6 @@ open class DiscordWebSocketImpl(
 
     override fun getSessionId(): String? = sessionId
 
-    /**
-     * Serializes and sends an outbound gateway payload frame.
-     *
-     * Cancellation-safe: CancellationException rethrown; other exceptions return false.
-     * Thread-safe: acquires [sendMutex] to prevent concurrent frame interleaving.
-     */
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket
         if (socket == null || !socket.isActive) return false
@@ -656,11 +642,12 @@ open class DiscordWebSocketImpl(
         message: String = "Closing",
     ) {
         if (socket == null) return
-        val closeResult = runCatching {
+        try {
             socket.close(CloseReason(code = code, message = message))
-        }
-        if (closeResult.isFailure) {
-            logger.d(logTag, "Ignoring socket close error: ${closeResult.exceptionOrNull()?.message ?: ""}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.d(logTag, "Ignoring socket close error: ${e.message ?: ""}")
         }
     }
 
@@ -679,13 +666,19 @@ open class DiscordWebSocketImpl(
     override fun close() {
         deliberateClose = true
         launch {
-            connectionMutex.withLock {
-                stopConnectionInternally()
+            try {
+                connectionMutex.withLock {
+                    stopConnectionInternally()
+                }
+                client.close()
+                logger.i(logTag, "Connection to gateway closed")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w(logTag, "Error during gateway close: ${e.message ?: ""}")
+            } finally {
+                scopeJob.cancel()
             }
-            // Best practice: release the HTTP client and its connection pool on teardown
-            // instead of leaking it for the lifetime of the process.
-            client.close()
-            logger.i(logTag, "Connection to gateway closed")
         }
     }
 
@@ -702,9 +695,12 @@ open class DiscordWebSocketImpl(
         }
 
         logger.i(logTag, "Sending $PRESENCE_UPDATE")
-        val sent = runCatching {
+        val sent = try {
             send(op = PRESENCE_UPDATE, d = presence)
-        }.getOrElse { e ->
+        } catch (e: CancellationException) {
+            // Never swallow coroutine cancellation.
+            throw e
+        } catch (e: Exception) {
             logger.e(logTag, "Failed to send presence: ${e.message ?: ""}")
             false
         }
@@ -809,7 +805,6 @@ open class DiscordWebSocketImpl(
         }
     }
 
-    /** Current unified identity profile (exposed so callers can detect runtime spoof changes). */
     val currentIdentifyProfile: ClientIdentityProfile get() = identifyProfile
 
     fun refreshIdentifyProperties(
@@ -823,8 +818,14 @@ open class DiscordWebSocketImpl(
     fun disconnect() {
         deliberateClose = true
         launch {
-            connectionMutex.withLock {
-                stopConnectionInternally()
+            try {
+                connectionMutex.withLock {
+                    stopConnectionInternally()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w(logTag, "Error during gateway disconnect: ${e.message ?: ""}")
             }
         }
     }
