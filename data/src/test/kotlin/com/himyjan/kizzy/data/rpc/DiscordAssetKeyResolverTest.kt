@@ -44,7 +44,7 @@ class DiscordAssetKeyResolverTest {
     }
 
     @Test
-    fun resolveDoesNotUploadRemoteHttpsUrlsToCloudflare() {
+    fun resolveResolvesRemoteHttpsUrlToDiscordKeyWithoutUploadingBytes() {
         runBlocking {
             var externalKeyCalls = 0
             var uploadCalls = 0
@@ -55,17 +55,21 @@ class DiscordAssetKeyResolverTest {
                 },
                 resolveExternalKey = {
                     externalKeyCalls++
-                    "mp:external/abcdef"
+                    "mp:external/XA2QVw1Eibvqby-TykaNzgn3V6lZy6wE0KhVycnC0Dc"
                 },
             )
 
-            // A remote https URL is already public — Discord fetches it directly.
-            // No worker round-trip (neither /upload nor /image) should happen.
+            // The URL is sent to the worker to obtain a signed Discord key, but no
+            // image bytes are uploaded from the device (/upload must not be called).
             val result = resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
 
-            assertEquals("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", result)
-            assertEquals(0, externalKeyCalls)
+            assertEquals("mp:external/XA2QVw1Eibvqby-TykaNzgn3V6lZy6wE0KhVycnC0Dc", result)
+            assertEquals(1, externalKeyCalls)
             assertEquals(0, uploadCalls)
+
+            // Cached: no additional worker call on the next tick.
+            assertEquals(result, resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"))
+            assertEquals(1, externalKeyCalls)
         }
     }
 
