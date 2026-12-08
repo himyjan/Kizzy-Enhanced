@@ -58,18 +58,14 @@ import kotlinx.coroutines.withContext
 /**
  * Resolves a [RpcImage] into an asset value Discord actually renders.
  *
- * A resolved value that is a raw `http(s)://` URL (streaming thumbnail, Play
- * Store icon, channel avatar, or a CDN URL from a local upload) is handed to
- * the worker once to obtain its signed `mp:` key. This keeps image bytes on
- * the device while producing the asset format Discord's media proxy accepts.
+ * Note: [resolveImage] already performs the full resolution (upload for bitmaps,
+ * passthrough for remote URLs, icon resolution for apps). Calling
+ * [repository.getImage] again on the resolved URL would loop back into
+ * [resolveExternalAssetKey] and re-upload unnecessarily, so we only apply
+ * [safeDiscordAsset] for final formatting.
  */
 private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): String? {
     val resolved = this?.resolveImage(repository) ?: return null
-    if (resolved.startsWith("http://", ignoreCase = true) ||
-        resolved.startsWith("https://", ignoreCase = true)
-    ) {
-        return repository.getImage(resolved)?.safeDiscordAsset() ?: resolved
-    }
     return resolved.safeDiscordAsset()
 }
 
