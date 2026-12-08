@@ -328,8 +328,13 @@ class UserViewModel @Inject constructor(
      * appId is configured, MultiRpcManager creates a token-free LocalDiscordWebSocket
      * session that talks to the installed Discord app over binder IPC.
      *
+     * Uses slot "1" (media_rpc) so the same session is shared with MediaRpcService
+     * and ManualRpcService — no duplicate Binder connections.
+     *
      * After the Binder connection reaches READY, presence updates from
      * MediaRpcService / ManualRpcService / etc. flow through the same session.
+     * If media was already playing before login, the next media detection cycle
+     * will trigger updateRPC() on the now-connected socket.
      */
     suspend fun startLocalLogin() {
         logger.info("Starting local Discord RPC login")
@@ -337,10 +342,11 @@ class UserViewModel @Inject constructor(
         // Ensure local connection method is selected.
         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
 
-        // Create/get the slot-5 session. MultiRpcManager instantiates LocalDiscordWebSocket
-        // (token-free Binder IPC) when connection method is local and appId is configured.
-        // The socket connects to Discord's Binder service in the background.
-        val session = multiRpc.session("5") ?: run {
+        // Create/get the slot-1 session (media_rpc). MultiRpcManager instantiates
+        // LocalDiscordWebSocket (token-free Binder IPC) when connection method is
+        // local and appId is configured. The socket connects to Discord's Binder
+        // service in the background.
+        val session = multiRpc.session("1") ?: run {
             logger.warn("Failed to create local RPC session: no appId configured")
             throw IllegalStateException("No local Discord application ID configured")
         }
