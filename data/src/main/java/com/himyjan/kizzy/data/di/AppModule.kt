@@ -99,7 +99,7 @@ object AppModule {
     )
 
     private fun resolveCloudflareImageEndpoint(): String =
-        runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, "https://kizzy-api.cjjdxhdjd.workers.dev"] }.getOrDefault("https://kizzy-api.cjjdxhdjd.workers.dev").trim()
+        runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, "https://kizzy-api.cjjdxhdjd.workers.dev/image"] }.getOrDefault("https://kizzy-api.cjjdxhdjd.workers.dev/image").trim()
 
     @Provides
     @Singleton
