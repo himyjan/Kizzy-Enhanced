@@ -16,7 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import com.himyjan.kizzy.domain.interfaces.Logger
-import com.himyjan.kizzy.data.utils.isValidDiscordAssetKey
+import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -220,6 +220,9 @@ class ExternalAssetResolver(
      * Tries direct Discord across the credential pool in order, skipping credentials whose
      * applicationId is currently in a 429 cooldown window. Returns the first non-blank asset
      * path, or null so the caller falls through to Cloudflare.
+     *
+     * An empty authToken is allowed — Discord will respond 401/403, and resolution will
+     * rotate to the next credential or fall back to Cloudflare.
      */
     private suspend fun resolveAcrossCredentials(
         imageUrl: String,
@@ -230,7 +233,10 @@ class ExternalAssetResolver(
         for (cred in credentials) {
             val appId = cred.applicationId.trim()
             val token = cred.authToken.trim()
-            if (appId.isEmpty() || token.isEmpty() || !seenAppIds.add(appId)) continue
+            // An empty appId is allowed: OAuth2 users may have a token but no explicit
+            // application ID. Discord returns 404 for the empty path, after which we
+            // rotate to the next credential / Cloudflare (see tryResolveDirectDiscord).
+            if (!seenAppIds.add(appId)) continue
 
             val blockedUntil = discordBlockedUntilByAppId[appId] ?: 0L
             if (nowMs() < blockedUntil) {
@@ -297,18 +303,30 @@ class ExternalAssetResolver(
                     null
                 }
 
-                !response.status.isSuccess() -> null
+                !response.status.isSuccess() -> {
+                    // Surface the status and a short body so a wrong OAuth2 token/appId is
+                    // diagnosable instead of silently falling through to Cloudflare.
+                    val errorBody = runCatching { response.bodyAsText() }.getOrDefault("").take(300)
+                    logger.d("ExternalAssetResolver", "Discord external-assets failed: status=${response.status} appId=$applicationId body='$errorBody' for url=$imageUrl")
+                    null
+                }
 
                 else -> {
                     val items = runCatching {
                         response.body<List<DiscordExternalAssetItem>>()
                     }.getOrNull() ?: return null
 
-                    items.firstOrNull()
-                        ?.externalAssetPath
-                        ?.trim()
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.takeIf { isValidDiscordAssetKey(it) }
+                    // Discord returns `external/<id>/<url>` while the worker returns
+                    // `mp:external/<id>/<url>`. Normalize both to the canonical mp: form
+                    // and keep the URL suffix — Discord's media proxy needs it.
+                    val rawPath = items.firstOrNull()?.externalAssetPath?.trim()
+                    val key = normalizeDiscordExternalAssetKey(rawPath)
+                    if (key == null) {
+                        logger.d("ExternalAssetResolver", "Discord external-assets returned invalid/empty asset path for url=$imageUrl: '$rawPath'")
+                    } else {
+                        logger.d("ExternalAssetResolver", "Discord external-assets resolved asset key: $key for url=$imageUrl")
+                    }
+                    key
                 }
             }
         } catch (e: CancellationException) {
@@ -338,17 +356,14 @@ class ExternalAssetResolver(
                 }
                 parameter("url", imageUrl)
             }
-            if (!response.status.isSuccess()) return null
+            if (!response.status.isSuccess()) {
+                logger.d("ExternalAssetResolver", "Cloudflare Worker failed: status=${response.status} endpoint=$cloudflareImageEndpoint for url=$imageUrl")
+                return null
+            }
 
             val rawBody = response.bodyAsText().trim()
-            logger.d("ExternalAssetResolver", "Cloudflare Worker raw body for url=$imageUrl: '$rawBody' (len=${rawBody.length})")
+            logger.d("ExternalAssetResolver", "Cloudflare Worker raw body for url=$imageUrl: '${rawBody.take(500)}' (len=${rawBody.length})")
             if (rawBody.isEmpty()) return null
-
-            // Worker may return the asset key directly as plain text.
-            if (rawBody.startsWith("mp:external/", ignoreCase = true)) {
-                logger.d("ExternalAssetResolver", "Cloudflare Worker resolved plain-text asset key: $rawBody for url=$imageUrl")
-                return rawBody
-            }
 
             val parsedPath = runCatching {
                 when {
@@ -365,13 +380,16 @@ class ExternalAssetResolver(
                 }
             }.getOrNull()?.trim()
 
-            parsedPath?.takeIf { it.isNotEmpty() }?.also { clean ->
-                if (!isValidDiscordAssetKey(clean)) {
-                    logger.d("ExternalAssetResolver", "Cloudflare Worker returned invalid asset key (not mp:external/...): '$clean' for url=$imageUrl — rejecting")
-                    return null
-                }
-                logger.d("ExternalAssetResolver", "Cloudflare Worker resolved asset key: $clean for url=$imageUrl")
+            // The worker returns `{"id":"mp:external/<id>/<source-url>"}`. The URL suffix
+            // is part of Discord's canonical external-asset key, so validate the asset ID
+            // and preserve the suffix rather than rejecting keys containing "https/".
+            val key = normalizeDiscordExternalAssetKey(parsedPath)
+            if (key == null) {
+                logger.d("ExternalAssetResolver", "Cloudflare Worker returned invalid/empty asset key: '$parsedPath' for url=$imageUrl — rejecting")
+                return null
             }
+            logger.d("ExternalAssetResolver", "Cloudflare Worker resolved asset key: $key for url=$imageUrl")
+            key
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

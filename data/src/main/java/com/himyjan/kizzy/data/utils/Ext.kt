@@ -177,10 +177,58 @@ fun normalizeExternalAsset(path: String): String {
 /** Returns true if [key] looks like a valid Discord external asset key (`mp:external/<id>`). */
 fun isValidDiscordAssetKey(key: String?): Boolean {
     val id = key?.removePrefix("mp:external/") ?: return false
-    return id.isNotEmpty()
-        && id.length >= 4
-        && id.all { it.isLetterOrDigit() || it == '-' || it == '_' }
-        && !listOf("attachments", "external", "null", "undefined", "error").contains(id.lowercase())
+    return isValidDiscordExternalAssetId(id)
+}
+
+/**
+ * Reserved words that are never real Discord asset IDs. The worker/Discord append the
+ * source URL after the ID (`mp:external/<id>/https/...`), so an ID of `https` means the
+ * response was malformed rather than a resolved asset.
+ */
+private val invalidDiscordAssetIds = setOf(
+    "attachments", "external", "null", "undefined", "error", "http", "https", "www",
+)
+
+private fun isValidDiscordExternalAssetId(id: String): Boolean =
+    id.length >= 4 &&
+        id.all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
+        id.lowercase() !in invalidDiscordAssetIds
+
+/**
+ * Returns true if [key] is a Discord external activity asset key.
+ *
+ * Discord's `POST /applications/{id}/external-assets` response and the Kizzy `/image`
+ * worker both return the canonical form `mp:external/<asset-id>/<source-url>`, e.g.
+ * `mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/.../hqdefault.jpg`.
+ * The URL suffix is part of the key — Discord's media proxy needs it to fetch the
+ * image — so it must be preserved rather than treated as malformed. The short form
+ * `mp:external/<id>` and the `external/<id>` response variant are also accepted.
+ */
+fun isValidDiscordExternalAssetKey(key: String?): Boolean {
+    if (key == null) return false
+    val value = key.trim()
+    val afterPrefix = when {
+        value.startsWith("mp:external/", ignoreCase = true) -> value.substringAfter("external/")
+        value.startsWith("external/", ignoreCase = true) -> value.substringAfter("external/")
+        else -> return false
+    }
+    return isValidDiscordExternalAssetId(afterPrefix.substringBefore("/"))
+}
+
+/**
+ * Normalizes a Discord external asset key from either upstream shape into the canonical
+ * `mp:external/<id>/<url>` form Discord accepts. Returns null for raw URLs, attachment
+ * keys, or malformed values so callers never push an invalid key to Discord.
+ */
+fun normalizeDiscordExternalAssetKey(raw: String?): String? {
+    val value = raw?.trim().orEmpty()
+    if (value.isEmpty()) return null
+    val normalized = when {
+        value.startsWith("mp:external/", ignoreCase = true) -> value
+        value.startsWith("external/", ignoreCase = true) -> "mp:$value"
+        else -> return null
+    }
+    return normalized.takeIf(::isValidDiscordExternalAssetKey)
 }
 
 /**
