@@ -15,6 +15,7 @@ package com.himyjan.kizzy.data
 import com.himyjan.kizzy.data.remote.ApiService
 import com.himyjan.kizzy.data.remote.Imgur
 import com.himyjan.kizzy.data.remote.ImgurApiService
+import com.himyjan.kizzy.data.rpc.ExternalAssetResolver
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import io.ktor.client.HttpClient
@@ -28,6 +29,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Before
@@ -56,7 +59,26 @@ class KizzyRepositoryTest {
             ignoreUnknownKeys = true
             encodeDefaults = true
         }
-        kizzyRepository = KizzyRepositoryImpl(apiService, imgurService, json)
+        // Preserve prior behavior: image resolution returns a valid asset key instead of null
+        // when Preferences (app ID / token) are uninitialized on the JVM.
+        // On the JVM without Prefs initialized, credentials is an empty list.
+        val externalAssetResolver = mockk<ExternalAssetResolver>(relaxed = true)
+        coEvery {
+            externalAssetResolver.resolve(
+                imageUrl = "https://wsrv.nl/?url=example.com/test.svg&w=512&h=512&output=png",
+                credentials = emptyList(),
+            )
+        } returns "mp:external/test_asset_123"
+
+        // Upload test stubs resolve(uploadedImgurUrl).
+        coEvery {
+            externalAssetResolver.resolve(
+                imageUrl = "https://i.imgur.com/test_asset_123.jpg",
+                credentials = emptyList(),
+            )
+        } returns "mp:external/test_asset_123"
+
+        kizzyRepository = KizzyRepositoryImpl(apiService, imgurService, json, externalAssetResolver)
     }
 
     private fun setupClient(): HttpClient = HttpClient(MockEngine) {
