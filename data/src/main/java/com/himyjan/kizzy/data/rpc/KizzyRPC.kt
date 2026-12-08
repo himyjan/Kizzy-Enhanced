@@ -759,14 +759,15 @@ class KizzyRPC @Inject constructor(
 
         val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
         val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
-        // Resolve default cover art through the repository so gallery-picked content:// URIs
-        // are uploaded to an https attachment URL and https URLs are normalized/cached.
-        // Falls back to null when no default is configured or resolution fails.
+        // Best practice: resolve manual/default cover art through RpcImage.ExternalImage.
+        // It forwards remote https:// URLs verbatim (Metrolist-style, no upload) and only
+        // uploads local content:// / file:// sources via api.uploadImageUrl(). Using
+        // kizzyRepository.getImage() directly here would re-upload remote URL overrides.
         val resolvedDefaultLarge = defaultLargeImage?.let {
-            kizzyRepository.getImage(it)?.safeDiscordAsset()
+            RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
         }
         val resolvedDefaultSmall = defaultSmallImage?.let {
-            kizzyRepository.getImage(it)?.safeDiscordAsset()
+            RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
         }
         val finalLargeImageWithDefault = if (finalLargeImage != null || hideCoverArt) {
             finalLargeImage
