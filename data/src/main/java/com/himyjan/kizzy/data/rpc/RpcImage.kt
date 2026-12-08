@@ -361,8 +361,13 @@ sealed class RpcImage {
 
                 // Remote thumbnail URLs are already public: hand them straight to
                 // Discord's activity assets instead of re-uploading via Cloudflare.
+                // Strip query parameters (e.g. image processing params like
+                // ?x-oss-process=...) that Discord's fetcher may not handle.
                 trimmed.startsWith("http://", ignoreCase = true) ||
-                    trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+                    trimmed.startsWith("https://", ignoreCase = true) -> {
+                    val uri = java.net.URI(trimmed)
+                    uri.scheme + "://" + uri.host + uri.path
+                }
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
                     normalizeExternalAsset(
