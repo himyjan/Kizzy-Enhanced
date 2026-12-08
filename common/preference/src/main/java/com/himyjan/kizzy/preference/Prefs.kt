@@ -634,6 +634,9 @@ object Prefs {
     const val LAST_DELETED = "last_deleted"
     const val CUSTOM_ACTIVITY_APPLICATION_ID = "custom_activity_application_id_"
 
+    /** Optional Cloudflare Worker image endpoint used as fallback for external-asset resolution. */
+    const val CUSTOM_IMAGE_WORKER_URL = "custom_image_worker_url"
+
     val predefinedMediaApps: List<String> = listOf(
         "com.google.android.apps.youtube.music",
         "com.spotify.music",
