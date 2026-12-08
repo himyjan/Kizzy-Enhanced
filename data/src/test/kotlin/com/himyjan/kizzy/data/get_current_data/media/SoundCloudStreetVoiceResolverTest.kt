@@ -103,6 +103,54 @@ class SoundCloudStreetVoiceResolverTest {
     }
 
     @Test
+    fun `harvests StreetVoice avatar from search results page when no song link exists`() = runBlocking {
+        // Real streetvoice.com/search/?q=... output: only artist cards with avatar
+        // <img> tags and zero /songs/ links. The best-matching artist must win.
+        val searchHtml = """
+            <li class="work-item">
+              <a href="/younglee337/" class="mr-3">
+                <img src="https://akstatic.streetvoice.com/profile_images/Yo/un/YoungLee337/other.jpg?x-oss-process=image/resize,h_80" alt="YoungLee 337" />
+              </a>
+            </li>
+            <li class="work-item">
+              <a href="/knowtisownthis/" class="mr-3">
+                <img src="https://akstatic.streetvoice.com/profile_images/kn/ow/knowtisownthis/Tefd6fNw2JppToz67ghahA.jpeg?x-oss-process=image/resize,h_80" alt="KNOWTIS" />
+              </a>
+              <h4><a href="/knowtisownthis/">KNOWTIS</a></h4>
+            </li>
+            <li class="work-item">
+              <a href="/younglance/" class="mr-3">
+                <img src="https://akstatic.streetvoice.com/profile_images/yo/un/younglance/other.png" alt="YoungLance" />
+              </a>
+            </li>
+        """.trimIndent()
+        val urls = mutableListOf<String>()
+        val res = resolver(MockEngine { request ->
+            urls.add(request.url.toString())
+            htmlResponse(searchHtml)
+        })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "03. Baggy Pants Ft. YoungLee",
+                MediaMetadata.METADATA_KEY_ARTIST to "KNOWTIS",
+            ),
+        )
+
+        assertEquals(
+            "https://akstatic.streetvoice.com/profile_images/kn/ow/knowtisownthis/Tefd6fNw2JppToz67ghahA.jpeg?x-oss-process=image/resize,h_80",
+            res.getStreetVoiceChannelAvatarUrl(meta, "com.streetvoice.streetvoice"),
+        )
+        // The avatar result is cached: a second presence tick makes no further search
+        // request (the first call only performs one track-URL + one avatar lookup).
+        val callsAfterFirst = urls.size
+        assertEquals(
+            "https://akstatic.streetvoice.com/profile_images/kn/ow/knowtisownthis/Tefd6fNw2JppToz67ghahA.jpeg?x-oss-process=image/resize,h_80",
+            res.getStreetVoiceChannelAvatarUrl(meta, "com.streetvoice.streetvoice"),
+        )
+        assertEquals(callsAfterFirst, urls.size)
+    }
+
+    @Test
     fun `rejects search discovery and legal slugs without network calls`() = runBlocking {
         val httpCalls = AtomicInteger(0)
         val res = resolver(MockEngine {
