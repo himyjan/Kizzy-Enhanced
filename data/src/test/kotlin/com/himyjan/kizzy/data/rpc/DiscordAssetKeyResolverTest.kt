@@ -1,14 +1,3 @@
-/*
- *
- * ******************************************************************
- * *  * Copyright (C) 2026
- * *  * DiscordAssetKeyResolverTest.kt is part of Kizzy
- * *  *  and can not be copied and/or distributed without the express
- * *  * permission of yzziK(Vaibhav)
- * * ******************************************************************
- *
- */
-
 package com.himyjan.kizzy.data.rpc
 
 import kotlinx.coroutines.async
@@ -32,14 +21,15 @@ class DiscordAssetKeyResolverTest {
     }
 
     @Test
-    fun resolveReturnsAttachmentKeyWhenWorkerSucceeds() {
+    fun resolveReturnsNullWhenWorkerSucceedsWithoutValidKey() {
         runBlocking {
             val resolver = DiscordAssetKeyResolver(
                 uploadToWorker = { "mp:attachments/100/200/cover.jpg" }
             )
-            // Direct HTTPS URLs skip Cloudflare upload and are returned as-is
+            // Direct HTTPS URLs without external key resolution return null
+            // since there's no valid mp:external/... key to return
             val result = resolver.resolve("https://example.com/cover.jpg")
-            assertEquals("https://example.com/cover.jpg", result)
+            assertNull(result)
         }
     }
 
@@ -91,23 +81,24 @@ class DiscordAssetKeyResolverTest {
             val res2 = job2.await()
 
             // Direct HTTPS URLs skip Cloudflare upload, so uploadCount stays 0
-            assertEquals("https://example.com/same.png", res1)
-            assertEquals("https://example.com/same.png", res2)
+            // and no valid key is returned -> null
+            assertNull(res1)
+            assertNull(res2)
             assertEquals(0, uploadCount.get())
         }
     }
 
     @Test
-    fun resolveRejectsMalformedFallbackAndReturnsRawUrl() {
+    fun resolveRejectsMalformedFallbackAndReturnsNull() {
         runBlocking {
             val resolver = DiscordAssetKeyResolver(
                 uploadToWorker = { null },
                 // resolveExternalKey returns a malformed key that embeds the source URL,
-                // which must be rejected; fall back to the direct https URL instead.
+                // which must be rejected — null is returned instead of the raw URL.
                 resolveExternalKey = { "mp:external/https/example.com/image.png" }
             )
             val result = resolver.resolve("https://example.com/image.png")
-            assertEquals("https://example.com/image.png", result)
+            assertNull(result)
         }
     }
 
@@ -122,18 +113,43 @@ class DiscordAssetKeyResolverTest {
                 }
             )
 
-            // Direct HTTPS URLs skip Cloudflare upload, so callCount stays 0
+            // Direct HTTPS URLs: without a worker to resolve them, resolution fails
+            // and null is returned so Discord omits the image instead of showing [?].
             val first = resolver.resolve("https://example.com/art.png")
-            assertEquals("https://example.com/art.png", first)
+            assertNull(first)
 
-            // Cached call returns same value without incrementing callCount
+            // Cached call returns null without incrementing callCount
             val cached = resolver.resolve("https://example.com/art.png")
-            assertEquals("https://example.com/art.png", cached)
+            assertNull(cached)
 
-            // Clear cache and resolve again
+            // Clear cache and resolve again — still fails without a worker
             resolver.clearCache()
             val fresh = resolver.resolve("https://example.com/art.png")
-            assertEquals("https://example.com/art.png", fresh)
+            assertNull(fresh)
+        }
+    }
+
+    @Test
+    fun resolveAcceptsCanonicalKeyWithEmbeddedSourceUrl() {
+        runBlocking {
+            val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+            val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+            var externalKeyCalls = 0
+
+            val resolver = DiscordAssetKeyResolver(
+                uploadToWorker = { "mp:attachments/100/200/cover.jpg" },
+                resolveExternalKey = {
+                    externalKeyCalls++
+                    canonicalKey
+                },
+            )
+
+            // The URL suffix is part of Discord's canonical external-asset key and
+            // must be preserved rather than treated as a malformed embedded URL.
+            assertEquals(canonicalKey, resolver.resolve(sourceUrl))
+            // Cached on the next presence tick.
+            assertEquals(canonicalKey, resolver.resolve(sourceUrl))
+            assertEquals(1, externalKeyCalls)
         }
     }
 }

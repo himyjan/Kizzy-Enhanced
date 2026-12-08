@@ -403,4 +403,65 @@ class ExternalAssetResolverTest {
 
         client.close()
     }
+
+    @Test
+    fun `canonical worker response with embedded source url is preserved`() = runTest {
+        // This is the actual response shape from https://kizzy-api.cjjdxhdjd.workers.dev/image:
+        // {"id":"mp:external/<id>/https/i.ytimg.com/vi/<id>/hqdefault.jpg"}
+        // Discord's media proxy needs the URL suffix, so it must not be rejected.
+        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") ->
+                    HttpStatusCode.Unauthorized to """{"message":"401 Unauthorized"}"""
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"id":"$canonicalKey"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            logger = NoOpLogger,
+        )
+
+        val key = resolver.resolve(sourceUrl, listOf(credential()))
+        assertEquals(canonicalKey, key)
+        assertEquals(1, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    @Test
+    fun `discord external asset path is normalized to canonical mp key`() = runTest {
+        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") ->
+                    // Discord omits the `mp:` prefix in external_asset_path.
+                    HttpStatusCode.OK to """[{"external_asset_path":"${canonicalKey.removePrefix("mp:")}"}]"""
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            logger = NoOpLogger,
+        )
+
+        assertEquals(canonicalKey, resolver.resolve(sourceUrl, listOf(credential())))
+
+        client.close()
+    }
 }
