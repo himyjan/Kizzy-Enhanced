@@ -85,7 +85,7 @@ import kotlinx.serialization.json.Json
 
 private const val MEDIA_RPC = "MediaRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
-private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
+private val MAX_RPC_IDLE_INTERVAL: Duration = 1_000.milliseconds
 private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.seconds
 private val TIMELINE_JUMP_TOLERANCE: Duration = 3.seconds
 private val WAKELOCK_LEASE_DURATION: Duration = 10.seconds
@@ -1668,7 +1668,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         } else {
             builder.setWhen(System.currentTimeMillis() - safePosition.inWholeMilliseconds)
             builder.setUsesChronometer(true)
-            builder.setShowWhen(false)
+            builder.setShowWhen(true)
         }
 
         coverArt?.let { builder.setLargeIcon(it) }
