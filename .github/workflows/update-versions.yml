@@ -213,27 +213,23 @@ jobs:
             sed -i "s/kotlin-metadata-jvm:${OLD_KOTLIN}/kotlin-metadata-jvm:${NEW_KOTLIN}/g" build.gradle.kts
           fi
 
-      - name: Read current compileSdk version
-        id: current-compilesdk
-        run: |
-          set -euo pipefail
-          CONVENTION_FILE="build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
-          CURRENT_SDK=""
-          if [ -f "$CONVENTION_FILE" ]; then
-            CURRENT_SDK=$(grep -oE 'release\([0-9]+\)' "$CONVENTION_FILE" | grep -oE '[0-9]+' | head -n 1 || true)
-            if [ -z "$CURRENT_SDK" ]; then
-              CURRENT_SDK=$(grep -oE 'compileSdk[[:space:]]*=[[:space:]]*[0-9]+' "$CONVENTION_FILE" | grep -oE '[0-9]+' | head -n 1 || true)
-            fi
-          fi
-          echo "current=$CURRENT_SDK" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve latest Android compileSdk API level
-        id: latest-compilesdk
+      - name: Update compileSdk version
         env:
-          CURRENT_SDK: ${{ steps.current-compilesdk.outputs.current }}
+          CONVENTION_FILE="build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
         run: |
           set -euo pipefail
-          # HTML scraping of developer.android.com is best-effort only; fall back safely if page structure changes.
+
+          # Play flavor must stay at API 37 for Google Play compliance; only the GitHub
+          # flavor's beta compileSdk channel may be bumped.
+          CURRENT_BETA=$(grep -oE 'beta\([0-9]+\)' "$CONVENTION_FILE" | grep -oE '[0-9]+' | head -n 1 || true)
+          if [ -z "$CURRENT_BETA" ]; then
+            echo "::warning::No beta(compileSdk) found for github flavor; skipping compileSdk update."
+            exit 0
+          fi
+
+          echo "Current github compileSdk beta: $CURRENT_BETA"
+
+          # Resolve latest Android compileSdk API level from the official release page.
           LATEST_SDK=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
             "https://developer.android.com/studio/releases" \
             | grep -oE 'API Level [0-9]+' \
@@ -242,27 +238,18 @@ jobs:
             | tail -n 1) || LATEST_SDK=""
 
           if [ -z "$LATEST_SDK" ]; then
-            echo "::warning::Could not parse Android API level from release page; keeping '${CURRENT_SDK:-36}'."
-            LATEST_SDK="${CURRENT_SDK:-36}"
+            echo "::warning::Could not parse Android API level from release page; keeping beta($CURRENT_BETA)."
+            exit 0
           fi
 
-          if [ -n "$CURRENT_SDK" ] && [ "$LATEST_SDK" -lt "$CURRENT_SDK" ]; then
-            LATEST_SDK="$CURRENT_SDK"
+          echo "Latest Android API level: $LATEST_SDK"
+
+          if [ "$LATEST_SDK" -gt "$CURRENT_BETA" ]; then
+            echo "Updating github compileSdk from beta($CURRENT_BETA) to beta($LATEST_SDK)"
+            sed -i -E "s/beta\($CURRENT_BETA\)/beta($LATEST_SDK)/g" "$CONVENTION_FILE"
+          else
+            echo "Github compileSdk beta($CURRENT_BETA) is already up to date (latest: $LATEST_SDK)."
           fi
-
-          echo "latest=$LATEST_SDK" >> "$GITHUB_OUTPUT"
-
-      - name: Update compileSdk version
-        if: steps.current-compilesdk.outputs.current != '' && steps.latest-compilesdk.outputs.latest != '' && steps.current-compilesdk.outputs.current != steps.latest-compilesdk.outputs.latest
-        env:
-          OLD_SDK: ${{ steps.current-compilesdk.outputs.current }}
-          NEW_SDK: ${{ steps.latest-compilesdk.outputs.latest }}
-        run: |
-          set -euo pipefail
-          CONVENTION_FILE="build-logic/convention/src/main/kotlin/kizzy/gradle/plugin/KotlinAndroid.kt"
-          echo "Updating compileSdk from API $OLD_SDK to API $NEW_SDK"
-          sed -i "s/release(${OLD_SDK})/release(${NEW_SDK})/g" "$CONVENTION_FILE"
-          sed -i -E "s/compileSdk[[:space:]]*=[[:space:]]*${OLD_SDK}/compileSdk = ${NEW_SDK}/g" "$CONVENTION_FILE"
 
       - name: Detect modified or untracked target files
         id: check-changes
