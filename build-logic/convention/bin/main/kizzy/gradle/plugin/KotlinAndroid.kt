@@ -9,7 +9,19 @@ import org.gradle.api.Project
  * Shared core compilation settings applied across all Android modules.
  */
 private fun Project.configureCommonAndroid(commonExtension: CommonExtension) {
-    commonExtension.compileSdk = 38
+    val distribution = providers.gradleProperty("distribution").orElse("play").get()
+    commonExtension.compileSdk {
+        version = if (distribution == "github") {
+            beta(38) {
+                minorApiLevel = 0
+                betaVersion = 1
+            }
+        } else {
+            release(37) {
+                minorApiLevel = 2
+            }
+        }
+    }
 
     commonExtension.defaultConfig.minSdk = 26
 
