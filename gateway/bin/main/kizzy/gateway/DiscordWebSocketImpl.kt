@@ -64,10 +64,46 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Discord Gateway WebSocket client implementing OP 2 IDENTIFY, presence updates,
+ * heartbeats, session resume, and reconnection with exponential backoff.
+ *
+ * Best practices implemented here:
+ *   1. Single source of truth for identity: [ClientIdentityProfile] is shared
+ *      across User-Agent header, X-Super-Properties header, and IDENTIFY payload.
+ *      No synthetic flags or library version leaks.
+ *   2. Gate sends on readiness: [sendActivity] waits for socket connection
+ *      (with timeout) before sending PRESENCE_UPDATE; drops updates if not
+ *      connected within [CONNECT_WAIT_TIMEOUT_MS].
+ *   3. Serialize writes: [sendMutex] guards all WebSocket send() calls so
+ *      concurrent presence updates don't interleave or corrupt frames.
+ *   4. Connection lifecycle mutex: [connectionMutex] guards connect/disconnect/
+ *      reconnect transitions; never nested with [sendMutex] to avoid deadlock.
+ *   5. Exponential backoff with jitter on reconnect: base delay doubles per
+ *      attempt (capped at [RECONNECT_MAX_DELAY_MS]) plus up to
+ *      [RECONNECT_JITTER_MAX_MS] jitter to avoid thundering herd.
+ *   6. Cancellation safety: [CancellationException] is always rethrown inside
+ *      suspending try/catch blocks; structured concurrency preserved.
+ *   7. Heartbeat with zombie detection: if a heartbeat ACK isn't received
+ *      before the next heartbeat is due, the connection is treated as zombie
+ *      and reconnected.
+ *   8. Session resume: [RESUME] is sent when sessionId + sequence are available;
+ *      [IDENTIFY] is sent for fresh or non-resumable sessions.
+ *   9. Non-resumable close codes (4004, 4010–4014) trigger deliberate close
+ *      with LOGIN_REJECTED event instead of infinite reconnect loops.
+ *   10. Generation-based stale connection replacement: connect() increments a
+ *       generation counter; superseded connection jobs are detected and
+ *       discarded via `gen != generation` checks.
+ *
+ * NOTE ON PLATFORM COMPATIBILITY:
+ *   This class references only kotlin.io.encoding.Base64 (multiplatform) and
+ *   does NOT use android.os.Build, making it usable from pure-JVM test targets.
+ *   ClientIdentityProfile values are injected by the DI layer (GatewayModule)
+ *   which supplies device-specific strings on Android and defaults in tests.
+ */
 sealed interface ConnectionState {
     data object Disconnected : ConnectionState
     data object Connecting : ConnectionState
@@ -78,9 +114,10 @@ sealed interface ConnectionState {
 open class DiscordWebSocketImpl(
     private var token: String,
     private val logger: Logger = NoOpLogger,
-    private var identifyBrowser: String = DEFAULT_BROWSER,
-    private var identifyOs: String = DEFAULT_OS,
-    private var identifyDevice: String = DEFAULT_DEVICE,
+    private var identifyProfile: ClientIdentityProfile = ClientIdentityProfile.desktopDefault(
+        clientVersion = DEFAULT_CLIENT_VERSION,
+        clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+    ),
     private val externalScope: CoroutineScope? = null,
     private val isOnlineState: StateFlow<Boolean>? = null,
     private val trackAsPrimaryInstance: Boolean = true,
@@ -92,9 +129,8 @@ open class DiscordWebSocketImpl(
         var instance: DiscordWebSocketImpl? = null
 
         private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
-        private const val DEFAULT_BROWSER = "Discord Client"
-        private const val DEFAULT_OS = "Windows"
-        private const val DEFAULT_DEVICE = "ktor"
+        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
+        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
 
         private const val HANDSHAKE_TIMEOUT_MS = 30_000L
         private const val STUCK_CONNECT_MS = 45_000L
@@ -120,6 +156,11 @@ open class DiscordWebSocketImpl(
     @Volatile
     internal var lastSentActivityName: String? = null
 
+    /**
+     * Ktor HTTP client used for the WebSocket connection.
+     * Uses OkHttp engine with WebSockets plugin installed.
+     * Timeouts are conservative to handle mobile network variability.
+     */
     private val client: HttpClient = HttpClient(OkHttp) {
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -146,32 +187,20 @@ open class DiscordWebSocketImpl(
     /**
      * Coroutine mutex guarding the WebSocket connection lifecycle.
      *
-     * Protects the following shared mutable state:
-     *   - [websocket] : Ktor WebSocket session reference
-     *   - [sequence], [sessionId], [resumeGatewayUrl] : Gateway session state
-     *   - [connected], [deliberateClose], [reconnectAttempts], [reconnectScheduled] : connection and reconnect flags
-     *   - [awaitingHeartbeatAck] : heartbeat ack flag
-     *   - [connectionJob], [reconnectJob], [heartbeatJob] : coroutine jobs
-     *   - [generation] : connection generation, used to discard stale connect attempts
+     * Protects: websocket, sequence, sessionId, resumeGatewayUrl, connected,
+     * deliberateClose, reconnectAttempts, reconnectScheduled, awaitingHeartbeatAck,
+     * connectionJob, reconnectJob, heartbeatJob, generation.
      *
-     * Android 18 (API 38) best practice:
-     *   - Uses Kotlin [Mutex] instead of Java [synchronized] for tighter coroutine cancellation integration.
-     *   - Lock holds memory state reads/writes and coroutine start/cancel only; **no network I/O or long blocking**.
-     *   - Not nested with [sendMutex]: [sendMutex] is acquired independently when sending messages,
-     *     never inside [connectionMutex], to avoid multi-lock deadlock.
+     * Lock holds memory state reads/writes and coroutine start/cancel only —
+     * NO network I/O or long blocking operations. Not nested with sendMutex.
      */
     private val connectionMutex = Mutex()
 
     /**
      * Coroutine mutex guarding WebSocket message sending.
      *
-     * Protects the following shared mutable state:
-     *   - [websocket] : [isActive] and [send()] call
-     *
-     * Android 18 (API 38) best practice:
-     *   - Same as [connectionMutex]: lock performs memory state checks and message sending only,
-     *     no blocking operations.
-     *   - Not nested with [connectionMutex]; single lock level, no deadlock.
+     * Protects: websocket.isActive and websocket.send() calls.
+     * Not nested with connectionMutex — single lock level, no deadlock.
      */
     private val sendMutex = Mutex()
 
@@ -223,27 +252,18 @@ open class DiscordWebSocketImpl(
     private val _gatewayEvents = MutableSharedFlow<Payload>(replay = 1, extraBufferCapacity = 64)
     val gatewayEvents: SharedFlow<Payload> = _gatewayEvents.asSharedFlow()
 
-    @OptIn(ExperimentalEncodingApi::class)
+    /**
+     * Builds base64-encoded X-Super-Properties from [identifyProfile].
+     * Uses ClientIdentityProfile.encodeSuperPropertiesBase64 (no
+     * ExperimentalEncodingApi needed — pure kotlin.io.encoding.Base64).
+     */
     private fun buildSuperPropertiesBase64(): String {
-        val props = buildJsonObject {
-            put("os", identifyOs)
-            put("browser", identifyBrowser)
-            put("device", identifyDevice)
-            put(
-                "system_version",
-                if (identifyOs.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-            )
-            put("client_build_number", 16388)
-            put("client_version", "16.3.8")
-            put("operating_system", identifyOs.lowercase())
-            put("browser_automatic_tracker", false)
-            put("developer_mode", true)
-        }
-        return Base64.encode(json.encodeToString(props).toByteArray(Charsets.UTF_8))
+        return identifyProfile.encodeSuperPropertiesBase64(json)
     }
 
-    private fun buildUserAgent(): String =
-        "Mozilla/5.0 ($identifyOs; $identifyDevice) $identifyBrowser/1.0.0"
+    private fun buildUserAgent(): String {
+        return identifyProfile.buildUserAgent()
+    }
 
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
@@ -330,9 +350,9 @@ open class DiscordWebSocketImpl(
                     logger.i(logTag, "Replaced connection finished")
                 }
             } catch (e: CancellationException) {
-                if (deliberateClose || !scopeJob.isActive || gen != generation) throw e
-                logger.e(logTag, "Receive loop cancelled unexpectedly: ${e.message ?: ""}")
-                scheduleReconnect(gen)
+                // Best practice: always rethrow cancellation; scheduling reconnect from a
+                // cancelled job converts structured cancellation into runaway work.
+                throw e
             } catch (e: Exception) {
                 if (gen != generation) return@launch
                 logger.e(logTag, e.message ?: "Gateway connection error")
@@ -525,6 +545,8 @@ open class DiscordWebSocketImpl(
                     message = "Attempting to reconnect"
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.e(logTag, "Error closing socket for reconnect: ${e.message ?: ""}")
             scheduleReconnect(generation)
@@ -532,14 +554,18 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun sendIdentify() {
+        // Strict boundary check: reject an inconsistent identity before it reaches the wire.
+        val issue = identifyProfile.consistencyCheck()
+        if (issue != null) {
+            logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
+            emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
+            return
+        }
         logger.i(logTag, "Sending $IDENTIFY")
+        // Best practice: IDENTIFY uses the same unified profile as User-Agent / X-Super-Properties.
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(
-                browser = identifyBrowser,
-                os = identifyOs,
-                device = identifyDevice,
-            )
+            d = token.toIdentifyPayload(identifyProfile.toIdentifyProperties())
         )
     }
 
@@ -580,6 +606,12 @@ open class DiscordWebSocketImpl(
 
     override fun getSessionId(): String? = sessionId
 
+    /**
+     * Serializes and sends an outbound gateway payload frame.
+     *
+     * Cancellation-safe: CancellationException rethrown; other exceptions return false.
+     * Thread-safe: acquires [sendMutex] to prevent concurrent frame interleaving.
+     */
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket
         if (socket == null || !socket.isActive) return false
@@ -650,6 +682,9 @@ open class DiscordWebSocketImpl(
             connectionMutex.withLock {
                 stopConnectionInternally()
             }
+            // Best practice: release the HTTP client and its connection pool on teardown
+            // instead of leaking it for the lifetime of the process.
+            client.close()
             logger.i(logTag, "Connection to gateway closed")
         }
     }
@@ -767,23 +802,22 @@ open class DiscordWebSocketImpl(
         connectionMutex.withLock {
             deliberateClose = false
             stopConnectionInternally()
-            refreshIdentifyProperties(newToken, identifyBrowser, identifyOs, identifyDevice)
+            refreshIdentifyProperties(newToken, identifyProfile)
             reconnectAttempts = 0
             _connectionState.value = ConnectionState.Connecting
             startConnectionLocked()
         }
     }
 
+    /** Current unified identity profile (exposed so callers can detect runtime spoof changes). */
+    val currentIdentifyProfile: ClientIdentityProfile get() = identifyProfile
+
     fun refreshIdentifyProperties(
         token: String,
-        browser: String,
-        os: String,
-        device: String,
+        profile: ClientIdentityProfile,
     ) {
         this.token = token
-        this.identifyBrowser = browser
-        this.identifyOs = os
-        this.identifyDevice = device
+        this.identifyProfile = profile
     }
 
     fun disconnect() {

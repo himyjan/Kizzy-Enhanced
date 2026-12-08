@@ -37,40 +37,30 @@ private const val MAX_SMALL_IMAGE_DIMENSION = 256
 private const val MAX_ICON_DIMENSION = 256
 private const val JPEG_QUALITY = 85
 private const val MAX_UPLOAD_CACHE_ENTRIES = 128
+private const val UPLOAD_FAILURE_BACKOFF_MS = 15_000L
 
-/**
- * In-memory cache of uploaded cover-art and icon upload results.
- *
- * Keyed by `category|packageName|title|bitmap.generationId` so repeated artwork across
- * tracks or rapid skips avoids redundant disk writes and HTTP POSTs within the process.
- * Only non-blank successful results are stored so transient failures can retry.
- */
+/** Cache for uploaded local bitmaps/icons keyed by category, package, title, and bitmap generation. */
 private val uploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
-/**
- * Tracks in-flight upload jobs by cache key so concurrent requests for the same artwork
- * coalesce into a single upload.
- */
+/** Coalesces concurrent uploads for the same key into a single request. */
 private val inFlightUploads: ConcurrentHashMap<String, Deferred<String?>> = ConcurrentHashMap()
 
-/**
- * Stable cache of uploaded artwork keyed by `category|packageName|title` (without
- * bitmap.generationId). This prevents re-uploading the same cover art when a media tick
- * decodes a fresh Bitmap object (new generationId) for the same track, which was causing
- * redundant HTTP POSTs and upload cancellations on rapid media updates / rotation.
- */
+/** Stable cache keyed by category, package, and title across bitmap re-decodes. */
 private val stableUploadCache: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
-/**
- * Short-lived failure backoff for image uploads.
- *
- * Presence is rebuilt on every media tick (often once per second). Without a backoff,
- * a transient worker error (HTTP 404/rate limit) makes the same bitmap upload again on
- * every tick because only successful results are cached. Remembering failures briefly
- * keeps the app from hammering the worker while still retrying soon after.
- */
-private const val UPLOAD_FAILURE_BACKOFF_MS = 15_000L
+/** Backoff timestamps for failed local uploads to avoid tight retry loops. */
 private val failedUploadCache: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
+
+private fun String.isRemoteHttpUrl(): Boolean =
+    startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
+
+private fun String.isLocalAndroidUri(): Boolean =
+    startsWith("content://", ignoreCase = true) ||
+        startsWith("file://", ignoreCase = true) ||
+        startsWith("android.resource://", ignoreCase = true)
+
+/** Returns remote URLs directly without uploading. */
+private fun normalizeDirectRemoteUrl(raw: String): String = raw.trim()
 
 private fun isUploadBackedOff(key: String): Boolean {
     val failedAt = failedUploadCache[key] ?: return false
@@ -95,10 +85,10 @@ private fun uploadCacheKey(category: String, packageName: String, title: String,
 private fun stableUploadCacheKey(category: String, packageName: String, title: String): String =
     "$category|$packageName|$title"
 
-private fun putUploadCache(key: String, result: String?) {
-    if (result.isNullOrBlank()) return
-    if (!uploadCache.containsKey(key) && uploadCache.size >= MAX_UPLOAD_CACHE_ENTRIES) {
-        val iterator = uploadCache.keys.iterator()
+private fun putBounded(map: ConcurrentHashMap<String, String>, key: String, value: String?) {
+    if (value.isNullOrBlank()) return
+    if (!map.containsKey(key) && map.size >= MAX_UPLOAD_CACHE_ENTRIES) {
+        val iterator = map.keys.iterator()
         val targetEvict = (MAX_UPLOAD_CACHE_ENTRIES / 2).coerceAtLeast(1)
         var evicted = 0
         while (iterator.hasNext() && evicted < targetEvict) {
@@ -107,34 +97,16 @@ private fun putUploadCache(key: String, result: String?) {
             evicted++
         }
     }
-    uploadCache[key] = result
-}
-
-private fun putStableUploadCache(key: String, result: String?) {
-    if (result.isNullOrBlank()) return
-    if (!stableUploadCache.containsKey(key) && stableUploadCache.size >= MAX_UPLOAD_CACHE_ENTRIES) {
-        val iterator = stableUploadCache.keys.iterator()
-        val targetEvict = (MAX_UPLOAD_CACHE_ENTRIES / 2).coerceAtLeast(1)
-        var evicted = 0
-        while (iterator.hasNext() && evicted < targetEvict) {
-            iterator.next()
-            iterator.remove()
-            evicted++
-        }
-    }
-    stableUploadCache[key] = result
+    map[key] = value
 }
 
 private suspend fun resolveWithDedupAndCache(
     key: String,
     uploader: suspend () -> String?,
 ): String? {
-    uploadCache[key]?.let { cached ->
-        if (cached.isNotBlank()) return cached
-    }
+    uploadCache[key]?.takeIf { it.isNotBlank() }?.let { return it }
 
-    val existing = inFlightUploads[key]
-    if (existing != null) return existing.await()
+    inFlightUploads[key]?.let { return it.await() }
 
     val deferred = CompletableDeferred<String?>()
     val raced = inFlightUploads.putIfAbsent(key, deferred)
@@ -142,7 +114,7 @@ private suspend fun resolveWithDedupAndCache(
 
     return try {
         val result = uploader()
-        putUploadCache(key, result)
+        putBounded(uploadCache, key, result)
         deferred.complete(result)
         result
     } catch (e: CancellationException) {
@@ -191,32 +163,23 @@ private suspend fun uploadBitmapTempFile(
 }
 
 /**
- * Represents an image source used in Discord Rich Presence payloads and local UI previews.
+ * Image reference model for Rich Presence payloads and previews.
+ *
+ * - Remote `http(s)://` URLs pass straight through without uploading.
+ * - Only local/manual override images (local Android URIs or local Bitmaps) upload image bytes.
  */
 @Serializable
 sealed class RpcImage {
 
-    /**
-     * Resolves this image source into a Discord-compatible asset key or external URL.
-     */
     abstract suspend fun resolveImage(
         kizzyRepository: KizzyRepository,
         context: Context? = null,
     ): String?
 
     /**
-     * Resolves a package's icon.
-     *
-     * Best practice for App Detection RPC on Android 18:
-     *   1. Google Play icon first — its official `og:image` is a public https URL that
-     *      Discord fetches itself (pass-through via [ExternalImage], no upload).
-     *   2. If the app is not on Google Play or the icon is not found, render the
-     *      installed launcher icon to a Bitmap and upload the bytes via
-     *      [kizzyRepository.uploadImage] (which uses `api.uploadImage(file)`, reading
-     *      the local file directly — NOT `api.uploadImageUrl`, which cannot fetch a
-     *      local file:// URI over HTTP).
-     *
-     * All disk I/O runs on [Dispatchers.IO].
+     * Resolves an installed package icon:
+     * 1. Direct Play Store icon URL (no upload).
+     * 2. Local installed app icon rendered to a Bitmap and uploaded as local file bytes.
      */
     @Serializable
     data class ApplicationIcon(
@@ -231,14 +194,11 @@ sealed class RpcImage {
         ): String? {
             if (packageName.isBlank()) return null
 
-            // 1. Google Play icon first (public https URL, pass-through via ExternalImage, no upload).
             val playStoreUrl = PlayStoreIconResolver.Default.resolve(packageName)
-            if (!playStoreUrl.isNullOrBlank()) {
-                return ExternalImage(playStoreUrl).resolveImage(kizzyRepository, context)
+            if (!playStoreUrl.isNullOrBlank() && playStoreUrl.isRemoteHttpUrl()) {
+                return normalizeDirectRemoteUrl(playStoreUrl)
             }
 
-            // 2. Not a Google Play app / icon not found: render the installed launcher
-            //    icon to a Bitmap and upload the local file bytes.
             val targetContext = this.context ?: context ?: return null
             val useLowResIcon = Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]
             val cacheKey = uploadCacheKey("icon", packageName, useLowResIcon.toString(), null)
@@ -274,8 +234,7 @@ sealed class RpcImage {
     }
 
     /**
-     * Resolves an in-memory [Bitmap] (such as media cover art, channel icon, or app icon bitmap)
-     * by scaling, writing to a temporary JPEG file, and uploading via [kizzyRepository].
+     * Scales and uploads a local [Bitmap] (manual/local override).
      */
     @Serializable
     data class BitmapImage(
@@ -299,12 +258,7 @@ sealed class RpcImage {
             val cacheKey = uploadCacheKey("bitmap", packageName, title, sourceBitmap)
             val stableKey = stableUploadCacheKey("bitmap", packageName, title)
 
-            // Stable cache hit: same artwork (package+title) already resolved. Return it
-            // without re-uploading, even if a new Bitmap (new generationId) was decoded.
             stableUploadCache[stableKey]?.let { return it }
-
-            // A recent upload for this exact artwork failed; skip retrying on every
-            // presence tick and let the backoff window expire first.
             if (isUploadBackedOff(stableKey)) return null
 
             val result = resolveWithDedupAndCache(cacheKey) {
@@ -328,14 +282,13 @@ sealed class RpcImage {
             }
 
             recordUploadResult(stableKey, result)
-            putStableUploadCache(stableKey, result)
+            putBounded(stableUploadCache, stableKey, result)
             return result
         }
     }
 
     /**
-     * Resolves a pre-existing Discord asset key (`mp:` / `app-assets/`), a remote
-     * `http(s)://` image URL, or a bare asset id.
+     * Passes remote `http(s)://` URLs through directly without uploading.
      */
     @Serializable
     data class DiscordImage(
@@ -348,49 +301,31 @@ sealed class RpcImage {
         ): String? {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
+
             return when {
-                // Legacy manual/gallery uploads were stored as mp:attachments keys.
-                // Convert them to the public CDN URL Discord can fetch for an asset.
-                trimmed.startsWith("mp:attachments/") ||
-                    trimmed.startsWith("attachments/") ->
+                trimmed.isRemoteHttpUrl() -> normalizeDirectRemoteUrl(trimmed)
+
+                trimmed.startsWith("mp:attachments/", ignoreCase = true) ||
+                    trimmed.startsWith("attachments/", ignoreCase = true) ->
                     trimmed.toPublicAttachmentUrl() ?: trimmed
 
-                trimmed.startsWith("mp:") ||
-                    trimmed.startsWith("external/") ||
-                    trimmed.startsWith("app-assets/") -> trimmed
+                trimmed.startsWith("mp:", ignoreCase = true) ||
+                    trimmed.startsWith("external/", ignoreCase = true) ||
+                    trimmed.startsWith("app-assets/", ignoreCase = true) -> trimmed
 
-                // Remote thumbnail URLs are already public: hand them straight to
-                // Discord's activity assets instead of re-uploading via Cloudflare.
-                // Strip query parameters (e.g. image processing params like
-                // ?x-oss-process=...) that Discord's fetcher may not handle.
-                trimmed.startsWith("http://", ignoreCase = true) ||
-                    trimmed.startsWith("https://", ignoreCase = true) -> {
-                    trimmed.substringBefore('?')
-                }
+                trimmed.startsWith("mp:external/", ignoreCase = true) ->
+                    normalizeExternalAsset(trimmed)
 
-                else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
-                    normalizeExternalAsset(
-                        if (trimmed.startsWith("mp:")) trimmed else "mp:$trimmed",
-                    )
-                } else {
-                    "mp:$trimmed"
-                }
+                else -> "mp:$trimmed"
             }
         }
     }
 
     /**
-     * Resolves an image URL into a Discord-usable asset reference.
-     *
-     * Best practice (same as Metrolist): remote `http(s)://` cover URLs are already
-     * publicly fetchable, so they are forwarded to Discord's activity assets VERBATIM
-     * — no Cloudflare re-upload. Uploading them wastes a network round-trip and can
-     * degrade or drop the cover art.
-     *
-     * Only sources that Discord cannot fetch itself are uploaded: local `content://`,
-     * `file://`, and `android.resource://` URIs (the user's manual/gallery override),
-     * which have no public URL. Upload goes through [kizzyRepository.getImage], which
-     * calls `ApiService.uploadImageUrl()` and returns an `mp:attachments/...` key.
+     * Resolves an external or manual override image:
+     * - Remote `http(s)://` URLs: returned directly without uploading.
+     * - Existing `mp:` / Discord CDN strings: returned directly without uploading.
+     * - Local Android URIs (`content://`, `file://`, `android.resource://`): uploaded via repository.
      */
     @Serializable
     data class ExternalImage(
@@ -404,7 +339,12 @@ sealed class RpcImage {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
 
-            // Already a Discord asset key or CDN URL — return as-is.
+            // Remote URLs always pass through directly without uploading.
+            if (trimmed.isRemoteHttpUrl()) {
+                return normalizeDirectRemoteUrl(trimmed)
+            }
+
+            // Already resolved asset keys / Discord CDN URLs pass through directly.
             if (trimmed.startsWith("mp:", ignoreCase = true) ||
                 trimmed.startsWith("https://cdn.discordapp.com/", ignoreCase = true) ||
                 trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)
@@ -412,20 +352,11 @@ sealed class RpcImage {
                 return trimmed
             }
 
-            // Remote cover URLs (https://i.ytimg.com, yt3.ggpht.com, og:image, etc.)
-            // are public — hand them straight to Discord's activity assets, exactly
-            // like Metrolist does. No upload.
-            // Strip query parameters (e.g. ?x-oss-process=...) that Discord's
-            // fetcher may not handle.
-            if (trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
-            ) {
-                val uri = java.net.URI(trimmed)
-                uri.scheme + "://" + uri.host + uri.path
+            // Only local Android override URIs upload.
+            if (!trimmed.isLocalAndroidUri()) {
+                return null
             }
 
-            // Local/manual override sources (content://, file://, android.resource://)
-            // have no public URL — upload once via the Cloudflare /upload endpoint.
             return withContext(Dispatchers.IO) {
                 kizzyRepository.getImage(trimmed)
             }
@@ -439,6 +370,6 @@ private fun deleteQuietly(file: File) {
             file.delete()
         }
     } catch (_: Exception) {
-        // Ignore cleanup failures on temporary files.
+        // Best-effort temp file cleanup.
     }
 }
