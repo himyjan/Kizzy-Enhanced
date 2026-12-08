@@ -365,6 +365,12 @@ class MetadataResolver @Inject constructor(
             return artworkUri
         }
 
+        // Some notification providers (notably SoundCloud) expose a public cover URL
+        // in another metadata field while also providing an embedded Bitmap. Detect
+        // known public artwork hosts here so Discord can fetch the URL directly and
+        // no local bitmap upload is needed.
+        findPublicArtworkUrlInMetadata(metadata)?.let { return it }
+
         if (MediaServiceResolver.isYouTube(packageName)) {
             val videoId = findVideoIdInMetadata(metadata)
             if (videoId != null) {
@@ -372,6 +378,38 @@ class MetadataResolver @Inject constructor(
             }
         }
         return null
+    }
+
+    /**
+     * Finds a known public artwork URL stored in non-standard MediaMetadata fields.
+     *
+     * SoundCloud notifications often carry both an embedded Bitmap and a public
+     * `i*.sndcdn.com/artworks-...` URL in another metadata value. Prefer that URL
+     * so Discord can fetch it directly instead of uploading the Bitmap.
+     */
+    private fun findPublicArtworkUrlInMetadata(metadata: MediaMetadata): String? {
+        val values = metadata.keySet().mapNotNull { key ->
+            runCatching { safeGetString(metadata, key) }.getOrNull()
+                ?.replace("\\/", "/")
+                ?.replace("&amp;", "&")
+                ?.trim()
+                ?.takeIf { it.length <= 2048 }
+        }
+
+        val patterns = listOf(
+            Regex(
+                """https?://(?:i[0-9]{0,2}|a[0-9]{0,2})\.sndcdn\.com/artworks-[^\s"'<>]+""",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex(
+                """https?://akstatic\.streetvoice\.com/(?:song_covers|music_albums)/[^\s"'<>]+""",
+                RegexOption.IGNORE_CASE,
+            ),
+        )
+        return values.asSequence()
+            .flatMap { value -> patterns.asSequence().flatMap { it.findAll(value) } }
+            .map { it.value }
+            .firstOrNull { it.isUsableDirectUrl() }
     }
 
     /**
