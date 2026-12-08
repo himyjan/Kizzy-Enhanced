@@ -207,10 +207,15 @@ sealed class RpcImage {
     /**
      * Resolves a package's icon.
      *
-     * When the package has a Google Play listing, its official `og:image` is a
-     * public https URL that Discord fetches itself — no Bitmap decode or
-     * Cloudflare upload. Unlisted/mock/sideloaded apps fall back to rendering the
-     * installed launcher icon to a Bitmap and uploading it via [kizzyRepository].
+     * Best practice for App Detection RPC on Android 18:
+     *   1. Google Play icon first — its official `og:image` is a public https URL that
+     *      Discord fetches itself (pass-through via [ExternalImage], no upload).
+     *   2. If the app is not on Google Play or the icon is not found, render the
+     *      installed launcher icon to a Bitmap and upload the bytes via
+     *      [kizzyRepository.uploadImage] (which uses `api.uploadImage(file)`, reading
+     *      the local file directly — NOT `api.uploadImageUrl`, which cannot fetch a
+     *      local file:// URI over HTTP).
+     *
      * All disk I/O runs on [Dispatchers.IO].
      */
     @Serializable
@@ -226,10 +231,14 @@ sealed class RpcImage {
         ): String? {
             if (packageName.isBlank()) return null
 
-            // Public Play Store icon URL first (cached, single-flight, https-only).
+            // 1. Google Play icon first (public https URL, pass-through via ExternalImage, no upload).
             val playStoreUrl = PlayStoreIconResolver.Default.resolve(packageName)
-            if (!playStoreUrl.isNullOrBlank()) return playStoreUrl
+            if (!playStoreUrl.isNullOrBlank()) {
+                return ExternalImage(playStoreUrl).resolveImage(kizzyRepository, context)
+            }
 
+            // 2. Not a Google Play app / icon not found: render the installed launcher
+            //    icon to a Bitmap and upload the local file bytes.
             val targetContext = this.context ?: context ?: return null
             val useLowResIcon = Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]
             val cacheKey = uploadCacheKey("icon", packageName, useLowResIcon.toString(), null)
