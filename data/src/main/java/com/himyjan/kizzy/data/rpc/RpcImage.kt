@@ -369,10 +369,13 @@ sealed class RpcImage {
     /**
      * Resolves an image URL into a Discord-usable asset reference.
      *
-     * Remote `http(s)://` URLs (streaming thumbnails, channel avatars) are passed
-     * through directly — Discord fetches them for the activity asset. Only local
-     * sources (`content://`, `file://`) that have no public URL are uploaded via
-     * the Cloudflare `/upload` endpoint through [kizzyRepository].
+     * Remote `http(s)://` URLs are passed through directly for media cover art — the
+     * notification/media session already provides the cover art URL, and Discord
+     * Gateway user presence can fetch external image URLs for Rich Presence assets.
+     * No Bitmap decode or Cloudflare upload is needed on every media tick.
+     *
+     * Only local sources (`content://`, `file://`) that have no public URL are
+     * uploaded via the Cloudflare `/upload` endpoint through [kizzyRepository].
      */
     @Serializable
     data class ExternalImage(
@@ -385,14 +388,19 @@ sealed class RpcImage {
         ): String? {
             val trimmed = image.trim()
             if (trimmed.isEmpty()) return null
-            if (trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
+
+            // Already a Discord asset key or CDN URL — return as-is.
+            if (trimmed.startsWith("mp:", ignoreCase = true) ||
+                trimmed.startsWith("https://cdn.discordapp.com/", ignoreCase = true) ||
+                trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)
             ) {
                 return trimmed
             }
-            return withContext(Dispatchers.IO) {
-                kizzyRepository.getImage(trimmed)
-            }
+
+            // Pass remote URLs through directly — Discord Gateway handles external
+            // image URLs in Rich Presence assets. Avoid recursive resolution through
+            // [kizzyRepository.getImage] which loops back into [resolveExternalAssetKey].
+            return trimmed
         }
     }
 }
