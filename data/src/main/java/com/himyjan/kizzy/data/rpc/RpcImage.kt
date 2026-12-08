@@ -365,8 +365,7 @@ sealed class RpcImage {
                 // ?x-oss-process=...) that Discord's fetcher may not handle.
                 trimmed.startsWith("http://", ignoreCase = true) ||
                     trimmed.startsWith("https://", ignoreCase = true) -> {
-                    val uri = java.net.URI(trimmed)
-                    uri.scheme + "://" + uri.host + uri.path
+                    trimmed.substringBefore('?')
                 }
 
                 else -> if (trimmed.startsWith("mp:external/") || trimmed.startsWith("external/")) {
@@ -416,10 +415,13 @@ sealed class RpcImage {
             // Remote cover URLs (https://i.ytimg.com, yt3.ggpht.com, og:image, etc.)
             // are public — hand them straight to Discord's activity assets, exactly
             // like Metrolist does. No upload.
+            // Strip query parameters (e.g. ?x-oss-process=...) that Discord's
+            // fetcher may not handle.
             if (trimmed.startsWith("http://", ignoreCase = true) ||
                 trimmed.startsWith("https://", ignoreCase = true)
             ) {
-                return trimmed
+                val uri = java.net.URI(trimmed)
+                uri.scheme + "://" + uri.host + uri.path
             }
 
             // Local/manual override sources (content://, file://, android.resource://)
