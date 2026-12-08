@@ -1,0 +1,176 @@
+package com.himyjan.kizzy.data.get_current_data.media
+
+import android.media.MediaMetadata
+import com.himyjan.kizzy.domain.interfaces.Logger
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
+
+/** SoundCloud/StreetVoice HTML extraction, static-page rejection and search dedup. */
+class SoundCloudStreetVoiceResolverTest {
+
+    private val logger: Logger = mockk(relaxed = true)
+    private val createdResolvers = mutableListOf<MetadataResolver>()
+
+    @After
+    fun tearDown() {
+        createdResolvers.forEach(MetadataResolver::unregister)
+        createdResolvers.clear()
+    }
+
+    private fun metadata(entries: Map<String, String>): MediaMetadata {
+        val meta = mockk<MediaMetadata>(relaxed = true)
+        every { meta.keySet() } returns entries.keys.toSet()
+        entries.forEach { (key, value) -> every { meta.getString(key) } returns value }
+        return meta
+    }
+
+    private fun resolver(engine: MockEngine): MetadataResolver {
+        val client = HttpClient(engine)
+        return MetadataResolver(logger = logger, client = client).also { createdResolvers.add(it) }
+    }
+
+    private fun MockRequestHandleScope.htmlResponse(content: String) = respond(
+        content = content,
+        status = HttpStatusCode.OK,
+        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+    )
+
+    @Test
+    fun `extracts SoundCloud avatar from escaped sndcdn html`() = runBlocking {
+        val urls = mutableListOf<String>()
+        val res = resolver(MockEngine { request ->
+            urls.add(request.url.toString())
+            htmlResponse(
+                """<script>window.__sc = {"avatar_url":"https:\/\/i1.sndcdn.com\/avatars-000999111222-abcd12-t500x500.jpg?x=1",};</script>""",
+            )
+        })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "Test Creator",
+                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/test_creator/some-track",
+            ),
+        )
+
+        assertEquals(
+            "https://i1.sndcdn.com/avatars-000999111222-abcd12-t500x500.jpg",
+            res.getSoundCloudChannelAvatarUrl(meta, "com.soundcloud.android"),
+        )
+        assertEquals(listOf("https://soundcloud.com/test_creator"), urls)
+    }
+
+    @Test
+    fun `extracts StreetVoice avatar from akstatic and relative profile_images paths`() = runBlocking {
+        val res = resolver(MockEngine { request ->
+            val html = if (request.url.toString().contains("artist_a")) {
+                """<img src="https://akstatic.streetvoice.com/profile_images/artist_a/avatar.jpg" />"""
+            } else {
+                """<script>const p = "/profile_images/artist_b/pic.png";</script>"""
+            }
+            htmlResponse(html)
+        })
+
+        val metaA = metadata(
+            mapOf("android.media.metadata.SOURCE_URL" to "https://streetvoice.com/artist_a/songs/song_1/"),
+        )
+        assertEquals(
+            "https://akstatic.streetvoice.com/profile_images/artist_a/avatar.jpg",
+            res.getStreetVoiceChannelAvatarUrl(metaA, "com.streetvoice.app"),
+        )
+
+        val metaB = metadata(
+            mapOf("android.media.metadata.SOURCE_URL" to "https://streetvoice.com/artist_b/songs/song_2/"),
+        )
+        assertEquals(
+            "https://streetvoice.com/profile_images/artist_b/pic.png",
+            res.getStreetVoiceChannelAvatarUrl(metaB, "com.streetvoice.app"),
+        )
+    }
+
+    @Test
+    fun `rejects search discovery and legal slugs without network calls`() = runBlocking {
+        val httpCalls = AtomicInteger(0)
+        val res = resolver(MockEngine {
+            httpCalls.incrementAndGet()
+            htmlResponse("")
+        })
+        val blocked = listOf(
+            "https://soundcloud.com/search/sounds?q=test" to "com.soundcloud.android",
+            "https://soundcloud.com/discover" to "com.soundcloud.android",
+            "https://soundcloud.com/privacy" to "com.soundcloud.android",
+            "https://streetvoice.com/search/?q=test" to "com.streetvoice.app",
+            "https://streetvoice.com/ranking/" to "com.streetvoice.app",
+            "https://streetvoice.com/terms/" to "com.streetvoice.app",
+        )
+        for ((url, pkg) in blocked) {
+            val meta = metadata(mapOf("android.media.metadata.SOURCE_URL" to url))
+            assertNull("Expected null media URL for $url", res.getMediaUrl(meta, pkg))
+            assertNull("Expected null artist URL for $url", res.getArtistUrl(meta, pkg))
+        }
+        assertEquals(0, httpCalls.get())
+    }
+
+    @Test
+    fun `coalesces concurrent searches and caches positive and negative results`() = runBlocking {
+        val searchCalls = AtomicInteger(0)
+        val res = resolver(MockEngine { request ->
+            val q = request.url.parameters["q"].orEmpty()
+            if (request.url.encodedPath.contains("/search/sounds")) {
+                searchCalls.incrementAndGet()
+                delay(50L)
+                val body = if (q.contains("Found Song", ignoreCase = true)) {
+                    """<a href="https://soundcloud.com/real_user/found-song">Found Song</a>"""
+                } else {
+                    "<html><body>No results</body></html>"
+                }
+                htmlResponse(body)
+            } else {
+                htmlResponse("""<img src="https://i1.sndcdn.com/avatars-000123456789-xyz-large.jpg" />""")
+            }
+        })
+
+        val found = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Found Song",
+                MediaMetadata.METADATA_KEY_ARTIST to "Real Artist",
+            ),
+        )
+        val concurrent = (1..4).map {
+            async { res.getDirectMediaUrl(found, "com.soundcloud.android") }
+        }.awaitAll()
+        concurrent.forEach { assertEquals("https://soundcloud.com/real_user/found-song", it) }
+        assertEquals(1, searchCalls.get())
+        assertEquals(
+            "https://soundcloud.com/real_user/found-song",
+            res.getDirectMediaUrl(found, "com.soundcloud.android"),
+        )
+        assertEquals(1, searchCalls.get())
+
+        val missing = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Unlisted Track",
+                MediaMetadata.METADATA_KEY_ARTIST to "Unknown",
+            ),
+        )
+        // getDirectMediaUrl falls back to a synthesized URL, but the search miss is cached.
+        res.getDirectMediaUrl(missing, "com.soundcloud.android")
+        assertEquals(2, searchCalls.get())
+        res.getDirectMediaUrl(missing, "com.soundcloud.android")
+        assertEquals(2, searchCalls.get())
+    }
+}
