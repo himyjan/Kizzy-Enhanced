@@ -113,9 +113,14 @@ class KizzyRepositoryImpl @Inject constructor(
         // Discord will respond 401/403 if auth is invalid, and resolution rotates to the next
         // credential or falls back to Cloudflare.
         val authToken = resolveCurrentAuthToken().orEmpty()
+        android.util.Log.d("ExternalAssetResolver", "resolveCurrentCredentials: connectionMethod=$connectionMethod authTokenBlank=${authToken.isBlank()} customAppId=${Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""].isNotBlank()} oauthClientId=${Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""].isNotBlank()} configuredOAuthApps=${Prefs.getConfiguredOAuthApps().size}")
 
         fun add(appId: String?, token: String) {
-            val id = appId?.trim()?.takeIf { it.isNotEmpty() } ?: return
+            // Add credential even with empty appId if authToken is not blank -
+            // Discord external-assets endpoint can be called with empty appId
+            // (may return 404, but we fall through to Cloudflare in that case).
+            val id = appId?.trim() ?: ""
+            if (token.isEmpty() && id.isEmpty()) return
             if (seenAppIds.add(id)) {
                 credentials += DiscordAssetCredential(id, token)
             }
@@ -136,7 +141,8 @@ class KizzyRepositoryImpl @Inject constructor(
             }
         }
 
-        return credentials
+        android.util.Log.d("ExternalAssetResolver", "resolveCurrentCredentials: credentialCount=${credentials.size}")
+        return if (credentials.isEmpty()) emptyList() else credentials
     }
 
     /**
