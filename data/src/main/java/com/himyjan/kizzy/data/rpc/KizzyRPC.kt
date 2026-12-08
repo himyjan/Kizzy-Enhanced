@@ -780,6 +780,18 @@ class KizzyRPC @Inject constructor(
             resolvedDefaultSmall
         }
 
+        // Debug/observability: log the exact asset strings placed into the outgoing
+        // PRESENCE_UPDATE payload. This proves whether remote cover art is forwarded
+        // verbatim or was transformed/dropped before reaching the gateway.
+        logger.i(
+            logTag,
+            "Resolved activity assets: " +
+                "large=${finalLargeImageWithDefault?.take(500) ?: "null"} " +
+                "small=${finalSmallImageWithDefault?.take(500) ?: "null"} " +
+                "rawLarge=${commonRpc.largeImage?.toString()?.take(500) ?: "null"} " +
+                "hideCoverArt=$hideCoverArt"
+        )
+
         val activityType = commonRpc.type
         if (activityType == ActivityTypeResolver.CUSTOM_STATUS ||
             activityType == ActivityTypeResolver.HANG_STATUS
