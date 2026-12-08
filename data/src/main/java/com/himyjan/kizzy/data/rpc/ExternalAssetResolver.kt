@@ -16,6 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.data.utils.isValidDiscordAssetKey
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -39,6 +40,13 @@ private data class DiscordExternalAssetRequest(
 private data class DiscordExternalAssetItem(
     @SerialName("external_asset_path")
     val externalAssetPath: String? = null,
+)
+
+/** Worker response shape `{"id":"mp:external/..."}`. */
+@Serializable
+private data class DiscordExternalAssetIdResponse(
+    @SerialName("id")
+    val id: String? = null,
 )
 
 /**
@@ -137,6 +145,8 @@ class ExternalAssetResolver(
     ): String? {
         val trimmedUrl = imageUrl.trim()
         if (trimmedUrl.isEmpty()) return null
+
+        logger.d("ExternalAssetResolver", "resolve: url=$trimmedUrl credentialCount=${credentials.size}")
 
         // Short-circuit: already-resolved Discord asset keys need no resolution.
         if (trimmedUrl.startsWith("mp:external/", ignoreCase = true) ||
@@ -241,7 +251,7 @@ class ExternalAssetResolver(
         }
 
         // All eligible credentials exhausted (cooldown, missing auth, or non-2xx/empty).
-        logger.d("ExternalAssetResolver", "All Discord credentials exhausted for url=$imageUrl; falling back to Cloudflare Worker")
+        logger.d("ExternalAssetResolver", "All Discord credentials exhausted (count=${credentials.size}) for url=$imageUrl; falling back to Cloudflare Worker")
         return tryResolveViaCloudflare(imageUrl)
     }
 
@@ -260,11 +270,10 @@ class ExternalAssetResolver(
         applicationId: String,
         authToken: String,
     ): String? {
-        // applicationId is required to address Discord's endpoint; authToken may be blank
-        // (Discord will respond 401/403, and resolution will rotate to the next credential
-        // or fall back to Cloudflare). We intentionally do NOT short-circuit on blank token
-        // so v9 is always tried first when an applicationId exists.
-        if (applicationId.isEmpty()) return null
+        // applicationId may be empty if user has OAuth2 token but no explicit app ID.
+        // authToken is required - Discord will respond 401/403 if invalid, and resolution
+        // will rotate to the next credential or fall back to Cloudflare.
+        if (authToken.isEmpty()) return null
 
         return try {
             val response = httpClient.post(
@@ -299,6 +308,7 @@ class ExternalAssetResolver(
                         ?.externalAssetPath
                         ?.trim()
                         ?.takeIf { it.isNotEmpty() }
+                        ?.takeIf { isValidDiscordAssetKey(it) }
                 }
             }
         } catch (e: CancellationException) {
@@ -348,12 +358,18 @@ class ExternalAssetResolver(
                             ?.externalAssetPath
                     rawBody.startsWith("{") ->
                         json.decodeFromString<DiscordExternalAssetItem>(rawBody)
-                            .externalAssetPath
+                            ?.externalAssetPath
+                            ?: json.decodeFromString<DiscordExternalAssetIdResponse>(rawBody)
+                                ?.id
                     else -> rawBody.trim('"')
                 }
             }.getOrNull()?.trim()
 
             parsedPath?.takeIf { it.isNotEmpty() }?.also { clean ->
+                if (!isValidDiscordAssetKey(clean)) {
+                    logger.d("ExternalAssetResolver", "Cloudflare Worker returned invalid asset key (not mp:external/...): '$clean' for url=$imageUrl — rejecting")
+                    return null
+                }
                 logger.d("ExternalAssetResolver", "Cloudflare Worker resolved asset key: $clean for url=$imageUrl")
             }
         } catch (e: CancellationException) {
