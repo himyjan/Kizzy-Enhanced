@@ -3,17 +3,16 @@ package com.himyjan.kizzy.data.get_current_data.media
 import android.app.Service
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
-import androidx.core.net.toUri
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
+import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.RpcImage
+import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
@@ -26,8 +25,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Inspects active Android [MediaController] sessions and constructs [ResolvedSession] payloads
- * (`CommonRpc` + `RichMediaMetadata`) consistently across single-session and multi-session RPCs.
+ * Builds [ResolvedSession] payloads from active Android [MediaController] sessions.
+ *
+ * Cover art rule:
+ * - Forward public `http(s)://` URLs directly (no upload).
+ * - For YouTube / Morphe sessions without an explicit metadata cover URL, resolve the
+ *   video ID so its public `https://i.ytimg.com/vi/<id>/hqdefault.jpg` URL can be used
+ *   directly without uploading.
  */
 class MediaSessionPayloadBuilder @Inject constructor(
     private val metadataResolver: MetadataResolver,
@@ -37,7 +41,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
 ) {
 
     object Assets {
-        // Original Kizzy Discord application asset ID; kept for backward compatibility.
         private const val MEDIA_ASSETS_APP_ID = "962990036020756480"
         const val PLAY = "app-assets/$MEDIA_ASSETS_APP_ID/1300361266212241430.png"
         const val PAUSE = "app-assets/$MEDIA_ASSETS_APP_ID/1300361619490209802.png"
@@ -85,7 +88,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             emptyList()
         }
 
-        // Prioritize active playback states so a paused session does not mask live media.
+        // Active sessions take precedence over paused ones.
         val sortedSessions = sessions.sortedByDescending { isPlaybackActive(it.playbackState?.state) }
         val skipped = mutableListOf<String>()
 
@@ -175,33 +178,42 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
+        // Resolve artist URL first so it can also assist YouTube / channel lookup.
+        val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
+
+        // Resolve YouTube video once when needed so both watch URL and thumbnail URL are available.
+        val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg)) {
+            metadataResolver.resolveYouTubeVideo(metadata, listOfNotNull(artistUrl))
+        } else {
+            null
+        }
+        val resolvedVideoId = resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
+
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
-        val (coverArt, decodedBitmap) = resolveCoverArt(
+        val coverArt: RpcImage? = resolveCoverArt(
             showCoverArt = showCoverArt,
             metadata = metadata,
             pkg = pkg,
             title = title,
-            album = album,
+            resolvedYouTubeVideoId = resolvedVideoId,
         )
 
         val showChannelIcon = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
-        // Resolve artist URL early so it can be passed as a channel-URL fallback for avatar resolution.
-        val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
-
-        // Resolve channel/profile icon URL across supported platforms when enabled.
         val channelAvatarUrl = if (showChannelIcon) {
             metadataResolver.getChannelIconUrl(
                 metadata = metadata,
                 packageName = pkg,
-                extraValues = listOfNotNull(artistUrl),
+                extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl),
             )
         } else {
             null
         }
 
+        // Prefer remote channel avatar URL (direct URL); avoid sending app-assets/... keys
+        // when the client renders a broken `[?]` badge instead of an icon.
         val smallImageRpc: RpcImage? = when {
             channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
             showAppIconSmall -> appIcon
@@ -216,6 +228,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
             ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
+            ?: resolvedYouTubeVideo?.watchUrl
             ?: metadataResolver.getMediaUrl(metadata, pkg)
         val detailsUrl = mediaUrl
         val smallImageChannelUrl = artistUrl ?: channelAvatarUrl
@@ -291,10 +304,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
             statusDisplayType = null,
         )
 
-        if (decodedBitmap != null) {
-            logger.v("MediaImage", "'$title': resolved decoded bitmap cover for $pkg")
-        }
-
         return ResolvedSession(commonRpc = commonRpc, richMetadata = richMetadata)
     }
 
@@ -329,73 +338,35 @@ class MediaSessionPayloadBuilder @Inject constructor(
         return null
     }
 
-    private suspend fun resolveCoverArt(
+    /**
+     * Resolves remote cover URL directly without uploading or HTML-scraping cover art.
+     * Falls back to a YouTube video thumbnail URL when the session metadata omits an artwork URI.
+     */
+    private fun resolveCoverArt(
         showCoverArt: Boolean,
         metadata: MediaMetadata,
         pkg: String,
         title: String,
-        album: String?,
-    ): Pair<RpcImage?, Bitmap?> {
+        resolvedYouTubeVideoId: String?,
+    ): RpcImage? {
         if (!showCoverArt) {
             logger.v("MediaImage", "'$title': cover art disabled by preference")
-            return null to null
+            return null
         }
 
-        val cacheTitle = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
-
-        // Prefer a public cover URL already published by the media session (e.g. a
-        // YouTube Music thumbnail). Forwarding the https URL straight into the
-        // presence asset lets Discord fetch it, so no Bitmap decode or Cloudflare
-        // re-upload is needed on every media tick. This only applies to a real https
-        // artwork URI or a track-scoped YouTube thumbnail — never an album/playlist
-        // URI that would leak the same cover across every track.
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(metadata, pkg)
+            ?: resolvedYouTubeVideoId?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+
         val remoteCover = remoteCoverUrl?.takeIf { it.isNotBlank() }?.toRpcImage()
         if (remoteCover != null) {
             logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
-            return remoteCover to null
+            return remoteCover
         }
 
-        // Large artwork is remote-only. Notification/media-session public HTTPS URLs are
-        // forwarded directly to Discord (Metrolist-style). Do NOT upload embedded Bitmap
-        // artwork and do NOT HTML-harvest cover art here: HTML harvesting is only for
-        // channel/profile icons (small image), handled by getChannelIconUrl().
         logger.v(
             "MediaImage",
-            "'$title': no notification remote cover URL for $pkg; omitting large image (no upload/harvest)",
+            "'$title': no notification or YouTube remote cover URL for $pkg; omitting large image",
         )
-        return null to null
-    }
-
-    private fun decodeSampledBitmap(uri: android.net.Uri, maxSidePx: Int = 1024): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, bounds)
-            }
-        }
-        val width = bounds.outWidth
-        val height = bounds.outHeight
-        if (width <= 0 || height <= 0) {
-            return runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
-            }.getOrNull()
-        }
-
-        var sampleSize = 1
-        while (width / sampleSize > maxSidePx || height / sampleSize > maxSidePx) {
-            sampleSize *= 2
-        }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-        }
-        return runCatching {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOptions)
-            }
-        }.getOrNull()
+        return null
     }
 }

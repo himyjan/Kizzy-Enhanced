@@ -3,7 +3,6 @@ package com.himyjan.kizzy.data.get_current_data.media
 import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.media.MediaMetadata
-import com.himyjan.kizzy.data.get_current_data.media.MediaMetadataReader
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
@@ -27,17 +26,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Resolves track metadata, cover art, artist credits, channel/profile icon URLs, and
- * canonical direct track/media/artist/album/playlist URLs from Android [MediaMetadata].
- *
- * Resolution strategy across [MEDIA_HOSTS]:
- * 1. Direct `MediaMetadata` / URI / URL parsing first (handles Spotify `open.spotify.com` and
- *    `spotify:` URIs, YouTube/YTMusic, Apple Music, SoundCloud, StreetVoice, Bilibili, NicoNico,
- *    and other `MEDIA_HOSTS` without scraping).
- * 2. Dedicated channel/creator avatar resolution for YouTube, StreetVoice, and SoundCloud,
- *    plus best-effort profile HTML (`og:image` / `twitter:image` / avatar `<img>`) parsing for
- *    other supported hosts when a canonical profile URL exists.
- * 3. Rejects search URLs, legal/static pages (`/pages`, `/privacy`), and bare root/section pages.
+ * Resolves media metadata, direct cover/avatar URLs, artist credits, and canonical
+ * direct media/artist/album/playlist URLs without uploading image bytes.
  */
 class MetadataResolver @Inject constructor(
     private val logger: Logger,
@@ -58,10 +48,6 @@ class MetadataResolver @Inject constructor(
         register(this)
     }
 
-    /**
-     * Releases cached lookup strings under Android 18 cgroup v2 background/memory pressure,
-     * or evicts expired entries on lighter memory signals.
-     */
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         val clearAll = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
@@ -111,7 +97,6 @@ class MetadataResolver @Inject constructor(
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
-        /** Misses are cached briefly so a track with no listing is not re-searched every tick. */
         private const val TRACK_LOOKUP_NEGATIVE_TTL_MS = 10L * 60L * 1_000L
         private const val HTML_LOOKUP_TIMEOUT_MS = 15_000L
         private const val MAX_CACHE_ENTRIES = 128
@@ -133,10 +118,6 @@ class MetadataResolver @Inject constructor(
             instances.keys.forEach { it.onTrimMemory(level) }
         }
 
-        // Metadata keys whose values are non-String types (Long, Bitmap, Rating, etc.).
-        // IS_EXPLICIT is often written as Long (0L / 1L) by YouTube Music / Morphe /
-        // other players; reading it via getString() triggers ClassCastException inside
-        // BaseBundle and a noisy W-level logcat warning.
         private val NON_STRING_METADATA_KEYS = setOf(
             MediaMetadata.METADATA_KEY_DURATION,
             MediaMetadata.METADATA_KEY_NUM_TRACKS,
@@ -154,7 +135,6 @@ class MetadataResolver @Inject constructor(
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",
         )
 
-        // Top-level section slugs that are not user/artist profile pages.
         private val NON_PROFILE_SECTION_SLUGS = setOf(
             "tracks", "sets", "search", "discover", "sessions",
             "music", "discovery", "activity", "songs", "playlists", "albums",
@@ -166,19 +146,16 @@ class MetadataResolver @Inject constructor(
             "video", "watch", "ranking", "tag",
         )
 
-        // Sub-path slugs representing static/legal/support pages rather than media items.
         private val NON_MEDIA_SUBPAGE_SLUGS = setOf(
             "privacy", "terms", "terms-of-use", "cookies", "imprint",
             "legal", "help", "support", "about", "jobs", "press", "contact",
             "policy", "policies", "faq", "status", "download", "apps",
         )
 
-        // Delimiters for multi-artist credits across Western and CJK strings.
         private val ARTIST_SEPARATORS = listOf(
             " ft. ", " feat. ", " featuring ", " x ", " × ", " vs. ", " / ", "／", " & ", "、", ", ", "; ",
         )
 
-        // Supported streaming, video, short-link, and music hosts.
         private val MEDIA_HOSTS = listOf(
             "music.apple.com", "itunes.apple.com", "open.spotify.com", "play.spotify.com",
             "youtube.com", "youtu.be", "ymusicapp.com",
@@ -193,7 +170,6 @@ class MetadataResolver @Inject constructor(
             "vibe.naver.com", "archive.org",
         )
 
-        // Stream/CDN/data schemes or hosts that should not be treated as canonical page URLs.
         private val SKIP_HOSTS = listOf(
             "blob:", "data:", "googlevideo.com", "mzstatic.com", "googleusercontent.com",
             "ytimg.com", "ggpht.com", "akamaized.net", "hdslb.com",
@@ -204,7 +180,6 @@ class MetadataResolver @Inject constructor(
                 "Chrome/124.0.0.0 Safari/537.36"
     }
 
-    // Isolated per-platform and per-lookup caches prevent key collisions.
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val youtubeChannelAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
@@ -213,11 +188,9 @@ class MetadataResolver @Inject constructor(
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
 
-    /** Concurrent callers for the same search query share one HTTP request. */
     private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
-    /** Artwork URLs harvested from provider page HTML (og:image). */
     private val providerArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val providerArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
@@ -246,8 +219,6 @@ class MetadataResolver @Inject constructor(
         if (map.size >= MAX_CACHE_ENTRIES) {
             evictExpired(map, now, ttlMs)
             if (map.size >= MAX_CACHE_ENTRIES) {
-                // Evict the entry with the oldest timestamp (not just the first map key,
-                // since ConcurrentHashMap does not guarantee insertion order).
                 val oldestKey = map.entries.minByOrNull { it.value.timestamp }?.key
                 oldestKey?.let { map.remove(it) }
             }
@@ -255,15 +226,6 @@ class MetadataResolver @Inject constructor(
         map[key] = CachedStringEntry(value, now)
     }
 
-    /**
-     * Runs a provider search with positive/negative caching and per-query
-     * single-flight deduplication.
-     *
-     * A track with no search result used to be re-queried on every presence tick
-     * (and several times within one payload build), adding latency and failed
-     * network calls. Misses are now cached briefly and concurrent lookups for the
-     * same query share one request.
-     */
     private suspend fun lookupTrackUrlWithCache(
         cache: ConcurrentHashMap<String, CachedStringEntry>,
         inFlight: ConcurrentHashMap<String, Deferred<String?>>,
@@ -297,7 +259,6 @@ class MetadataResolver @Inject constructor(
             deferred.cancel(e)
             throw e
         } catch (_: Exception) {
-            // Treat transient failures as a short-lived miss so retries are bounded.
             cache[key] = CachedStringEntry(null, System.currentTimeMillis())
             deferred.complete(null)
             return null
@@ -305,8 +266,6 @@ class MetadataResolver @Inject constructor(
             inFlight.remove(key, deferred)
         }
     }
-
-    // --- Safe metadata & artwork readers ---
 
     private fun safeGetString(metadata: MediaMetadata, key: String): String? {
         if (key in NON_STRING_METADATA_KEYS) return null
@@ -317,7 +276,6 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /** Returns embedded cover bitmap (ALBUM_ART or ART), intentionally avoiding DISPLAY_ICON. */
     fun getCoverArt(metadata: MediaMetadata): Bitmap? {
         val albumArt = try {
             metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
@@ -332,7 +290,6 @@ class MetadataResolver @Inject constructor(
         return albumArt ?: art
     }
 
-    /** Returns the first non-blank artwork URI across standard MediaMetadata URI fields. */
     fun getArtworkUri(metadata: MediaMetadata): String? {
         val keys = listOf(
             MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
@@ -347,17 +304,13 @@ class MetadataResolver @Inject constructor(
     }
 
     /**
-     * Returns a public `https://` cover/thumbnail URL already published by the
-     * media session, or `null` when only a local Bitmap/URI is available.
-     *
-     * Streaming clients such as YouTube Music expose a remote thumbnail rather
-     * than a device-local image. Forwarding that URL directly into the presence
-     * asset lets Discord fetch it, avoiding a decode + Cloudflare re-upload on
-     * every media tick. Only the track-scoped YouTube thumbnail is synthesized
-     * from a video id (never an album/playlist-wide artwork URI, which would
-     * leak the same cover across every track of a playlist).
+     * Returns a direct `http(s)://` cover URL from metadata or a known YouTube video ID.
      */
-    fun getCoverArtUrl(metadata: MediaMetadata, packageName: String?): String? {
+    fun getCoverArtUrl(
+        metadata: MediaMetadata,
+        packageName: String?,
+        resolvedVideoId: String? = null,
+    ): String? {
         val artworkUri = getArtworkUri(metadata)
         if (artworkUri?.startsWith("https://", ignoreCase = true) == true ||
             artworkUri?.startsWith("http://", ignoreCase = true) == true
@@ -365,14 +318,11 @@ class MetadataResolver @Inject constructor(
             return artworkUri
         }
 
-        // Some notification providers (notably SoundCloud) expose a public cover URL
-        // in another metadata field while also providing an embedded Bitmap. Detect
-        // known public artwork hosts here so Discord can fetch the URL directly and
-        // no local bitmap upload is needed.
         findPublicArtworkUrlInMetadata(metadata)?.let { return it }
 
         if (MediaServiceResolver.isYouTube(packageName)) {
-            val videoId = findVideoIdInMetadata(metadata)
+            val videoId = resolvedVideoId?.takeIf(YouTubeResolver::isValidVideoId)
+                ?: findVideoIdInMetadata(metadata)
             if (videoId != null) {
                 return "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
             }
@@ -380,15 +330,6 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /**
-     * Finds a public artwork URL stored in any MediaMetadata field.
-     *
-     * Scans every string-valued metadata field for any https URL that looks
-     * like an image (image file extension or image-related path segment).
-     * This catches cover art URLs from any provider (Streetvoice, SoundCloud,
-     * Bandcamp, etc.) without needing to know their specific CDN domain in
-     * advance.
-     */
     private fun findPublicArtworkUrlInMetadata(metadata: MediaMetadata): String? {
         val values = metadata.keySet().mapNotNull { key ->
             runCatching { safeGetString(metadata, key) }.getOrNull()
@@ -407,17 +348,6 @@ class MetadataResolver @Inject constructor(
             .firstOrNull()
     }
 
-    /**
-     * Last-resort artwork harvest from a provider page for any host in [MEDIA_HOSTS].
-     *
-     * Only call this when the notification/session provided no artwork bitmap or
-     * URL — otherwise the page fetch would be wasted work. Uses the track/media
-     * URL already present in metadata (never the search endpoint), caches the
-     * result (including misses) and deduplicates concurrent lookups.
-     *
-     * @return a public https:// og:image/twitter:image URL, or null when nothing
-     *   usable was found.
-     */
     @Suppress("UNUSED_PARAMETER")
     suspend fun harvestProviderArtworkUrl(
         metadata: MediaMetadata,
@@ -431,10 +361,6 @@ class MetadataResolver @Inject constructor(
             }
             ?: return null
 
-        // If the first path segment looks like a hostname (contains a dot), it's likely a
-        // CDN hostname mistakenly placed in the URL path (e.g.
-        // https://soundcloud.com/a-v2.sndcn.com/...). Treat as protocol-relative:
-        // https://a-v2.sndcn.com/...
         val resolvedUrl = parseSafeUri(sourceUrl)?.let { uri ->
             val firstSegment = uri.path?.removePrefix("/")?.takeWhile { it != '/' } ?: ""
             if (firstSegment.contains('.')) {
@@ -543,8 +469,6 @@ class MetadataResolver @Inject constructor(
         return channelMatch?.value?.replaceFirstChar { it.uppercase() }
     }
 
-    // --- Direct & canonical URL resolution across MEDIA_HOSTS ---
-
     fun getMediaUrl(
         metadata: MediaMetadata,
         packageName: String?,
@@ -582,7 +506,6 @@ class MetadataResolver @Inject constructor(
         if (sourceUrl != null && sourceUrl.isUsableDirectUrl()) {
             normalizeMediaUrl(sourceUrl, packageName)?.let { return it }
         }
-        // Handle Spotify track URIs (spotify:track:...) which are not http URLs.
         val spotifyTrackUri = listOf(
             METADATA_KEY_SOURCE_URL,
             METADATA_KEY_MEDIA_URI,
@@ -619,10 +542,6 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
-    /**
-     * Resolves a direct track/watch URL across [MEDIA_HOSTS] (including Spotify `open.spotify.com`
-     * and `spotify:track:` URIs) from metadata fields and URLs without scraping.
-     */
     fun getTrackUrl(metadata: MediaMetadata, packageName: String?): String? {
         val candidateKeys = listOf(
             METADATA_KEY_SOURCE_URL,
@@ -723,8 +642,6 @@ class MetadataResolver @Inject constructor(
         }
         return null
     }
-
-    // --- Per-host canonicalization across MEDIA_HOSTS ---
 
     private fun parseSafeUri(raw: String): URI? = try {
         URI(raw)
@@ -975,29 +892,9 @@ class MetadataResolver @Inject constructor(
         return "$baseUrl/${segments[idx].lowercase()}/${segments[idx + 1]}"
     }
 
-    // --- Direct track, album & playlist resolvers ---
-
-    private fun resolveTrackUrl(url: String): String? {
-        val trimmed = decodeUrlIfNeeded(url.trim())
-        if (!trimmed.isUsableDirectUrl()) return null
-        val lower = trimmed.lowercase()
-
-        if (lower.startsWith("spotify:track:")) {
-            val id = trimmed.substringAfter("spotify:track:").substringBefore('?').trim()
-            if (id.isNotBlank()) return "https://open.spotify.com/track/$id"
-        }
-
-        if (YouTubeResolver.isYoutubeFamilyUrl(trimmed)) {
-            return YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
-        }
-
-        return canonicalizeDirectMediaHostUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }
-    }
-
     private fun resolveAlbumUrl(url: String): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
         val lower = trimmed.lowercase()
-        // Raw IDs (MPREb, OLAK5uy, spotify:album:) are not http URLs but are valid album identifiers.
         val isRawAlbumId = trimmed.startsWith("MPREb", ignoreCase = true) ||
             trimmed.startsWith("OLAK5uy", ignoreCase = true) ||
             lower.startsWith("spotify:album:")
@@ -1052,7 +949,6 @@ class MetadataResolver @Inject constructor(
     private fun resolvePlaylistUrl(url: String): String? {
         val trimmed = decodeUrlIfNeeded(url.trim())
         val lower = trimmed.lowercase()
-        // Raw IDs (VLPL, VLRDCLAK, spotify:playlist:) are not http URLs but are valid playlist identifiers.
         val isRawPlaylistId = trimmed.startsWith("VLPL", ignoreCase = true) ||
             trimmed.startsWith("VLRDCLAK", ignoreCase = true) ||
             lower.startsWith("spotify:playlist:")
@@ -1093,8 +989,6 @@ class MetadataResolver @Inject constructor(
             else -> null
         }
     }
-
-    // --- Short-link expansion, metadata search lookups & YouTube resolution ---
 
     private suspend fun expandShortUrlIfNeeded(rawUrl: String?): String? {
         val trimmed = rawUrl?.trim()?.takeIf { it.isNotEmpty() && it.isUsableDirectUrl() } ?: return null
@@ -1154,11 +1048,10 @@ class MetadataResolver @Inject constructor(
             Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
                 .findAll(cleaned)
                 .map { it.value } +
-            // SoundCloud search markup also emits relative <a href="/artist/track"> links.
-            Regex("""/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
-                .findAll(cleaned)
-                .map { "https://soundcloud.com${it.value}" }
-        )
+                Regex("""/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+                    .findAll(cleaned)
+                    .map { "https://soundcloud.com${it.value}" }
+            )
             .map { decodeUrlIfNeeded(it).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
 
@@ -1236,7 +1129,6 @@ class MetadataResolver @Inject constructor(
             if (key in NON_STRING_METADATA_KEYS) continue
             val value = safeGetString(metadata, key)?.trim() ?: continue
             if (value.isEmpty()) continue
-            // Accept bare YouTube video IDs (e.g. MEDIA_ID = "dQw4w9WgXcQ") that are not URLs.
             if (YouTubeResolver.isValidVideoId(value)) return value
             if (!value.isUsableDirectUrl()) continue
             val id = YouTubeResolver.extractVideoId(value) ?: continue
@@ -1317,7 +1209,6 @@ class MetadataResolver @Inject constructor(
             YouTubeResolver.lookup(YouTubeResolver.unwrapYmusicUrl(sourceUrl))?.let { return it }
         }
 
-        // Check secondary display/album text fields before falling back to title/artist search.
         val secondaryYouTubeUrl = listOf(
             MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE,
             MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION,
@@ -1335,13 +1226,6 @@ class MetadataResolver @Inject constructor(
         return YouTubeResolver.lookupByTitle(title, artist)
     }
 
-    // --- Channel / Creator Icon & Profile HTML Parsing ---
-
-    /**
-     * Resolves a channel/profile icon image URL across [MEDIA_HOSTS] using platform-specific
-     * avatar resolvers first and best-effort profile HTML parsing (`og:image`, `twitter:image`,
-     * or avatar `<img>` tags) for other supported hosts when a profile URL exists.
-     */
     suspend fun getChannelIconUrl(
         metadata: MediaMetadata,
         packageName: String?,
@@ -1356,8 +1240,6 @@ class MetadataResolver @Inject constructor(
                 getSoundCloudChannelAvatarUrl(metadata, packageName)?.let { return it }
         }
 
-        // Reuse the artist URL the caller already resolved instead of calling
-        // getArtistUrl() again — for SoundCloud that would re-run the track search.
         val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
             ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues)
@@ -1409,7 +1291,6 @@ class MetadataResolver @Inject constructor(
         val segments = pathSegments(uri)
         if (segments.isEmpty() || segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS }) return null
 
-        // Bandcamp root domain is itself a profile/artist page regardless of path.
         if (host == "bandcamp.com") return "https://bandcamp.com"
 
         if (segments.first().lowercase() in NON_PROFILE_SECTION_SLUGS) return null
@@ -1419,8 +1300,6 @@ class MetadataResolver @Inject constructor(
                 "https://soundcloud.com/${segments.first()}"
             host == "streetvoice.com" || host == "m.streetvoice.com" ->
                 "https://streetvoice.com/${segments.first()}"
-            host == "bandcamp.com" ->
-                "https://bandcamp.com"
             host.endsWith(".bandcamp.com") && host != "bandcamp.com" ->
                 "https://$host"
             else -> canonicalizeDirectMediaHostUrl(decoded)
@@ -1458,11 +1337,6 @@ class MetadataResolver @Inject constructor(
                     trimmed.startsWith("http://", ignoreCase = true) -> trimmed
                 trimmed.startsWith("//") -> "https:$trimmed"
                 trimmed.startsWith("/") -> {
-                    // If the path looks like a hostname (contains a dot), it's likely a
-                    // protocol-relative URL missing the leading "//" (e.g. "/a-v2.sndcdn.com/...").
-                    // Treat it as https://hostname/... instead of resolving against the
-                    // base URL's host, which would produce an invalid URL like
-                    // https://soundcloud.com/a-v2.sndcdn.com/... (404).
                     if (trimmed.contains('.')) {
                         "https:${trimmed.replaceFirst("/", "//")}"
                     } else {
@@ -1498,7 +1372,6 @@ class MetadataResolver @Inject constructor(
         val video = resolveYouTubeVideo(metadata, extraValues)
         val videoId = video?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
 
-        // Fast path: resolve from videoId when available.
         if (videoId != null) {
             cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
                 logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached")
@@ -1523,8 +1396,6 @@ class MetadataResolver @Inject constructor(
             return avatar
         }
 
-        // Fallback: resolve from channel URL when video resolution fails
-        // (e.g. modded YouTube clients like app.morphe.android.youtube).
         val channelUrl = extraValues.firstOrNull { it.isNotBlank() && it.contains("youtube.com", ignoreCase = true) }
             ?: safeGetString(metadata, METADATA_KEY_SOURCE_URL)
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)
@@ -1605,8 +1476,6 @@ class MetadataResolver @Inject constructor(
             val cleaned = rawUrl.trimEnd(',', ';', ')', '"', '\'')
             if (cleaned.isUsableDirectUrl()) return cleaned
         }
-        // The relative-path regex must use group 1: match.value includes the quotes,
-        // which made the URL unusable and silently dropped relative avatars.
         val relativePath = Regex("""["'](/profile_images/[^"']+)["']""")
             .find(cleanedHtml)?.groupValues?.getOrNull(1) ?: return null
         val normalized = "https://streetvoice.com$relativePath"
@@ -1684,8 +1553,6 @@ class MetadataResolver @Inject constructor(
         }
         return null
     }
-
-    // --- Browser, metadata scan & artist URL helpers ---
 
     private fun browserPageUrl(metadata: MediaMetadata, extraValues: List<String> = emptyList()): String? {
         val candidates = buildList {
@@ -1831,7 +1698,6 @@ class MetadataResolver @Inject constructor(
             rawSourceUrl
         }
 
-        // Resolve by host or package so browser/wrapper sessions on any MEDIA_HOST still work.
         val parsedArtistUrl = when {
             "soundcloud" in pkg || sourceUrl?.contains("soundcloud.com", ignoreCase = true) == true -> {
                 val directCreatorUrl = extractPathSegmentUrl(
@@ -2018,11 +1884,6 @@ class MetadataResolver @Inject constructor(
     private fun String.isUsableDirectUrl(): Boolean =
         isValidMediaUrl() && !isSearchUrl() && !isNonMediaStaticPageUrl()
 
-    /**
-     * True when [this] points at any supported media host in [MEDIA_HOSTS].
-     * Handles hosts that include a path (e.g. `amazon.com/music`) by comparing
-     * the full `host + path` target as well as the bare host.
-     */
     private fun String.matchesAnyMediaHost(): Boolean {
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
@@ -2056,7 +1917,6 @@ class MetadataResolver @Inject constructor(
             lower.contains("&search=")
     }
 
-    @Suppress("unused")
     private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
         val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null
@@ -2090,7 +1950,4 @@ class MetadataResolver @Inject constructor(
         val encodedTitle = URLEncoder.encode(titleSlug, StandardCharsets.UTF_8.name())
         return "https://streetvoice.com/$encodedArtist/songs/$encodedTitle"
     }
-    @Suppress("unused")
-    private fun encodeSegment(segment: String): String =
-        URLEncoder.encode(segment, StandardCharsets.UTF_8.name())
 }

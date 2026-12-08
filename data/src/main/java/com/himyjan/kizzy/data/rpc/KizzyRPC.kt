@@ -45,63 +45,42 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Normalizes a Discord asset reference for the presence activity payload.
- *
- * Accepts:
- * - `mp:external/<id>` and `mp:attachments/<id>` keys (passed through after validation)
- * - Raw asset IDs (alphanumeric/dash/underscore) — prefixed with `mp:external/`
- * - Direct `https://` URLs (Discord accepts these in activity assets)
- *
- * Rejects anything else (raw http:// URLs, malformed keys, empty strings) so Discord
- * never receives an invalid asset reference that would render as [?].
- */
-/**
- * Resolves a [RpcImage] into an asset value Discord actually renders.
- *
- * Note: [resolveImage] already performs the full resolution (upload for bitmaps,
- * passthrough for remote URLs, icon resolution for apps). Calling
- * [repository.getImage] again on the resolved URL would loop back into
- * [resolveExternalAssetKey] and re-upload unnecessarily, so we only apply
- * [safeDiscordAsset] for final formatting.
+ * Resolves an [RpcImage] into a final presence asset string.
  */
 private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): String? {
     val resolved = this?.resolveImage(repository) ?: return null
     return resolved.safeDiscordAsset()
 }
 
-private fun String.safeDiscordAsset(): String? = when {
-    startsWith("mp:attachments/", ignoreCase = true) -> this
-    startsWith("mp:external/", ignoreCase = true) ->
-        takeIf { !contains("/http", ignoreCase = true) }
-    startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true) -> this
-    else -> {
-        // Raw asset ID (e.g. from uploadImage() without mp: prefix) — add the prefix
-        val id = trim()
-        if (id.isNotEmpty() && id.length >= 4 && id.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
-            "mp:external/$id"
-        } else {
-            null
+/**
+ * Normalizes asset strings for presence payloads.
+ * Remote `http(s)://` URLs pass straight through without uploading.
+ */
+private fun String.safeDiscordAsset(): String? {
+    val trimmed = trim()
+    if (trimmed.isEmpty()) return null
+
+    return when {
+        trimmed.startsWith("https://", ignoreCase = true) ||
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
+
+        trimmed.startsWith("mp:external/", ignoreCase = true) ->
+            trimmed.takeIf { !it.contains("/http", ignoreCase = true) }
+
+        else -> {
+            if (trimmed.length >= 4 && trimmed.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+                "mp:external/$trimmed"
+            } else {
+                null
+            }
         }
     }
 }
 
 /**
- * Builds, sanitizes, rate-limits, deduplicates, and sends Discord Rich Presence payloads
- * over [DiscordWebSocket] for a single RPC session instance.
- *
- * All timestamps are stored internally as [kotlin.time.Duration] offsets (elapsed from
- * now for `startOffset`, remaining from now for `endOffset`). They are converted to epoch
- * milliseconds only at the Discord gateway boundary when constructing the transport
- * `Timestamps` payload.
- *
- * SINGLE-OWNER PRESENCE PIPELINE (best practice):
- *   - This class is the sole production owner of presence submission, coalescing/
- *     rate-limiting (PRESENCE_MIN_INTERVAL_MS) and payload deduplication.
- *   - READY gating and serialized socket writes belong to [DiscordWebSocket] implementations
- *     (DiscordWebSocketImpl / LocalDiscordWebSocket); this class never bypasses them.
- *   - PresenceGatewayCoordinator / PresenceEngine / DeduplicatingPresenceSender /
- *     BroadcastDiscordWebSocket / PresenceThrottler are legacy, unwired duplicates and are
- *     deprecated so they cannot be mistaken for the live pipeline.
+ * Coordinates presence state assembly, rate limiting, deduplication, and gateway dispatch.
  */
 class KizzyRPC @Inject constructor(
     private var token: String,
@@ -139,11 +118,7 @@ class KizzyRPC @Inject constructor(
     private var largeText: String? = null
     private var smallText: String? = null
     private var status: String? = null
-
-    /** Elapsed offset from now (`Timestamps.start = now - startOffset`). */
     private var startOffset: Duration? = null
-
-    /** Remaining offset from now (`Timestamps.end = now + endOffset`). */
     private var endOffset: Duration? = null
     private var type: Int = 0
     private var platform: String? = null
@@ -180,25 +155,22 @@ class KizzyRPC @Inject constructor(
         if (buttons.isEmpty()) emptyList() else buttons.toList()
     }
 
-    /** Marks the session connected and triggers a guarded presence re-apply if needed. */
     suspend fun markConnected() {
         isConnected = true
         connectionFailures = 0
         launchReapplyPresence()
     }
 
-    /** Refreshes the active token (unless pinned), reconnects if changed on a live socket,
-     *  and updates gateway `Identify` properties with current platform/device settings. */
     suspend fun refreshFromPrefs() {
         val explicitToken = pinnedToken?.takeIf { it.isNotBlank() }
         val newToken = explicitToken ?: resolvePrefsToken()
         val tokenChanged = newToken != token
         token = newToken
 
-        val wsImpl = discordWebSocket as? DiscordWebSocketImpl
+        val ws = discordWebSocket as? DiscordWebSocketImpl
         if (tokenChanged && discordWebSocket.isWebSocketConnected()) {
             logger.d(logTag, "Token changed; reconnecting WebSocket with updated token")
-            wsImpl?.updateTokenAndReconnect(token)
+            ws?.updateTokenAndReconnect(token)
         }
 
         val platformValue = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
@@ -206,31 +178,17 @@ class KizzyRPC @Inject constructor(
             .ifEmpty { DEFAULT_PLATFORM }
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
 
-        // Gateway spoof platforms (SPOOF_PLATFORMS) only apply to a raw Gateway IDENTIFY.
-        // OAuth2 / Local do not spoof IDENTIFY client properties.
-        val (browser, os, spooferDevice) = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            PlatformIcons.spoofIdentifyProperties(platformValue)
-        } else {
-            Triple("Discord Client", "Windows", "ktor")
-        }
-        val device = pinnedApplicationId?.takeIf { it.isNotBlank() }
-            ?: applicationId?.takeIf { it.isNotBlank() }
-            ?: spooferDevice
-
-        // Best practice: propagate runtime spoof-platform changes into IDENTIFY.
-        // Previously this was dead code (profile = null, commented-out refresh), so a
-        // platform change while the socket was live never reached the gateway.
-        val ws = discordWebSocket as? DiscordWebSocketImpl
+        // Spoofed identity fields apply only when using the raw Gateway connection method.
         if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY && ws != null) {
-            val (browser, os, spooferDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
+            val (spoofBrowser, spoofOs, spoofDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
             val profile = ClientIdentityProfile(
-                os = os,
-                operatingSystem = if (os.equals("Android", ignoreCase = true)) "android" else "windows",
-                systemVersion = if (os.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-                browser = browser,
+                os = spoofOs,
+                operatingSystem = if (spoofOs.equals("Android", ignoreCase = true)) "android" else "windows",
+                systemVersion = if (spoofOs.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
+                browser = spoofBrowser,
                 device = pinnedApplicationId?.takeIf { it.isNotBlank() }
                     ?: applicationId?.takeIf { it.isNotBlank() }
-                    ?: spooferDevice,
+                    ?: spoofDevice,
                 clientVersion = DEFAULT_CLIENT_VERSION,
                 clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
             )
@@ -241,7 +199,6 @@ class KizzyRPC @Inject constructor(
                 val identityChanged = profile != ws.currentIdentifyProfile
                 ws.refreshIdentifyProperties(token, profile)
                 if (tokenChanged || identityChanged) {
-                    // Reconnect so IDENTIFY is re-sent with the new profile.
                     ws.updateTokenAndReconnect(token)
                 }
             }
@@ -367,14 +324,12 @@ class KizzyRPC @Inject constructor(
         return false
     }
 
-    /** Closes the gateway connection and cancels background RPC coroutines. */
     fun closeRPC() {
         isConnected = false
         discordWebSocket.close()
         rpcScope.cancel()
     }
 
-    /** Clears active presence on Discord and resets cached deduplication/priority state. */
     suspend fun clearPresence() {
         presenceSendMutex.withLock {
             val sent = discordWebSocket.sendActivity(
@@ -400,10 +355,6 @@ class KizzyRPC @Inject constructor(
 
     fun isRpcRunning(): Boolean = discordWebSocket.isWebSocketConnected()
 
-    /**
-     * The local transport talks to the installed Discord app over binder IPC and
-     * needs no token; remote gateway sessions still require a valid token.
-     */
     private fun isUserTokenValid(): Boolean {
         val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
             Prefs.RPC_CONNECTION_METHOD_LOCAL
@@ -437,12 +388,10 @@ class KizzyRPC @Inject constructor(
 
     fun setSmallUrl(smallUrl: String?): KizzyRPC = apply { this.smallUrl = smallUrl }
 
-    /** Sets the elapsed-start offset from now (`Duration`). Discord counts upward from this instant. */
     fun setStartOffsetMs(startOffsetMs: Long?): KizzyRPC = apply {
         this.startOffset = startOffsetMs?.coerceAtLeast(0L)?.milliseconds
     }
 
-    /** Sets the remaining offset from now (`Duration`). Discord counts downward toward this instant. */
     fun setEndOffsetMs(endOffsetMs: Long?): KizzyRPC = apply {
         this.endOffset = endOffsetMs?.coerceAtLeast(0L)?.milliseconds
     }
@@ -487,7 +436,6 @@ class KizzyRPC @Inject constructor(
 
     fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
 
-    /** Mirrors an updateRPC payload into builder fields used by build() heartbeats. */
     private fun applyBuilderState(commonRpc: CommonRpc, status: String?) {
         setName(commonRpc.name.takeIf { it.isNotBlank() })
         setDetails(commonRpc.details?.takeIf { it.isNotBlank() })
@@ -516,10 +464,7 @@ class KizzyRPC @Inject constructor(
     private fun effectiveStatus(explicit: String?): String? =
         explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() }
 
-    /** Builds a Rich Presence payload from builder properties and sends it over the gateway. */
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
-        // Fall back to details or a default name so presence is never sent with a blank title
-        // (Discord renders just "Playing"/"Listening" when name is empty).
         val effectiveName = activityName?.takeIf { it.isNotBlank() }
             ?: details?.takeIf { it.isNotBlank() }
             ?: "Kizzy Enhanced"
@@ -539,7 +484,6 @@ class KizzyRPC @Inject constructor(
         val resolvedSmall = smallImage.resolveAssetKey(kizzyRepository)
         val currentParty = party
 
-        // Convert stored Duration offsets into epoch timestamps right at the Discord gateway boundary.
         val nowMs = System.currentTimeMillis()
         val startMs = startOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
         val endMs = endOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
@@ -584,7 +528,6 @@ class KizzyRPC @Inject constructor(
         connectAndSend(built, forceRefresh = forceRefresh)
     }
 
-    /** Waits until the WebSocket connects or [timeoutMs] expires. */
     suspend fun ensureConnected(timeoutMs: Long = 10_000L): Boolean {
         if (discordWebSocket.isWebSocketConnected()) {
             isConnected = true
@@ -644,10 +587,6 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    /**
-     * Builds and transmits a Rich Presence update from [commonRpc] with priority checks,
-     * deduplication, rate limiting, cover-art fallbacks, and optional history recording.
-     */
     suspend fun updateRPC(
         commonRpc: CommonRpc,
         enableTimestamps: Boolean? = true,
@@ -656,8 +595,6 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ) {
-        // When timestamps are enabled but no start offset was supplied, default to Duration.ZERO
-        // so Discord renders a live elapsed counter from now.
         val resolvedStartOffset: Duration? = if (enableTimestamps == true) {
             (commonRpc.startOffset ?: Duration.ZERO).coerceAtLeast(Duration.ZERO)
         } else {
@@ -673,9 +610,6 @@ class KizzyRPC @Inject constructor(
             party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
         }
 
-        // Discord renders only the "Playing" header when Activity.name is blank. Fall back to
-        // the detected app name, its package, or a stable default so a presence card is never
-        // sent without a name (another instance with no context must not hide this one).
         val presenceName = commonRpc.name.takeIf { it.isNotBlank() }
             ?: commonRpc.appName.takeIf { it.isNotBlank() }
             ?: commonRpc.packageName.takeIf { it.isNotBlank() }
@@ -710,9 +644,6 @@ class KizzyRPC @Inject constructor(
             }
         }
 
-        // Keep the legacy builder state in sync so services that use build() for lightweight
-        // heartbeats (Manual RPC, App Detection) can re-apply the same presence without
-        // hitting "activity name is empty" or sending a card with missing details.
         applyBuilderState(commonRpc = payload, status = status)
 
         val buttonsSnapshot = snapshotButtons()
@@ -749,7 +680,6 @@ class KizzyRPC @Inject constructor(
             delay(waitMs)
         }
 
-        // Resolve images outside the mutex so slow network/icon loads don't block other callers.
         val resolvedLargeImage = commonRpc.largeImage.resolveAssetKey(kizzyRepository)
         val resolvedSmallImage = commonRpc.smallImage.resolveAssetKey(kizzyRepository)
 
@@ -759,10 +689,7 @@ class KizzyRPC @Inject constructor(
 
         val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
         val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
-        // Best practice: resolve manual/default cover art through RpcImage.ExternalImage.
-        // It forwards remote https:// URLs verbatim (Metrolist-style, no upload) and only
-        // uploads local content:// / file:// sources via api.uploadImageUrl(). Using
-        // kizzyRepository.getImage() directly here would re-upload remote URL overrides.
+
         val resolvedDefaultLarge = defaultLargeImage?.let {
             RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
         }
@@ -780,16 +707,13 @@ class KizzyRPC @Inject constructor(
             resolvedDefaultSmall
         }
 
-        // Debug/observability: log the exact asset strings placed into the outgoing
-        // PRESENCE_UPDATE payload. This proves whether remote cover art is forwarded
-        // verbatim or was transformed/dropped before reaching the gateway.
         logger.i(
             logTag,
             "Resolved activity assets: " +
                 "large=${finalLargeImageWithDefault?.take(500) ?: "null"} " +
                 "small=${finalSmallImageWithDefault?.take(500) ?: "null"} " +
                 "rawLarge=${commonRpc.largeImage?.toString()?.take(500) ?: "null"} " +
-                "hideCoverArt=$hideCoverArt"
+                "hideCoverArt=$hideCoverArt",
         )
 
         val activityType = commonRpc.type
@@ -804,7 +728,6 @@ class KizzyRPC @Inject constructor(
             ?: commonRpc.smallImageChannelUrl?.takeIf { it.isNotEmpty() }
             ?: commonRpc.stateUrl?.takeIf { it.isNotEmpty() }
 
-        // Convert Duration offsets into epoch milliseconds only right before sending over the gateway.
         val nowMs = System.currentTimeMillis()
         val gatewayStartMs = resolvedStartOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
         val gatewayEndMs = resolvedEndOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
@@ -935,7 +858,7 @@ class KizzyRPC @Inject constructor(
             val trimmed = raw?.trim() ?: return false
             if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return false
             return trimmed.startsWith("http://", ignoreCase = true) ||
-                    trimmed.startsWith("https://", ignoreCase = true)
+                trimmed.startsWith("https://", ignoreCase = true)
         }
 
         private fun sanitizeButtonUrl(raw: String?): String? {
@@ -954,8 +877,8 @@ class KizzyRPC @Inject constructor(
             val trimmed = raw!!.trim()
             val lower = trimmed.lowercase()
             val isSupportedHost = lower.contains("twitch.tv") ||
-                    lower.contains("youtube.com") ||
-                    lower.contains("youtu.be")
+                lower.contains("youtube.com") ||
+                lower.contains("youtu.be")
             return if (isSupportedHost) trimmed else null
         }
 
@@ -981,4 +904,4 @@ class KizzyRPC @Inject constructor(
             return clean.ifEmpty { null }
         }
     }
-}
+}    
