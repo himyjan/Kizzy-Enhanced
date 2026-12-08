@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.rpc.LastPresence
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.model.Resource
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.model.user.User
@@ -59,6 +61,7 @@ class UserViewModel @Inject constructor(
     private val getUserUseCase: GetUserUseCase,
     private val stateRepository: KizzyStateRepository,
     private val rpcManager: RpcManager,
+    private val multiRpc: MultiRpcManager,
 ) : ViewModel() {
 
     private val logger: Logger = LoggerFactory.getLogger("UserViewModel")
@@ -316,6 +319,39 @@ class UserViewModel @Inject constructor(
             )
             logger.info("User logged out successfully")
         }
+    }
+
+    /**
+     * Establishes a local Discord RPC connection via MultiRpcManager.
+     *
+     * No OAuth2 token is required: when RPC_CONNECTION_METHOD == local and an
+     * appId is configured, MultiRpcManager creates a token-free LocalDiscordWebSocket
+     * session that talks to the installed Discord app over binder IPC.
+     *
+     * After the Binder connection reaches READY, presence updates from
+     * MediaRpcService / ManualRpcService / etc. flow through the same session.
+     */
+    suspend fun startLocalLogin() {
+        logger.info("Starting local Discord RPC login")
+
+        // Ensure local connection method is selected.
+        Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
+
+        // Create/get the slot-5 session. MultiRpcManager instantiates LocalDiscordWebSocket
+        // (token-free Binder IPC) when connection method is local and appId is configured.
+        // The socket connects to Discord's Binder service in the background.
+        val session = multiRpc.session("5") ?: run {
+            logger.warn("Failed to create local RPC session: no appId configured")
+            throw IllegalStateException("No local Discord application ID configured")
+        }
+
+        // Wait for the Binder connection to reach READY.
+        if (!session.ensureConnected(15_000L)) {
+            logger.warn("Local Discord RPC connection timed out")
+            throw IllegalStateException("Local Discord app did not respond within 15s")
+        }
+
+        logger.info("Local Discord RPC connection established (READY)")
     }
 
     /**
