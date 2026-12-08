@@ -61,10 +61,6 @@ import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.model.user.User
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.resources.R
-import com.himyjan.kizzy.discord_ipc.LocalDiscordRpcClient
-import com.himyjan.kizzy.discord_ipc.LocalRpcException
-import com.himyjan.kizzy.discord_ipc.LocalRpcReadyResult
-import com.himyjan.kizzy.discord_ipc.SocialSdkConsts
 import com.himyjan.kizzy.feature_profile.fetchDiscordUser
 import com.himyjan.kizzy.feature_profile.fetchDiscordUserProfile
 import com.himyjan.kizzy.feature_profile.fetchUserInfo
@@ -83,6 +79,7 @@ import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
 import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /*
@@ -108,6 +105,7 @@ fun UserScreen(
     authTabLauncher: ActivityResultLauncher<Intent>? = null,
     webViewLauncher: ActivityResultLauncher<Intent>? = null,
     onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
+    onStartLocalLogin: suspend () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val activity = ctx.findActivity()
@@ -125,22 +123,11 @@ fun UserScreen(
         DiscordOAuth2Auth(context = ctx, authTabLauncher = authTabLauncher)
     }
 
-    val localRpcClient = remember(ctx) {
-        LocalDiscordRpcClient(ctx.applicationContext)
-    }
-
     DisposableEffect(discordAuth, onBindAuthTabCallback) {
         onBindAuthTabCallback?.invoke { resultCode, callbackIntent ->
             discordAuth.onActivityResult(resultCode, callbackIntent)
         }
         onDispose { onBindAuthTabCallback?.invoke { _, _ -> } }
-    }
-
-    // Close the local RPC client when leaving UserScreen so coroutines and service bindings do not leak.
-    DisposableEffect(localRpcClient) {
-        onDispose {
-            localRpcClient.close()
-        }
     }
 
     // Handle Gateway WebView login result (Discord token extracted via JS hooks from cookies/localStorage)
@@ -240,6 +227,14 @@ fun UserScreen(
         gatewayLauncher.launch(intent)
     }
 
+    /**
+     * Starts local Discord RPC login via [onStartLocalLogin].
+     *
+     * The connection is established by [UserViewModel.startLocalLogin] through
+     * [MultiRpcManager], which creates a token-free [LocalDiscordWebSocket] session
+     * when RPC_CONNECTION_METHOD == local. Presence updates from MediaRpcService /
+     * ManualRpcService / etc. flow through the same session once media is detected.
+     */
     fun startLocalLogin() {
         localLoginError = ""
         if (activity == null) {
@@ -247,78 +242,15 @@ fun UserScreen(
             return
         }
 
-        // Resolve service availability once up front to avoid redundant PackageManager lookups.
-        val installed = localRpcClient.isDiscordInstalled()
-        Log.d("LocalDiscordLogin", "Discord installed: $installed")
-        if (!installed) {
-            localLoginError = "Discord app or RPC service not found on device"
-            return
-        }
-
         isLocalAuthorizing = true
         scope.launch {
             try {
-                // Temporarily select local RPC method while attempting the local binder handshake.
-                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
-                val appId = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
-                    .takeIf { it.isNotBlank() } ?: Constants.APPLICATION_ID
-                Log.d("LocalDiscordLogin", "Starting local Discord login with appId=$appId")
-
-                localRpcClient.connect(appId)
-
-                // Fail fast on onClose / disconnect (such as code=1000 reason=Not authenticated)
-                // instead of polling every 5s up to RPC_READY_TIMEOUT_MS.
-                when (val readyResult = localRpcClient.awaitReady(SocialSdkConsts.RPC_READY_TIMEOUT_MS)) {
-                    is LocalRpcReadyResult.Ready -> {
-                        Log.d("LocalDiscordLogin", "Local Discord RPC READY")
-                    }
-
-                    is LocalRpcReadyResult.Disconnected -> {
-                        localRpcClient.disconnect()
-                        val detail = if (readyResult.code == 1000 && readyResult.reason == "Not authenticated") {
-                            "Discord rejected local RPC (Not authenticated). Try OAuth2, Gateway, or Token login."
-                        } else {
-                            "Discord RPC closed (${readyResult.code}): ${readyResult.reason ?: "Disconnected"}"
-                        }
-                        throw LocalRpcException(detail, readyResult.code)
-                    }
-
-                    is LocalRpcReadyResult.Timeout -> {
-                        localRpcClient.disconnect()
-                        throw LocalRpcException(
-                            "Local Discord app did not respond within ${SocialSdkConsts.RPC_READY_TIMEOUT_MS / 1000}s",
-                            SocialSdkConsts.CLOSE_ABNORMAL,
-                        )
-                    }
-                }
-
-                // Fetch the Discord user profile using the gateway/OAuth token if already stored.
-                val token = Prefs[Prefs.TOKEN, ""]
-                    .takeIf { it.isNotBlank() }
-                    ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
-                val user = if (token.isNotBlank()) {
-                    fetchDiscordUser(token)
-                } else {
-                    null
-                }
-                if (user != null) {
-                    val profileBio = fetchDiscordUserProfile(token)
-                    persistDiscordUser(
-                        user.copy(bio = profileBio?.takeIf { it.isNotBlank() } ?: user.bio)
-                    )
-                }
-                onRefreshUser()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                // Propagate coroutine cancellation rather than treating disposal as a login error.
+                onStartLocalLogin()
+            } catch (e: CancellationException) {
                 throw e
-            } catch (e: LocalRpcException) {
-                Log.w("LocalDiscordLogin", "Local Discord login failed: ${e.message} (code=${e.code})")
-                localLoginError = e.message ?: "Local Discord login failed"
-                // Restore non-local connection method when local RPC cannot authenticate.
-                Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
             } catch (e: Exception) {
-                Log.w("LocalDiscordLogin", "Unexpected local Discord login error: ${e.message}")
-                localLoginError = "Unexpected error: ${e.message ?: "Unknown error"}"
+                Log.w("LocalDiscordLogin", "Local Discord login failed: ${e.message}")
+                localLoginError = e.message ?: "Local Discord login failed"
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
             } finally {
                 isLocalAuthorizing = false
@@ -491,7 +423,7 @@ fun UserScreen(
                             }
                             Spacer(Modifier.height(16.dp))
                             ElevatedButton(
-                                onClick = { startLocalLogin() },
+                                onClick = { scope.launch { startLocalLogin() } },
                                 enabled = !isOAuth2Authorizing && !isGatewayAuthorizing && !isLocalAuthorizing,
                                 colors = ButtonDefaults.elevatedButtonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,

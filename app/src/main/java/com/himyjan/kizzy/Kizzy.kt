@@ -461,6 +461,7 @@ internal fun Kizzy(
                         },
                         authTabLauncher = authTabLauncher,
                         onBindAuthTabCallback = onBindAuthTabCallback,
+                        onStartLocalLogin = { viewModel.startLocalLogin() },
                         onNavigateToRpcPreview = { instanceId ->
                             val currentState = state
                             val user = when (currentState) {
