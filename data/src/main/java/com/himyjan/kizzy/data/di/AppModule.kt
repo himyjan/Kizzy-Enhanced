@@ -6,11 +6,13 @@ import com.himyjan.kizzy.data.remote.Discord
 import com.himyjan.kizzy.data.remote.GamesApi
 import com.himyjan.kizzy.data.remote.GitHub
 import com.himyjan.kizzy.data.remote.Imgur
+import com.himyjan.kizzy.data.rpc.ExternalAssetResolver
 import com.himyjan.kizzy.data.rpc.PlayStoreHttpClient
 import com.himyjan.kizzy.data.di.ApplicationScope
 import com.himyjan.kizzy.data.repository.KizzyRepositoryImpl
 import com.himyjan.kizzy.data.repository.RpcConfigRepositoryImpl
 import com.himyjan.kizzy.data.update.GitHubReleaseUpdateRepository
+import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.domain.repository.ReleaseUpdateRepository
@@ -77,6 +79,25 @@ object AppModule {
     @ApplicationScope
     fun provideAppScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Provides [ExternalAssetResolver] backed by the shared Ktor [HttpClient] and kotlinx
+     * serialization [Json]. The Cloudflare Worker endpoint is read from preferences and
+     * defaults to blank, in which case the resolver skips Cloudflare gracefully.
+     */
+    @Provides
+    @Singleton
+    fun provideExternalAssetResolver(
+        httpClient: HttpClient,
+        json: Json,
+    ): ExternalAssetResolver = ExternalAssetResolver(
+        httpClient = httpClient,
+        json = json,
+        cloudflareImageEndpoint = resolveCloudflareImageEndpoint(),
+    )
+
+    private fun resolveCloudflareImageEndpoint(): String =
+        runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, "https://kizzy-api.cjjdxhdjd.workers.dev"] }.getOrDefault("https://kizzy-api.cjjdxhdjd.workers.dev").trim()
 
     @Provides
     @Singleton
