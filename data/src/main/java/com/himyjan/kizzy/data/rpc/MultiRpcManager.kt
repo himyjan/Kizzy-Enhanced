@@ -12,6 +12,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.content.Context
+import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
@@ -573,8 +574,12 @@ class MultiRpcManager @Inject constructor(
      * over binder IPC (no token). Otherwise the remote gateway socket is used.
      */
     private fun createSocket(credential: OAuthAppCredential, instanceId: String, appId: String): DiscordWebSocket {
-        if (Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
+        // Play flavor disables Gateway RPC (BuildConfig.ENABLE_GATEWAY_RPC=false). Force local
+        // binder IPC so Play builds never connect to Discord's Gateway WebSocket (selfbot behavior).
+        // GitHub flavor keeps the user-selected connection method (oauth/gateway/local).
+        if (!BuildConfig.ENABLE_GATEWAY_RPC ||
+            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+                Prefs.RPC_CONNECTION_METHOD_LOCAL
         ) {
             return LocalDiscordWebSocket(context, appId)
         }

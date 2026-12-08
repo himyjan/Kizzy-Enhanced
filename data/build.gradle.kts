@@ -31,6 +31,12 @@ android {
         buildConfigField("String", "IMGUR_API_BASE_URL", "\"https://api.imgur.com/3\"")
     }
 
+    buildFeatures {
+        // Required so generated BuildConfig exposes ENABLE_GATEWAY_RPC for flavor-gated
+        // transport selection (Play flavor forces local Discord IPC; GitHub allows Gateway).
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             matchingFallbacks.clear()
