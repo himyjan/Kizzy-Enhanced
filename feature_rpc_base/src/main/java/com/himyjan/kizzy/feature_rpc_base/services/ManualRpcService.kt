@@ -60,6 +60,10 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,10 +74,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.util.Locale
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "ManualRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
@@ -87,7 +87,7 @@ private val METADATA_CALLBACK_DEBOUNCE: Duration = 200.milliseconds
 
 /**
  * Foreground service driving Manual RPC presence from active media sessions,
- * running apps, and custom templates across built-in and cloned instances.
+ * running apps, and custom templates across built-in and cloned instances[cite: 5].
  */
 @Suppress("DEPRECATION")
 @AndroidEntryPoint
@@ -154,8 +154,8 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     /**
-     * Checks whether Usage Access (`PACKAGE_USAGE_STATS`) is granted on this [Context]
-     * so foreground app detection can query usage stats.
+     * Checks whether Usage Access (`PACKAGE_USAGE_STATS`) is granted so foreground app
+     * detection can inspect usage stats[cite: 5].
      */
     private fun hasUsageAccess(): Boolean {
         val ctx: Context = this
@@ -335,7 +335,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
             if (multiRpc.instanceCount("3") == 0) {
                 rpcManager.removePresenceConfig(currentInstanceId)
-                // Best practice: remove the foreground notification on every stop path.
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -344,8 +343,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
-            // Cancel pending RPC recovery worker so WorkManager does not auto-restart
-            // Media RPC after the user explicitly exits.
             WorkManagerHelper.cancelRpcRecovery(this)
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
             rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
@@ -370,8 +367,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 multiRpc.session("3")
             }
             serviceScope.launch {
-                // No presence has been sent yet after a restart; clear() is enough until
-                // the next updatePresence() publishes a fully populated payload.
                 kizzyRPC?.clearPresence()
             }
         }
@@ -417,8 +412,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 contentText = getString(R.string.rich_presence_active),
             )
             try {
-                // Android 14+ (API 34 / UPSIDE_DOWN_CAKE) requires explicit FGS type specification matching Manifest declaration.
-                // SPECIAL_USE was introduced in API 34; passing it on API 29-33 causes IllegalArgumentException.
+                // FOREGROUND_SERVICE_TYPE_SPECIAL_USE requires API 34+ (Android 14).
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     startForeground(
                         Constants.NOTIFICATION_ID_MANUAL_RPC,
@@ -475,8 +469,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             startPeriodicRefresh()
-            // build() needs a previously published payload; skip it on cold start until
-            // updatePresence() has populated the builder state.
             if (lastHadPresence) kizzyRPC?.build(priority = 1)
         }
 
@@ -486,8 +478,6 @@ class ManualRpcService : Service(), RpcTargetHost {
     override fun onTaskRemoved(intent: Intent?) {
         super.onTaskRemoved(intent)
         logger.d(TAG, "onTaskRemoved: user swiped app from Recents")
-        // Only schedule RPC recovery when the service was not explicitly stopped by the user.
-        // Process death or unexpected task removal still triggers recovery; user-initiated stop does not.
         if (!explicitStop) {
             WorkManagerHelper.scheduleRpcRecovery(this)
         } else {
@@ -496,12 +486,10 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private fun startAppDetectionCoroutine() {
-        // Avoid spawning duplicate polling loops when the service restarts or re-binds.
         if (appDetectionJob?.isActive == true) return
 
         appDetectionJob = serviceScope.launch {
             var currentPackageName = ""
-            // Back off gradually when idle (2s -> 4s -> 8s -> 10s) using Duration arithmetic.
             var nextDelay: Duration = APP_DETECTION_INTERVAL
 
             while (isActive) {
@@ -510,14 +498,12 @@ class ManualRpcService : Service(), RpcTargetHost {
                     useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
                     useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
 
-                    // Skip disk/UsageStats queries when app RPC is disabled or usage stats access is missing.
                     if (!useAppsRpc || !hasUsageAccess()) {
                         nextDelay = nextDelay.saturatingBackoff(APP_DETECTION_MAX_IDLE_INTERVAL)
                         delay(nextDelay)
                         continue
                     }
 
-                    // Offload preference/file reads to Dispatchers.IO before querying foreground events.
                     val updatedApps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
                     enabledExperimentalApps = updatedApps
 
@@ -542,27 +528,23 @@ class ManualRpcService : Service(), RpcTargetHost {
                             )
                             updatePresence(appInfo = appInfo, forceRefresh = true)
                         } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {
-                            // Clear stale app presence when switching to an untracked app and media RPC is inactive.
                             currentPackageName = ""
                             presenceChanged = true
                             clearDetectedAppTimestamp()
                             updatePresence(CommonRpc(), forceRefresh = true)
                         }
                     } else if (currentApp.name.isEmpty() && currentPackageName.isNotEmpty()) {
-                        // Clear active app presence once no foreground app is reported.
                         currentPackageName = ""
                         presenceChanged = true
                         clearDetectedAppTimestamp()
                         updatePresence(CommonRpc(), forceRefresh = true)
                     }
                 } catch (e: CancellationException) {
-                    // Never swallow coroutine cancellation exceptions.
                     throw e
                 } catch (e: Exception) {
                     logger.e(TAG, "Detection cycle failed: ${e.message}")
                 }
 
-                // Reset to fast polling on state transitions; otherwise back off up to the idle cap.
                 nextDelay = if (presenceChanged) {
                     APP_DETECTION_INTERVAL
                 } else {
@@ -656,7 +638,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         if (currentContextIsMedia) {
             effectivePackageName = richMediaInfo.packageName
-            // Compute total and elapsed durations using Duration primitives before deriving scalar fields.
             totalDuration = richMediaInfo.duration.milliseconds.coerceAtLeast(Duration.ZERO)
             positionDuration = richMediaInfo.position.milliseconds
                 .coerceAtLeast(Duration.ZERO)
@@ -727,7 +708,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 else -> null
             }
 
-            // Fall back to positionDuration when richMediaInfo.startOffset is absent so Discord renders a live timeline.
             val rawStartOffset: Duration = (richMediaInfo.startOffset ?: positionDuration).coerceAtLeast(Duration.ZERO)
             finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset) else null
             finalEndOffset = if (!isPaused && finalTimestamps != null && totalDuration > Duration.ZERO) {
@@ -816,7 +796,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         val button1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""]
         val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
-        // ManualRpcViewModel stores these scoped by instanceId; read them with the same scope.
         val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
         val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
 
@@ -861,8 +840,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
             )
 
-        // Give each clone a distinct application name so Discord can show them
-        // as separate activities instead of merging identical titles.
         val presenceName = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
             val cloneLabel = Prefs.getHomeRpcInstances()
                 .firstOrNull { it.id == currentInstanceId }
@@ -1013,18 +990,23 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Resolves a remote YouTube channel avatar URL only from a valid channel URL or a
+     * verified 11-character YouTube video ID so non-ID slugs are never queried[cite: 5].
+     */
     private suspend fun resolveChannelAvatar(richMediaInfo: RichMediaMetadata): RpcImage.ExternalImage? {
-        val byChannel = richMediaInfo.channelUrl?.let { channelUrl ->
+        val byChannel = richMediaInfo.channelUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { channelUrl ->
             YouTubeResolver.lookupChannelAvatarByChannelUrl(channelUrl)
-        }
+        }?.trim()?.takeIf { it.isNotEmpty() }
         if (byChannel != null) {
             return RpcImage.ExternalImage(byChannel)
         }
-        val byVideo = richMediaInfo.mediaUrl?.let { url ->
-            YouTubeResolver.extractVideoId(url)?.let { videoId ->
-                YouTubeResolver.lookupChannelAvatar(videoId)
-            }
-        }
+
+        val validVideoId = richMediaInfo.mediaUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { url ->
+            YouTubeResolver.extractVideoId(url)?.trim()?.takeIf(YouTubeResolver::isValidVideoId)
+        } ?: return null
+
+        val byVideo = YouTubeResolver.lookupChannelAvatar(validVideoId)?.trim()?.takeIf { it.isNotEmpty() }
         return byVideo?.let { RpcImage.ExternalImage(it) }
     }
 
@@ -1136,12 +1118,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         return when (Prefs[Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default"]) {
             "current" -> sanitizedContext
             "custom" -> {
-                // Avoid dereferencing a nullable start when only custom end is set.
-                val customStart = Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""]
+                Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""]
                     .toLongOrNull()
                     ?.milliseconds
                     ?.coerceAtLeast(Duration.ZERO)
-                customStart
             }
             else -> sanitizedContext
         }
@@ -1201,10 +1181,6 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // RpcTargetHost implementation — hide-RPC-on-pause coordination
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     override fun isMediaRpcRunning(): Boolean = false
 

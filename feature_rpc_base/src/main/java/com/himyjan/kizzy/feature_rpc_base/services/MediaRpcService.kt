@@ -66,6 +66,10 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,10 +82,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.util.Locale
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 private const val MEDIA_RPC = "MediaRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
@@ -101,7 +101,7 @@ private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 /**
  * Foreground service publishing Discord Rich Presence for active media playback,
- * priority foreground apps, and scrobbling targets (Last.fm, Libre.fm, ListenBrainz).
+ * priority foreground apps, and scrobbling targets (Last.fm, Libre.fm, ListenBrainz)[cite: 6].
  */
 @AndroidEntryPoint
 class MediaRpcService : Service(), RpcTargetHost {
@@ -126,6 +126,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     @Inject lateinit var notificationManager: NotificationManager
 
     private var wakeLock: WakeLock? = null
+    private var usageAccessWarned = false
 
     private var activeScrobbleTrack: String? = null
     private var lastFmScrobbledIdentity: String? = null
@@ -229,8 +230,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentStartOffset: Duration? = null
     private var lastSentStopOffset: Duration? = null
     private var lastSentLargeImageUrl: String? = null
-    /** Small image (channel icon) source; must participate in change detection so a
-     * new track from a different channel updates Discord even when text is unchanged. */
+    /** Small image (channel icon) source; participates in change detection so a
+     * new track from a different channel updates Discord even when text is unchanged[cite: 6]. */
     private var lastSentSmallImageUrl: String? = null
     private var lastSentPackageName: String? = null
     private var lastPresenceUpdateTime: Long = 0L
@@ -252,11 +253,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var timelineJob: Job? = null
     private var appDetectionJob: Job? = null
 
-    /**
-     * Caches resolved `smallImage` / `smallImageChannelUrl` per active media session so
-     * repeated `updatePresenceLocked` ticks for the same track reuse the resolved visuals
-     * instead of re-running image resolution every 1–2 seconds.
-     */
+    /** Caches resolved `smallImage` and `smallImageChannelUrl` per active session[cite: 6]. */
     private val sessionImageCache = MediaSessionImageCache()
 
     private lateinit var mediaSessionManager: MediaSessionManager
@@ -364,8 +361,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             return false
         }
 
-        // Use the same per-instance key as the app detection loop so cloned Media RPC
-        // instances honour their own "Show Apps & Games" toggle instead of the global one.
         if (!readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)) {
             if (activeAppOverride) {
                 activeAppOverride = false
@@ -419,11 +414,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             else -> null
         }
         val startMs = resolveAppStartTimestamp(runningApp.packageName)
-        // Elapsed duration since foreground start (not an epoch timestamp).
         val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
 
-        // Give each clone a distinct application name so Discord can show them
-        // as separate activities instead of merging identical titles.
         val presenceName = if (currentInstanceId != null && currentInstanceId != RPC_INSTANCE_MEDIA) {
             val cloneLabel = Prefs.getHomeRpcInstances()
                 .firstOrNull { it.id == currentInstanceId }
@@ -469,12 +461,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         return true
     }
 
-    /**
-     * Checks whether Usage Access (`PACKAGE_USAGE_STATS`) is granted on this [Context]
-     * so app detection can inspect running packages.
-     */
-    private var usageAccessWarned = false
-
     @Suppress("DEPRECATION")
     private fun hasUsageAccess(): Boolean {
         val ctx: Context = this
@@ -519,11 +505,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     override fun onCreate() {
         super.onCreate()
 
-        // Play flavor disables Usage Access (PACKAGE_USAGE_STATS not declared). Media RPC
-        // detects active media sessions via MediaSessionManager + Notification Listener,
-        // not Usage Stats, so it can still function without Usage Access. Warn once but
-        // do not stop the service — app detection via Usage Stats will simply be skipped,
-        // while media session polling via Notification Listener continues to work.
         if (!BuildConfig.ENABLE_USAGE_ACCESS) {
             logger.w(
                 MEDIA_RPC,
@@ -537,8 +518,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         mediaPauseBridge = MediaPauseBridge(applicationContext)
         AppUtils.registerRpcService(this)
         PauseRpcHostRegistry.register(this)
-        // Register image cache so App.onTrimMemory can evict cover art / avatars
-        // when Android 18 background memory pressure triggers TRIM_MEMORY_BACKGROUND.
         MediaSessionImageCache.register(sessionImageCache)
         createNotificationChannel()
         val basicNotification = NotificationCompat.Builder(
@@ -553,8 +532,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             .build()
 
         try {
-            // Android 10+ (API 29 / Q) introduced FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK.
-            // Android 14+ (API 34) strictly enforces matching the FOREGROUND_SERVICE_MEDIA_PLAYBACK permission.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
                     com.himyjan.kizzy.feature_rpc_base.Constants.NOTIFICATION_ID_MEDIA_RPC,
@@ -578,8 +555,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         Prefs[Prefs.MEDIA_RPC_ENABLED] = true
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.MediaRpc.name
         setupWakeLock()
-        // Do not start the app-detection loop here: the active instance id is only
-        // known in onStartCommand(), which now starts the loop when the setting is on.
 
         val stopIntent = Intent(this, MediaRpcService::class.java).apply {
             action = com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
@@ -661,15 +636,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         timelineJob = null
     }
 
-    /**
-     * Starts the foreground-app polling loop only when "Show Apps & Games" is
-     * enabled for the active Media RPC instance. When the setting is off no
-     * coroutine exists at all — previously it spun every 5s just to re-read the
-     * pref and log that it was disabled.
-     *
-     * The loop also exits on its own if the setting is turned off while it is
-     * running; re-enabling it restarts the loop via ACTION_RESTART_SERVICE.
-     */
     private fun startAppDetectionCoroutine() {
         if (appDetectionJob?.isActive == true) return
 
@@ -703,7 +669,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                     delay(APP_DETECTION_POLL_INTERVAL)
                 }
             } finally {
-                // Only clear the reference if a newer loop has not already replaced it.
                 if (appDetectionJob === ownJob) appDetectionJob = null
             }
         }
@@ -1122,11 +1087,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                 null
             }
 
-            // Treat startOffset and endOffset strictly as elapsed and remaining Durations.
             val elapsedOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
             val remainingOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
 
-            // MediaMetadata.getLong() returns 0L when absent; normalize <= 0L to null before Duration fallback.
             val metadataDuration: Duration? = currentMediaController?.metadata
                 ?.getLong(MediaMetadata.METADATA_KEY_DURATION)
                 ?.takeIf { it > 0L }
@@ -1193,7 +1156,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastKnownTrackArtist = playingMedia.state
             updateScrobblers(playingMedia)
 
-            val shouldKeepTimelineRunning = trackName != null && (!isPaused || readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_USE_APPS_RPC, false))
+            val shouldKeepTimelineRunning = trackName != null &&
+                (!isPaused || readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_USE_APPS_RPC, false))
             if (shouldKeepTimelineRunning) {
                 if (timelineJob?.isActive != true) {
                     startTimelineUpdates()
@@ -1212,10 +1176,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             } else {
                 null
             }
-            // Track the channel icon source as well: a new song from a different
-            // channel must replace assets.small_image in Discord even when the
-            // title/artist text happens to be identical.
-            //playingMedia.smallImage is null when the channel icon is disabled.
             val currentSmallImageUrl = playingMedia.smallImage?.let {
                 (it as? RpcImage.BitmapImage)?.title ?: it.toString()
             }
@@ -1261,8 +1221,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 null
             }
 
-            // Resolve smallImage + smallImageChannelUrl once per (package, title, artist, album)
-            // session and reuse the result across ticks instead of re-resolving every pass.
             val metadata = currentMediaController?.metadata
             val sessionKey = sessionImageCache.keyFor(
                 packageName = playingPkg,
@@ -1363,7 +1321,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         )
     }
 
-    /** Returns true when [url] is a direct media link (not a search/results page). */
     private fun isDirectMediaUrl(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
         val lower = url.lowercase()
@@ -1438,10 +1395,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
-        // Best practice: the clickable "describe" link (detailsUrl) must point at the
-        // direct song/track/video, never at a channel. Channel links belong only in
-        // stateUrl (playingMedia.stateUrl), so channelUrl is intentionally excluded
-        // from the detailsUrl fallback chain.
         val songLink = YouTubeResolver.primaryMediaUrl(
             playingMedia.mediaUrl,
             playingMedia.albumUrl,
@@ -1460,7 +1413,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
         val finalLargeUrl = largeUrl ?: smallUrl
 
-        // Resolve elapsed and remaining offsets as Durations; omit timestamps while paused.
         val resolvedStartOffset: Duration? = if (enableTimestamps && !isPaused) {
             playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
                 ?: currentMediaProgressSec.coerceAtLeast(0).seconds
@@ -1607,7 +1559,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         val title = currentMediaTitle ?: getString(R.string.rich_presence_active)
         val totalDuration: Duration = currentMediaDurationSec.coerceAtLeast(0).seconds
         val basePosition: Duration = currentMediaPositionMs.milliseconds.coerceAtLeast(Duration.ZERO)
-        // Advance position smoothly between RPC ticks while playing so notification progress/chronometer stay aligned.
         val livePosition: Duration = if (!isPaused && lastPresenceUpdateTime > 0L) {
             val deltaSinceTick = (now - lastPresenceUpdateTime).coerceAtLeast(0L).milliseconds
             (basePosition + deltaSinceTick).let { pos ->
@@ -1809,7 +1760,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(com.himyjan.kizzy.feature_rpc_base.Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
-                    // The app-detection loop is scoped to an instance; restart it for the new one.
                     stopAppDetectionCoroutine()
                     activeInstanceIds.add(instanceId)
                     currentInstanceId = instanceId
@@ -1847,7 +1797,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
                 if (activeInstanceIds.isEmpty() || multiRpc.instanceCount("1") == 0) {
                     explicitStop = true
-                    // Best practice: remove the foreground notification before stopping.
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
@@ -1859,8 +1808,6 @@ class MediaRpcService : Service(), RpcTargetHost {
 
             com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE -> {
                 explicitStop = true
-                // Cancel any pending RPC recovery work so the worker doesn't auto-restart
-                // the service after the user explicitly stops it.
                 WorkManagerHelper.cancelRpcRecovery(this)
                 activeInstanceIds.clear()
                 val remainingTypes = Prefs[Prefs.ACTIVE_RPC_TYPES, ""]
@@ -1909,8 +1856,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
             }
         }
-        // Start only when "Show Apps & Games" is enabled for the active instance.
-        // The stop action returns above and never reaches this point.
         startAppDetectionCoroutine()
         return START_REDELIVER_INTENT
     }
@@ -1945,8 +1890,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         applySessionChange(sessions)
 
-        // Re-evaluate "Show Apps & Games" after a config change so turning it on
-        // starts the loop and turning it off stops it (the loop self-exits too).
         startAppDetectionCoroutine()
 
         serviceScope.launch {
@@ -1957,7 +1900,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     override fun onTaskRemoved(intent: Intent?) {
         super.onTaskRemoved(intent)
         logger.d(MEDIA_RPC, "onTaskRemoved: user swiped app from Recents")
-        // Only schedule recovery when the service wasn't explicitly stopped by the user.
         if (!explicitStop) {
             WorkManagerHelper.scheduleRpcRecovery(this)
         } else {
@@ -1966,7 +1908,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     override fun onDestroy() {
-        // Unregister from App trim-memory registry before clearing.
         MediaSessionImageCache.unregister(sessionImageCache)
         sessionImageCache.clear()
         if (::mediaPauseBridge.isInitialized) mediaPauseBridge.onSessionDestroyed()
@@ -2007,10 +1948,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         super.onDestroy()
     }
-
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // RpcTargetHost implementation — hide-RPC-on-pause coordination
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     override fun isMediaRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
 
