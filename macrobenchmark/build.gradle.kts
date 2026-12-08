@@ -9,7 +9,18 @@ kotlin {
 
 android {
     namespace = "com.himyjan.kizzy.macrobenchmark"
-    compileSdk = 38
+    compileSdk {
+        version = if (providers.gradleProperty("distribution").orElse("play").get() == "github") {
+            beta(38) {
+                minorApiLevel = 0
+                betaVersion = 1
+            }
+        } else {
+            release(37) {
+                minorApiLevel = 2
+            }
+        }
+    }
 
     defaultConfig {
         minSdk = 28
