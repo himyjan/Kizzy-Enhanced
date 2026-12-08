@@ -95,7 +95,6 @@ private val SESSION_APPLY_DELAY: Duration = 500.milliseconds
 private val PLAYBACK_STATE_DEBOUNCE: Duration = 100.milliseconds
 private val METADATA_STATE_DEBOUNCE: Duration = 150.milliseconds
 private val APP_DETECTION_POLL_INTERVAL: Duration = 2.seconds
-private val APP_DETECTION_DISABLED_INTERVAL: Duration = 5.seconds
 private val MIN_SCROBBLE_TRACK_DURATION: Duration = 30.seconds
 private val MAX_SCROBBLE_THRESHOLD: Duration = 240.seconds
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
@@ -579,11 +578,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         Prefs[Prefs.MEDIA_RPC_ENABLED] = true
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.MediaRpc.name
         setupWakeLock()
-        logger.d(
-            MEDIA_RPC,
-            "onCreate: starting app detection coroutine, useAppsRpc=${Prefs[Prefs.MEDIA_RPC_USE_APPS_RPC, false]}"
-        )
-        startAppDetectionCoroutine()
+        // Do not start the app-detection loop here: the active instance id is only
+        // known in onStartCommand(), which now starts the loop when the setting is on.
 
         val stopIntent = Intent(this, MediaRpcService::class.java).apply {
             action = com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
@@ -665,47 +661,50 @@ class MediaRpcService : Service(), RpcTargetHost {
         timelineJob = null
     }
 
+    /**
+     * Starts the foreground-app polling loop only when "Show Apps & Games" is
+     * enabled for the active Media RPC instance. When the setting is off no
+     * coroutine exists at all — previously it spun every 5s just to re-read the
+     * pref and log that it was disabled.
+     *
+     * The loop also exits on its own if the setting is turned off while it is
+     * running; re-enabling it restarts the loop via ACTION_RESTART_SERVICE.
+     */
     private fun startAppDetectionCoroutine() {
-        if (appDetectionJob?.isActive == true) {
-            logger.d(MEDIA_RPC, "App detection coroutine already running")
+        if (appDetectionJob?.isActive == true) return
+
+        val useAppsRpc = readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)
+        if (!useAppsRpc) {
+            logger.d(MEDIA_RPC, "App detection disabled; not starting polling loop")
             return
         }
         logger.d(MEDIA_RPC, "Starting app detection coroutine")
 
         appDetectionJob = serviceScope.launch {
-            var cycleCount = 0
-            while (isActive) {
-                cycleCount++
-                try {
-                    val useAppsRpc = readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)
-                    if (!useAppsRpc) {
-                        if (cycleCount % 6 == 1) {
-                            logger.d(
-                                MEDIA_RPC,
-                                "App detection loop running but MEDIA_RPC_USE_APPS_RPC is false - skipping"
-                            )
+            val ownJob = coroutineContext[Job]
+            try {
+                while (isActive) {
+                    try {
+                        if (!readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_USE_APPS_RPC, false)) {
+                            logger.d(MEDIA_RPC, "App detection disabled; stopping polling loop")
+                            break
                         }
-                        if (activeAppOverride) {
-                            activeAppOverride = false
-                            detectedAppPackage = null
-                            detectedAppStartMs = null
+
+                        val hadOverride = activeAppOverride
+                        val overrideApplied = tryPublishPriorityAppActivity(forceRefresh = false)
+                        if (hadOverride && !overrideApplied) {
                             updatePresence(forceRefresh = true)
                         }
-                        delay(APP_DETECTION_DISABLED_INTERVAL)
-                        continue
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logger.e(MEDIA_RPC, "App detection cycle failed: ${e.message}")
                     }
-
-                    val hadOverride = activeAppOverride
-                    val overrideApplied = tryPublishPriorityAppActivity(forceRefresh = false)
-                    if (hadOverride && !overrideApplied) {
-                        updatePresence(forceRefresh = true)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e(MEDIA_RPC, "App detection cycle failed: ${e.message}")
+                    delay(APP_DETECTION_POLL_INTERVAL)
                 }
-                delay(APP_DETECTION_POLL_INTERVAL)
+            } finally {
+                // Only clear the reference if a newer loop has not already replaced it.
+                if (appDetectionJob === ownJob) appDetectionJob = null
             }
         }
     }
@@ -1806,6 +1805,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(com.himyjan.kizzy.feature_rpc_base.Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
+                    // The app-detection loop is scoped to an instance; restart it for the new one.
+                    stopAppDetectionCoroutine()
                     activeInstanceIds.add(instanceId)
                     currentInstanceId = instanceId
                     val oauthIndex = intent.getIntExtra(com.himyjan.kizzy.feature_rpc_base.Constants.EXTRA_OAUTH_INDEX, 1)
@@ -1831,6 +1832,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_REMOVE_INSTANCE -> {
                 val instanceId = intent.getStringExtra(com.himyjan.kizzy.feature_rpc_base.Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
+                    stopAppDetectionCoroutine()
                     activeInstanceIds.remove(instanceId)
                     multiRpc.removeInstance("1", instanceId)
                     CloneNotificationHelper.cancel(notificationManager, instanceId)
@@ -1903,6 +1905,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
             }
         }
+        // Start only when "Show Apps & Games" is enabled for the active instance.
+        // The stop action returns above and never reaches this point.
+        startAppDetectionCoroutine()
         return START_REDELIVER_INTENT
     }
 
@@ -1935,6 +1940,10 @@ class MediaRpcService : Service(), RpcTargetHost {
             emptyList()
         }
         applySessionChange(sessions)
+
+        // Re-evaluate "Show Apps & Games" after a config change so turning it on
+        // starts the loop and turning it off stops it (the loop self-exits too).
+        startAppDetectionCoroutine()
 
         serviceScope.launch {
             updatePresence(forceRefresh = true)
