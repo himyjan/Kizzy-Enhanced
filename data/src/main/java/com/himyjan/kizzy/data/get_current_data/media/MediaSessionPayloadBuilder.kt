@@ -356,46 +356,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return remoteCover to null
         }
 
-        // Otherwise fall back to the embedded per-track Bitmap, which has no public
-        // URL and therefore needs a Cloudflare upload to become a Discord asset.
-        val embedded = metadataResolver.getCoverArt(metadata)
-        if (embedded != null) {
-            return RpcImage.BitmapImage(
-                context = context,
-                bitmap = embedded,
-                packageName = pkg,
-                title = cacheTitle,
-            ) to embedded
-        }
-
-        val artworkUri = metadataResolver.getArtworkUri(metadata)
-        if (artworkUri != null) {
-            val parsedUri = artworkUri.toUri()
-            if (parsedUri.scheme in setOf("content", "file", "android.resource")) {
-                val decoded = decodeSampledBitmap(parsedUri)
-                if (decoded != null) {
-                    return RpcImage.BitmapImage(
-                        context = context,
-                        bitmap = decoded,
-                        packageName = pkg,
-                        title = cacheTitle,
-                    ) to decoded
-                }
-            }
-            // http(s) artwork URIs are already handled by getCoverArtUrl above.
-        }
-
-        // Last resort: harvest a public og:image URL from the provider page
-        // (SoundCloud/StreetVoice). This only runs when the notification and
-        // metadata supplied no artwork, so it never adds work for tracks whose
-        // cover is already available locally.
-        val harvested = metadataResolver.harvestProviderArtworkUrl(metadata, pkg)
-        val harvestedImage = harvested?.takeIf { it.isNotBlank() }?.toRpcImage()
-        if (harvestedImage != null) {
-            logger.v("MediaImage", "'$title': harvested artwork URL $harvested for $pkg")
-            return harvestedImage to null
-        }
-
+        // Large artwork is remote-only. Notification/media-session public HTTPS URLs are
+        // forwarded directly to Discord (Metrolist-style). Do NOT upload embedded Bitmap
+        // artwork and do NOT HTML-harvest cover art here: HTML harvesting is only for
+        // channel/profile icons (small image), handled by getChannelIconUrl().
+        logger.v(
+            "MediaImage",
+            "'$title': no notification remote cover URL for $pkg; omitting large image (no upload/harvest)",
+        )
         return null to null
     }
 
