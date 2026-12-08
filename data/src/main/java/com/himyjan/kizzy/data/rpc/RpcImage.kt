@@ -369,13 +369,15 @@ sealed class RpcImage {
     /**
      * Resolves an image URL into a Discord-usable asset reference.
      *
-     * Remote `http(s)://` URLs are passed through directly for media cover art — the
-     * notification/media session already provides the cover art URL, and Discord
-     * Gateway user presence can fetch external image URLs for Rich Presence assets.
-     * No Bitmap decode or Cloudflare upload is needed on every media tick.
+     * Best practice (same as Metrolist): remote `http(s)://` cover URLs are already
+     * publicly fetchable, so they are forwarded to Discord's activity assets VERBATIM
+     * — no Cloudflare re-upload. Uploading them wastes a network round-trip and can
+     * degrade or drop the cover art.
      *
-     * Only local sources (`content://`, `file://`) that have no public URL are
-     * uploaded via the Cloudflare `/upload` endpoint through [kizzyRepository].
+     * Only sources that Discord cannot fetch itself are uploaded: local `content://`,
+     * `file://`, and `android.resource://` URIs (the user's manual/gallery override),
+     * which have no public URL. Upload goes through [kizzyRepository.getImage], which
+     * calls `ApiService.uploadImageUrl()` and returns an `mp:attachments/...` key.
      */
     @Serializable
     data class ExternalImage(
@@ -397,10 +399,20 @@ sealed class RpcImage {
                 return trimmed
             }
 
-            // Pass remote URLs through directly — Discord Gateway handles external
-            // image URLs in Rich Presence assets. Avoid recursive resolution through
-            // [kizzyRepository.getImage] which loops back into [resolveExternalAssetKey].
-            return trimmed
+            // Remote cover URLs (https://i.ytimg.com, yt3.ggpht.com, og:image, etc.)
+            // are public — hand them straight to Discord's activity assets, exactly
+            // like Metrolist does. No upload.
+            if (trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true)
+            ) {
+                return trimmed
+            }
+
+            // Local/manual override sources (content://, file://, android.resource://)
+            // have no public URL — upload once via the Cloudflare /upload endpoint.
+            return withContext(Dispatchers.IO) {
+                kizzyRepository.getImage(trimmed)
+            }
         }
     }
 }
