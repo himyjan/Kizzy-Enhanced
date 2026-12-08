@@ -1202,7 +1202,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
                 currentLargeImageUrl != lastSentLargeImageUrl ||
-                currentSmallImageUrl != lastSentSmallImageUrl
+                currentSmallImageUrl != lastSentSmallImageUrl ||
+                currentMediaProgressSec != lastSentProgressSec
 
             val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
             if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
