@@ -14,6 +14,7 @@ package com.himyjan.kizzy.data.rpc
 
 import android.content.ComponentCallbacks2
 import com.himyjan.kizzy.data.utils.isValidAttachmentAssetKey
+import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
 import com.himyjan.kizzy.resources.Trimable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -238,25 +239,28 @@ class DiscordAssetKeyResolver(
      * Validates a resolved key read from the cache.
      *
      * Accepts both `mp:attachments/...` (Cloudflare uploads) and `mp:external/...`
-     * (worker external-asset keys). Rejects malformed keys that embed the raw source
-     * URL or lack a valid `mp:` prefix, so Discord never receives an invalid reference.
+     * (worker external-asset keys, including Discord's canonical
+     * `mp:external/<id>/<source-url>` form). Rejects raw URLs and malformed keys so
+     * Discord never receives an invalid reference.
      */
     private fun normalizeCachedKey(raw: String?, sourceUrl: String): String? {
-        // Keep the signed CDN query params: Discord needs them to resolve the
-        // attachment. Earlier placeholder images were caused by stripping them.
         val key = raw?.trim().orEmpty()
         if (key.isEmpty()) return null
-        // Reject malformed keys that embed the raw source URL (http://, https://,
-        // or single-slash http:/, https:/ variants without a colon).
-        if (key.contains("http:/", ignoreCase = true) ||
-            key.contains("https:/", ignoreCase = true) ||
-            key.contains("http/", ignoreCase = true) ||
-            key.contains("https/", ignoreCase = true) ||
-            key.contains(sourceUrl, ignoreCase = true)
-        ) {
-            return null
+
+        if (key.startsWith("mp:attachments/", ignoreCase = true)) {
+            // Keep the signed CDN query params: Discord needs them to resolve the
+            // attachment. Earlier placeholder images were caused by stripping them.
+            // Only a raw source URL stored as a fallback is rejected here.
+            if (key.equals(sourceUrl, ignoreCase = true) ||
+                key.startsWith("http://", ignoreCase = true) ||
+                key.startsWith("https://", ignoreCase = true)
+            ) return null
+            return key
         }
-        return if (key.startsWith("mp:attachments/") || key.startsWith("mp:external/")) key else null
+
+        // Discord's canonical external key embeds the source URL
+        // (`mp:external/<id>/https/...`). That suffix is required, not malformed.
+        return normalizeDiscordExternalAssetKey(key)
     }
 
     private fun normalizeExternalKey(raw: String?, sourceUrl: String): String? {
@@ -270,17 +274,9 @@ class DiscordAssetKeyResolver(
             return trimmed.takeIf(::isValidAttachmentAssetKey)
         }
 
-        val key = trimmed.substringBefore('?')
-        // Reject malformed keys that embed the raw source URL (http://, https://,
-        // or single-slash http:/, https:/ variants without a colon).
-        if (key.contains("http:/", ignoreCase = true) ||
-            key.contains("https:/", ignoreCase = true) ||
-            key.contains("http/", ignoreCase = true) ||
-            key.contains("https/", ignoreCase = true) ||
-            key.contains(sourceUrl, ignoreCase = true)
-        ) {
-            return null
-        }
-        return if (key.startsWith("mp:external/")) key else null
+        // The worker and Discord return `mp:external/<id>/<source-url>`. The embedded
+        // URL is part of the canonical key (Discord's media proxy needs it), so
+        // validate the asset ID and preserve the suffix instead of rejecting "https/".
+        return normalizeDiscordExternalAssetKey(trimmed.substringBefore('?'))
     }
 }
