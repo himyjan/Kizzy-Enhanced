@@ -591,7 +591,10 @@ class KizzyRPC @Inject constructor(
         } else {
             isConnected = false
             connectionFailures++
-            logger.w(logTag, "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
+            // Only log for gateway connections; local IPC usually connects quickly and log spam is annoying.
+            if (discordWebSocket !is LocalDiscordWebSocket) {
+                logger.w(logTag, "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
+            }
             false
         }
     }
@@ -607,30 +610,38 @@ class KizzyRPC @Inject constructor(
             return
         }
 
-        if (discordWebSocket.isWebSocketConnected()) {
-            logger.d(logTag, "WebSocket already connected; sending presence on existing connection")
-            val sent = presenceSendMutex.withLock {
-                discordWebSocket.sendActivity(targetPresence)
-            }
-            if (sent) {
-                lastSuccessfulSendTimeMs = System.currentTimeMillis()
-            }
-            if (!forceRefresh) return
-        }
-
-        if (!discordWebSocket.isWebSocketConnected()) {
-            discordWebSocket.connect()
-            if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
-                if (warmupMs > 0L) delay(warmupMs)
-            }
-        }
-
+        // For local IPC, skip the connected check and log spam since IPC connects
+        // quickly and we don't want to pollute the logs with repeated "already connected" messages.
+        val isLocal = discordWebSocket is LocalDiscordWebSocket
         val sent = presenceSendMutex.withLock {
             discordWebSocket.sendActivity(targetPresence)
         }
         if (sent) {
             lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            return
+        }
+
+        // If initial send failed, try to connect and retry once.
+        if (isLocal || !discordWebSocket.isWebSocketConnected()) {
+            if (!isLocal) {
+                logger.d(logTag, "WebSocket not connected; attempting connect")
+            }
+            discordWebSocket.connect()
+            if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
+                val warmupMs = if (isLocal) 0L else POST_CONNECT_DELAY_MS
+                if (warmupMs > 0L) delay(warmupMs)
+                val sentRetry = presenceSendMutex.withLock {
+                    discordWebSocket.sendActivity(targetPresence)
+                }
+                if (sentRetry) {
+                    lastSuccessfulSendTimeMs = System.currentTimeMillis()
+                    return
+                }
+            }
+        }
+
+        if (!isLocal) {
+            logger.w(logTag, "Presence send failed after connect attempt")
         }
     }
 
