@@ -39,7 +39,7 @@ class MediaHostsRpcImageHarvestTest(
             "nicovideo.jp", "sp.nicovideo.jp", "bilibili.com", "m.bilibili.com",
             "twitch.tv", "netflix.com", "disneyplus.com",
             "music.163.com", "y.qq.com", "streetvoice.com",
-            "kkbox.com", "music.line.me", "music-tw.line.me",
+            "kkbox.com", "music.line.me", "music-tw.line.me", "joox.com",
             "bugs.co.kr", "melon.com", "genie.co.kr", "flo-music.co.kr",
             "vibe.naver.com", "archive.org",
         )
