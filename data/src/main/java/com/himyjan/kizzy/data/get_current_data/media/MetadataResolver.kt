@@ -353,6 +353,30 @@ class MetadataResolver @Inject constructor(
         metadata: MediaMetadata,
         packageName: String?,
     ): String? {
+        // For SoundCloud, construct the profile URL from any SoundCloud URL found in metadata,
+        // then fetch the profile page HTML to extract the artist avatar as cover art.
+        if (MediaServiceResolver.isSoundCloud(packageName)) {
+            val soundCloudUrl = scanAllMetadataForUrl(metadata)
+                ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
+                ?: firstMetadataUrl(metadata, extraValues = emptyList())
+                ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
+            val username = soundCloudUrl?.let { extractSoundCloudUsername(it) }
+            val profileUrl = username?.let { "https://soundcloud.com/$it" }
+            if (profileUrl != null) {
+                val html = runCatching {
+                    client.get(profileUrl) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT)
+                        headers.append("Accept-Language", "en-US,en;q=0.9")
+                    }.bodyAsText()
+                }.getOrNull() ?: return null
+                return extractSoundCloudAvatarFromHtml(html)
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                    ?.also { cached ->
+                        cachePut(providerArtworkCache, profileUrl.lowercase(), cached, AVATAR_CACHE_TTL_MS)
+                    }
+            }
+        }
+
         val canonicalProfileUrl = extractCanonicalProfileUrlFromMetadata(metadata, emptyList())
             ?.takeIf { it.isUsableDirectUrl() }
 
@@ -1756,7 +1780,8 @@ class MetadataResolver @Inject constructor(
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
             safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true ||
+            safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.contains("soundcloud.com", ignoreCase = true) == true
         if (!isSoundCloudSession) return null
 
         val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
