@@ -195,7 +195,7 @@ class KizzyRPC @Inject constructor(
         val platformValue = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
             .trim()
             .ifEmpty { DEFAULT_PLATFORM }
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val connectionMethod = Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC)
 
         // Spoofed identity fields apply only when using the raw Gateway connection method.
         if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY && ws != null) {
@@ -234,8 +234,7 @@ class KizzyRPC @Inject constructor(
      * rejected as "invalid token" before a single presence is sent.
      */
     private fun isLocalTransport(): Boolean =
-        !BuildConfig.ENABLE_GATEWAY_RPC ||
-            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+        Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC) ==
             Prefs.RPC_CONNECTION_METHOD_LOCAL
 
     private fun resolvePrefsToken(): String {
@@ -502,8 +501,14 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    private fun effectiveStatus(explicit: String?): String? =
-        explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() }
+    /**
+     * Discord's Gateway PRESENCE_UPDATE (op 3) requires a non-null status string.
+     * Sending `status: null` makes Discord silently discard the whole activity.
+     */
+    private fun effectiveStatus(explicit: String?): String =
+        explicit?.takeIf { it.isNotBlank() }
+            ?: status?.takeIf { it.isNotBlank() }
+            ?: "online"
 
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
         val effectiveName = activityName?.takeIf { it.isNotBlank() }

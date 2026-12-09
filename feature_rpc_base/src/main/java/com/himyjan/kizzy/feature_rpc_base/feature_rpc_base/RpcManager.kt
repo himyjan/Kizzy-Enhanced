@@ -756,19 +756,19 @@ class RpcManager @Inject constructor(
 
     /**
      * Stops a backing service cleanly without racing start and stop commands on the same tick.
-     * For [MediaRpcService], dispatches [Constants.ACTION_STOP_SERVICE] when running so it can
-     * tear down cleanly, and calls `stopService` directly when it is not running.
+     * Dispatches [Constants.ACTION_STOP_SERVICE] when running so every service can clear its
+     * presence and close its sessions, and calls `stopService` directly when not running.
      */
     private fun stopServiceGracefully(serviceClass: Class<*>) {
         runCatching {
+            // Every RPC service handles ACTION_STOP_SERVICE by clearing its Discord
+            // presence and closing its sessions. Plain stopService() skipped that for
+            // Custom/Manual/App Detection, so their gateway connections stayed alive
+            // and the activity kept showing after the UI switch was turned off.
             val stopIntent = Intent(appContext, serviceClass).apply {
-                if (serviceClass == MediaRpcService::class.java) {
-                    action = Constants.ACTION_STOP_SERVICE
-                }
+                action = Constants.ACTION_STOP_SERVICE
             }
-            if (serviceClass == MediaRpcService::class.java &&
-                AppUtils.isServiceClassRunning(serviceClass.name)
-            ) {
+            if (AppUtils.isServiceClassRunning(serviceClass.name)) {
                 appContext.startService(stopIntent)
             } else {
                 appContext.stopService(stopIntent)

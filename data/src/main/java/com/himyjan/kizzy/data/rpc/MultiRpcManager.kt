@@ -490,7 +490,6 @@ class MultiRpcManager @Inject constructor(
             // which is why Manual, Custom and App Detection never appeared.
             // Local IPC still needs distinct IDs so multiple cards can coexist.
             val appId = explicitAppId?.takeIf { it.isNotBlank() }
-                ?: credential.appId.takeIf { it.isNotBlank() && !isLocalMode() }
                 ?: assignAppIdLocked(instanceId)
             appIdAssignments[instanceId] = appId
             appId
@@ -594,9 +593,8 @@ class MultiRpcManager @Inject constructor(
     }
 
     private fun isLocalMode(): Boolean =
-        !BuildConfig.ENABLE_GATEWAY_RPC ||
-                Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
-                Prefs.RPC_CONNECTION_METHOD_LOCAL
+        Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC) ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL
 
     /**
      * Resolves the active credential for the current connection mode.
@@ -622,29 +620,25 @@ class MultiRpcManager @Inject constructor(
         }
 
         // Fallback to main token (OAuth2 / legacy) for non-local modes.
+        // Use the client ID that actually issued the stored token; a hardcoded
+        // default produces a token/appId mismatch and Discord drops the activity.
         val token = mainToken()
-        val fallback = OAuthAppCredential(
+        val resolvedClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+            .takeIf { it.isNotBlank() } ?: DEFAULT_OAUTH_APP_ID_1
+        return OAuthAppCredential(
             index = 1,
             token = token,
-            appId = DEFAULT_OAUTH_APP_ID_1,
+            appId = resolvedClientId,
         ).takeIf { it.token.isNotBlank() }
-        if (fallback == null) {
-            android.util.Log.w(
-                "Kizzy.RpcManager",
-                "No credential: method=${Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]}, " +
-                    "local=${isLocalMode()}, configuredApps=${Prefs.getConfiguredOAuthApps().size}, " +
-                    "mainTokenPresent=${token.isNotBlank()}",
-            )
-        }
-        return fallback
     }
 
     private fun resolveLocalAppId(): String = appIdPool().firstOrNull() ?: ""
 
-    private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
-        .takeIf { it.isNotBlank() }
-        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
-        ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+    private fun mainToken(): String = listOf(
+        Prefs.TOKEN,
+        Prefs.GATEWAY_USER_TOKEN,
+        Prefs.DISCORD_OAUTH2_ACCESS_TOKEN,
+    ).firstNotNullOfOrNull { key -> Prefs[key, ""].takeIf { it.isNotBlank() } }.orEmpty()
 
     private fun appIdPool(): List<String> = (
             Prefs.getConfiguredOAuthApps().map { it.appId } +
