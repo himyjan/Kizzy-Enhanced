@@ -1,15 +1,3 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * DiscordOAuth2RpcService.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.himyjan.kizzy.feature_rpc_base.services
 
 import android.app.Notification
@@ -17,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
@@ -32,60 +19,47 @@ import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Discord OAuth2 RPC Service.
+ * Foreground service driving Discord Rich Presence via a configured OAuth2 session (`slot "5"`).
  *
- * Uses a Discord OAuth2 token to drive a Gateway presence session on slot "5".
- *
- * Key lifecycle practices:
- * 1. Calls [startForeground] promptly in [onCreate] after creating the notification
- *    channel so services started via startForegroundService() satisfy the system contract.
- * 2. Uses [NotificationCompat] and [IconCompat] to avoid manual SDK version branches
- *    when building notifications and action buttons.
- * 3. Uses a [SupervisorJob] for service-scoped coroutines and always rethrows
- *    [CancellationException] in suspending blocks.
- * 4. Tears down coroutine scopes, clears RPC presence safely, unregisters from
- *    [AppUtils], and cancels the foreground notification in [onDestroy].
+ * Ensures foreground notification setup happens immediately in [onCreate], isolates
+ * background preference/session refreshes under a [SupervisorJob], and clears presence /
+ * closes the RPC session cleanly on [onDestroy] without leaking scopes.
  */
 @AndroidEntryPoint
 class DiscordOAuth2RpcService : Service() {
 
-    private var kizzyRPC: KizzyRPC? = null
-
     @Inject
     lateinit var multiRpc: MultiRpcManager
 
-    // Injected service scope available if needed for Hilt-managed background work.
     @Inject
     @ServiceScope
     lateinit var scope: CoroutineScope
 
-    // SupervisorJob prevents a failure in one task from cancelling sibling tasks
-    // inside this service scope.
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
-    // Dedicated scope for teardown cleanup so onDestroy() does not leak an unowned scope.
-    private val teardownScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var kizzyRPC: KizzyRPC? = null
+    private var refreshJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         AppUtils.registerRpcService(this)
         Log.d(LogTags.OAUTH, "onCreate")
 
-        // Ensure the channel exists before startForeground() on Android 8.0+ (API 26+).
         createNotificationChannel()
-
-        // Fulfill startForegroundService() contract immediately on startup.
         startForeground(
             Constants.NOTIFICATION_ID_OAUTH2_RPC,
             buildStartForegroundNotification(),
@@ -93,11 +67,11 @@ class DiscordOAuth2RpcService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d(LogTags.OAUTH, "onStartCommand")
+        Log.d(LogTags.OAUTH, "onStartCommand: action=${intent?.action}")
 
-        // Allow stopping the service directly from the notification action intent.
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            // Best practice: remove the foreground notification before stopping.
+            refreshJob?.cancel()
+            refreshJob = null
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -107,12 +81,14 @@ class DiscordOAuth2RpcService : Service() {
         kizzyRPC = session
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.DiscordOAuth2Rpc.name
 
-        serviceScope.launch {
+        // Cancel any previous in-flight refresh so rapid start commands do not overlap.
+        refreshJob?.cancel()
+        refreshJob = serviceScope.launch {
             try {
-                // session() is nullable when no credential is configured.
-                session?.refreshFromPrefs()
+                withContext(Dispatchers.IO) {
+                    session?.refreshFromPrefs()
+                }
             } catch (e: CancellationException) {
-                // Always propagate coroutine cancellation rather than swallowing it.
                 throw e
             } catch (e: Exception) {
                 Log.w(LogTags.OAUTH, "Failed to refresh OAuth2 RPC from preferences", e)
@@ -124,44 +100,37 @@ class DiscordOAuth2RpcService : Service() {
 
     override fun onDestroy() {
         Log.d(LogTags.OAUTH, "onDestroy")
-
-        // Cancel active service work first so no new updates are emitted during teardown.
+        refreshJob?.cancel()
+        refreshJob = null
         serviceScope.cancel()
 
         val rpc = kizzyRPC
         kizzyRPC = null
 
         AppUtils.unregisterRpcService(this)
+        getSystemService(NotificationManager::class.java)
+            ?.cancel(Constants.NOTIFICATION_ID_OAUTH2_RPC)
 
-        // Cancel the foreground notification cleanly.
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager?.cancel(Constants.NOTIFICATION_ID_OAUTH2_RPC)
-
-        // Clear presence and close the RPC client off the main thread, then cancel teardownScope.
         if (rpc != null) {
-            teardownScope.launch {
+            // Use a bounded fire-and-forget IO coroutine so teardown completes after
+            // serviceScope is cancelled without retaining a service reference.
+            CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    try {
-                        rpc.clearPresence()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(LogTags.OAUTH, "Failed to clear presence during teardown", e)
-                    }
+                    rpc.clearPresence()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(LogTags.OAUTH, "Failed to clear presence during teardown", e)
+                }
 
-                    try {
-                        rpc.closeRPC()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(LogTags.OAUTH, "Failed to close RPC client during teardown", e)
-                    }
-                } finally {
-                    teardownScope.cancel()
+                try {
+                    rpc.closeRPC()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(LogTags.OAUTH, "Failed to close RPC client during teardown", e)
                 }
             }
-        } else {
-            teardownScope.cancel()
         }
 
         super.onDestroy()
@@ -169,15 +138,9 @@ class DiscordOAuth2RpcService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    /**
-     * Creates the foreground notification channel on Android 8.0+ (API 26+).
-     */
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-
-        val notificationManager =
-            getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-
+        val notificationManager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             Constants.CHANNEL_ID,
             "Kizzy OAuth2 RPC",
@@ -185,13 +148,9 @@ class DiscordOAuth2RpcService : Service() {
         ).apply {
             description = "Discord OAuth2 Rich Presence"
         }
-
         notificationManager.createNotificationChannel(channel)
     }
 
-    /**
-     * Builds the foreground notification using AndroidX compatibility builders and icons.
-     */
     private fun buildStartForegroundNotification(): Notification {
         val stopIntent = Intent(this, DiscordOAuth2RpcService::class.java).apply {
             action = Constants.ACTION_STOP_SERVICE
@@ -203,17 +162,16 @@ class DiscordOAuth2RpcService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        // IconCompat handles SDK differences cleanly without manual Build.VERSION checks.
         val stopAction = NotificationCompat.Action.Builder(
             IconCompat.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
-            getString(com.himyjan.kizzy.resources.R.string.app_name),
+            getString(R.string.app_name),
             pendingStop,
         ).build()
 
         return NotificationCompat.Builder(this, Constants.CHANNEL_ID)
-            .setContentTitle(getString(com.himyjan.kizzy.resources.R.string.app_name))
+            .setContentTitle(getString(R.string.app_name))
             .setContentText("OAuth2 RPC active")
-            .setSmallIcon(com.himyjan.kizzy.resources.R.drawable.ic_app_detection)
+            .setSmallIcon(R.drawable.ic_app_detection)
             .addAction(stopAction)
             .setOngoing(true)
             .build()

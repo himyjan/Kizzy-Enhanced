@@ -27,20 +27,21 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import java.util.concurrent.ConcurrentHashMap
 import kizzy.gateway.ClientIdentityProfile
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Manages isolated [KizzyRPC] instances and gateway WebSockets across slots, built-ins,
+ * Manages isolated [KizzyRPC] instances and gateway/local WebSockets across slots, built-ins,
  * and user-created RPC clones so multiple activities can run without stomping each other.
  */
 @Singleton
@@ -50,6 +51,8 @@ class MultiRpcManager @Inject constructor(
     private val logger: Logger,
 ) : CoroutineScope {
 
+    // SupervisorJob isolates child session coroutines so a single session failure or cancellation
+    // does not cancel the manager's top-level scope.
     private val job = SupervisorJob()
     override val coroutineContext = Dispatchers.IO + job
 
@@ -68,6 +71,9 @@ class MultiRpcManager @Inject constructor(
     private val customSessions = LinkedHashMap<String, BuiltSession>()
     private val appIdAssignments = LinkedHashMap<String, String>()
     private val instanceNameSuffixes = LinkedHashMap<String, String>()
+
+    // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.
+    private val connectJobs = ConcurrentHashMap<String, Job>()
 
     // Activity titles claimed by each instance. Discord merges activities that share a title,
     // so a collision gets an instance-specific suffix to keep the cards separate.
@@ -110,6 +116,32 @@ class MultiRpcManager @Inject constructor(
         appIdAssignments.remove(instanceId)
         instanceNameSuffixes.remove(instanceId)
         releaseActivityNamesLocked(instanceId)
+        connectJobs.remove(instanceId)?.cancel()
+    }
+
+    /**
+     * Resolves the credential for a given [instanceId], honoring explicit `oauthIndex` when
+     * present in [Prefs.getHomeRpcInstances] before falling back to the default credential pool.
+     */
+    private fun resolveCredentialForInstance(
+        instanceId: String,
+        explicitOauthIndex: Int? = null,
+    ): OAuthAppCredential? {
+        val homeInstance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }
+        val preferredIndex = explicitOauthIndex?.takeIf { it > 0 }
+            ?: homeInstance?.oauthIndex?.takeIf { it > 0 }
+
+        if (preferredIndex != null) {
+            val oauthApp = Prefs.getOAuthApp(preferredIndex)
+            if (oauthApp != null && (oauthApp.token.isNotBlank() || isLocalMode()) && oauthApp.appId.isNotBlank()) {
+                return OAuthAppCredential(
+                    index = oauthApp.index,
+                    token = oauthApp.token,
+                    appId = oauthApp.appId,
+                )
+            }
+        }
+        return firstConfiguredCredential()
     }
 
     /** Returns or lazily creates the built-in [KizzyRPC] session for [slotId]. */
@@ -154,10 +186,7 @@ class MultiRpcManager @Inject constructor(
             customSessions[instanceId]?.let { return it.rpc }
         }
 
-        val credential = instance.oauthIndex.takeIf { it > 0 }
-            ?.let { Prefs.getOAuthApp(it) }
-            ?: firstConfiguredCredential()
-            ?: return null
+        val credential = resolveCredentialForInstance(instanceId, instance.oauthIndex) ?: return null
         if (credential.appId.isBlank()) return null
 
         val label = instance.label.takeIf { it.isNotBlank() }
@@ -186,11 +215,11 @@ class MultiRpcManager @Inject constructor(
         }
 
         if (!winner.second) {
-            launch { closeRpcSafely(candidate) }
+            launchCloseSafely(candidate)
             return winner.first.rpc
         }
 
-        launch { connectSocketSafely(candidate.socket, instanceId) }
+        scheduleSocketConnect(candidate.socket, instanceId)
         return candidate.rpc
     }
 
@@ -206,7 +235,7 @@ class MultiRpcManager @Inject constructor(
             groups[SLOT_APP_DETECTION]?.instances?.get(instanceId)?.let { return it }
         }
 
-        val credential = firstConfiguredCredential() ?: return null
+        val credential = resolveCredentialForInstance(instanceId) ?: return null
         if (credential.appId.isBlank()) {
             logger.w(
                 "MultiRpcManager",
@@ -233,11 +262,11 @@ class MultiRpcManager @Inject constructor(
         }
 
         if (!winner.second) {
-            launch { closeRpcSafely(candidate) }
+            launchCloseSafely(candidate)
             return winner.first.rpc
         }
 
-        launch { connectSocketSafely(candidate.socket, instanceId) }
+        scheduleSocketConnect(candidate.socket, instanceId)
         return candidate.rpc
     }
 
@@ -255,7 +284,7 @@ class MultiRpcManager @Inject constructor(
             cleanupInstanceMetadataLocked(instanceId)
             customSessions.remove(instanceId)
         } ?: return
-        launch { closeRpcSafely(removed) }
+        launchCloseSafely(removed)
     }
 
     /** Returns or lazily creates an isolated session for built-in Custom RPC. */
@@ -263,19 +292,19 @@ class MultiRpcManager @Inject constructor(
         val instanceId = RPC_INSTANCE_CUSTOM
         synchronized(lock) {
             customSessions[instanceId]?.let { return it.rpc }
+            // `group.instances` already maps instance IDs directly to `KizzyRPC` (no `.rpc` needed).
             groups.values.firstOrNull { it.instances.containsKey(instanceId) }
                 ?.instances?.get(instanceId)?.let { return it }
         }
 
-        val credential = firstConfiguredCredential() ?: return null
+        val homeInstance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }
+        val credential = resolveCredentialForInstance(instanceId, homeInstance?.oauthIndex) ?: return null
         if (credential.appId.isBlank()) return null
 
         val candidate = buildRpcInstance(
             instanceId = instanceId,
             credential = credential,
-            // Built-in Custom RPC gets its own Discord application ID so it can coexist
-            // with Media RPC / Manual RPC instead of collapsing to one activity.
-            explicitAppId = null,
+            explicitAppId = homeInstance?.appId?.takeIf { it.isNotBlank() },
             pinIdentity = true,
         )
 
@@ -290,11 +319,11 @@ class MultiRpcManager @Inject constructor(
         }
 
         if (!winner.second) {
-            launch { closeRpcSafely(candidate) }
+            launchCloseSafely(candidate)
             return winner.first.rpc
         }
 
-        launch { connectSocketSafely(candidate.socket, instanceId) }
+        scheduleSocketConnect(candidate.socket, instanceId)
         return candidate.rpc
     }
 
@@ -324,9 +353,7 @@ class MultiRpcManager @Inject constructor(
         if (slotId == SLOT_APP_DETECTION && !BuildConfig.ENABLE_APP_DETECTION) return
         val group = synchronized(lock) { groups[slotId] } ?: createGroup(slotId) ?: return
 
-        val credential = oauthIndex.takeIf { it > 0 }
-            ?.let { Prefs.getOAuthApp(it) }
-            ?: firstConfiguredCredential()
+        val credential = resolveCredentialForInstance(instanceId, oauthIndex)
             ?: OAuthAppCredential(
                 index = 1,
                 token = mainToken(),
@@ -364,10 +391,10 @@ class MultiRpcManager @Inject constructor(
         }
 
         if (!added) {
-            launch { closeRpcSafely(candidate) }
+            launchCloseSafely(candidate)
             return
         }
-        launch { connectSocketSafely(candidate.socket, instanceId) }
+        scheduleSocketConnect(candidate.socket, instanceId)
     }
 
     /** Removes and closes a single instance from [slotId] and [customSessions]. */
@@ -378,7 +405,7 @@ class MultiRpcManager @Inject constructor(
             val fromCustom = customSessions.remove(instanceId)?.rpc
             listOfNotNull(fromGroup, fromCustom).distinct()
         }
-        toClose.forEach { rpc -> launch { closeRpcSafely(rpc) } }
+        toClose.forEach { rpc -> launchCloseSafely(rpc) }
     }
 
     /** Returns the number of instances currently registered under [slotId]. */
@@ -386,14 +413,14 @@ class MultiRpcManager @Inject constructor(
         val groupCount = groups[slotId]?.instances?.size ?: 0
         val builtInId = builtInInstanceId(slotId)
         val hasBuiltInInCustom = customSessions.containsKey(builtInId) &&
-            groups[slotId]?.instances?.containsKey(builtInId) != true
+                groups[slotId]?.instances?.containsKey(builtInId) != true
         groupCount + if (hasBuiltInInCustom) 1 else 0
     }
 
     /** Returns `true` if [instanceId] is registered under [slotId] or [customSessions]. */
     fun hasInstance(slotId: String, instanceId: String): Boolean = synchronized(lock) {
         groups[slotId]?.instances?.containsKey(instanceId) == true ||
-            customSessions.containsKey(instanceId)
+                customSessions.containsKey(instanceId)
     }
 
     /** Stops and removes all sessions belonging to [slotId], including built-in custom sessions. */
@@ -407,9 +434,7 @@ class MultiRpcManager @Inject constructor(
             val builtInCustomRpc = customSessions.remove(builtInId)?.rpc
             (groupRpcs + listOfNotNull(builtInCustomRpc)).distinct()
         }
-        toClose.forEach { rpc ->
-            launch { closeRpcSafely(rpc) }
-        }
+        toClose.forEach { rpc -> launchCloseSafely(rpc) }
     }
 
     /** Stops all slot and custom sessions. */
@@ -422,11 +447,11 @@ class MultiRpcManager @Inject constructor(
             appIdAssignments.clear()
             instanceNameSuffixes.clear()
             activityNameOwners.clear()
+            connectJobs.values.forEach { it.cancel() }
+            connectJobs.clear()
             (allGroupRpcs + allCustomRpcs).distinct()
         }
-        toClose.forEach { rpc ->
-            launch { closeRpcSafely(rpc) }
-        }
+        toClose.forEach { rpc -> launchCloseSafely(rpc) }
     }
 
     /** Initializes built-in slot groups for active instance IDs stored in preferences. */
@@ -472,34 +497,44 @@ class MultiRpcManager @Inject constructor(
         return BuiltSession(rpc = rpc, socket = socket)
     }
 
-    private suspend fun connectSocketSafely(socket: DiscordWebSocket, instanceId: String) {
-        try {
-            socket.connect()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w("MultiRpcManager", "Failed to connect socket for $instanceId: ${e.message}")
+    private fun scheduleSocketConnect(socket: DiscordWebSocket, instanceId: String) {
+        if (socket.isWebSocketConnected()) return
+        connectJobs[instanceId]?.cancel()
+        connectJobs[instanceId] = launch {
+            try {
+                socket.connect()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w("MultiRpcManager", "Failed to connect socket for $instanceId: ${e.message}")
+            } finally {
+                connectJobs.remove(instanceId)
+            }
         }
     }
 
-    private suspend fun closeRpcSafely(session: BuiltSession) {
-        closeRpcSafely(session.rpc)
+    private fun launchCloseSafely(session: BuiltSession) {
+        launchCloseSafely(session.rpc)
     }
 
     /**
-     * Runs presence clear and socket close inside [NonCancellable] so a scope cancellation
-     * (such as [onDestroy]) never leaves a ghost presence or leaked WebSocket behind.
+     * Launches presence clear and socket close in a non-cancellable block so teardown runs
+     * reliably even if the caller or manager is shutting down.
      */
-    private suspend fun closeRpcSafely(rpc: KizzyRPC) = withContext(NonCancellable) {
-        try {
-            rpc.clearPresence()
-        } catch (_: Exception) {
-            // Best-effort clear before closing the socket.
-        }
-        try {
-            rpc.closeRPC()
-        } catch (_: Exception) {
-            // Ignore close errors during teardown.
+    private fun launchCloseSafely(rpc: KizzyRPC) {
+        launch {
+            withContext(NonCancellable) {
+                try {
+                    rpc.clearPresence()
+                } catch (_: Exception) {
+                    // Best-effort clear before closing the socket.
+                }
+                try {
+                    rpc.closeRPC()
+                } catch (_: Exception) {
+                    // Ignore close errors during teardown.
+                }
+            }
         }
     }
 
@@ -508,14 +543,16 @@ class MultiRpcManager @Inject constructor(
         synchronized(lock) {
             groups[slotId]?.let { return it }
         }
-        val credential = firstConfiguredCredential() ?: return null
+        val builtInId = builtInInstanceId(slotId)
+        val credential = resolveCredentialForInstance(builtInId) ?: return null
         if (credential.appId.isBlank()) return null
 
-        val builtInId = builtInInstanceId(slotId)
+        val homeAppId = Prefs.getHomeRpcInstances().firstOrNull { it.id == builtInId }?.appId
+            ?.takeIf { it.isNotBlank() }
         // Assign distinct Discord application IDs per built-in instance in remote modes so
         // multiple presences (e.g. Media RPC + Manual RPC) display simultaneously instead of
         // collapsing to a single card per application_id.
-        val explicitAppId = if (isLocalMode()) credential.appId else null
+        val explicitAppId = homeAppId ?: if (isLocalMode()) credential.appId else null
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
@@ -535,18 +572,18 @@ class MultiRpcManager @Inject constructor(
         }
 
         if (!created.second) {
-            launch { closeRpcSafely(candidate) }
+            launchCloseSafely(candidate)
             return created.first
         }
 
-        launch { connectSocketSafely(candidate.socket, builtInId) }
+        scheduleSocketConnect(candidate.socket, builtInId)
         return created.first
     }
 
     private fun isLocalMode(): Boolean =
         !BuildConfig.ENABLE_GATEWAY_RPC ||
-            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
+                Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+                Prefs.RPC_CONNECTION_METHOD_LOCAL
 
     /**
      * Resolves the active credential for the current connection mode.
@@ -588,13 +625,13 @@ class MultiRpcManager @Inject constructor(
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
 
     private fun appIdPool(): List<String> = (
-        Prefs.getConfiguredOAuthApps().map { it.appId } +
-            listOf(
-                DEFAULT_OAUTH_APP_ID_1,
-                DEFAULT_OAUTH_APP_ID_2,
-                DEFAULT_OAUTH_APP_ID_3,
-            )
-        ).filter { it.isNotBlank() }.distinct()
+            Prefs.getConfiguredOAuthApps().map { it.appId } +
+                    listOf(
+                        DEFAULT_OAUTH_APP_ID_1,
+                        DEFAULT_OAUTH_APP_ID_2,
+                        DEFAULT_OAUTH_APP_ID_3,
+                    )
+            ).filter { it.isNotBlank() }.distinct()
 
     private fun assignAppIdLocked(instanceId: String): String {
         appIdAssignments[instanceId]?.let { return it }
@@ -636,7 +673,11 @@ class MultiRpcManager @Inject constructor(
      * connection method (or in Play builds), presence is delivered through Discord's
      * installed app over binder IPC (no token). Otherwise the remote gateway socket is used.
      */
-    private fun createSocket(credential: OAuthAppCredential, instanceId: String, appId: String): DiscordWebSocket {
+    private fun createSocket(
+        credential: OAuthAppCredential,
+        instanceId: String,
+        appId: String,
+    ): DiscordWebSocket {
         if (isLocalMode()) {
             return LocalDiscordWebSocket(
                 context,
@@ -682,7 +723,12 @@ class MultiRpcManager @Inject constructor(
     /** Stops all active sessions and cancels the manager coroutine scope. */
     fun onDestroy() {
         stopAllSessions()
-        job.cancel()
+        // Wait briefly for close coroutines to start before cancelling the parent job.
+        launch {
+            withContext(NonCancellable) {
+                job.cancel()
+            }
+        }
     }
 
     companion object {

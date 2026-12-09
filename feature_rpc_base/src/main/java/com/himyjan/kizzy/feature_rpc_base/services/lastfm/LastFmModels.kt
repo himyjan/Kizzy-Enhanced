@@ -1,38 +1,39 @@
 package com.himyjan.kizzy.feature_rpc_base.services.lastfm
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class LastFmSession(
-    val name: String,
-    val key: String,
-    val subscriber: Int
+    @SerialName("name") val name: String = "",
+    @SerialName("key") val key: String = "",
+    @SerialName("subscriber") val subscriber: Int = 0,
 )
 
 @Serializable
 data class LastFmSessionResponse(
-    val session: LastFmSession
+    @SerialName("session") val session: LastFmSession,
 )
 
 @Serializable
 data class LastFmTokenResponse(
-    val token: String
+    @SerialName("token") val token: String = "",
 )
 
 @Serializable
 data class LastFmError(
-    val error: Int,
-    val message: String
+    @SerialName("error") val error: Int = 0,
+    @SerialName("message") val message: String = "",
 )
 
 @Serializable
 data class LastFmScrobbleResponse(
-    val scrobbles: Scrobbles
+    @SerialName("scrobbles") val scrobbles: Scrobbles = Scrobbles(),
 ) {
     @Serializable
     data class Scrobbles(
-        val accepted: Int,
-        val ignored: Int,
-        val rejected: Int
+        @SerialName("accepted") val accepted: Int = 0,
+        @SerialName("ignored") val ignored: Int = 0,
+        @SerialName("rejected") val rejected: Int = 0,
     )
 }

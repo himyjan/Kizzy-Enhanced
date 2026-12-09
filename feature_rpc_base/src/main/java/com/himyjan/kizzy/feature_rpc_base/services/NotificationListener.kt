@@ -1,6 +1,5 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
-import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Notification
 import android.content.Intent
 import android.os.Build
@@ -12,9 +11,14 @@ import android.util.Log
 import com.himyjan.kizzy.data.rpc.ActiveGameTracker
 import com.himyjan.kizzy.data.rpc.ConsoleAppRegistry
 import com.himyjan.kizzy.data.rpc.ConsoleNotificationParser
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.preference.Prefs
 
+/**
+ * Listens for active console notifications and watches over [MediaRpcService] when
+ * Media RPC is enabled and not already running.
+ */
 class NotificationListener : NotificationListenerService() {
 
     private var watchdogHandler: Handler? = null
@@ -46,7 +50,9 @@ class NotificationListener : NotificationListenerService() {
                     checkMediaRpcService()
                 } catch (_: Exception) {
                 }
-                handler.postDelayed(this, WATCHDOG_INTERVAL_MS)
+                if (watchdogHandler === handler) {
+                    handler.postDelayed(this, WATCHDOG_INTERVAL_MS)
+                }
             }
         }
         watchdogRunnable = runnable
@@ -54,9 +60,13 @@ class NotificationListener : NotificationListenerService() {
     }
 
     private fun stopWatchdog() {
-        watchdogRunnable?.let { watchdogHandler?.removeCallbacks(it) }
+        val handler = watchdogHandler
+        val runnable = watchdogRunnable
         watchdogRunnable = null
         watchdogHandler = null
+        if (handler != null && runnable != null) {
+            handler.removeCallbacks(runnable)
+        }
     }
 
     private fun checkMediaRpcService() {
@@ -65,10 +75,14 @@ class NotificationListener : NotificationListenerService() {
 
         Log.d(LogTags.NOTIFICATION_LISTENER, "Media RPC is enabled but not running - starting it")
         val intent = Intent(this, MediaRpcService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (e: Exception) {
+            Log.w(LogTags.NOTIFICATION_LISTENER, "Failed to start MediaRpcService from watchdog: ${e.message}")
         }
     }
 

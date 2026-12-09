@@ -2,6 +2,7 @@ package com.himyjan.kizzy.feature_rpc_base.services
 
 import android.app.AppOpsManager
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -21,13 +22,17 @@ import com.himyjan.kizzy.data.rpc.LastPresence
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
-import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.BuildConfig
+import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,66 +46,38 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
- * Foreground RPC service that detects the current foreground Android app and drives
- * Discord Rich Presence updates and keepalives for one or more `app_detection_rpc` instances.
+ * Foreground RPC service that detects the foreground Android application and drives
+ * Discord Rich Presence updates and elapsed-time refreshes for `app_detection_rpc` instances.
  */
 @AndroidEntryPoint
 class AppDetectionRpcService : Service() {
 
-    @Inject
-    lateinit var json: Json
+    @Inject lateinit var json: Json
+    @Inject lateinit var rpcManager: RpcManager
+    @Inject lateinit var multiRpc: MultiRpcManager
+    @Inject lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
+    @Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
 
-    @Inject
-    lateinit var rpcManager: RpcManager
-
-    @Inject
-    lateinit var multiRpc: MultiRpcManager
-
-    @Inject
-    lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
-
-    @Inject
-    lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
-
-    // SupervisorJob isolates errors in individual detection/RPC ticks so a transient failure
-    // does not cancel sibling tasks or tear down the service coroutine scope.
     private val serviceJob = SupervisorJob()
-
-    // Main.immediate ensures deterministic coroutine launch/cancellation on the main thread,
-    // while blocking UsageStats/PackageManager/preference/network work is offloaded to IO.
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
-    // Serializes state transitions and RPC calls across onStartCommand, onDestroy, and the poll loop
-    // to prevent race conditions when instances are added/removed concurrently with a tick.
+    // Serializes instance mutations, stop/clear operations, and detection ticks.
     private val stateMutex = Mutex()
 
     private var pollJob: Job? = null
 
-    // Tracks all active instance IDs and their bound KizzyRPC transport sessions.
-    // ConcurrentHashMap forbids null keys/values, so only resolved sessions are stored.
     private val instanceSessions = ConcurrentHashMap<String, KizzyRPC>()
     private var currentInstanceId: String = DEFAULT_INSTANCE_ID
     private var activeRpc: KizzyRPC? = null
     private var activeNotificationId: Int = Constants.NOTIFICATION_ID_APP_DETECTION
 
-    // Tracks foreground app state so we only invoke updateRPC() on meaningful state changes
-    // and use build(forceRefresh = false) as a lightweight heartbeat while unchanged.
     private var activeAppOverride: Boolean = false
     private var detectedAppPackage: String? = null
-
-    // Epoch start timestamp (ms) kept as Long so startMs can anchor presenceKey and RpcConfig.timestampsStart.
     private var detectedAppStartMs: Long? = null
     private var lastSentPresenceKey: String? = null
     private var lastHadPresence: Boolean = false
-
-    // Cached payload for heartbeats. This service sends presence via updateRPC(), which builds
-    // directly from CommonRpc, so KizzyRPC.build() cannot be used (its activityName is unset).
     private var lastPublishedAppRpc: CommonRpc? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -108,32 +85,35 @@ class AppDetectionRpcService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        // Play flavor disables App Detection (ENABLE_APP_DETECTION=false) because
-        // Usage Access (PACKAGE_USAGE_STATS) is not declared. Abort immediately so
-        // the foreground service does not run without being able to detect apps.
         if (!BuildConfig.ENABLE_APP_DETECTION) {
-            Log.d(LogTags.APP_DETECTION, "ENABLE_APP_DETECTION is false — App Detection RPC cannot run in this flavor. Stopping service immediately.")
+            Log.d(
+                LogTags.APP_DETECTION,
+                "ENABLE_APP_DETECTION is false — App Detection RPC disabled in this build; stopping service.",
+            )
             stopSelf()
             return
         }
 
+        ensureNotificationChannel()
         startForegroundNotification(activeNotificationId)
 
-        // Ensure a default session is bound right away even before an ACTION_ADD_INSTANCE intent arrives.
         val defaultSession = resolveSessionForInstance(DEFAULT_INSTANCE_ID)
         if (defaultSession != null) {
-            instanceSessions.putIfAbsent(DEFAULT_INSTANCE_ID, defaultSession)
-        } else {
-            Log.w(LogTags.APP_DETECTION, "Default session unavailable; App Detection will stay idle until configured")
-        }
-        if (activeRpc == null) {
+            instanceSessions[DEFAULT_INSTANCE_ID] = defaultSession
             activeRpc = defaultSession
+        } else {
+            Log.w(LogTags.APP_DETECTION, "Default session unavailable; waiting for configuration")
         }
 
         startDetectionLoop()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!BuildConfig.ENABLE_APP_DETECTION) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         val requestedNotificationId = intent
             ?.getIntExtra(Constants.EXTRA_NOTIFICATION_ID, Constants.NOTIFICATION_ID_APP_DETECTION)
             ?.takeIf { it > 0 }
@@ -141,14 +121,12 @@ class AppDetectionRpcService : Service() {
 
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
-                // Clear active presence across bound sessions before stopping the foreground service.
                 serviceScope.launch {
                     stateMutex.withLock {
                         clearPresenceAcrossAllSessionsLocked()
                         pollJob?.cancel()
                         pollJob = null
                     }
-                    // Best practice: remove the foreground notification on every stop path.
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
@@ -173,12 +151,9 @@ class AppDetectionRpcService : Service() {
                             instanceSessions.remove(instanceId)
                         }
                         activeRpc = session
-
-                        // Reset cached presence key so the newly added/updated instance pushes promptly.
                         lastSentPresenceKey = null
                         Log.d(LogTags.APP_DETECTION, "AppDetectionService instance added: $instanceId")
 
-                        // Restart the polling loop if it was stopped or not yet active.
                         if (pollJob?.isActive != true) {
                             startDetectionLoopLocked()
                         }
@@ -196,23 +171,22 @@ class AppDetectionRpcService : Service() {
                             val removedSession = instanceSessions.remove(instanceId)
                             Log.d(LogTags.APP_DETECTION, "AppDetectionService instance removed: $instanceId")
 
-                            // Clear presence on the removed instance's RPC session if present.
                             if (removedSession != null) {
-                                runCatching { removedSession.clearPresence() }
-                                    .onFailure { err ->
-                                        if (err is CancellationException) throw err
-                                        Log.w(
-                                            LogTags.APP_DETECTION,
-                                            "Failed clearing presence for removed instance $instanceId: ${err.message.orEmpty()}",
-                                        )
-                                    }
+                                try {
+                                    removedSession.clearPresence()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (err: Exception) {
+                                    Log.w(
+                                        LogTags.APP_DETECTION,
+                                        "Failed clearing presence for removed instance $instanceId: ${err.message.orEmpty()}",
+                                    )
+                                }
                             }
 
-                            // Reassign activeRpc to another remaining instance, or clear state if none remain.
                             if (instanceSessions.isEmpty()) {
                                 activeRpc = null
                                 lastHadPresence = false
-                                lastSentPresenceKey = null
                                 resetTrackedAppState()
                             } else if (currentInstanceId == instanceId) {
                                 val nextEntry = instanceSessions.entries.first()
@@ -235,10 +209,6 @@ class AppDetectionRpcService : Service() {
         return START_STICKY
     }
 
-    /**
-     * Resolves the KizzyRPC session from MultiRpcManager for [instanceId].
-     * Uses the dedicated appDetectionSession() for the default instance and customSession(instanceId) for clones.
-     */
     private fun resolveSessionForInstance(instanceId: String): KizzyRPC? {
         return if (instanceId == DEFAULT_INSTANCE_ID) {
             multiRpc.appDetectionSession()
@@ -250,7 +220,9 @@ class AppDetectionRpcService : Service() {
     private fun startDetectionLoop() {
         serviceScope.launch {
             stateMutex.withLock {
-                startDetectionLoopLocked()
+                if (pollJob?.isActive != true) {
+                    startDetectionLoopLocked()
+                }
             }
         }
     }
@@ -264,26 +236,34 @@ class AppDetectionRpcService : Service() {
                         tickAppDetectionLocked()
                     }
                 } catch (e: CancellationException) {
-                    // Always rethrow CancellationException to preserve structured coroutine cancellation.
                     throw e
                 } catch (e: Exception) {
                     Log.w(LogTags.APP_DETECTION, "Detection loop error: ${e.message.orEmpty()}")
                 }
-                // Pass a typed Duration directly to coroutine delay rather than raw milliseconds.
                 delay(POLL_INTERVAL)
             }
         }
     }
 
-    /**
-     * Evaluates the current foreground app and either sends an updated RPC payload,
-     * sends a lightweight keepalive via build(), or clears stale presence.
-     */
     private suspend fun tickAppDetectionLocked() {
         val rpc = activeRpc ?: return
 
-        // If GET_USAGE_STATS is revoked or app detection is disabled, clear any active presence.
-        if (!hasUsageStatsPermission() || !isAppDetectionEnabled()) {
+        val (hasPermission, enabled, enabledApps, cloneLabel) = withContext(Dispatchers.IO) {
+            val perm = hasUsageStatsPermission()
+            val isEnabled = isAppDetectionEnabled()
+            val apps = loadEnabledApps()
+            val label = if (currentInstanceId != DEFAULT_INSTANCE_ID) {
+                Prefs.getHomeRpcInstances()
+                    .firstOrNull { it.id == currentInstanceId }
+                    ?.label
+                    ?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+            Quad(perm, isEnabled, apps, label)
+        }
+
+        if (!hasPermission || !enabled) {
             if (lastHadPresence) {
                 clearActivePresenceLocked(rpc)
             }
@@ -291,12 +271,10 @@ class AppDetectionRpcService : Service() {
             return
         }
 
-        // Query UsageStats / PackageManager on Dispatchers.IO so the main thread stays responsive.
         val runningApp = withContext(Dispatchers.IO) {
             getCurrentlyRunningApp()
         }
 
-        // Skip empty package names or explicitly excluded packages.
         if (runningApp.packageName.isBlank() || runningApp.packageName in EXCLUDED_APPS) {
             if (lastHadPresence) {
                 clearActivePresenceLocked(rpc)
@@ -305,17 +283,14 @@ class AppDetectionRpcService : Service() {
             return
         }
 
-        // Determine if the foreground package matches a game, AI app, or user-enabled app,
-        // offloading preference reads/JSON parsing to Dispatchers.IO as well.
-        val (isGameApp, isAiApp, enabledApps) = withContext(Dispatchers.IO) {
-            Triple(
+        val (isGameApp, isAiApp) = withContext(Dispatchers.IO) {
+            Pair(
                 dynamicActivityDetectionEngine.identifyGame(runningApp.packageName) != null,
                 dynamicActivityDetectionEngine.identifyAiApp(runningApp.packageName) != null,
-                loadEnabledApps(),
             )
         }
-        val shouldShowPresence = isGameApp || isAiApp || runningApp.packageName in enabledApps
 
+        val shouldShowPresence = isGameApp || isAiApp || runningApp.packageName in enabledApps
         if (!shouldShowPresence) {
             if (lastHadPresence) {
                 clearActivePresenceLocked(rpc)
@@ -337,9 +312,12 @@ class AppDetectionRpcService : Service() {
             packageName = runningApp.packageName,
             fallback = ActivityTypeResolver.PLAYING,
         )
-        // Use the detected app name as the activity title, with a collision-safe suffix so
-        // Discord does not merge this card with another instance showing the same app.
-        val presenceName = multiRpc.uniqueActivityName(buildPresenceName(appLabel), currentInstanceId)
+        val baseName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
+            "$appLabel • $cloneLabel"
+        } else {
+            appLabel
+        }
+        val presenceName = multiRpc.uniqueActivityName(baseName, currentInstanceId)
         val details = when {
             isGameApp -> "Playing game"
             isAiApp -> "Chatting with AI"
@@ -351,21 +329,15 @@ class AppDetectionRpcService : Service() {
             else -> null
         }
         val startMs = detectedAppStartMs ?: nowMs
-
-        // Derive elapsed time since foreground start as a non-negative Duration for CommonRpc.startOffset.
         val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
         val presenceKey = "$currentInstanceId|${runningApp.packageName}|$presenceName|$details|$state|$startMs"
 
         if (appChanged || presenceKey != lastSentPresenceKey) {
-            // Send a full presence update only when the tracked app or metadata changes.
             val commonRpc = CommonRpc(
                 name = presenceName,
-                // Honour the per-app activity type chosen in App Detection (e.g. Listening),
-                // falling back to Playing for apps without an override.
                 type = activityType,
                 details = details,
                 state = state,
-                // Pass the resolved app icon so Discord shows the game/app artwork.
                 largeImage = runningApp.largeImage,
                 startOffset = elapsedOffset,
                 endOffset = null,
@@ -386,12 +358,11 @@ class AppDetectionRpcService : Service() {
             lastHadPresence = true
             lastPublishedAppRpc = commonRpc
 
-            // Record the current RpcConfig snapshot so UI/state observers stay synchronized.
             val rpcConfig = RpcConfig(
                 name = presenceName,
                 details = details.orEmpty(),
                 state = state.orEmpty(),
-                type = "0",
+                type = activityType.toString(),
                 timestampsStart = startMs.toString(),
                 timestampsStop = "",
                 status = null,
@@ -401,41 +372,19 @@ class AppDetectionRpcService : Service() {
             rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
         } else if (lastHadPresence) {
             if (rpc.isRpcRunning()) {
-                // Re-apply the cached app presence with a refreshed elapsed offset. build() skips
-                // because this service never populates KizzyRPC's builder activityName.
                 lastPublishedAppRpc?.let { cached ->
-                    val freshStartMs = detectedAppStartMs?.let { start -> (nowMs - start).coerceAtLeast(0L) }
+                    val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
                     rpc.updateRPC(
-                        commonRpc = if (freshStartMs != null) {
-                            cached.copy(startOffset = freshStartMs.milliseconds)
-                        } else cached,
+                        commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
                         enableTimestamps = true,
                         forceRefresh = false,
                         priority = APP_DETECTION_PRIORITY,
                     )
                 }
             } else {
-                // Clear cached key if the session was recreated/stopped so the next tick pushes fresh state.
                 lastSentPresenceKey = null
             }
         }
-    }
-
-    /**
-     * Appends the configured clone label for secondary instances so Discord displays
-     * distinct activities instead of merging identical application titles.
-     */
-    private fun buildPresenceName(appLabel: String): String {
-        if (currentInstanceId != DEFAULT_INSTANCE_ID) {
-            val cloneLabel = Prefs.getHomeRpcInstances()
-                .firstOrNull { it.id == currentInstanceId }
-                ?.label
-                ?.takeIf { it.isNotBlank() }
-            if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
-                return "$appLabel • $cloneLabel"
-            }
-        }
-        return appLabel
     }
 
     private suspend fun clearActivePresenceLocked(rpc: KizzyRPC) {
@@ -447,8 +396,7 @@ class AppDetectionRpcService : Service() {
             Log.w(LogTags.APP_DETECTION, "Failed to clear presence: ${e.message.orEmpty()}")
         } finally {
             lastHadPresence = false
-            lastSentPresenceKey = null
-            lastPublishedAppRpc = null
+            resetTrackedAppState()
         }
     }
 
@@ -458,17 +406,17 @@ class AppDetectionRpcService : Service() {
             instanceSessions.values.forEach(::add)
         }
         for (session in sessions) {
-            runCatching { session.clearPresence() }
-                .onFailure { err ->
-                    if (err is CancellationException) throw err
-                    Log.w(LogTags.APP_DETECTION, "Error clearing session presence: ${err.message.orEmpty()}")
-                }
+            try {
+                session.clearPresence()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (err: Exception) {
+                Log.w(LogTags.APP_DETECTION, "Error clearing session presence: ${err.message.orEmpty()}")
+            }
         }
         instanceSessions.clear()
         activeRpc = null
         lastHadPresence = false
-        lastSentPresenceKey = null
-        lastPublishedAppRpc = null
         resetTrackedAppState()
     }
 
@@ -500,10 +448,6 @@ class AppDetectionRpcService : Service() {
     }
 
     private fun isAppDetectionEnabled(): Boolean {
-        // The App Detection RPC is enabled while its own RPC type is active. The Media RPC
-        // "Show Apps & Games" setting is a separate feature and must not gate this service.
-        // Check persisted instance IDs too: the in-memory flow can be stale when the service
-        // is started from a shortcut/tile rather than through RpcManager.switchTo().
         return RpcManager.RpcType.AppDetectionRpc in rpcManager.activeRpc.value ||
             Prefs.getActiveRpcInstanceIds().contains(DEFAULT_INSTANCE_ID)
     }
@@ -513,6 +457,20 @@ class AppDetectionRpcService : Service() {
             val raw = Prefs[Prefs.ENABLED_APPS, "[]"]
             if (raw.isBlank()) emptyList() else json.decodeFromString<List<String>>(raw)
         }.getOrDefault(emptyList())
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            val channel = NotificationChannel(
+                Constants.CHANNEL_ID,
+                "App Detection RPC",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Foreground App Detection Rich Presence"
+            }
+            manager.createNotificationChannel(channel)
+        }
     }
 
     private fun startForegroundNotification(notificationId: Int) {
@@ -568,16 +526,22 @@ class AppDetectionRpcService : Service() {
     }
 
     override fun onDestroy() {
-        // Cancel polling and child coroutines, then cancel the foreground notification.
         pollJob?.cancel()
+        pollJob = null
         serviceScope.cancel()
         instanceSessions.clear()
         activeRpc = null
 
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager?.cancel(activeNotificationId)
+        getSystemService(NotificationManager::class.java)?.cancel(activeNotificationId)
         super.onDestroy()
     }
+
+    private data class Quad<A, B, C, D>(
+        val first: A,
+        val second: B,
+        val third: C,
+        val fourth: D,
+    )
 
     companion object {
         private val POLL_INTERVAL: Duration = 2.seconds

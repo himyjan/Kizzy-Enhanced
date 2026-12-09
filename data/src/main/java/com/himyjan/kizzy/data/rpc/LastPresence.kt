@@ -13,28 +13,21 @@ object LastPresence {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+        coerceInputValues = true
     }
 
     /**
      * Saves the latest Media RPC [rpcConfig] snapshot to preferences.
      */
     fun rememberMedia(rpcConfig: RpcConfig) {
-        try {
-            Prefs[Prefs.LAST_RUN_MEDIA_RPC] = json.encodeToString(RpcConfig.serializer(), rpcConfig)
-        } catch (_: Exception) {
-            // Preview cache persistence is best-effort and must not disrupt RPC delivery.
-        }
+        write(Prefs.LAST_RUN_MEDIA_RPC, rpcConfig)
     }
 
     /**
      * Saves the latest Manual/Experimental RPC [rpcConfig] snapshot to preferences.
      */
     fun rememberExperimental(rpcConfig: RpcConfig) {
-        try {
-            Prefs[Prefs.LAST_RUN_MANUAL_RPC] = json.encodeToString(RpcConfig.serializer(), rpcConfig)
-        } catch (_: Exception) {
-            // Preview cache persistence is best-effort and must not disrupt RPC delivery.
-        }
+        write(Prefs.LAST_RUN_MANUAL_RPC, rpcConfig)
     }
 
     /**
@@ -46,6 +39,14 @@ object LastPresence {
      * Returns the last persisted Manual/Experimental RPC configuration, or `null` if unavailable.
      */
     fun experimental(): RpcConfig? = read(Prefs.LAST_RUN_MANUAL_RPC)
+
+    private fun write(key: String, rpcConfig: RpcConfig) {
+        try {
+            Prefs[key] = json.encodeToString(RpcConfig.serializer(), rpcConfig)
+        } catch (_: Exception) {
+            // Preview cache persistence is best-effort and must not disrupt RPC delivery.
+        }
+    }
 
     private fun read(key: String): RpcConfig? {
         val raw = Prefs[key, ""]

@@ -1,10 +1,12 @@
 package com.himyjan.kizzy.data.get_current_data.media
 
 import android.media.MediaMetadata
+import android.os.Build
 
 /**
  * Defensive reader for [MediaMetadata] fields that playback apps may store in
- * inconsistent types (for example, `IS_EXPLICIT` stored as a `Long` instead of a `CharSequence`).
+ * inconsistent types (for example, `IS_EXPLICIT` or video dimensions stored as `Long`
+ * instead of a `CharSequence`).
  *
  * Calling `MediaMetadata.getString()` or `MediaMetadata.getText()` on a `Long` entry
  * triggers `ClassCastException` inside `BaseBundle` and logs warnings on every lookup.
@@ -15,8 +17,16 @@ object MediaMetadataReader {
     /** Explicit flag key used by YouTube Music / Morphe / similar clients across API levels. */
     internal const val KEY_IS_EXPLICIT = "android.media.IS_EXPLICIT"
 
+    /** YouTube / YouTube Music custom dimension keys (both legacy and MEDIA_METADATA_ prefixed). */
+    internal const val YOUTUBE_KEY_VIDEO_WIDTH_PX = "com.google.android.youtube.VIDEO_WIDTH_PX"
+    internal const val YOUTUBE_KEY_VIDEO_HEIGHT_PX = "com.google.android.youtube.VIDEO_HEIGHT_PX"
+    internal const val YOUTUBE_MEDIA_METADATA_VIDEO_WIDTH_PX =
+        "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX"
+    internal const val YOUTUBE_MEDIA_METADATA_VIDEO_HEIGHT_PX =
+        "com.google.android.youtube.MEDIA_METADATA_VIDEO_HEIGHT_PX"
+
     /** Keys known to hold non-string payloads (bitmaps, ratings, numeric counters/durations, flags). */
-    private val NON_STRING_KEYS = setOf(
+    private val NON_STRING_KEYS: Set<String> = setOfNotNull(
         MediaMetadata.METADATA_KEY_DURATION,
         MediaMetadata.METADATA_KEY_NUM_TRACKS,
         MediaMetadata.METADATA_KEY_TRACK_NUMBER,
@@ -29,6 +39,10 @@ object MediaMetadataReader {
         MediaMetadata.METADATA_KEY_ART,
         MediaMetadata.METADATA_KEY_DISPLAY_ICON,
         KEY_IS_EXPLICIT,
+        YOUTUBE_KEY_VIDEO_WIDTH_PX,
+        YOUTUBE_KEY_VIDEO_HEIGHT_PX,
+        YOUTUBE_MEDIA_METADATA_VIDEO_WIDTH_PX,
+        YOUTUBE_MEDIA_METADATA_VIDEO_HEIGHT_PX,
     )
 
     /**
@@ -39,6 +53,10 @@ object MediaMetadataReader {
      */
     fun safeText(metadata: MediaMetadata?, key: String): String? {
         if (metadata == null || key.isBlank() || key in NON_STRING_KEYS) return null
+        // Never call getString/getText on keys that hold a Long/numeric extra (for example
+        // YouTube's MEDIA_METADATA_VIDEO_WIDTH_PX / MEDIA_METADATA_VIDEO_HEIGHT_PX). Doing so
+        // triggers a Bundle ClassCastException warning on every lookup even when caught.
+        if (isLikelyNumericKey(key)) return null
 
         val hasKey = try {
             metadata.containsKey(key)
@@ -72,7 +90,31 @@ object MediaMetadataReader {
     }
 
     /**
-     * Safely reads an explicit-content flag from [key] (defaults to [KEY_IS_EXPLICIT]).
+     * Returns true when [key] is almost certainly a numeric/dimension extra rather than a
+     * text/URL field. Used to skip `getString`/`getText` on keys that hold a `Long` and avoid
+     * Bundle `ClassCastException` warnings during [MetadataResolver.findPublicArtworkUrlInMetadata]
+     * and [MetadataResolver.findVideoIdInMetadata], which iterate over `metadata.keySet()`.
+     *
+     * URL/URI/media/video-id keys are deliberately excluded so real string fields such as
+     * "video_url", "source_url" or "media_id" are still read.
+     */
+    internal fun isLikelyNumericKey(key: String): Boolean {
+        if (key in NON_STRING_KEYS) return true
+        val lower = key.lowercase()
+        if (lower.contains("url") || lower.contains("uri") || lower.contains("link") ||
+            lower.contains("media_id") || lower.contains("video_id")
+        ) {
+            return false
+        }
+        return lower.contains("width") || lower.contains("height") ||
+            lower.contains("duration") || lower.contains("_px") ||
+            lower.contains("_pixels") || lower.contains("bitrate") ||
+            lower.contains("sample_rate") || lower.contains("track_number") ||
+            lower.contains("disc_number") || lower.contains("year")
+    }
+
+    /**
+     * Safely reads an explicit-content flag from [metadata].
      *
      * Supports numeric flags (`Long` / `Number`, where non-zero means explicit) as well as
      * string/text representations (`"1"`, `"true"`, `"yes"`, `"explicit"` vs `"0"`, `"false"`, etc.).
