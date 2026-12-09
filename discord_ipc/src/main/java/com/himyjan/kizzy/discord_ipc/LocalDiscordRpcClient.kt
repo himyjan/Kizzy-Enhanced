@@ -58,6 +58,7 @@ sealed interface LocalRpcReadyResult {
  */
 class LocalDiscordRpcClient(
     context: Context,
+    private val logTag: String = "LocalDiscordAppRPC",
 ) : AutoCloseable {
 
     private val appContext = context.applicationContext
@@ -73,6 +74,11 @@ class LocalDiscordRpcClient(
     // Stores the latest close code/reason so callers can inspect rejections like Not authenticated.
     private val _lastClose = MutableStateFlow<Pair<Int, String?>?>(null)
     val lastClose: StateFlow<Pair<Int, String?>?> = _lastClose.asStateFlow()
+
+    // User identity delivered with the DISPATCH/READY event. Local IPC needs no
+    // OAuth token, so this is the only way the UI can show a logged-in profile.
+    private val _user = MutableStateFlow<RpcUser?>(null)
+    val user: StateFlow<RpcUser?> = _user.asStateFlow()
 
     @Volatile
     private var rpcService: IDiscordRpcService? = null
@@ -100,7 +106,7 @@ class LocalDiscordRpcClient(
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            Log.d(TAG, "onServiceConnected: name=$name")
+            Log.d(logTag, "onServiceConnected: name=$name")
             if (destroyPending) {
                 unbindSafely()
                 return
@@ -109,7 +115,7 @@ class LocalDiscordRpcClient(
             rpcService = IDiscordRpcService.Stub.asInterface(service)
             val applicationId = pendingApplicationId
             if (applicationId == null) {
-                Log.w(TAG, "Service connected but no application id was requested")
+                Log.w(logTag, "Service connected but no application id was requested")
                 return
             }
 
@@ -126,7 +132,7 @@ class LocalDiscordRpcClient(
                 }
                 rpcConnection = connection
                 _state.value = RpcConnectionState.CONNECTING
-                Log.d(TAG, "RPC handshake accepted, state=CONNECTING")
+                Log.d(logTag, "RPC handshake accepted, state=CONNECTING")
                 notifyConnected()
             } catch (e: RemoteException) {
                 fail("Failed to connect to Discord: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
@@ -134,7 +140,7 @@ class LocalDiscordRpcClient(
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            Log.d(TAG, "onServiceDisconnected: name=$name")
+            Log.d(logTag, "onServiceDisconnected: name=$name")
             handleDisconnected(SocialSdkConsts.CLOSE_ABNORMAL, "Discord service disconnected")
         }
     }
@@ -142,11 +148,14 @@ class LocalDiscordRpcClient(
     private val rpcCallback = object : IDiscordRpcCallback.Stub() {
         override fun onFrame(frame: String?) {
             if (frame.isNullOrBlank()) return
-            Log.d(TAG, "onFrame: $frame")
+            Log.d(logTag, "onFrame: $frame")
             try {
                 val payload = json.decodeFromString<RpcPayload>(frame)
                 when (payload.command) {
-                    RpcCommand.DISPATCH -> if (payload.event == RpcEvent.READY) onReady()
+                    RpcCommand.DISPATCH -> if (payload.event == RpcEvent.READY) {
+                        _user.value = extractReadyUser(frame)
+                        onReady()
+                    }
                     RpcCommand.SET_ACTIVITY -> {
                         val nonce = payload.nonce
                         if (payload.event == RpcEvent.ERROR) {
@@ -166,12 +175,12 @@ class LocalDiscordRpcClient(
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to decode frame: ${e.message}")
+                Log.e(logTag, "Failed to decode frame: ${e.message}")
             }
         }
 
         override fun onClose(code: Int, reason: String?) {
-            Log.d(TAG, "Discord onClose: code=$code reason=$reason")
+            Log.d(logTag, "Discord onClose: code=$code reason=$reason")
             handleDisconnected(code, reason)
         }
     }
@@ -204,14 +213,14 @@ class LocalDiscordRpcClient(
         // Unbind any stale connection before initiating a fresh bind.
         if (isBound && _state.value == RpcConnectionState.DISCONNECTED) {
             unbindSafely()
-            Log.d(TAG, "Unbound stale connection before reconnect")
+            Log.d(logTag, "Unbound stale connection before reconnect")
         }
 
         val intent = resolveServiceIntent() ?: throw LocalRpcException(
             "Discord app not installed or RPC service not available",
             SocialSdkConsts.INVALID_CLIENT_ID,
         )
-        Log.d(TAG, "Resolved Discord RPC service intent: $intent")
+        Log.d(logTag, "Resolved Discord RPC service intent: $intent")
 
         _lastClose.value = null
         pendingApplicationId = applicationId
@@ -222,11 +231,11 @@ class LocalDiscordRpcClient(
         } catch (e: Exception) {
             pendingApplicationId = null
             _state.value = RpcConnectionState.DISCONNECTED
-            Log.e(TAG, "bindService exception: ${e.message}")
+            Log.e(logTag, "bindService exception: ${e.message}")
             throw LocalRpcException("bindService exception: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
         }
 
-        Log.d(TAG, "bindService result: $bindResult")
+        Log.d(logTag, "bindService result: $bindResult")
         isBound = bindResult
         if (!isBound) {
             pendingApplicationId = null
@@ -322,6 +331,20 @@ class LocalDiscordRpcClient(
         return nonce
     }
 
+    /**
+     * Extracts the user object from a DISPATCH/READY frame. The typed [RpcPayload]
+     * models `data` as an error, so parse the JSON tree directly and stay defensive
+     * against payload variations across Discord versions.
+     */
+    private fun extractReadyUser(frame: String): RpcUser? = runCatching {
+        val root = json.parseToJsonElement(frame)
+        val obj = root as? kotlinx.serialization.json.JsonObject ?: return null
+        val userElement = obj["data"]?.let { dataObj ->
+            (dataObj as? kotlinx.serialization.json.JsonObject)?.get("user")
+        } ?: return null
+        json.decodeFromJsonElement(RpcUser.serializer(), userElement)
+    }.getOrNull()
+
     /** Removes a pending callback (e.g. after the caller's ack timeout). */
     fun forgetCallback(nonce: String?) = callbacks.forget(nonce)
 
@@ -351,7 +374,7 @@ class LocalDiscordRpcClient(
             connection.sendFrame(frame)
             true
         } catch (e: RemoteException) {
-            Log.e(TAG, "Failed to send frame: ${e.message}")
+            Log.e(logTag, "Failed to send frame: ${e.message}")
             false
         }
     }
@@ -359,7 +382,7 @@ class LocalDiscordRpcClient(
     private fun onReady() {
         readyTimeout?.cancel()
         _state.value = RpcConnectionState.READY
-        Log.d(TAG, "RPC READY - Discord local connection established")
+        Log.d(logTag, "RPC READY - Discord local connection established")
         notifyReady()
 
         // Flush frames that were queued before the handshake completed.
@@ -386,7 +409,7 @@ class LocalDiscordRpcClient(
     }
 
     private fun fail(message: String, code: Int) {
-        Log.w(TAG, "$code - $message")
+        Log.w(logTag, "$code - $message")
         handleDisconnected(code, message)
     }
 
@@ -402,6 +425,7 @@ class LocalDiscordRpcClient(
         rpcService = null
         pendingApplicationId = null
         _state.value = RpcConnectionState.DISCONNECTED
+        _user.value = null
 
         unbindSafely()
 
@@ -416,10 +440,10 @@ class LocalDiscordRpcClient(
         try {
             appContext.unbindService(serviceConnection)
         } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Service already unbound: ${e.message}")
+            Log.w(logTag, "Service already unbound: ${e.message}")
         } finally {
             isBound = false
-            Log.d(TAG, "Unbound from Discord RPC service")
+            Log.d(logTag, "Unbound from Discord RPC service")
         }
     }
 
@@ -431,13 +455,13 @@ class LocalDiscordRpcClient(
         for (pkg in SocialSdkConsts.DISCORD_PACKAGES) {
             val intent = Intent(SocialSdkConsts.INTENT_ACTION).apply { setPackage(pkg) }
             val service = appContext.packageManager.resolveService(intent, 0)
-            Log.d(TAG, "Checking Discord package: $pkg, service found: ${service != null}")
+            Log.d(logTag, "Checking Discord package: $pkg, service found: ${service != null}")
             if (service != null) {
-                Log.d(TAG, "Using Discord package: $pkg")
+                Log.d(logTag, "Using Discord package: $pkg")
                 return intent
             }
         }
-        Log.w(TAG, "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}")
+        Log.w(logTag, "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}")
         return null
     }
 
@@ -459,11 +483,8 @@ class LocalDiscordRpcClient(
         try {
             block()
         } catch (e: Exception) {
-            Log.w(TAG, "Handler callback failed: ${e.message}")
+            Log.w(logTag, "Handler callback failed: ${e.message}")
         }
     }
 
-    private companion object {
-        const val TAG = "LocalDiscordRpc"
-    }
 }

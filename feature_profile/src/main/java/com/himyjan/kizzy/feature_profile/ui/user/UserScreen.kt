@@ -252,6 +252,7 @@ fun UserScreen(
                 Log.w("LocalDiscordLogin", "Local Discord login failed: ${e.message}")
                 localLoginError = e.message ?: "Local Discord login failed"
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
             } finally {
                 isLocalAuthorizing = false
             }
@@ -556,6 +557,10 @@ private fun TokenLoginSection(
                     } else {
                         val bio = fetchDiscordUserProfile(value)
                         val gatewayUser = fetchUserInfo(value, timeoutMs = 6_000L)
+                        // A pasted account token authenticates the Gateway transport, so
+                        // label it GatewayRPC (same as the WebView Gateway login).
+                        Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                         persistDiscordUser(
                             (gatewayUser ?: user).copy(
                                 bio = bio?.takeIf { it.isNotBlank() }

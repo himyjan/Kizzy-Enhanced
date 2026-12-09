@@ -31,11 +31,12 @@ import kizzy.gateway.entities.presence.Timestamps as GatewayTimestamps
 class LocalDiscordWebSocket(
     context: Context,
     private val applicationId: String,
+    logTag: String = "LocalDiscordAppRPC",
 ) : DiscordWebSocket {
 
     override val coroutineContext = SupervisorJob() + Dispatchers.IO
 
-    private val client = LocalDiscordRpcClient(context)
+    private val client = LocalDiscordRpcClient(context, logTag = logTag)
     private val scope = CoroutineScope(coroutineContext)
 
     override var onPresenceDropped: (() -> Unit)? = null
@@ -102,6 +103,9 @@ class LocalDiscordWebSocket(
         client.state.value == RpcConnectionState.READY
 
     override fun getSessionId(): String? = null // Local RPC has no gateway session.
+
+    /** Discord profile delivered with the local RPC READY event (no token needed). */
+    val currentUser: RpcUser? get() = client.user.value
 
     override fun close() {
         client.removeHandler(handler)

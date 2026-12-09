@@ -27,6 +27,19 @@ enum class RpcCommand { DISPATCH, SET_ACTIVITY }
 @Serializable
 enum class RpcEvent { READY, ERROR }
 
+/**
+ * Discord user embedded in the local RPC DISPATCH/READY event data.
+ * Fields mirror Discord's Social SDK payload; unknown keys are ignored.
+ */
+@Serializable
+data class RpcUser(
+    val id: String? = null,
+    val username: String? = null,
+    val discriminator: String? = null,
+    @SerialName("global_name") val globalName: String? = null,
+    val avatar: String? = null,
+)
+
 @Serializable
 data class RpcError(val code: Int? = null, val message: String? = null)
 

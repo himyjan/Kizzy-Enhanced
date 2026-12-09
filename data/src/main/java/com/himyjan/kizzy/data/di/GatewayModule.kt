@@ -4,6 +4,7 @@ import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.PlatformIcons
+import com.himyjan.kizzy.data.rpc.socketLogTag
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
@@ -50,7 +51,11 @@ object GatewayModule {
         // binder IPC so Play builds never connect to Discord's Gateway WebSocket
         // (selfbot behavior not allowed on Play Store).
         if (!BuildConfig.ENABLE_GATEWAY_RPC) {
-            return LocalDiscordWebSocket(context, resolveLocalApplicationId())
+            return LocalDiscordWebSocket(
+                context,
+                resolveLocalApplicationId(),
+                logTag = socketLogTag("primary", Prefs.RPC_CONNECTION_METHOD_LOCAL),
+            )
         }
 
         val rawToken = Prefs[Prefs.TOKEN, ""]
@@ -93,7 +98,7 @@ object GatewayModule {
             logger = logger,
             identifyProfile = profile,
             trackAsPrimaryInstance = true,
-            logTag = "OAuth2RPC[primary]",
+            logTag = socketLogTag("primary", connectionMethod),
         ).apply {
             refreshIdentifyProperties(token, profile)
         }

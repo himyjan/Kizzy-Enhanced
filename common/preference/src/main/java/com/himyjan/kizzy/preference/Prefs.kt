@@ -556,6 +556,8 @@ object Prefs {
     const val RPC_CONNECTION_METHOD_OAUTH2 = "oauth"
     // Pure-Kotlin local transport: binder IPC to the installed Discord app, no token required.
     const val RPC_CONNECTION_METHOD_LOCAL = "local"
+    /** True after a successful local Discord IPC login; keeps the UI logged in without a token. */
+    const val LOCAL_DISCORD_LOGGED_IN = "local_discord_logged_in"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID = "discord_oauth2_client_id"
     const val DISCORD_OAUTH2_ACCESS_TOKEN = "discord_oauth_access_token"
     const val DISCORD_OAUTH2_REFRESH_TOKEN = "discord_oauth_refresh_token"
