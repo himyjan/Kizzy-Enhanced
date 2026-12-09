@@ -55,8 +55,12 @@ val mutableAppSettingsStateFlow: MutableStateFlow<AppSettings>
 val AppSettingsStateFlow: kotlinx.coroutines.flow.StateFlow<AppSettings>
     get() = mutableAppSettingsStateFlow.asStateFlow()
 
-fun initializeThemePrefs() {
+suspend fun initializeThemePrefs() {
     if (_mutableAppSettingsStateFlow == null) {
+        // Wait for DataStore to finish loading so persisted theme values are present
+        // in [_prefsState] before we read them. Otherwise we hydrate the flow with
+        // defaults on every launch and the user's theme pick resets.
+        Prefs.awaitInitialized()
         _mutableAppSettingsStateFlow = MutableStateFlow(
             AppSettings(
                 DarkThemePreference(
