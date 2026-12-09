@@ -46,6 +46,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
+ * Log tag for a Discord socket, named after the active transport so the log
+ * page shows e.g. `LocalDiscordAppRPC[media_rpc]` instead of always `OAuth2RPC`.
+ */
+internal fun socketLogTag(instanceId: String, connectionMethod: String?): String {
+    val prefix = when (connectionMethod) {
+        Prefs.RPC_CONNECTION_METHOD_LOCAL -> "LocalDiscordAppRPC"
+        Prefs.RPC_CONNECTION_METHOD_GATEWAY -> "GatewayRPC"
+        else -> "OAuth2RPC"
+    }
+    return "$prefix[$instanceId]"
+}
+
+/**
  * Resolves an [RpcImage] into a final presence asset string.
  */
 private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): String? {
@@ -358,6 +371,9 @@ class KizzyRPC @Inject constructor(
     }
 
     fun isRpcRunning(): Boolean = discordWebSocket.isWebSocketConnected()
+
+    /** Underlying transport, exposed so callers can inspect local-IPC identity. */
+    val socket: DiscordWebSocket get() = discordWebSocket
 
     private fun isUserTokenValid(): Boolean {
         val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==

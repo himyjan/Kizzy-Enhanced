@@ -51,6 +51,14 @@ import org.slf4j.Logger
 import kotlin.time.Clock
 import org.slf4j.LoggerFactory
 
+/** Identity inputs observed from prefs, including token-free local IPC login state. */
+private data class IdentitySnapshot(
+    val token: String,
+    val userId: String,
+    val cachedJson: String,
+    val localLogin: Boolean,
+)
+
 /**
  * ViewModel for the profile screen, coordinating authenticated Discord user state
  * and currently active/enabled RPC instance previews.
@@ -114,17 +122,23 @@ class UserViewModel @Inject constructor(
                     }
                     val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
                     val cached = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
-                    Triple(token, userId, cached)
+                    val localLogin = prefMap[Prefs.LOCAL_DISCORD_LOGGED_IN] as? Boolean == true
+                    IdentitySnapshot(token, userId, cached, localLogin)
                 }
                 .distinctUntilChanged()
-                .collect { (token, userId, cachedJson) ->
-                    val identityKey = "$token|$userId"
+                .collect { (token, userId, cachedJson, localLogin) ->
+                    val identityKey = "$token|$userId|$localLogin"
                     if (identityKey == lastIdentityKey) return@collect
                     lastIdentityKey = identityKey
 
                     identityJob?.cancel()
                     identityJob = launch {
-                        loadIdentity(token = token, userId = userId, cachedJson = cachedJson)
+                        loadIdentity(
+                            token = token,
+                            userId = userId,
+                            cachedJson = cachedJson,
+                            localLogin = localLogin,
+                        )
                     }
                 }
         }
@@ -183,10 +197,23 @@ class UserViewModel @Inject constructor(
      * Resolves user identity. Always attempts network first so bio/nitro are fresh on every load.
      * Falls back to cached data only when network is unavailable.
      */
-    private suspend fun loadIdentity(token: String, userId: String, cachedJson: String) {
+    private suspend fun loadIdentity(
+        token: String,
+        userId: String,
+        cachedJson: String,
+        localLogin: Boolean = false,
+    ) {
         val cachedUser = decodeCachedUser(cachedJson)
 
         if (token.isBlank()) {
+            // Local Discord IPC needs no token: a successful Binder handshake IS the
+            // login. Show the cached/local profile instead of "Not logged in".
+            if (localLogin) {
+                val localUser = cachedUser?.takeIf { !it.id.isNullOrBlank() }
+                    ?: User(username = "Discord App", discriminator = "0")
+                _state.value = UserState.LoadingCompleted(localUser, currentRpcConfigs())
+                return
+            }
             _state.value = UserState.Error(
                 error = "Not logged in",
                 user = User(),
@@ -287,6 +314,7 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.OAUTH2_APPS)
             Prefs.remove(Prefs.OAUTH2_APPS_MIGRATED)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
+            Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
 
             // Clear cached user profile fields.
             Prefs.remove(Prefs.USER_ID)
@@ -342,6 +370,13 @@ class UserViewModel @Inject constructor(
         // Ensure local connection method is selected.
         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
 
+        // After logout the old local-IPC client is permanently closed; reuse it
+        // would hang forever. Replace a stale slot-1 session with a fresh one.
+        val existing = multiRpc.sessionWithoutBuiltIn("1")
+        if (existing != null && !existing.isRpcRunning()) {
+            multiRpc.closeSessionGroup("1")
+        }
+
         // Create/get the slot-1 session (media_rpc). MultiRpcManager instantiates
         // LocalDiscordWebSocket (token-free Binder IPC) when connection method is
         // local and appId is configured. The socket connects to Discord's Binder
@@ -357,8 +392,34 @@ class UserViewModel @Inject constructor(
             throw IllegalStateException("Local Discord app did not respond within 15s")
         }
 
-        logger.info("Local Discord RPC connection established (READY)")
+        // Persist the logged-in state. Local IPC has no OAuth token, so the UI's
+        // identity observer needs this flag to stop showing "Not logged in".
+        Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN] = true
+
+        val localUser = (session.socket as? com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket)
+            ?.currentUser
+        if (localUser != null) {
+            val user = User(
+                id = localUser.id,
+                username = localUser.username,
+                globalName = localUser.globalName,
+                discriminator = localUser.discriminator ?: "0",
+                avatar = localUser.avatar,
+            )
+            persistDiscordUser(user)
+        }
+
+        lastIdentityKey = null
+        _state.value = UserState.LoadingCompleted(
+            user = cachedLocalUserOrPlaceholder(),
+            rpcConfigs = currentRpcConfigs(),
+        )
+        logger.info("Local Discord RPC login completed")
     }
+
+    private fun cachedLocalUserOrPlaceholder(): User =
+        decodeCachedUser(Prefs[Prefs.USER_DATA, ""])?.takeIf { !it.id.isNullOrBlank() }
+            ?: User(username = "Discord App", discriminator = "0")
 
     /**
      * Switches the active RPC mode and explicitly handles any failure result.

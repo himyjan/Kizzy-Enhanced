@@ -223,6 +223,16 @@ class MultiRpcManager @Inject constructor(
         return candidate.rpc
     }
 
+    /**
+     * Closes and removes a built-in slot group so the next session(slotId) call
+     * creates a fresh transport. Needed after logout: the old local-IPC client is
+     * permanently closed and cannot be reused for a second login.
+     */
+    fun closeSessionGroup(slotId: String) {
+        val removed = synchronized(lock) { groups.remove(slotId) } ?: return
+        removed.instances.values.forEach { launch { closeRpcSafely(it) } }
+    }
+
     /** Closes and removes an isolated session for [instanceId]. */
     fun closeCustomSession(instanceId: String) {
         val removed = synchronized(lock) {
@@ -581,7 +591,11 @@ class MultiRpcManager @Inject constructor(
             Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
                 Prefs.RPC_CONNECTION_METHOD_LOCAL
         ) {
-            return LocalDiscordWebSocket(context, appId)
+            return LocalDiscordWebSocket(
+                context,
+                appId,
+                logTag = socketLogTag(instanceId, Prefs.RPC_CONNECTION_METHOD_LOCAL),
+            )
         }
 
         val token = Prefs.formatIdentifyToken(credential.token)
@@ -616,7 +630,7 @@ class MultiRpcManager @Inject constructor(
             identifyProfile = profile,
             externalScope = this,
             trackAsPrimaryInstance = false,
-            logTag = "OAuth2RPC[$instanceId]",
+            logTag = socketLogTag(instanceId, connectionMethod),
         ).apply {
             refreshIdentifyProperties(token, profile)
         }
