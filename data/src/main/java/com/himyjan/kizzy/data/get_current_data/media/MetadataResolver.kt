@@ -2227,6 +2227,12 @@ class MetadataResolver @Inject constructor(
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false
         val segments = pathSegments(uri).map { it.lowercase() }
         if (segments.isEmpty()) return false
+        // A YouTube /watch?v=<id> URL is a media page, not a static profile
+        // section. Without this exemption every youtube_url / video_url value
+        // in MediaSession metadata was discarded as unusable.
+        if (segments.singleOrNull() == "watch" &&
+            uri.query?.contains(Regex("(^|&)v=")) == true
+        ) return false
         return segments.any { it in NON_MEDIA_SUBPAGE_SLUGS } ||
             (segments.size == 1 && segments.first() in NON_PROFILE_SECTION_SLUGS)
     }
