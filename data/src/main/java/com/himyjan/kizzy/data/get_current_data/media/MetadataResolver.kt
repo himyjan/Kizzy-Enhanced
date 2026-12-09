@@ -349,39 +349,38 @@ class MetadataResolver @Inject constructor(
             .firstOrNull()
     }
 
-    @Suppress("UNUSED_PARAMETER")
     suspend fun harvestProviderArtworkUrl(
         metadata: MediaMetadata,
         packageName: String?,
     ): String? {
-        val sourceUrl = firstMetadataUrl(metadata)
+        val canonicalProfileUrl = extractCanonicalProfileUrlFromMetadata(metadata, emptyList())
+            ?.takeIf { it.isUsableDirectUrl() }
+
+        val sourceUrl = firstMetadataUrl(metadata, extraValues = emptyList())
             ?.takeIf {
                 it.isUsableDirectUrl() &&
                     !it.contains("/search", ignoreCase = true) &&
                     it.matchesAnyMediaHost()
             }
+            ?: canonicalProfileUrl
             ?: return null
 
-        val resolvedUrl = parseSafeUri(sourceUrl)?.let { uri ->
-            val firstSegment = uri.path?.removePrefix("/")?.takeWhile { it != '/' } ?: ""
-            if (firstSegment.contains('.')) {
-                "https://$firstSegment/"
-            } else {
-                sourceUrl
+        // For SoundCloud and similar providers, use the canonical profile URL
+        // to fetch the HTML page so we can extract the channel/artist avatar.
+        val fetchUrl = canonicalProfileUrl?.takeIf { it != sourceUrl } ?: sourceUrl
+
+        val html = runCatching {
+            client.get(fetchUrl) {
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }.bodyAsText()
+        }.getOrNull() ?: return null
+
+        return extractChannelIconUrlFromHtml(html, fetchUrl)
+            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?.also { cached ->
+                cachePut(providerArtworkCache, fetchUrl.lowercase(), cached, AVATAR_CACHE_TTL_MS)
             }
-        } ?: sourceUrl
-
-        return lookupTrackUrlWithCache(providerArtworkCache, providerArtworkInFlight, resolvedUrl) {
-            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
-                client.get(sourceUrl) {
-                    headers.append("User-Agent", DESKTOP_USER_AGENT)
-                    headers.append("Accept-Language", "en-US,en;q=0.9")
-                }.bodyAsText()
-            } ?: return@lookupTrackUrlWithCache null
-
-            extractChannelIconUrlFromHtml(html, sourceUrl)
-                ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-        }
     }
 
     fun getArtistOrAuthor(metadata: MediaMetadata): String? =
@@ -1465,9 +1464,15 @@ class MetadataResolver @Inject constructor(
             MediaServiceResolver.isYouTube(packageName) ->
                 getChannelAvatarUrl(metadata, packageName, extraValues)?.let { return it }
             MediaServiceResolver.isStreetVoice(packageName) ->
-                getStreetVoiceChannelAvatarUrl(metadata, packageName)?.let { return it }
+                getStreetVoiceChannelAvatarUrl(metadata, packageName)
+                    ?.let { return it }
+                    ?: harvestProviderArtworkUrl(metadata, packageName)
+                    ?.let { return it }
             MediaServiceResolver.isSoundCloud(packageName) ->
-                getSoundCloudChannelAvatarUrl(metadata, packageName)?.let { return it }
+                getSoundCloudChannelAvatarUrl(metadata, packageName)
+                    ?.let { return it }
+                    ?: harvestProviderArtworkUrl(metadata, packageName)
+                    ?.let { return it }
         }
 
         val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
@@ -1780,6 +1785,8 @@ class MetadataResolver @Inject constructor(
         if (segments.any { it.lowercase() in NON_MEDIA_SUBPAGE_SLUGS || it.equals("search", ignoreCase = true) }) {
             return null
         }
+        // For SoundCloud, the first segment is always the username/profile,
+        // regardless of whether it's a profile page (single segment) or a track page (multiple segments).
         return segments.firstOrNull()?.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
     }
 
