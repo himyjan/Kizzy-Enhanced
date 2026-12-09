@@ -2,10 +2,10 @@
  *
  *  ******************************************************************
  *  *  *  * Copyright (C) 2022
- *  *  *  * WebViewActivity.kt is part of Kizzy
- *  *  *  * and can not be copied and/or distributed without the express
- *  *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
+ *  *  *  *  * WebViewActivity.kt is part of Kizzy
+ *  *  *  *  * and can not be copied and/or distributed without the express
+ *  *  *  *  * permission of yzziK(Vaibhav)
+ *  *  *  *****************************************************************
  *
  *
  */
@@ -22,10 +22,16 @@ import android.os.Looper
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import com.himyjan.kizzy.feature_settings.R
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * WebViewActivity for gateway login.
@@ -38,6 +44,30 @@ import com.himyjan.kizzy.feature_settings.R
  * but CookieManager can) and a JS extractor on a short interval.
  *
  * Returns the token via activity result under "discord_token".
+ *
+ * EPHEMERAL SESSION ISOLATION (best practice for gateway WebView login):
+ *   Unlike AuthTabIntent.setEphemeralBrowsingEnabled(true) (Custom Tabs), a standard
+ *   Android WebView shares a process-wide CookieManager and WebStorage across
+ *   instances. Even a brand-new WebView object reuses the same stored cookies and
+ *   localStorage unless explicitly wiped before loadUrl(...). This means Discord
+ *   auto-logins into the previous account and the user cannot switch accounts.
+ *
+ *   To behave like an ephemeral tab:
+ *     1. [clearWebViewSessionState] wipes CookieManager, WebStorage (localStorage /
+ *        IndexedDB), cache, history, and form data *before* loadUrl(...).
+ *     2. [configureEphemeralLoginSettings] disables disk cache and form autofill
+ *        on the WebView instance while keeping DOM storage enabled (Discord's login
+ *        SPA requires it).
+ *     3. [onDestroy] tears down the WebView (stopLoading, loadUrl("about:blank"),
+ *        clearHistory, clearCache, destroy) and wipes cookies/WebStorage again so
+ *        no Discord tokens linger on disk after the screen is dismissed.
+ *
+ *   NOTE: loadUrl(...) is only called after removeAllCookies completes (inside its
+ *   callback), because removeAllCookies is asynchronous. Loading before the callback
+ *   finishes races with Discord reading the old session cookie.
+ *
+ *   For OAuth2 authorize URLs, also append prompt=consent so Discord prompts the
+ *   user instead of silently reusing a previous session.
  */
 class WebViewActivity : ComponentActivity() {
 
@@ -80,9 +110,11 @@ class WebViewActivity : ComponentActivity() {
         setContentView(R.layout.activity_webview)
 
         webView = findViewById(R.id.webview)
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.settings.javaScriptCanOpenWindowsAutomatically = true
+
+        // Configure the WebView for isolated, non-persistent login sessions BEFORE
+        // loading any URL. This disables disk cache and form autofill while keeping
+        // DOM storage enabled (Discord's login SPA requires it).
+        webView.configureEphemeralLoginSettings()
 
         webView.addJavascriptInterface(TokenBridge { token ->
             Log.d(TAG, "Token received via JS bridge")
@@ -119,8 +151,17 @@ class WebViewActivity : ComponentActivity() {
 
         val url = intent.getStringExtra("url") ?: "https://discord.com/login"
         Log.d(TAG, "Loading: $url")
-        webView.loadUrl(url)
-        startPolling()
+
+        // WIPE ALL SHARED WEBVIEW SESSION STATE BEFORE LOADING.
+        // This is the critical ephemeral-tab behavior: without it, Discord reads the
+        // previous session cookie/localStorage and auto-logs into the old account,
+        // so the user can never switch Discord accounts.
+        lifecycleScope.launch {
+            clearWebViewSessionState(webView)
+            Log.d(TAG, "Session state cleared; loading login URL: $url")
+            webView.loadUrl(url)
+            startPolling()
+        }
     }
 
     private fun startPolling() {
@@ -166,6 +207,10 @@ class WebViewActivity : ComponentActivity() {
                     } catch (e) {}
                     for (var j = 0; j < candidates.length; j++) {
                         var t = candidates[j];
+                        if (t) {
+                            // Strip JSON-string quotes Discord wraps around the token.
+                            t = t.replace(/^[\\\"']+|[\\\"']+$/g, '').trim();
+                        }
                         if (t && t.length > 20 && t.toUpperCase().indexOf('MFA.') !== 0) {
                             $JS_BRIDGE_NAME.onTokenReceived(t);
                             return;
@@ -179,8 +224,19 @@ class WebViewActivity : ComponentActivity() {
 
     private fun deliverToken(token: String, source: String) {
         if (tokenResult != null) return
-        tokenResult = token.takeIf { it.isNotBlank() }
-        if (tokenResult == null) return
+        // Discord's WebView stores the token as a JSON string, e.g. "MTI...", so
+        // localStorage.getItem() returns it WITH surrounding quotes. Sending those
+        // to api/v10/users/@me yields 401 and the login silently fails.
+        val clean = token.trim()
+            .removeSurrounding("\"")
+            .removeSurrounding("'")
+            .replace("\\\"", "\"")
+            .trim()
+        tokenResult = clean.takeIf { it.isNotBlank() && !it.startsWith("MFA.", ignoreCase = true) }
+        if (tokenResult == null) {
+            Log.w(TAG, "Token received via $source was blank/MFA — ignored")
+            return
+        }
         polling = false
         handler.removeCallbacks(pollRunnable)
         Log.d(TAG, "Token received via $source")
@@ -200,7 +256,21 @@ class WebViewActivity : ComponentActivity() {
     override fun onDestroy() {
         polling = false
         handler.removeCallbacks(pollRunnable)
+
+        // TEARDOWN: stop loading, navigate to blank, clear instance-level state,
+        // destroy the WebView, then wipe shared cookies/WebStorage so no Discord
+        // tokens linger on disk after the screen is disposed.
+        webView.stopLoading()
+        webView.loadUrl("about:blank")
+        webView.clearHistory()
+        webView.clearCache(true)
+        webView.removeAllViews()
         webView.destroy()
+
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+        WebStorage.getInstance().deleteAllData()
+
         super.onDestroy()
     }
 
@@ -214,4 +284,58 @@ class WebViewActivity : ComponentActivity() {
         fun createIntent(context: android.content.Context, url: String): Intent =
             Intent(context, WebViewActivity::class.java).apply { putExtra("url", url) }
     }
+}
+
+/**
+ * Wipes all shared WebView cookies, localStorage/IndexedDB, and cache so each
+ * gateway login session starts fresh like an ephemeral tab.
+ *
+ * Must be called BEFORE [WebView.loadUrl] so Discord does not read a stale session
+ * cookie and auto-login into the previous account.
+ *
+ * @param webView optional WebView instance whose in-memory cache/history/form data
+ *   should also be cleared. May be null; cookie/WebStorage wipes are global anyway.
+ */
+suspend fun clearWebViewSessionState(webView: WebView? = null) {
+    // 1. Clear all cookies and flush immediately so old Discord sessions cannot persist.
+    //    removeAllCookies is asynchronous; loadUrl must wait for its callback to avoid
+    //    racing with Discord reading the old session cookie.
+    suspendCancellableCoroutine { cont ->
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.removeAllCookies {
+            cookieManager.flush()
+            if (cont.isActive) cont.resume(Unit)
+        }
+    }
+
+    // 2. Clear HTML5 WebStorage (localStorage / sessionStorage / IndexedDB) where
+    //    Discord stores tokens.
+    WebStorage.getInstance().deleteAllData()
+
+    // 3. Clear in-memory and disk cache/history/form data on the active WebView instance.
+    webView?.apply {
+        clearCache(true)
+        clearHistory()
+        clearFormData()
+    }
+}
+
+/**
+ * Configures a WebView instance for isolated, non-persistent login sessions.
+ *
+ * Disables disk cache and form autofill so the WebView does not persist login state
+ * across sessions, while keeping DOM storage enabled (Discord's web login SPA
+ * requires domStorageEnabled=true to render).
+ */
+fun WebView.configureEphemeralLoginSettings() {
+    settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true // Required for Discord's web login SPA to render
+        cacheMode = WebSettings.LOAD_NO_CACHE
+        databaseEnabled = false
+        saveFormData = false
+        setSupportMultipleWindows(false)
+    }
+    CookieManager.getInstance().setAcceptCookie(true)
+    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 }
