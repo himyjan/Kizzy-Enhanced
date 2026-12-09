@@ -272,8 +272,10 @@ class CustomRpcService : Service(), RpcTargetHost {
             Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
-                    val config = parseConfigExtra(intent.getStringExtra("RPC"))
-                        ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
+                    // Fall back to this instance's saved config instead of a hardcoded
+                    // default when the intent has no RPC extra (e.g. toggling from the
+                    // home screen before the editor sent a restart intent).
+                    val config = resolveConfigForTarget(targetId, intent.getStringExtra("RPC"))
                     customConfigs[instanceId] = config
                     pacerFor(instanceId).reset()
                     val rpc = multiRpc.customSession(instanceId)
