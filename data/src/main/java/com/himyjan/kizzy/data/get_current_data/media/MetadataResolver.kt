@@ -24,6 +24,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -52,9 +54,9 @@ class MetadataResolver @Inject constructor(
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         val clearAll = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
-            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+                level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
 
         if (clearAll) {
             streetVoiceAvatarCache.clear()
@@ -66,6 +68,7 @@ class MetadataResolver @Inject constructor(
             streetVoiceSearchTrackCache.clear()
             streetVoiceSearchAvatarCache.clear()
             searchAvatarCache.clear()
+            providerArtworkCache.clear()
         } else {
             val now = System.currentTimeMillis()
             evictExpired(streetVoiceAvatarCache, now, AVATAR_CACHE_TTL_MS)
@@ -77,6 +80,7 @@ class MetadataResolver @Inject constructor(
             evictExpired(streetVoiceSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchAvatarCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(searchAvatarCache, now, AVATAR_CACHE_TTL_MS)
+            evictExpired(providerArtworkCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
         }
     }
 
@@ -123,24 +127,6 @@ class MetadataResolver @Inject constructor(
             instances.keys.forEach { it.onTrimMemory(level) }
         }
 
-        private val NON_STRING_METADATA_KEYS = setOf(
-            MediaMetadata.METADATA_KEY_DURATION,
-            MediaMetadata.METADATA_KEY_NUM_TRACKS,
-            MediaMetadata.METADATA_KEY_TRACK_NUMBER,
-            MediaMetadata.METADATA_KEY_DISC_NUMBER,
-            MediaMetadata.METADATA_KEY_YEAR,
-            MediaMetadata.METADATA_KEY_BT_FOLDER_TYPE,
-            MediaMetadata.METADATA_KEY_USER_RATING,
-            MediaMetadata.METADATA_KEY_RATING,
-            MediaMetadata.METADATA_KEY_ALBUM_ART,
-            MediaMetadata.METADATA_KEY_ART,
-            MediaMetadata.METADATA_KEY_DISPLAY_ICON,
-            "android.media.extra.DOWNLOAD_STATUS",
-            MediaMetadataReader.KEY_IS_EXPLICIT,
-            "com.google.android.youtube.MEDIA_METADATA_VIDEO_HEIGHT_PX",
-            "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",
-        )
-
         private val NON_PROFILE_SECTION_SLUGS = setOf(
             "tracks", "sets", "search", "discover", "sessions",
             "music", "discovery", "activity", "songs", "playlists", "albums",
@@ -181,10 +167,6 @@ class MetadataResolver @Inject constructor(
             "ytimg.com", "ggpht.com", "akamaized.net", "hdslb.com",
         )
 
-        /**
-         * Markers that distinguish profile/channel avatars from arbitrary page images.
-         * Covers every major media host's avatar CDN so one harvester works for all of them.
-         */
         private val AVATAR_URL_MARKERS = listOf(
             "yt3.ggpht.com", "yt3.googleusercontent.com", "ggpht.com/",
             "sndcdn.com/avatars", "profile_images", "avatar", "/profiles/",
@@ -193,7 +175,7 @@ class MetadataResolver @Inject constructor(
 
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
-                "Chrome/124.0.0.0 Safari/537.36"
+                    "Chrome/124.0.0.0 Safari/537.36"
     }
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
@@ -203,9 +185,7 @@ class MetadataResolver @Inject constructor(
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
-    /** Search-page avatar URLs keyed by the normalized (artist + title) query. */
     private val streetVoiceSearchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
-    /** Generic search-page avatar URLs keyed by "host|query" (YouTube, SoundCloud, all other hosts). */
     private val searchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -225,7 +205,7 @@ class MetadataResolver @Inject constructor(
     ): String? {
         val entry = map[key] ?: return null
         if (System.currentTimeMillis() - entry.timestamp > ttlMs) {
-            map.remove(key)
+            map.remove(key, entry)
             return null
         }
         return entry.value
@@ -240,9 +220,9 @@ class MetadataResolver @Inject constructor(
         val now = System.currentTimeMillis()
         if (map.size >= MAX_CACHE_ENTRIES) {
             evictExpired(map, now, ttlMs)
-            if (map.size >= MAX_CACHE_ENTRIES) {
-                val oldestKey = map.entries.minByOrNull { it.value.timestamp }?.key
-                oldestKey?.let { map.remove(it) }
+            while (map.size >= MAX_CACHE_ENTRIES) {
+                val oldestKey = map.entries.minByOrNull { it.value.timestamp }?.key ?: break
+                map.remove(oldestKey)
             }
         }
         map[key] = CachedStringEntry(value, now)
@@ -289,14 +269,9 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private fun safeGetString(metadata: MediaMetadata, key: String): String? {
-        if (key in NON_STRING_METADATA_KEYS) return null
-        return try {
-            metadata.getString(key)
-        } catch (_: ClassCastException) {
-            null
-        }
-    }
+    /** Delegates safely to [MediaMetadataReader.safeText] so non-string keys never throw. */
+    private fun safeGetString(metadata: MediaMetadata, key: String): String? =
+        MediaMetadataReader.safeText(metadata, key)
 
     fun getCoverArt(metadata: MediaMetadata): Bitmap? {
         val albumArt = try {
@@ -334,9 +309,7 @@ class MetadataResolver @Inject constructor(
         resolvedVideoId: String? = null,
     ): String? {
         val artworkUri = getArtworkUri(metadata)
-        if (artworkUri?.startsWith("https://", ignoreCase = true) == true ||
-            artworkUri?.startsWith("http://", ignoreCase = true) == true
-        ) {
+        if (artworkUri?.isUsableDirectUrl() == true) {
             return artworkUri
         }
 
@@ -353,19 +326,21 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun findPublicArtworkUrlInMetadata(metadata: MediaMetadata): String? {
-        val values = metadata.keySet().mapNotNull { key ->
-            runCatching { safeGetString(metadata, key) }.getOrNull()
-                ?.replace("\\/", "/")
-                ?.replace("&amp;", "&")
-                ?.trim()
-                ?.takeIf { it.length <= 2048 }
-        }
+        val values = runCatching {
+            metadata.keySet().mapNotNull { key ->
+                safeGetString(metadata, key)
+                    ?.replace("\\/", "/")
+                    ?.replace("&amp;", "&")
+                    ?.trim()
+                    ?.takeIf { it.length <= 2048 }
+            }
+        }.getOrDefault(emptyList())
 
         return values.asSequence()
             .filter { url ->
                 (url.startsWith("http://", ignoreCase = true) ||
-                    url.startsWith("https://", ignoreCase = true)) &&
-                    url.isUsableDirectUrl()
+                        url.startsWith("https://", ignoreCase = true)) &&
+                        url.isUsableDirectUrl()
             }
             .firstOrNull()
     }
@@ -378,8 +353,8 @@ class MetadataResolver @Inject constructor(
         val sourceUrl = firstMetadataUrl(metadata)
             ?.takeIf {
                 it.isUsableDirectUrl() &&
-                    !it.contains("/search", ignoreCase = true) &&
-                    it.matchesAnyMediaHost()
+                        !it.contains("/search", ignoreCase = true) &&
+                        it.matchesAnyMediaHost()
             }
             ?: return null
 
@@ -418,11 +393,12 @@ class MetadataResolver @Inject constructor(
         getAllArtists(metadata).firstOrNull()
 
     fun formatArtists(metadata: MediaMetadata, maxLength: Int = 128): String {
+        val safeMax = maxLength.coerceAtLeast(0)
         val artists = getAllArtists(metadata)
         return when {
             artists.isEmpty() -> ""
-            artists.size == 1 -> artists[0].take(maxLength)
-            else -> artists.joinToString(", ").take(maxLength)
+            artists.size == 1 -> artists[0].take(safeMax)
+            else -> artists.joinToString(", ").take(safeMax)
         }
     }
 
@@ -449,17 +425,16 @@ class MetadataResolver @Inject constructor(
         }
         return try {
             metadata.keySet().firstNotNullOfOrNull { key ->
-                if (key in NON_STRING_METADATA_KEYS) return@firstNotNullOfOrNull null
                 val lowerKey = key.lowercase()
                 val looksLikeName = lowerKey == "playlist" ||
-                    (lowerKey.contains("playlist") &&
-                        (lowerKey.contains("name") || lowerKey.contains("title")))
+                        (lowerKey.contains("playlist") &&
+                                (lowerKey.contains("name") || lowerKey.contains("title")))
                 if (!looksLikeName) return@firstNotNullOfOrNull null
                 val value = safeGetString(metadata, key)?.trim() ?: return@firstNotNullOfOrNull null
                 value.takeIf {
                     it.isNotEmpty() &&
-                        !it.startsWith("http://", ignoreCase = true) &&
-                        !it.startsWith("https://", ignoreCase = true)
+                            !it.startsWith("http://", ignoreCase = true) &&
+                            !it.startsWith("https://", ignoreCase = true)
                 }
             }
         } catch (_: Exception) {
@@ -623,8 +598,8 @@ class MetadataResolver @Inject constructor(
             val value = safeGetString(metadata, key)?.trim() ?: continue
             if (value.isEmpty()) continue
             val isRawAlbumId = value.startsWith("MPREb", ignoreCase = true) ||
-                value.startsWith("OLAK5uy", ignoreCase = true) ||
-                value.startsWith("spotify:album:", ignoreCase = true)
+                    value.startsWith("OLAK5uy", ignoreCase = true) ||
+                    value.startsWith("spotify:album:", ignoreCase = true)
             if (isRawAlbumId || value.isUsableDirectUrl()) {
                 resolveAlbumUrl(value)?.let { return it }
             }
@@ -651,8 +626,8 @@ class MetadataResolver @Inject constructor(
             val value = safeGetString(metadata, key)?.trim() ?: continue
             if (value.isEmpty()) continue
             val isRawPlaylistId = value.startsWith("spotify:playlist:", ignoreCase = true) ||
-                value.startsWith("VLPL", ignoreCase = true) ||
-                value.startsWith("VLRDCLAK", ignoreCase = true)
+                    value.startsWith("VLPL", ignoreCase = true) ||
+                    value.startsWith("VLRDCLAK", ignoreCase = true)
             if (isRawPlaylistId || value.isUsableDirectUrl()) {
                 resolvePlaylistUrl(value)?.let { return it }
             }
@@ -686,7 +661,7 @@ class MetadataResolver @Inject constructor(
 
         return when {
             host == "youtube.com" || host == "m.youtube.com" || host == "music.youtube.com" ||
-                host == "youtu.be" || host == "ymusicapp.com" ->
+                    host == "youtu.be" || host == "ymusicapp.com" ->
                 canonicalYouTubeFamilyUrl(trimmed, uri, segments)
 
             host == "open.spotify.com" || host == "play.spotify.com" ->
@@ -918,8 +893,8 @@ class MetadataResolver @Inject constructor(
         val trimmed = decodeUrlIfNeeded(url.trim())
         val lower = trimmed.lowercase()
         val isRawAlbumId = trimmed.startsWith("MPREb", ignoreCase = true) ||
-            trimmed.startsWith("OLAK5uy", ignoreCase = true) ||
-            lower.startsWith("spotify:album:")
+                trimmed.startsWith("OLAK5uy", ignoreCase = true) ||
+                lower.startsWith("spotify:album:")
         if (!isRawAlbumId && !trimmed.isUsableDirectUrl()) return null
 
         if (trimmed.startsWith("MPREb", ignoreCase = true)) {
@@ -958,12 +933,12 @@ class MetadataResolver @Inject constructor(
             canonical.contains("deezer.com/album/", ignoreCase = true) -> canonical
             canonical.contains("tidal.com/album/", ignoreCase = true) -> canonical
             canonical.contains("bandcamp.com") &&
-                (canonical.contains("/album/", ignoreCase = true) ||
-                    canonical.matches(Regex("""^https://[^/]+\.bandcamp\.com$""", RegexOption.IGNORE_CASE))) -> canonical
+                    (canonical.contains("/album/", ignoreCase = true) ||
+                            canonical.matches(Regex("""^https://[^/]+\.bandcamp\.com$""", RegexOption.IGNORE_CASE))) -> canonical
             canonical.contains("soundcloud.com/") && canonical.contains("/albums/", ignoreCase = true) -> canonical
             canonical.contains("streetvoice.com/") &&
-                (canonical.contains("/songs/album/", ignoreCase = true) ||
-                    canonical.contains("/albums/", ignoreCase = true)) -> canonical
+                    (canonical.contains("/songs/album/", ignoreCase = true) ||
+                            canonical.contains("/albums/", ignoreCase = true)) -> canonical
             else -> null
         }
     }
@@ -972,8 +947,8 @@ class MetadataResolver @Inject constructor(
         val trimmed = decodeUrlIfNeeded(url.trim())
         val lower = trimmed.lowercase()
         val isRawPlaylistId = trimmed.startsWith("VLPL", ignoreCase = true) ||
-            trimmed.startsWith("VLRDCLAK", ignoreCase = true) ||
-            lower.startsWith("spotify:playlist:")
+                trimmed.startsWith("VLRDCLAK", ignoreCase = true) ||
+                lower.startsWith("spotify:playlist:")
         if (!isRawPlaylistId && !trimmed.isUsableDirectUrl()) return null
 
         if (trimmed.startsWith("VLPL", ignoreCase = true) || trimmed.startsWith("VLRDCLAK", ignoreCase = true)) {
@@ -1067,13 +1042,13 @@ class MetadataResolver @Inject constructor(
     private fun extractFirstSoundCloudTrackUrlFromHtml(html: String): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
         val matches = (
-            Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
-                .findAll(cleaned)
-                .map { it.value } +
-                Regex("""/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+                Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
                     .findAll(cleaned)
-                    .map { "https://soundcloud.com${it.value}" }
-            )
+                    .map { it.value } +
+                        Regex("""/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
+                            .findAll(cleaned)
+                            .map { "https://soundcloud.com${it.value}" }
+                )
             .map { decodeUrlIfNeeded(it).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
 
@@ -1084,7 +1059,6 @@ class MetadataResolver @Inject constructor(
             if (segments.size < 2) continue
             val creator = segments[0].lowercase()
             val trackSlug = segments[1].lowercase()
-            // Reject SoundCloud CDN domains (sndcdn.com) - they are not track URLs
             if (creator.contains("sndcdn", ignoreCase = true)) continue
             if (creator in NON_PROFILE_SECTION_SLUGS) continue
             if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
@@ -1118,16 +1092,6 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /**
-     * Extracts candidate profile avatars directly from a StreetVoice search results
-     * page. The site's search results contain profile avatars (`akstatic.streetvoice.com/
-     * profile_images/...`) even when no `/songs/...` links are present — a search for
-     * "KNOWTIS 03. Baggy Pants" returns the KNOWTIS artist card with its avatar but
-     * zero song links. Harvesting the avatar here lets the small "channel icon" render
-     * even though the track URL lookup fails.
-     *
-     * Results are scored so the artist whose name best matches the query wins.
-     */
     private fun extractStreetVoiceAvatarFromSearchHtml(
         html: String,
         query: String,
@@ -1160,7 +1124,6 @@ class MetadataResolver @Inject constructor(
             }
             if (score == 0) null else Candidate(rawUrl, score)
         }
-        // Highest-scoring artist card; ties keep the first result the site returned.
         return candidates.maxByOrNull { it.score }?.url
     }
 
@@ -1171,7 +1134,6 @@ class MetadataResolver @Inject constructor(
         .replace("&lt;", "<")
         .replace("&gt;", ">")
 
-    /** Looks up the channel avatar using the same search query used for track URLs. */
     private suspend fun lookupStreetVoiceAvatarByQuery(query: String): String? {
         val key = query.lowercase()
         cacheGet(streetVoiceSearchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it }
@@ -1206,16 +1168,6 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    /**
-     * Generic avatar/cover-image harvester for search result pages across all media
-     * hosts (YouTube, SoundCloud, StreetVoice, and any of [MEDIA_HOSTS]).
-     *
-     * Search pages usually render results as `<a href=...><img src=... alt=...></a>`
-     * cards rather than og:image meta (which describes the search page itself, not
-     * the artist). Cards are scored against the query tokens so the best-matching
-     * artist wins; only avatar-like image URLs are accepted. As a last resort the
-     * og:image/twitter:image meta tags are considered.
-     */
     private fun harvestAvatarFromHtml(
         html: String,
         query: String,
@@ -1242,28 +1194,28 @@ class MetadataResolver @Inject constructor(
                 if (score > 0) add(Candidate(rawUrl, score))
             }
 
-            // Standalone avatar <img> tags (no wrapping <a>) and JSON-ish avatars.
-            Regex(
-                """<img[^>]+src="([^"]+)"[^>]*>""",
-                RegexOption.IGNORE_CASE,
-            ).findAll(cleaned).forEach { match ->
-                val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
-                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
-            }
+            // Only use un-scored fallback tags if no query-matched artist card was found.
+            if (isEmpty()) {
+                Regex(
+                    """<img[^>]+src="([^"]+)"[^>]*>""",
+                    RegexOption.IGNORE_CASE,
+                ).findAll(cleaned).forEach { match ->
+                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                    if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+                }
 
-            Regex(
-                """<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']""",
-                RegexOption.IGNORE_CASE,
-            ).findAll(cleaned).forEach { match ->
-                val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
-                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
-            }
+                Regex(
+                    """<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']""",
+                    RegexOption.IGNORE_CASE,
+                ).findAll(cleaned).forEach { match ->
+                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                    if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+                }
 
-            // YouTube (and many SPAs) embed avatar URLs in JSON payloads rather
-            // than in <img> tags, so match the CDN URLs directly.
-            YouTubeChannelAvatarLookup.AVATAR_URL_REGEX.findAll(cleaned).forEach { match ->
-                val rawUrl = match.value.trimEnd(',', ';', '"', '\'')
-                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+                YouTubeChannelAvatarLookup.AVATAR_URL_REGEX.findAll(cleaned).forEach { match ->
+                    val rawUrl = match.value.trimEnd(',', ';', '"', '\'')
+                    if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+                }
             }
         }
 
@@ -1273,7 +1225,6 @@ class MetadataResolver @Inject constructor(
             ?.url
     }
 
-    /** True for URLs that look like a profile/channel avatar rather than a logo or banner. */
     private fun isAvatarLikeUrl(url: String): Boolean {
         if (!url.startsWith("http://", ignoreCase = true) &&
             !url.startsWith("https://", ignoreCase = true)
@@ -1301,11 +1252,6 @@ class MetadataResolver @Inject constructor(
         return score
     }
 
-    /**
-     * Fetches a provider-appropriate (or generic web) search page for [query] and
-     * harvests the best avatar URL from it. Cached with single-flight so repeated
-     * presence ticks never re-fetch the same query.
-     */
     private suspend fun lookupAvatarBySearch(query: String, hostHint: String?): String? {
         val key = "${hostHint.orEmpty()}|${query.lowercase()}"
         cacheGet(searchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it }
@@ -1317,9 +1263,10 @@ class MetadataResolver @Inject constructor(
         if (raced != null) return raced.await()
 
         try {
-            val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
-            // Use each provider's own search page where it yields artist/channel
-            // avatars; fall back to a generic web search for remaining hosts.
+            // Encode query parameters on Dispatchers.IO so blocking URL encoding stays off UI threads.
+            val encoded = withContext(Dispatchers.IO) {
+                URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+            }
             val searchUrl = when {
                 hostHint == null -> "https://html.duckduckgo.com/html/?q=$encoded"
                 hostHint.contains("youtube", ignoreCase = true) ->
@@ -1394,18 +1341,20 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
-        val orderedKeys = metadata.keySet().sortedByDescending { key ->
-            val k = key.lowercase()
-            when {
-                ("video" in k && "id" in k) -> 3
-                ("media" in k && "id" in k) -> 2
-                k == MediaMetadata.METADATA_KEY_MEDIA_ID.lowercase() -> 2
-                ("url" in k || "uri" in k || "link" in k) -> 1
-                else -> 0
+        val orderedKeys = runCatching {
+            metadata.keySet().sortedByDescending { key ->
+                val k = key.lowercase()
+                when {
+                    ("video" in k && "id" in k) -> 3
+                    ("media" in k && "id" in k) -> 2
+                    k == MediaMetadata.METADATA_KEY_MEDIA_ID.lowercase() -> 2
+                    ("url" in k || "uri" in k || "link" in k) -> 1
+                    else -> 0
+                }
             }
-        }
+        }.getOrDefault(emptyList())
+
         for (key in orderedKeys) {
-            if (key in NON_STRING_METADATA_KEYS) continue
             val value = safeGetString(metadata, key)?.trim() ?: continue
             if (value.isEmpty()) continue
             if (YouTubeResolver.isValidVideoId(value)) return value
@@ -1452,16 +1401,16 @@ class MetadataResolver @Inject constructor(
         }
 
         val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
-            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (isSoundCloudSession) {
             return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
                 ?: buildDirectSongUrl(metadata)
         }
 
         val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
-            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
         if (isStreetVoiceSession) {
             return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
                 ?: buildStreetVoiceSongUrl(metadata)
@@ -1510,8 +1459,6 @@ class MetadataResolver @Inject constructor(
         packageName: String?,
         extraValues: List<String> = emptyList(),
     ): String? {
-        // Query used by the generic search fallback (covers YouTube, SoundCloud,
-        // StreetVoice and any other media host when provider-specific lookups fail).
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
         val artist = getArtistOrAuthor(metadata)?.trim().orEmpty()
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
@@ -1555,27 +1502,18 @@ class MetadataResolver @Inject constructor(
             if (fromProfile != null) return fromProfile
         }
 
-        // Final fallback for every host: harvest the artist/channel avatar from a
-        // provider-specific or generic web search page. This covers clients that
-        // expose no usable profile URL in their MediaSession metadata.
         if (query.isNotEmpty()) {
             return lookupAvatarBySearch(query, detectHostHint(metadata, extraValues))
         }
         return null
     }
 
-    /**
-     * Detects the media host from *any* metadata value, including provider-specific
-     * keys (`spotify_url`, `apple_music_url`, `deezer_url`, `soundcloud_url`,
-     * `kkbox_url`, `joox_url`, `bilibili_url`, `nicovideo_url`, `streetvoice_url`,
-     * ...). Unlike [firstMetadataUrl] this does not require the value to be a usable
-     * direct URL — a search URL still identifies its host, which lets the avatar
-     * fallback choose the provider's own search page for every host in [MEDIA_HOSTS].
-     */
     internal fun detectHostHint(metadata: MediaMetadata, extraValues: List<String>): String? {
         val values = buildList {
             addAll(extraValues)
-            metadata.keySet().forEach { key -> safeGetString(metadata, key)?.let(::add) }
+            runCatching {
+                metadata.keySet().forEach { key -> safeGetString(metadata, key)?.let(::add) }
+            }
         }
         for (raw in values) {
             val decoded = decodeUrlIfNeeded(raw.trim())
@@ -1584,9 +1522,9 @@ class MetadataResolver @Inject constructor(
             ) continue
             val host = parseSafeUri(decoded)?.host?.lowercase()?.removePrefix("www.") ?: continue
             if (MEDIA_HOSTS.any { allowed ->
-                val clean = allowed.removePrefix("www.")
-                host == clean || host.endsWith(".$clean")
-            }) return host
+                    val clean = allowed.removePrefix("www.")
+                    host == clean || host.endsWith(".$clean")
+                }) return host
         }
         return null
     }
@@ -1653,7 +1591,7 @@ class MetadataResolver @Inject constructor(
             if (trimmed.isEmpty() || trimmed.startsWith("data:", ignoreCase = true)) continue
             val resolved = when {
                 trimmed.startsWith("https://", ignoreCase = true) ||
-                    trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+                        trimmed.startsWith("http://", ignoreCase = true) -> trimmed
                 trimmed.startsWith("//") -> "https:$trimmed"
                 trimmed.startsWith("/") -> {
                     if (trimmed.contains('.')) {
@@ -1732,9 +1670,9 @@ class MetadataResolver @Inject constructor(
 
     suspend fun getStreetVoiceChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
-            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_ID)?.contains("streetvoice.com", ignoreCase = true) == true
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_ID)?.contains("streetvoice.com", ignoreCase = true) == true
         if (!isStreetVoiceSession) return null
 
         val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
@@ -1744,15 +1682,11 @@ class MetadataResolver @Inject constructor(
             ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("streetvoice.com", ignoreCase = true) && it.isUsableDirectUrl() }
             ?: lookupStreetVoiceTrackUrlByMetadata(metadata)
 
-        // A profile URL gives the most accurate avatar via the profile page.
         val channelId = extractStreetVoiceChannelId(sourceUrl)
         if (channelId != null) {
             lookupStreetVoiceAvatar(channelId)?.let { return it }
         }
 
-        // StreetVoice search results often contain no /songs/ link at all (e.g. a
-        // track title search returns artist cards only), so the profile URL above
-        // is unavailable. Harvest the artist avatar directly from the search HTML.
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
         val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
         if (title.isEmpty() && artist.isEmpty()) return null
@@ -1780,11 +1714,12 @@ class MetadataResolver @Inject constructor(
         cacheGet(streetVoiceAvatarCache, channelId)?.let { return it }
         val profileUrl = "https://streetvoice.com/$channelId/"
         return try {
-            val body = client.get(profileUrl) {
+            val response = client.get(profileUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7")
-            }.bodyAsText()
-            val matched = extractStreetVoiceAvatarFromHtml(body)
+            }
+            if (response.status.value !in 200..299) return null
+            val matched = extractStreetVoiceAvatarFromHtml(response.bodyAsText())
             if (matched != null) {
                 cachePut(streetVoiceAvatarCache, channelId, matched)
             }
@@ -1816,8 +1751,8 @@ class MetadataResolver @Inject constructor(
 
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
-            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
-            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (!isSoundCloudSession) return null
 
         val rawSourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() }
@@ -1854,11 +1789,12 @@ class MetadataResolver @Inject constructor(
         cacheGet(soundCloudAvatarCache, username)?.let { return it }
         val profileUrl = "https://soundcloud.com/$username"
         return try {
-            val body = client.get(profileUrl) {
+            val response = client.get(profileUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
-            val matched = extractSoundCloudAvatarFromHtml(body)
+            }
+            if (response.status.value !in 200..299) return null
+            val matched = extractSoundCloudAvatarFromHtml(response.bodyAsText())
             if (matched != null) {
                 cachePut(soundCloudAvatarCache, username, matched)
             }
@@ -1907,8 +1843,10 @@ class MetadataResolver @Inject constructor(
             ).forEach { key ->
                 safeGetString(metadata, key)?.takeIf { it.isNotBlank() }?.let(::add)
             }
-            metadata.keySet().forEach { key ->
-                safeGetString(metadata, key)?.takeIf { it.isNotBlank() }?.let(::add)
+            runCatching {
+                metadata.keySet().forEach { key ->
+                    safeGetString(metadata, key)?.takeIf { it.isNotBlank() }?.let(::add)
+                }
             }
         }
 
@@ -2055,9 +1993,9 @@ class MetadataResolver @Inject constructor(
                 bandcampArtistUrl(sourceUrl)
 
             MediaServiceResolver.isYouTube(packageName) ||
-                "youtube" in pkg || "ymusic" in pkg || "simpmusic" in pkg ||
-                "vimusic" in pkg || "innertune" in pkg ||
-                (sourceUrl != null && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl)) ->
+                    "youtube" in pkg || "ymusic" in pkg || "simpmusic" in pkg ||
+                    "vimusic" in pkg || "innertune" in pkg ||
+                    (sourceUrl != null && YouTubeResolver.isYoutubeFamilyUrl(sourceUrl)) ->
                 youtubeArtistUrl(sourceUrl)
 
             "spotube" in pkg -> if (sourceUrl?.contains("spotify.com", ignoreCase = true) == true) {
@@ -2230,29 +2168,26 @@ class MetadataResolver @Inject constructor(
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false
         val segments = pathSegments(uri).map { it.lowercase() }
         if (segments.isEmpty()) return false
-        // A YouTube /watch?v=<id> URL is a media page, not a static profile
-        // section. Without this exemption every youtube_url / video_url value
-        // in MediaSession metadata was discarded as unusable.
         if (segments.singleOrNull() == "watch" &&
             uri.query?.contains(Regex("(^|&)v=")) == true
         ) return false
         return segments.any { it in NON_MEDIA_SUBPAGE_SLUGS } ||
-            (segments.size == 1 && segments.first() in NON_PROFILE_SECTION_SLUGS)
+                (segments.size == 1 && segments.first() in NON_PROFILE_SECTION_SLUGS)
     }
 
     private fun String.isSearchUrl(): Boolean {
         val lower = lowercase()
         return lower.contains("/results?search_query=") ||
-            lower.contains("/search?") ||
-            lower.contains("/search/") ||
-            lower.endsWith("/search") ||
-            lower.contains("search_query=") ||
-            lower.contains("?q=") ||
-            lower.contains("&q=") ||
-            lower.contains("?keyword=") ||
-            lower.contains("&keyword=") ||
-            lower.contains("?search=") ||
-            lower.contains("&search=")
+                lower.contains("/search?") ||
+                lower.contains("/search/") ||
+                lower.endsWith("/search") ||
+                lower.contains("search_query=") ||
+                lower.contains("?q=") ||
+                lower.contains("&q=") ||
+                lower.contains("?keyword=") ||
+                lower.contains("&keyword=") ||
+                lower.contains("?search=") ||
+                lower.contains("&search=")
     }
 
     private fun buildDirectSongUrl(metadata: MediaMetadata): String? {

@@ -14,6 +14,8 @@ package com.himyjan.kizzy.data.rpc
 import com.himyjan.kizzy.preference.OAuthTokenProvider
 import com.himyjan.kizzy.preference.Prefs
 import jakarta.inject.Inject
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -50,17 +52,15 @@ sealed interface OAuthSessionState {
  *
  * Concurrent callers of [ensureValidToken] share the same in-flight refresh [Deferred]
  * so multiple presence updates never trigger redundant token resolution/refresh work.
+ * Generation fencing ensures an in-flight refresh can never resurrect an [Authorized]
+ * state after [unauthenticate] is called.
  */
 class OAuthSessionManager @Inject constructor(
     private val appIndex: Int,
-    // Best practice: token freshness is delegated to the single owner of OAuth2 lifecycle
-    // (DiscordOAuth2Auth via OAuthTokenProvider). No more hardcoded expiresAtEpochMs = 0L.
     private val tokenProvider: OAuthTokenProvider,
     private val scope: CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    // Injectable clock: expiry/buffer logic is deterministic in JVM unit tests.
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
-    // Injectable raw-token source keeps the self-bot path JVM-testable without Android Prefs.
     private val rawTokenProvider: () -> String = { Prefs[Prefs.TOKEN, ""] },
 ) {
     /** OAuth 2.1-style safety buffer: refresh before the token actually dies. */
@@ -68,6 +68,9 @@ class OAuthSessionManager @Inject constructor(
 
     private val _state = MutableStateFlow<OAuthSessionState>(OAuthSessionState.LoggedOut)
     val state: StateFlow<OAuthSessionState> = _state.asStateFlow()
+
+    /** Incremented on every [unauthenticate] so stale refreshes cannot overwrite [LoggedOut]. */
+    private val authGeneration = AtomicLong(0L)
 
     private val refreshMutex = Mutex()
     private var activeRefresh: Deferred<OAuthSessionState>? = null
@@ -92,9 +95,12 @@ class OAuthSessionManager @Inject constructor(
     }
 
     /**
-     * Marks this session as [OAuthSessionState.LoggedOut] and cancels any in-flight refresh.
+     * Immediately transitions this session to [OAuthSessionState.LoggedOut], bumps the generation
+     * fence synchronously so any in-flight refresh result is discarded, and cancels active work.
      */
     fun unauthenticate() {
+        authGeneration.incrementAndGet()
+        _state.value = OAuthSessionState.LoggedOut
         scope.launch {
             refreshMutex.withLock {
                 activeRefresh?.cancel()
@@ -105,6 +111,7 @@ class OAuthSessionManager @Inject constructor(
     }
 
     private suspend fun refreshTokenSingleFlight(): OAuthSessionState {
+        val generationAtStart = authGeneration.get()
         val deferred = refreshMutex.withLock {
             val existing = activeRefresh
             if (existing != null && existing.isActive) {
@@ -119,7 +126,6 @@ class OAuthSessionManager @Inject constructor(
                         } else {
                             OAuthSessionState.Authorized(
                                 accessToken = token,
-                                // Keep real expiry so the 60 s buffer actually triggers a refresh.
                                 expiresAtEpochMs = resolveExpiry(),
                             )
                         }
@@ -132,18 +138,30 @@ class OAuthSessionManager @Inject constructor(
             }
         }
 
-        val result = deferred.await()
+        val result = try {
+            deferred.await()
+        } catch (e: CancellationException) {
+            // If cancelled due to unauthenticate(), preserve LoggedOut; otherwise rethrow.
+            if (authGeneration.get() != generationAtStart) {
+                return OAuthSessionState.LoggedOut
+            }
+            throw e
+        }
+
+        // Discard stale refresh results if unauthenticate() ran while this flight was active.
+        if (authGeneration.get() != generationAtStart) {
+            return OAuthSessionState.LoggedOut
+        }
+
         _state.value = result
         return result
     }
 
     /**
      * Resolves a token from the OAuth2 provider when the connection method is OAuth2.
-     * The raw account-token / self-bot gateway path is deliberately preserved unchanged.
+     * Preserves raw account-token / self-bot gateway tokens unchanged.
      */
-    private suspend fun resolveToken(): String = withContext(Dispatchers.Default) {
-        // Best practice: connection method comes from the injected provider, not a direct
-        // Prefs read, so single-flight/refresh behavior can be tested on the JVM.
+    private suspend fun resolveToken(): String = withContext(Dispatchers.IO) {
         val isOAuth2 = tokenProvider.isOAuth2()
         val raw = if (!isOAuth2) {
             rawTokenProvider()
@@ -172,8 +190,9 @@ class OAuthSessionManager @Inject constructor(
         authorized.expiresAtEpochMs > 0L &&
             nowMillis() >= authorized.expiresAtEpochMs - expiryBufferMs
 
-    /** Cancels background refresh work when this session manager is torn down. */
+    /** Marks session logged out and cancels background refresh work when torn down. */
     fun shutdown() {
+        unauthenticate()
         scope.cancel()
     }
 }

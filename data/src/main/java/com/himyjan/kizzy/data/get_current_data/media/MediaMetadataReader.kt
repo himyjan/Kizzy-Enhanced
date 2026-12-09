@@ -4,24 +4,18 @@ import android.media.MediaMetadata
 
 /**
  * Defensive reader for [MediaMetadata] fields that playback apps may store in
- * inconsistent types (e.g. `IS_EXPLICIT` as `Long` instead of `CharSequence`).
+ * inconsistent types (for example, `IS_EXPLICIT` stored as a `Long` instead of a `CharSequence`).
  *
- * Reading a `Long` value via `MediaMetadata.getString()` / `getText()` triggers
- * `ClassCastException` inside `BaseBundle` and logs a noisy W-level warning on
- * every access. This reader catches the mismatch, falls back to `getLong()`
- * where semantically appropriate, and never throws.
- *
- * Best practice: all MediaMetadata string/flag reads go through this single
- * object so the type-mismatch handling is centralized, not scattered across
- * formatters, image resolvers, and presence builders.
+ * Calling `MediaMetadata.getString()` or `MediaMetadata.getText()` on a `Long` entry
+ * triggers `ClassCastException` inside `BaseBundle` and logs warnings on every lookup.
+ * Centralizing metadata reads here keeps type-mismatch handling safe and consistent.
  */
 object MediaMetadataReader {
 
-    /** `IS_EXPLICIT` is not a standard `MediaMetadata` constant on all API levels,
-     *  so we pin the string key used by YouTube Music / Morphe / etc. */
+    /** Explicit flag key used by YouTube Music / Morphe / similar clients across API levels. */
     internal const val KEY_IS_EXPLICIT = "android.media.IS_EXPLICIT"
 
-    /** Keys whose values are known non-String types (Bitmap, Rating, Long duration, etc.). */
+    /** Keys known to hold non-string payloads (bitmaps, ratings, numeric counters/durations, flags). */
     private val NON_STRING_KEYS = setOf(
         MediaMetadata.METADATA_KEY_DURATION,
         MediaMetadata.METADATA_KEY_NUM_TRACKS,
@@ -38,55 +32,74 @@ object MediaMetadataReader {
     )
 
     /**
-     * Safely reads a string metadata field.
+     * Safely reads a trimmed, non-blank string metadata field from [metadata].
      *
-     * Returns `null` when the key is absent, the value is blank, or the stored
-     * value is not a `CharSequence` (e.g. a `Long` written by YouTube Music).
-     * Never throws `ClassCastException`.
+     * Returns `null` when [metadata] is null, [key] is blank/missing/non-string,
+     * the value is blank, or the underlying bundle value has an incompatible type.
      */
     fun safeText(metadata: MediaMetadata?, key: String): String? {
-        if (metadata == null || !metadata.containsKey(key)) return null
-        if (key in NON_STRING_KEYS) return null
+        if (metadata == null || key.isBlank() || key in NON_STRING_KEYS) return null
+
+        val hasKey = try {
+            metadata.containsKey(key)
+        } catch (_: Exception) {
+            return null
+        }
+        if (!hasKey) return null
+
         return try {
-            // Try getString() first — most string fields are stored this way.
-            val str = metadata?.getString(key)
+            // Prefer getString() first because standard string fields are typically stored as String.
+            val str = metadata.getString(key)
             if (str != null) {
                 val trimmed = str.trim()
                 if (trimmed.isNotEmpty()) return trimmed
             }
-            // Fall back to getText() for fields stored as CharSequence.
-            val text = metadata?.getText(key)?.toString()
+
+            // Fall back to getText() for Spannable / CharSequence metadata entries.
+            val text = metadata.getText(key)?.toString()
             if (text != null) {
                 val trimmed = text.trim()
                 if (trimmed.isNotEmpty()) return trimmed
             }
+
             null
         } catch (_: ClassCastException) {
-            // Stored as Long / Rating / etc. — not a string field.
+            // Non-string bundle value (e.g., Long or Rating); treat as absent string.
+            null
+        } catch (_: Exception) {
             null
         }
     }
 
     /**
-     * Safely reads an explicit-content flag from `IS_EXPLICIT`.
+     * Safely reads an explicit-content flag from [key] (defaults to [KEY_IS_EXPLICIT]).
      *
-     * Handles both `Long` (0L / 1L, common in YouTube Music / Morphe) and
-     * `CharSequence` ("1" / "0" / "true" / "false") representations.
-     *
-     * Returns `null` when the key is absent or the value cannot be interpreted.
+     * Supports numeric flags (`Long` / `Number`, where non-zero means explicit) as well as
+     * string/text representations (`"1"`, `"true"`, `"yes"`, `"explicit"` vs `"0"`, `"false"`, etc.).
+     * Returns `null` if missing or unrecognized.
      */
     fun safeExplicit(metadata: MediaMetadata?, key: String = KEY_IS_EXPLICIT): Boolean? {
-        if (metadata == null || !metadata.containsKey(key)) return null
+        if (metadata == null || key.isBlank()) return null
+
+        val hasKey = try {
+            metadata.containsKey(key)
+        } catch (_: Exception) {
+            return null
+        }
+        if (!hasKey) return null
+
         return try {
-            // Most common case: Long 0L / 1L.
+            // Primary path: numeric 0L / 1L flag written by YouTube Music / Morphe.
             metadata.getLong(key) != 0L
         } catch (_: ClassCastException) {
-            // Fallback: CharSequence "1" / "true" / etc.
+            // Fallback path: CharSequence / String representations.
             when (metadata.getText(key)?.toString()?.trim()?.lowercase()) {
                 "1", "true", "yes", "explicit" -> true
                 "0", "false", "no", "clean" -> false
                 else -> null
             }
+        } catch (_: Exception) {
+            null
         }
     }
 }

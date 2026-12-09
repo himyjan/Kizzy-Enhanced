@@ -25,13 +25,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Builds [ResolvedSession] payloads from active Android [MediaController] sessions.
+ * Builds [ResolvedSession] payloads ([CommonRpc] and [RichMediaMetadata]) from active
+ * Android [MediaController] sessions.
  *
- * Cover art rule:
- * - Forward public `http(s)://` URLs directly (no upload).
- * - For YouTube / Morphe sessions without an explicit metadata cover URL, resolve the
- *   video ID so its public `https://i.ytimg.com/vi/<id>/hqdefault.jpg` URL can be used
- *   directly without uploading.
+ * Cover art policy:
+ * - Forward public `http(s)://` URLs directly without uploading binary art.
+ * - For YouTube / YouTube Music / Morphe sessions lacking an explicit metadata artwork URL,
+ *   use the resolved video ID's public `https://i.ytimg.com/vi/<id>/hqdefault.jpg` thumbnail.
  */
 class MediaSessionPayloadBuilder @Inject constructor(
     private val metadataResolver: MetadataResolver,
@@ -52,6 +52,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val richMetadata: RichMediaMetadata,
     )
 
+    /** Maps a [PlaybackState] code to its corresponding Discord asset image. */
     fun playbackStateIcon(playbackState: Int?): RpcImage = when (playbackState) {
         PlaybackState.STATE_PLAYING -> RpcImage.DiscordImage(Assets.PLAY)
         PlaybackState.STATE_PAUSED -> RpcImage.DiscordImage(Assets.PAUSE)
@@ -59,11 +60,16 @@ class MediaSessionPayloadBuilder @Inject constructor(
         else -> RpcImage.DiscordImage(Assets.PAUSE)
     }
 
+    /** Returns `true` when playback is actively advancing or preparing to advance. */
     fun isPlaybackActive(state: Int?): Boolean =
         state == PlaybackState.STATE_PLAYING ||
             state == PlaybackState.STATE_BUFFERING ||
             state == PlaybackState.STATE_CONNECTING
 
+    /**
+     * Queries active media sessions on [Dispatchers.IO], prioritizes active playback states,
+     * filters by enabled RPC preferences, and builds a [ResolvedSession] for the top match.
+     */
     suspend fun resolveTopSession(
         instanceId: String?,
         allowExperimentalApps: Boolean,
@@ -75,6 +81,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val sessions: List<MediaController> = try {
             mediaSessionManager.getActiveSessions(componentName)
         } catch (_: SecurityException) {
+            // Expected on restricted Android builds when notification listener access is missing/revoked.
             logger.w(
                 "MediaRPC",
                 "MEDIA_CONTENT_CONTROL permission is signatureOrSystem on API 34+; " +
@@ -88,13 +95,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
             emptyList()
         }
 
-        // Active sessions take precedence over paused ones.
+        // Prefer actively playing/buffering/connecting sessions over paused or idle sessions.
         val sortedSessions = sessions.sortedByDescending { isPlaybackActive(it.playbackState?.state) }
         val skipped = mutableListOf<String>()
 
         for (controller in sortedSessions) {
-            val pkg = controller.packageName.orEmpty()
-            if (pkg.isBlank()) continue
+            val pkg = controller.packageName.orEmpty().trim()
+            if (pkg.isEmpty()) continue
 
             val enabled = if (allowExperimentalApps) {
                 Prefs.isExperimentalAppEnabled(pkg, instanceId) || Prefs.isMediaAppEnabled(pkg, instanceId)
@@ -114,9 +121,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
                 continue
             }
 
-            val title = runCatching {
-                metadata.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim()?.takeIf { it.isNotEmpty() }
-            }.getOrNull()
+            // Read title via MediaMetadataReader so non-string values never throw ClassCastException.
+            val title = MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_TITLE)
             if (title == null) {
                 logger.d("MediaRPC", "Skipping session $pkg: no title metadata")
                 skipped += "$pkg (no title)"
@@ -159,18 +165,23 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }.joinToString(" · ").takeIf { it.isNotEmpty() }
 
         val rpcName = if (showSongAsTitle) title else appName
-        val playbackState = controller.playbackState?.state
-        val position = controller.playbackState?.position?.coerceAtLeast(0L) ?: 0L
-        val duration = runCatching {
-            metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
-        }.getOrDefault(0L)
+        val playbackStateObj = controller.playbackState
+        val playbackState = playbackStateObj?.state
+        val position = playbackStateObj?.position?.coerceAtLeast(0L) ?: 0L
+
+        // Clamp negative/invalid duration values so timestamp math stays bounded.
+        val duration = try {
+            metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
+        } catch (_: Exception) {
+            0L
+        }
 
         val elapsedOffset: Duration? = computeElapsedOffset(
             playbackState = playbackState,
             positionMs = position,
             durationMs = duration,
-            lastPositionUpdateTimeMs = controller.playbackState?.lastPositionUpdateTime ?: 0L,
-            playbackSpeed = controller.playbackState?.playbackSpeed ?: 1f,
+            lastPositionUpdateTimeMs = playbackStateObj?.lastPositionUpdateTime ?: 0L,
+            playbackSpeed = playbackStateObj?.playbackSpeed ?: 1f,
         )
         val remainingOffset: Duration? = if (duration > 0L && elapsedOffset != null && isPlaybackActive(playbackState)) {
             (duration.milliseconds - elapsedOffset).coerceAtLeast(Duration.ZERO)
@@ -178,10 +189,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
-        // Resolve artist URL first so it can also assist YouTube / channel lookup.
+        // Resolve artist URL first so it can assist YouTube / channel lookups.
         val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
 
-        // Resolve YouTube video once when needed so both watch URL and thumbnail URL are available.
+        // Resolve YouTube video metadata once per session build so watch URL, ID, and thumbnail are shared.
         val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg)) {
             metadataResolver.resolveYouTubeVideo(metadata, listOfNotNull(artistUrl))
         } else {
@@ -212,17 +223,19 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
-        // Prefer remote channel avatar URL (direct URL); avoid sending app-assets/... keys
-        // when the client renders a broken `[?]` badge instead of an icon.
+        // Prioritize remote channel avatar > app icon > playback state icon.
         val smallImageRpc: RpcImage? = when {
             channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
             showAppIconSmall -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
             else -> null
         }
+
+        // Keep small hover text aligned with whichever small image slot was selected.
         val smallTextRpc: String? = when {
             channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
             showAppIconSmall -> appName
+            showPlaybackIconSmall -> playbackStateLabel(playbackState)
             else -> null
         }
 
@@ -307,12 +320,21 @@ class MediaSessionPayloadBuilder @Inject constructor(
         return ResolvedSession(commonRpc = commonRpc, richMetadata = richMetadata)
     }
 
+    private fun playbackStateLabel(playbackState: Int?): String? = when (playbackState) {
+        PlaybackState.STATE_PLAYING -> "Playing"
+        PlaybackState.STATE_PAUSED -> "Paused"
+        PlaybackState.STATE_STOPPED -> "Stopped"
+        else -> null
+    }
+
     private fun resolveAppName(pkg: String): String =
-        runCatching {
+        try {
             val pm = context.packageManager
             val appInfo = pm.getApplicationInfo(pkg, 0)
             pm.getApplicationLabel(appInfo).toString().trim().takeIf { it.isNotEmpty() }
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
             ?: ActivityTypeResolver.knownAppName(pkg)
             ?: pkg
 
@@ -323,24 +345,36 @@ class MediaSessionPayloadBuilder @Inject constructor(
         lastPositionUpdateTimeMs: Long,
         playbackSpeed: Float,
     ): Duration? {
-        if (durationMs > 0L) {
-            var currentPos = positionMs
+        val safePosition = positionMs.coerceAtLeast(0L)
+        val safeDuration = durationMs.coerceAtLeast(0L)
+        val speed = playbackSpeed.takeIf { it.isFinite() && it > 0f } ?: 1f
+
+        if (safeDuration > 0L) {
+            var currentPos = safePosition
             if (isPlaybackActive(playbackState) && lastPositionUpdateTimeMs > 0L) {
                 val elapsedSinceUpdate = (SystemClock.elapsedRealtime() - lastPositionUpdateTimeMs).coerceAtLeast(0L)
-                val speed = playbackSpeed.takeIf { it > 0f } ?: 1f
-                currentPos += (elapsedSinceUpdate * speed).toLong()
+                val deltaMs = (elapsedSinceUpdate * speed).toLong().coerceAtLeast(0L)
+                currentPos = currentPos.saturatingAdd(deltaMs)
             }
-            return currentPos.coerceIn(0L, durationMs).milliseconds
+            return currentPos.coerceIn(0L, safeDuration).milliseconds
         }
-        if (positionMs > 0L) {
-            return positionMs.milliseconds
+
+        if (safePosition > 0L) {
+            return safePosition.milliseconds
         }
         return null
     }
 
+    /** Adds two non-negative millisecond timestamps without overflowing `Long.MAX_VALUE`. */
+    private fun Long.saturatingAdd(other: Long): Long {
+        if (other <= 0L) return this
+        if (Long.MAX_VALUE - this < other) return Long.MAX_VALUE
+        return this + other
+    }
+
     /**
-     * Resolves remote cover URL directly without uploading or HTML-scraping cover art.
-     * Falls back to a YouTube video thumbnail URL when the session metadata omits an artwork URI.
+     * Resolves a remote cover URL directly without uploading or HTML-scraping cover art.
+     * Falls back to a YouTube video thumbnail URL when session metadata lacks an artwork URL.
      */
     private fun resolveCoverArt(
         showCoverArt: Boolean,
@@ -354,11 +388,15 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null
         }
 
-        val remoteCoverUrl = metadataResolver.getCoverArtUrl(metadata, pkg)
-            ?: resolvedYouTubeVideoId?.takeIf { YouTubeResolver.isValidVideoId(it) }
-                ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+        // Pass resolvedYouTubeVideoId so YouTube / Morphe thumbnails resolve immediately when available.
+        val remoteCoverUrl = metadataResolver.getCoverArtUrl(
+            metadata = metadata,
+            packageName = pkg,
+            resolvedVideoId = resolvedYouTubeVideoId,
+        ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
+            ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
 
-        val remoteCover = remoteCoverUrl?.takeIf { it.isNotBlank() }?.toRpcImage()
+        val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
             logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
             return remoteCover
