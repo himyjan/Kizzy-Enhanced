@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
+import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarLookup
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -64,6 +65,7 @@ class MetadataResolver @Inject constructor(
             soundCloudSearchTrackCache.clear()
             streetVoiceSearchTrackCache.clear()
             streetVoiceSearchAvatarCache.clear()
+            searchAvatarCache.clear()
         } else {
             val now = System.currentTimeMillis()
             evictExpired(streetVoiceAvatarCache, now, AVATAR_CACHE_TTL_MS)
@@ -74,6 +76,7 @@ class MetadataResolver @Inject constructor(
             evictExpired(soundCloudSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchAvatarCache, now, AVATAR_CACHE_TTL_MS)
+            evictExpired(searchAvatarCache, now, AVATAR_CACHE_TTL_MS)
         }
     }
 
@@ -167,7 +170,7 @@ class MetadataResolver @Inject constructor(
             "nicovideo.jp", "sp.nicovideo.jp", "bilibili.com", "m.bilibili.com",
             "twitch.tv", "netflix.com", "disneyplus.com",
             "music.163.com", "y.qq.com", "streetvoice.com",
-            "kkbox.com", "music.line.me", "music-tw.line.me",
+            "kkbox.com", "music.line.me", "music-tw.line.me", "joox.com",
             "bugs.co.kr", "melon.com", "genie.co.kr", "flo-music.co.kr",
             "vibe.naver.com", "archive.org",
         )
@@ -175,6 +178,16 @@ class MetadataResolver @Inject constructor(
         private val SKIP_HOSTS = listOf(
             "blob:", "data:", "googlevideo.com", "mzstatic.com", "googleusercontent.com",
             "ytimg.com", "ggpht.com", "akamaized.net", "hdslb.com",
+        )
+
+        /**
+         * Markers that distinguish profile/channel avatars from arbitrary page images.
+         * Covers every major media host's avatar CDN so one harvester works for all of them.
+         */
+        private val AVATAR_URL_MARKERS = listOf(
+            "yt3.ggpht.com", "yt3.googleusercontent.com", "ggpht.com/",
+            "sndcdn.com/avatars", "profile_images", "avatar", "/profiles/",
+            "akstatic.streetvoice.com/profile_images", "cdn-icons", "user.jpg",
         )
 
         private const val DESKTOP_USER_AGENT =
@@ -191,10 +204,13 @@ class MetadataResolver @Inject constructor(
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     /** Search-page avatar URLs keyed by the normalized (artist + title) query. */
     private val streetVoiceSearchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
+    /** Generic search-page avatar URLs keyed by "host|query" (YouTube, SoundCloud, all other hosts). */
+    private val searchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val searchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
     private val providerArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val providerArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -1187,6 +1203,173 @@ class MetadataResolver @Inject constructor(
         }
     }
 
+    /**
+     * Generic avatar/cover-image harvester for search result pages across all media
+     * hosts (YouTube, SoundCloud, StreetVoice, and any of [MEDIA_HOSTS]).
+     *
+     * Search pages usually render results as `<a href=...><img src=... alt=...></a>`
+     * cards rather than og:image meta (which describes the search page itself, not
+     * the artist). Cards are scored against the query tokens so the best-matching
+     * artist wins; only avatar-like image URLs are accepted. As a last resort the
+     * og:image/twitter:image meta tags are considered.
+     */
+    private fun harvestAvatarFromHtml(
+        html: String,
+        query: String,
+        hostHint: String? = null,
+    ): String? {
+        val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
+        val tokens = query.lowercase()
+            .split(Regex("[\\s,._-]+"))
+            .filter { it.length > 1 }
+            .toSet()
+
+        data class Candidate(val url: String, val score: Int)
+
+        val cardPattern = Regex(
+            """<a\s+href="([^"]+)"[^>]*>\s*<img\s+src="([^"]+)"[^>]*alt="([^"]*)"""",
+            RegexOption.IGNORE_CASE,
+        )
+        val candidates = buildList {
+            cardPattern.findAll(cleaned).forEach { match ->
+                val context = "${match.groupValues[1]} ${match.groupValues[3]}"
+                val rawUrl = decodeUrlIfNeeded(match.groupValues[2]).trim()
+                if (!isAvatarLikeUrl(rawUrl)) return@forEach
+                val score = scoreAvatarCandidate(context, tokens, rawUrl, hostHint)
+                if (score > 0) add(Candidate(rawUrl, score))
+            }
+
+            // Standalone avatar <img> tags (no wrapping <a>) and JSON-ish avatars.
+            Regex(
+                """<img[^>]+src="([^"]+)"[^>]*>""",
+                RegexOption.IGNORE_CASE,
+            ).findAll(cleaned).forEach { match ->
+                val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+            }
+
+            Regex(
+                """<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']""",
+                RegexOption.IGNORE_CASE,
+            ).findAll(cleaned).forEach { match ->
+                val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+            }
+
+            // YouTube (and many SPAs) embed avatar URLs in JSON payloads rather
+            // than in <img> tags, so match the CDN URLs directly.
+            YouTubeChannelAvatarLookup.AVATAR_URL_REGEX.findAll(cleaned).forEach { match ->
+                val rawUrl = match.value.trimEnd(',', ';', '"', '\'')
+                if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+            }
+        }
+
+        return candidates
+            .filter { it.url.isUsableDirectUrl() }
+            .maxByOrNull { it.score }
+            ?.url
+    }
+
+    /** True for URLs that look like a profile/channel avatar rather than a logo or banner. */
+    private fun isAvatarLikeUrl(url: String): Boolean {
+        if (!url.startsWith("http://", ignoreCase = true) &&
+            !url.startsWith("https://", ignoreCase = true)
+        ) return false
+        val lower = url.lowercase()
+        if (lower.contains("data:") || lower.endsWith(".svg")) return false
+        return AVATAR_URL_MARKERS.any { lower.contains(it) }
+    }
+
+    private fun scoreAvatarCandidate(
+        context: String,
+        tokens: Set<String>,
+        url: String,
+        hostHint: String?,
+    ): Int {
+        val lower = context.lowercase()
+        var score = 0
+        tokens.forEach { token ->
+            when {
+                lower == token -> score += 3
+                lower.contains(token) -> score += 1
+            }
+        }
+        if (!hostHint.isNullOrBlank() && url.contains(hostHint, ignoreCase = true)) score += 2
+        return score
+    }
+
+    /**
+     * Fetches a provider-appropriate (or generic web) search page for [query] and
+     * harvests the best avatar URL from it. Cached with single-flight so repeated
+     * presence ticks never re-fetch the same query.
+     */
+    private suspend fun lookupAvatarBySearch(query: String, hostHint: String?): String? {
+        val key = "${hostHint.orEmpty()}|${query.lowercase()}"
+        cacheGet(searchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it }
+        val existing = searchAvatarInFlight[key]
+        if (existing != null) return existing.await()
+
+        val deferred = CompletableDeferred<String?>()
+        val raced = searchAvatarInFlight.putIfAbsent(key, deferred)
+        if (raced != null) return raced.await()
+
+        try {
+            val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+            // Use each provider's own search page where it yields artist/channel
+            // avatars; fall back to a generic web search for remaining hosts.
+            val searchUrl = when {
+                hostHint == null -> "https://html.duckduckgo.com/html/?q=$encoded"
+                hostHint.contains("youtube", ignoreCase = true) ->
+                    "https://www.youtube.com/results?search_query=$encoded"
+                hostHint.contains("soundcloud", ignoreCase = true) ->
+                    "https://soundcloud.com/search?q=$encoded"
+                hostHint.contains("streetvoice", ignoreCase = true) ->
+                    "https://streetvoice.com/search/?q=$encoded"
+                hostHint.contains("spotify", ignoreCase = true) ->
+                    "https://open.spotify.com/search/$encoded"
+                hostHint.contains("deezer", ignoreCase = true) ->
+                    "https://www.deezer.com/search/$encoded"
+                hostHint.contains("apple.com", ignoreCase = true) ->
+                    "https://music.apple.com/us/search?term=$encoded"
+                hostHint.contains("amazon.com", ignoreCase = true) ->
+                    "https://music.amazon.com/search/$encoded"
+                hostHint.contains("tidal", ignoreCase = true) ->
+                    "https://tidal.com/search?q=$encoded"
+                hostHint.contains("qobuz", ignoreCase = true) ->
+                    "https://www.qobuz.com/us-en/search?query=$encoded"
+                hostHint.contains("bandcamp", ignoreCase = true) ->
+                    "https://bandcamp.com/search?q=$encoded"
+                hostHint.contains("nicovideo", ignoreCase = true) ->
+                    "https://www.nicovideo.jp/search/$encoded"
+                hostHint.contains("bilibili", ignoreCase = true) ->
+                    "https://search.bilibili.com/all?keyword=$encoded"
+                hostHint.contains("archive.org", ignoreCase = true) ->
+                    "https://archive.org/search?query=$encoded"
+                else -> "https://html.duckduckgo.com/html/?q=$encoded"
+            }
+            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                client.get(searchUrl) {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
+                }.bodyAsText()
+            }
+            val avatar = html?.let { harvestAvatarFromHtml(it, query, hostHint) }
+            if (avatar != null) cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS)
+            logger.v("MediaImage", "Generic search avatar for '$query' ($hostHint) -> ${avatar ?: "null"}")
+            deferred.complete(avatar)
+            return avatar
+        } catch (e: CancellationException) {
+            deferred.cancel(e)
+            throw e
+        } catch (e: Exception) {
+            logger.v("MediaImage", "Generic search avatar failed for '$query': ${e.message}")
+            deferred.complete(null)
+            return null
+        } finally {
+            searchAvatarInFlight.remove(key, deferred)
+        }
+    }
+
     private fun extractFirstStreetVoiceTrackUrlFromHtml(html: String): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
         val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
@@ -1324,6 +1507,12 @@ class MetadataResolver @Inject constructor(
         packageName: String?,
         extraValues: List<String> = emptyList(),
     ): String? {
+        // Query used by the generic search fallback (covers YouTube, SoundCloud,
+        // StreetVoice and any other media host when provider-specific lookups fail).
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val artist = getArtistOrAuthor(metadata)?.trim().orEmpty()
+        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
+
         when {
             MediaServiceResolver.isYouTube(packageName) ->
                 getChannelAvatarUrl(metadata, packageName, extraValues)?.let { return it }
@@ -1336,33 +1525,67 @@ class MetadataResolver @Inject constructor(
         val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
             ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues)
-            ?: return null
-        if (!profileUrl.isUsableDirectUrl()) return null
 
-        val cacheKey = profileUrl.lowercase()
-        cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
-            return cached.takeIf { it.isUsableDirectUrl() }
-        }
-
-        return try {
-            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
-                client.get(profileUrl) {
-                    headers.append("User-Agent", DESKTOP_USER_AGENT)
-                    headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
-                }.bodyAsText()
-            } ?: return null
-
-            val iconUrl = extractChannelIconUrlFromHtml(html, profileUrl)
-            if (iconUrl != null) {
-                cachePut(channelIconCache, cacheKey, iconUrl, AVATAR_CACHE_TTL_MS)
+        if (profileUrl != null && profileUrl.isUsableDirectUrl()) {
+            val cacheKey = profileUrl.lowercase()
+            cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
+                if (cached.isUsableDirectUrl()) return cached
             }
-            iconUrl
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.v("MetadataResolver", "Channel icon HTML parse failed for $profileUrl: ${e.message}")
-            null
+
+            val fromProfile = try {
+                val iconUrl = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                    client.get(profileUrl) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT)
+                        headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
+                    }.bodyAsText()
+                }?.let { html -> extractChannelIconUrlFromHtml(html, profileUrl) }
+                if (iconUrl != null) {
+                    cachePut(channelIconCache, cacheKey, iconUrl, AVATAR_CACHE_TTL_MS)
+                }
+                iconUrl
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.v("MetadataResolver", "Channel icon HTML parse failed for $profileUrl: ${e.message}")
+                null
+            }
+            if (fromProfile != null) return fromProfile
         }
+
+        // Final fallback for every host: harvest the artist/channel avatar from a
+        // provider-specific or generic web search page. This covers clients that
+        // expose no usable profile URL in their MediaSession metadata.
+        if (query.isNotEmpty()) {
+            return lookupAvatarBySearch(query, detectHostHint(metadata, extraValues))
+        }
+        return null
+    }
+
+    /**
+     * Detects the media host from *any* metadata value, including provider-specific
+     * keys (`spotify_url`, `apple_music_url`, `deezer_url`, `soundcloud_url`,
+     * `kkbox_url`, `joox_url`, `bilibili_url`, `nicovideo_url`, `streetvoice_url`,
+     * ...). Unlike [firstMetadataUrl] this does not require the value to be a usable
+     * direct URL — a search URL still identifies its host, which lets the avatar
+     * fallback choose the provider's own search page for every host in [MEDIA_HOSTS].
+     */
+    internal fun detectHostHint(metadata: MediaMetadata, extraValues: List<String>): String? {
+        val values = buildList {
+            addAll(extraValues)
+            metadata.keySet().forEach { key -> safeGetString(metadata, key)?.let(::add) }
+        }
+        for (raw in values) {
+            val decoded = decodeUrlIfNeeded(raw.trim())
+            if (!decoded.startsWith("http://", ignoreCase = true) &&
+                !decoded.startsWith("https://", ignoreCase = true)
+            ) continue
+            val host = parseSafeUri(decoded)?.host?.lowercase()?.removePrefix("www.") ?: continue
+            if (MEDIA_HOSTS.any { allowed ->
+                val clean = allowed.removePrefix("www.")
+                host == clean || host.endsWith(".$clean")
+            }) return host
+        }
+        return null
     }
 
     private fun extractCanonicalProfileUrlFromMetadata(
