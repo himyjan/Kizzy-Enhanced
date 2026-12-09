@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
+import dagger.hilt.android.EntryPointAccessors
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -93,6 +95,9 @@ private val rpcJson = Json {
     ignoreUnknownKeys = true
     coerceInputValues = true
 }
+
+/** How long to wait for the installed Discord app's Binder handshake. */
+private const val LOCAL_LOGIN_TIMEOUT_MS = 15_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -739,6 +744,48 @@ fun RpcSettings(
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             showConnectionMethodDialog = false
+
+                            // Selecting Local must also sign in to the installed Discord
+                            // app if there is no active local session yet. Close stale
+                            // transports first so the new Binder session is used by RPC.
+                            scope.launch {
+                                val multiRpc = EntryPointAccessors.fromApplication(
+                                    context.applicationContext,
+                                    LocalRpcEntryPoint::class.java,
+                                ).multiRpcManager()
+
+                                val alreadyLoggedIn = Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN, false] &&
+                                    multiRpc.sessionWithoutBuiltIn("1")?.isRpcRunning() == true
+                                if (alreadyLoggedIn) {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.local_discord_already_connected,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    return@launch
+                                }
+
+                                multiRpc.stopAllSessions()
+                                val session = multiRpc.session("1")
+                                val connected = session?.ensureConnected(LOCAL_LOGIN_TIMEOUT_MS) == true
+                                if (connected) {
+                                    Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN] = true
+                                    Toast.makeText(
+                                        context,
+                                        R.string.local_discord_connected,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
+                                    Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                                    connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                                    Toast.makeText(
+                                        context,
+                                        R.string.local_discord_connect_failed,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
                         }
                     }
                 }
