@@ -12,6 +12,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.media.session.PlaybackState
+import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.data.utils.isValidDiscordExternalAssetKey
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -225,7 +226,20 @@ class KizzyRPC @Inject constructor(
 
     private fun browserOrDefault(browser: String): String = browser
 
+    /**
+     * The stored connection-method preference defaults to OAuth2 even in Play builds,
+     * but Play builds cannot open a Gateway socket. The effective transport there is
+     * local IPC, which needs no token. Every token-related check must use this value
+     * instead of reading the raw preference, otherwise play-flavor sessions are
+     * rejected as "invalid token" before a single presence is sent.
+     */
+    private fun isLocalTransport(): Boolean =
+        !BuildConfig.ENABLE_GATEWAY_RPC ||
+            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL
+
     private fun resolvePrefsToken(): String {
+        if (isLocalTransport()) return ""
         val accountToken = Prefs[Prefs.TOKEN, ""]
         val gatewayToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
         val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
@@ -386,11 +400,7 @@ class KizzyRPC @Inject constructor(
     /** Underlying transport, exposed so callers can inspect local-IPC identity. */
     val socket: DiscordWebSocket get() = discordWebSocket
 
-    private fun isUserTokenValid(): Boolean {
-        val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
-        return isLocal || token.isNotBlank()
-    }
+    private fun isUserTokenValid(): Boolean = isLocalTransport() || token.isNotBlank()
 
     fun isOAuth2TokenAvailable(): Boolean =
         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty()

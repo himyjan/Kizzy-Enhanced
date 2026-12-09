@@ -1,5 +1,6 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
+import android.util.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 class RpcPacer(
     private val minIntervalMs: Long = 500L,
     private val maxIdleIntervalMs: Long = 14_500L,
+    private val debugTag: String? = null,
 ) {
 
     private val stateLock = Any()
@@ -23,6 +25,7 @@ class RpcPacer(
         synchronized(stateLock) {
             lastSentAtMs = 0L
         }
+        debugTag?.let { Log.d(it, "RpcPacer reset") }
     }
 
     /**
@@ -34,22 +37,28 @@ class RpcPacer(
         forceRefresh: Boolean = false,
     ): Boolean = sendMutex.withLock {
         val safeMinIntervalMs = minIntervalMs.coerceAtLeast(0L)
+        // Ensure maxIdleIntervalMs is never shorter than minIntervalMs.
         val safeMaxIdleIntervalMs = maxIdleIntervalMs.coerceAtLeast(safeMinIntervalMs)
 
         val now = System.currentTimeMillis()
         val lastSent = synchronized(stateLock) { lastSentAtMs }
-        // Clamp elapsed to >= 0 so system clock adjustments never produce negative/huge waits.
+        // Clamp elapsed to >= 0 so clock adjustments never cause negative or oversized waits.
         val elapsed = (now - lastSent).coerceAtLeast(0L)
 
+        // Suppress redundant updates while playback/metadata is unchanged within the idle window.
         if (
             lastSent > 0L &&
             !forceRefresh &&
             !hasMeaningfulChange &&
             elapsed < safeMaxIdleIntervalMs
         ) {
+            debugTag?.let {
+                Log.v(it, "RpcPacer skipped (unchanged, elapsed=${elapsed}ms < ${safeMaxIdleIntervalMs}ms)")
+            }
             return@withLock false
         }
 
+        // Enforce minimum spacing between back-to-back allowed sends.
         if (lastSent > 0L && elapsed < safeMinIntervalMs) {
             val waitMs = (safeMinIntervalMs - elapsed).coerceAtLeast(0L)
             if (waitMs > 0L) {
@@ -57,8 +66,19 @@ class RpcPacer(
             }
         }
 
+        val sentAt = System.currentTimeMillis()
         synchronized(stateLock) {
-            lastSentAtMs = System.currentTimeMillis()
+            lastSentAtMs = sentAt
+        }
+
+        debugTag?.let {
+            val reason = when {
+                lastSent == 0L -> "initial"
+                forceRefresh -> "forceRefresh"
+                hasMeaningfulChange -> "changed"
+                else -> "idleExpired(${elapsed}ms)"
+            }
+            Log.d(it, "RpcPacer granted ($reason)")
         }
         return@withLock true
     }
