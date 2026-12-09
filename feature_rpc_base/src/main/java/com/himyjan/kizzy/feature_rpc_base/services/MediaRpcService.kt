@@ -1360,19 +1360,34 @@ class MediaRpcService : Service(), RpcTargetHost {
         val showCoverArtGlobal = !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
         val showChannelIcon = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, false)
 
-        val largeImage = if (showCoverArtGlobal && showCoverArt) {
-            playingMedia.largeImage
-                ?: Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
+        // Resolve cover art images ahead of time so they pass through KizzyRPC's
+        // resolver as pre-resolved mp:external/... keys (RpcImage.ExternalImage) rather
+        // than unresolved ApplicationIcon instances that require a Context which
+        // KizzyRPC does not hold. This prevents small/large images from resolving
+        // to null in the final presence payload.
+        val resolvedLargeImageUrl = if (showCoverArtGlobal && showCoverArt) {
+            playingMedia.largeImage?.resolveImage(kizzyRepository, this@MediaRpcService)
         } else {
             null
         }
+        val largeImage = resolvedLargeImageUrl?.let { RpcImage.ExternalImage(it) }
+            ?: if (showCoverArtGlobal && showCoverArt) {
+                Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
+            } else {
+                null
+            }
 
-        val channelIcon = if (showChannelIcon) {
-            playingMedia.smallImage
+        val resolvedSmallImageUrl = if (showCoverArtGlobal && showCoverArt) {
+            playingMedia.smallImage?.resolveImage(kizzyRepository, this@MediaRpcService)
         } else {
             null
         }
-        val smallImage = channelIcon
+        val channelIconResolved = if (showChannelIcon) {
+            resolvedSmallImageUrl
+        } else {
+            null
+        }
+        val smallImage = channelIconResolved?.let { RpcImage.ExternalImage(it) }
             ?: if (showCoverArtGlobal && showCoverArt) {
                 Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
             } else {

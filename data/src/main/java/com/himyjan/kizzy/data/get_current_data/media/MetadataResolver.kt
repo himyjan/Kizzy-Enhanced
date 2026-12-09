@@ -135,6 +135,7 @@ class MetadataResolver @Inject constructor(
             MediaMetadata.METADATA_KEY_ALBUM_ART,
             MediaMetadata.METADATA_KEY_ART,
             MediaMetadata.METADATA_KEY_DISPLAY_ICON,
+            "android.media.extra.DOWNLOAD_STATUS",
             MediaMetadataReader.KEY_IS_EXPLICIT,
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_HEIGHT_PX",
             "com.google.android.youtube.MEDIA_METADATA_VIDEO_WIDTH_PX",

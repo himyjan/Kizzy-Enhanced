@@ -116,11 +116,11 @@ class KizzyRepositoryImpl @Inject constructor(
         android.util.Log.d("ExternalAssetResolver", "resolveCurrentCredentials: connectionMethod=$connectionMethod authTokenBlank=${authToken.isBlank()} customAppId=${Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""].isNotBlank()} oauthClientId=${Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""].isNotBlank()} configuredOAuthApps=${Prefs.getConfiguredOAuthApps().size}")
 
         fun add(appId: String?, token: String) {
-            // Add credential even with empty appId if authToken is not blank -
-            // Discord external-assets endpoint can be called with empty appId
-            // (may return 404, but we fall through to Cloudflare in that case).
+            // Skip credentials with blank applicationId - Discord's external-assets
+            // endpoint requires a valid appId; calling with empty appId returns 405
+            // and wastes a request before falling back to Cloudflare.
             val id = appId?.trim() ?: ""
-            if (token.isEmpty() && id.isEmpty()) return
+            if (id.isEmpty() || (token.isEmpty() && id.isEmpty())) return
             if (seenAppIds.add(id)) {
                 credentials += DiscordAssetCredential(id, token)
             }
