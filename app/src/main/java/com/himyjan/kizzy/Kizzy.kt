@@ -140,6 +140,7 @@ internal fun Kizzy(
             )
             val isFirstLaunched = Prefs[Prefs.IS_FIRST_LAUNCHED, true]
             val hasValidToken = Prefs[Prefs.TOKEN, ""].trim().isNotBlank() ||
+                    Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim().isNotBlank() ||
                     Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
                     Prefs.getConfiguredOAuthAppCount() > 0 ||
                     // Local Discord IPC login has no OAuth token; treat its persisted

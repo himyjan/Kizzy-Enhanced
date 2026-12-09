@@ -108,6 +108,7 @@ object Prefs {
     // primitive resolution).
     private val SENSITIVE_KEYS = setOf(
         TOKEN,
+        GATEWAY_USER_TOKEN,
         DISCORD_OAUTH2_ACCESS_TOKEN,
         DISCORD_OAUTH2_ACCESS_TOKEN_2,
         DISCORD_OAUTH2_ACCESS_TOKEN_3,
@@ -554,6 +555,8 @@ object Prefs {
     const val RPC_CONNECTION_METHOD = "rpc_connection_method"
     const val RPC_CONNECTION_METHOD_GATEWAY = "gateway"
     const val RPC_CONNECTION_METHOD_OAUTH2 = "oauth"
+    /** Raw account token obtained from the Discord WebView Gateway login (not an OAuth2 token). */
+    const val GATEWAY_USER_TOKEN = "gateway_user_token"
     // Pure-Kotlin local transport: binder IPC to the installed Discord app, no token required.
     const val RPC_CONNECTION_METHOD_LOCAL = "local"
     /** True after a successful local Discord IPC login; keeps the UI logged in without a token. */
