@@ -30,11 +30,8 @@ private class TrimmedSingleLineTokenTransformation : InputTransformation {
 }
 
 /**
- * LEGACY / ADVANCED credential entry (kept intentionally per product requirement).
- *
- * Best practice: this is NOT OAuth2 — it accepts a raw Discord account token, which grants
- * full account access and is prohibited for automation by Discord's Terms of Service. The
- * UI states this explicitly; the standard least-privilege path is DiscordOAuth2Auth.authorize().
+ * Dialog for entering a raw Discord account token when using advanced/gateway flows.
+ * Displays an explicit warning about token risk and strips line breaks.
  */
 @Composable
 fun DiscordUserLoginDialog(

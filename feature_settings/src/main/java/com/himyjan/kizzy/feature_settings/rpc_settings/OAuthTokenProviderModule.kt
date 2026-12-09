@@ -6,12 +6,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/**
- * Binds the single OAuth2 token provider into the app graph.
- *
- * Best practice: consumers depend on the [OAuthTokenProvider] interface, so the data layer
- * never imports a feature module and tests can substitute a fake provider.
- */
+/** Hilt module binding [DiscordOAuthTokenProvider] to [OAuthTokenProvider]. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class OAuthTokenProviderModule {

@@ -6,11 +6,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Exposes the singleton [KizzyRepository] to the settings UI so default cover art
- * images picked from the gallery can be uploaded to the Kizzy Cloudflare worker
- * (Discord v9 / Cloudflare external-assets pipeline) and stored as resolved
- * `mp:external/...` asset keys instead of raw `content://` URIs that Discord
- * cannot render.
+ * Hilt entry point exposing [KizzyRepository] to settings UI for uploading
+ * default cover art assets into resolved external asset keys.
  */
 @EntryPoint
 @InstallIn(SingletonComponent::class)

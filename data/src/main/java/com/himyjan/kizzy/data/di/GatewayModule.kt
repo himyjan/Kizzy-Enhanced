@@ -1,41 +1,44 @@
 package com.himyjan.kizzy.data.di
 
+import android.content.Context
 import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.PlatformIcons
 import com.himyjan.kizzy.data.rpc.socketLogTag
+import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_1
 import dagger.Module
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kizzy.gateway.ClientIdentityProfile
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
-import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 
 private const val DEFAULT_CLIENT_VERSION = "16.3.8"
 private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
+private const val TAG = "GatewayModule"
 
 /**
- * Hilt DI module for Discord Gateway / RPC wiring.
+ * Hilt dependency-injection module wiring Discord Gateway, Local IPC WebSocket,
+ * primary RPC client, and multi-session RPC manager singletons.
  *
- * Best practices:
- *   1. Singleton-scoped WebSocket and RPC instances so presence state survives
- *      across configuration changes and service restarts.
- *   2. ClientIdentityProfile is created once and shared across User-Agent,
- *      X-Super-Properties, and IDENTIFY payloads — single source of truth.
- *   3. Platform spoofing is gated behind RPC_CONNECTION_METHOD_GATEWAY only;
- *      OAuth2 and Local connections use Discord socket defaults (no spoofing).
- *   4. Token is read from Preferences once at DI time; token updates flow
- *      through [DiscordWebSocketImpl.updateTokenAndReconnect] / refreshIdentifyProperties
- *      rather than recreating the DI instance.
+ * Design rules:
+ * 1. Singleton lifetimes keep socket and RPC state intact across configuration changes
+ *    and service restarts.
+ * 2. A single [ClientIdentityProfile] drives User-Agent, `X-Super-Properties`, and
+ *    `IDENTIFY` payloads so identity metadata never diverges.
+ * 3. Platform spoofing applies exclusively when `RPC_CONNECTION_METHOD_GATEWAY` is active
+ *    and `ENABLE_GATEWAY_RPC` is enabled.
+ * 4. Token and profile updates flow through mutators on the existing socket instance
+ *    rather than rebuilding the singleton graph.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -45,52 +48,26 @@ object GatewayModule {
     @Singleton
     fun providesDiscordWebsocket(
         logger: Logger,
-        @ApplicationContext context: android.content.Context,
+        @ApplicationContext context: Context,
     ): DiscordWebSocket {
-        // Play flavor disables Gateway RPC (ENABLE_GATEWAY_RPC=false). Force local
-        // binder IPC so Play builds never connect to Discord's Gateway WebSocket
-        // (selfbot behavior not allowed on Play Store).
-        if (!BuildConfig.ENABLE_GATEWAY_RPC) {
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+
+        // Play builds disable Gateway WebSocket connections (ENABLE_GATEWAY_RPC=false) and
+        // always use local binder IPC; non-Play builds also honor explicit Local IPC selection.
+        if (!BuildConfig.ENABLE_GATEWAY_RPC || connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL) {
             return LocalDiscordWebSocket(
-                context,
-                resolveLocalApplicationId(),
+                context = context,
+                applicationId = resolveLocalApplicationId(),
                 logTag = socketLogTag("primary", Prefs.RPC_CONNECTION_METHOD_LOCAL),
             )
         }
 
-        val rawToken = Prefs[Prefs.TOKEN, ""].ifBlank { Prefs[Prefs.GATEWAY_USER_TOKEN, ""] }
-        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val token = resolveFormattedToken()
+        val profile = buildIdentityProfile(connectionMethod)
 
-        // Gateway spoof platforms only affect a raw Gateway IDENTIFY (Opcode 2).
-        // OAuth2 and Local connections do not send a spoofed IDENTIFY, so they
-        // fall back to the socket defaults (Discord Client / Windows / ktor).
-        val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, "android"]
-                .trim()
-                .takeIf { it.isNotEmpty() }
-                ?: "android"
-            val (browser, os, device) = PlatformIcons.spoofIdentifyProperties(platform)
-            ClientIdentityProfile(
-                os = os,
-                operatingSystem = if (os.equals("Android", ignoreCase = true)) "android" else "windows",
-                systemVersion = if (os.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-                browser = browser,
-                device = device,
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-            )
-        } else {
-            ClientIdentityProfile.desktopDefault(
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-            )
-        }
-
-        // Validate profile consistency before handing it to the WebSocket.
         val consistencyIssue = profile.consistencyCheck()
         if (consistencyIssue != null) {
-            logger.w("GatewayModule", "ClientIdentityProfile inconsistency: $consistencyIssue")
+            logger.w(TAG, "ClientIdentityProfile inconsistency: $consistencyIssue")
         }
 
         return DiscordWebSocketImpl(
@@ -105,16 +82,60 @@ object GatewayModule {
     }
 
     /**
-     * Resolves the local Discord application ID for local IPC (no gateway).
-     * Prefers the custom application ID from Prefs, falls back to the OAuth2 client ID,
-     * then the default app ID constant.
+     * Builds the [ClientIdentityProfile] for Gateway connections. Spoofed platform properties
+     * are only applied when using `RPC_CONNECTION_METHOD_GATEWAY`.
+     */
+    private fun buildIdentityProfile(connectionMethod: String): ClientIdentityProfile {
+        if (connectionMethod != Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            return ClientIdentityProfile.desktopDefault(
+                clientVersion = DEFAULT_CLIENT_VERSION,
+                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+            )
+        }
+
+        val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, "android"]
+            .trim()
+            .ifEmpty { "android" }
+        val (browser, os, device) = PlatformIcons.spoofIdentifyProperties(platform)
+        val isAndroid = os.equals("Android", ignoreCase = true)
+
+        return ClientIdentityProfile(
+            os = os,
+            operatingSystem = if (isAndroid) "android" else "windows",
+            systemVersion = if (isAndroid) "14" else "10.0.19041",
+            browser = browser,
+            device = device,
+            clientVersion = DEFAULT_CLIENT_VERSION,
+            clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
+        )
+    }
+
+    /**
+     * Resolves the Discord application ID for local binder IPC in preference order:
+     * custom activity app ID -> OAuth2 client ID -> default fallback constant.
      */
     private fun resolveLocalApplicationId(): String {
         return Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
-            .takeIf { it.isNotBlank() }
-            ?: Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
-                .takeIf { it.isNotBlank() }
-                ?: DEFAULT_OAUTH_APP_ID_1
+            .trim()
+            .ifEmpty {
+                Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+                    .trim()
+                    .ifEmpty { DEFAULT_OAUTH_APP_ID_1 }
+            }
+    }
+
+    /**
+     * Resolves and normalizes the stored user/gateway token consistently across providers.
+     */
+    private fun resolveFormattedToken(): String {
+        val rawToken = Prefs[Prefs.TOKEN, ""]
+            .trim()
+            .ifEmpty { Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim() }
+        return if (rawToken.isNotEmpty()) {
+            Prefs.formatIdentifyToken(rawToken)
+        } else {
+            ""
+        }
     }
 
     @Provides
@@ -123,21 +144,17 @@ object GatewayModule {
         kizzyRepository: KizzyRepository,
         discordWebSocket: DiscordWebSocket,
         logger: Logger,
-    ): KizzyRPC {
-        val rawToken = Prefs[Prefs.TOKEN, ""]
-        val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
-        return KizzyRPC(
-            token = token,
-            kizzyRepository = kizzyRepository,
-            discordWebSocket = discordWebSocket,
-            logger = logger,
-        )
-    }
+    ): KizzyRPC = KizzyRPC(
+        token = resolveFormattedToken(),
+        kizzyRepository = kizzyRepository,
+        discordWebSocket = discordWebSocket,
+        logger = logger,
+    )
 
     @Provides
     @Singleton
     fun provideMultiRpcManager(
-        @ApplicationContext context: android.content.Context,
+        @ApplicationContext context: Context,
         kizzyRepository: KizzyRepository,
         logger: Logger,
     ): MultiRpcManager = MultiRpcManager(
@@ -145,6 +162,13 @@ object GatewayModule {
         kizzyRepository = kizzyRepository,
         logger = logger,
     ).apply {
-        loadSessionsFromPrefs()
+        try {
+            loadSessionsFromPrefs()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Avoid crashing DI graph creation if persisted session prefs are malformed.
+            logger.w(TAG, "Failed to restore MultiRpcManager sessions from prefs: ${e.message}")
+        }
     }
 }
