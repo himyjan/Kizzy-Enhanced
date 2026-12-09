@@ -149,8 +149,10 @@ fun UserScreen(
         Log.d("GatewayLogin", "Discord token received via WebView JS hooks")
         scope.launch {
             try {
-                // Use the token directly (no OAuth2 code exchange)
-                Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
+                // WebView Gateway login yields the raw account token (not an OAuth2
+                // token); keep it in its own encrypted key so OAuth2 stays untouched.
+                Prefs[Prefs.GATEWAY_USER_TOKEN] = token
+                Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                 Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                 val user = fetchDiscordUser(token)
@@ -549,10 +551,10 @@ private fun TokenLoginSection(
                 error = ""
                 isSubmitting = true
                 scope.launch {
-                    Prefs[Prefs.TOKEN] = value
+                    Prefs[Prefs.GATEWAY_USER_TOKEN] = value
                     val user = fetchDiscordUser(value)
                     if (user == null) {
-                        Prefs.remove(Prefs.TOKEN)
+                        Prefs.remove(Prefs.GATEWAY_USER_TOKEN)
                         error = "Invalid token or network error"
                     } else {
                         val bio = fetchDiscordUserProfile(value)
