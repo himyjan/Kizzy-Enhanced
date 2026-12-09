@@ -295,6 +295,12 @@ class UserViewModel @Inject constructor(
                 tryStopService(ctx, serviceClass)
             }
 
+            // Close every transport session too. A local-IPC login leaves Binder
+            // sockets cached in MultiRpcManager; if they survive logout, the next
+            // OAuth2/Gateway login reuses those stale local sessions and RPC never
+            // switches to the new token.
+            multiRpc.stopAllSessions()
+
             // Clear OAuth2 and legacy auth keys. OAUTH2_APPS is Tink-encrypted
             // and holds tokens for all three RPC app slots, so it must be
             // removed on logout together with the per-slot tokens/session flags.
