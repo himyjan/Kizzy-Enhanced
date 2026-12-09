@@ -58,7 +58,7 @@ object GatewayModule {
             )
         }
 
-        val rawToken = Prefs[Prefs.TOKEN, ""]
+        val rawToken = Prefs[Prefs.TOKEN, ""].ifBlank { Prefs[Prefs.GATEWAY_USER_TOKEN, ""] }
         val token = if (rawToken.isNotBlank()) Prefs.formatIdentifyToken(rawToken) else ""
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
 

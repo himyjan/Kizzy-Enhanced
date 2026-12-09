@@ -159,7 +159,13 @@ class KizzyRepositoryImpl @Inject constructor(
             val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim()
             if (oauthToken.isNotEmpty()) "Bearer $oauthToken" else null
         } else {
-            Prefs[Prefs.TOKEN, ""].trim().takeIf { it.isNotEmpty() }
+            // Gateway WebView login stores its raw token separately from OAuth2.
+            val gatewayToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim()
+            if (gatewayToken.isNotEmpty()) {
+                gatewayToken
+            } else {
+                Prefs[Prefs.TOKEN, ""].trim().takeIf { it.isNotEmpty() }
+            }
         }
     }
 

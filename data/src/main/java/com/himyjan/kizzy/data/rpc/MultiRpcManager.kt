@@ -549,6 +549,7 @@ class MultiRpcManager @Inject constructor(
     }
     private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
         .takeIf { it.isNotBlank() }
+        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
 
     private fun appIdPool(): List<String> = (
