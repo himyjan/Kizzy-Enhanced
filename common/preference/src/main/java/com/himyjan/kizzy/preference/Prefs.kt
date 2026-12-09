@@ -1073,6 +1073,25 @@ object Prefs {
         }
     }
 
+    /**
+     * The transport actually used for presence. The stored [RPC_CONNECTION_METHOD]
+     * defaults to OAuth2 in every flavor, but it cannot be honored when the build
+     * disables Gateway RPC or when the user has no Discord credential at all — in
+     * those cases the installed Discord app is the only way to deliver presence.
+     * All presence/token checks must use this value instead of the raw preference.
+     */
+    fun effectiveConnectionMethod(gatewayRpcEnabled: Boolean): String {
+        val stored = get(RPC_CONNECTION_METHOD, RPC_CONNECTION_METHOD_OAUTH2)
+        if (!gatewayRpcEnabled || stored == RPC_CONNECTION_METHOD_LOCAL) {
+            return RPC_CONNECTION_METHOD_LOCAL
+        }
+        val hasCredential = getConfiguredOAuthApps().isNotEmpty() ||
+            get(GATEWAY_USER_TOKEN, "").isNotBlank() ||
+            get(TOKEN, "").isNotBlank() ||
+            get(DISCORD_OAUTH2_ACCESS_TOKEN, "").isNotBlank()
+        return if (hasCredential) stored else RPC_CONNECTION_METHOD_LOCAL
+    }
+
     /** Formats [token] for Discord authorization based on token format and connection method. */
     fun formatIdentifyToken(token: String): String {
         val trimmed = token.trim()
