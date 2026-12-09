@@ -530,13 +530,8 @@ class MultiRpcManager @Inject constructor(
      * Returns blank when no local appId is configured.
      */
     private fun resolveLocalAppId(): String {
-        return Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]
-            .takeIf { it.isNotBlank() }
-            ?: Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
-            .takeIf { it.isNotBlank() }
-            ?: ""
+        return appIdPool().firstOrNull() ?: ""
     }
-
     private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
         .takeIf { it.isNotBlank() }
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
