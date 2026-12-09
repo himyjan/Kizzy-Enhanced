@@ -3,7 +3,6 @@ package com.himyjan.kizzy.feature_rpc_base
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
@@ -17,14 +16,16 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.himyjan.kizzy.preference.RpcInstance
 import dagger.hilt.android.qualifiers.ApplicationContext
-
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +70,7 @@ class RpcManager @Inject constructor(
         this != RpcType.AppDetectionRpc || BuildConfig.ENABLE_APP_DETECTION
 
     /** Returns the canonical lowercase identifier stored in preferences for each [RpcType]. */
-    public fun RpcType.typeInstanceString(): String = when (this) {
+    fun RpcType.typeInstanceString(): String = when (this) {
         RpcType.MediaRpc -> "media_rpc"
         RpcType.CustomRpc -> "custom_rpc"
         RpcType.ConsoleRpc -> "console_rpc"
@@ -86,6 +87,11 @@ class RpcManager @Inject constructor(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Monotonic token counter and per-instance jobs so overlapping toggles never prematurely clear locks. */
+    private val transitionSeq = AtomicLong(0L)
+    private val switchingTokens = mutableMapOf<String, Long>()
+    private val switchingJobs = mutableMapOf<String, Job>()
 
     /** Tracks instance IDs currently undergoing a start/stop transition to prevent double-tap races. */
     private val _switchingInstances = MutableStateFlow(emptySet<String>())
@@ -169,27 +175,40 @@ class RpcManager @Inject constructor(
     private fun instanceIdFor(type: RpcType): String = when (type) {
         RpcType.MediaRpc -> RPC_INSTANCE_MEDIA
         RpcType.CustomRpc -> RPC_INSTANCE_CUSTOM
-        RpcType.ConsoleRpc -> "console_rpc"
+        RpcType.ConsoleRpc -> INSTANCE_ID_CONSOLE
         RpcType.ManualRpc -> RPC_INSTANCE_MANUAL
-        RpcType.AppDetectionRpc -> "app_detection_rpc"
-        RpcType.DiscordOAuth2Rpc -> "discord_oauth2_rpc"
+        RpcType.AppDetectionRpc -> INSTANCE_ID_APP_DETECTION
+        RpcType.DiscordOAuth2Rpc -> INSTANCE_ID_OAUTH2
         RpcType.None -> ""
     }
 
     private fun typeFor(id: String): RpcType? = when (id) {
         RPC_INSTANCE_MEDIA -> RpcType.MediaRpc
         RPC_INSTANCE_CUSTOM -> RpcType.CustomRpc
-        "console_rpc" -> RpcType.ConsoleRpc
+        INSTANCE_ID_CONSOLE -> RpcType.ConsoleRpc
         RPC_INSTANCE_MANUAL -> RpcType.ManualRpc
-        "app_detection_rpc" -> RpcType.AppDetectionRpc
-        "discord_oauth2_rpc" -> RpcType.DiscordOAuth2Rpc
+        INSTANCE_ID_APP_DETECTION -> RpcType.AppDetectionRpc
+        INSTANCE_ID_OAUTH2 -> RpcType.DiscordOAuth2Rpc
         else -> when (Prefs.getHomeRpcInstances().firstOrNull { it.id == id }?.type) {
             "media_rpc" -> RpcType.MediaRpc
             "custom_rpc" -> RpcType.CustomRpc
+            "console_rpc" -> RpcType.ConsoleRpc
             "manual_rpc" -> RpcType.ManualRpc
             "app_detection_rpc" -> RpcType.AppDetectionRpc
+            "discord_oauth2_rpc" -> RpcType.DiscordOAuth2Rpc
             else -> null
         }
+    }
+
+    /**
+     * Returns all [RpcType]s that cannot coexist with [type] and must be stopped first.
+     */
+    private fun conflictingTypesFor(type: RpcType): Set<RpcType> = when (type) {
+        RpcType.ConsoleRpc -> setOf(RpcType.CustomRpc)
+        RpcType.CustomRpc -> setOf(RpcType.ConsoleRpc)
+        RpcType.MediaRpc -> setOf(RpcType.AppDetectionRpc)
+        RpcType.AppDetectionRpc -> setOf(RpcType.MediaRpc)
+        else -> emptySet()
     }
 
     private fun sanitizeActiveInstanceIds(ids: Set<String>): Set<String> {
@@ -197,12 +216,15 @@ class RpcManager @Inject constructor(
             RPC_INSTANCE_MEDIA,
             RPC_INSTANCE_MANUAL,
             RPC_INSTANCE_CUSTOM,
-            "app_detection_rpc",
-            "discord_oauth2_rpc",
+            INSTANCE_ID_CONSOLE,
+            INSTANCE_ID_APP_DETECTION,
+            INSTANCE_ID_OAUTH2,
         )
         return ids.filter { id ->
+            val resolvedType = typeFor(id)
+            if (resolvedType != null && !resolvedType.isAvailableInFlavor()) return@filter false
             when (id) {
-                "console_rpc" -> Prefs[Prefs.LAST_RUN_CONSOLE_RPC, ""].isNotBlank()
+                INSTANCE_ID_CONSOLE -> Prefs[Prefs.LAST_RUN_CONSOLE_RPC, ""].isNotBlank()
                 RPC_INSTANCE_CUSTOM -> Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""].isNotBlank()
                 else -> id in knownIds
             }
@@ -210,15 +232,39 @@ class RpcManager @Inject constructor(
     }
 
     private fun applyActive(ids: Set<String>) = synchronized(stateLock) {
-        val filtered = ids.filterTo(LinkedHashSet()) { it.isNotBlank() }
+        val filtered = ids.filterTo(LinkedHashSet()) { id ->
+            id.isNotBlank() && (typeFor(id)?.isAvailableInFlavor() != false)
+        }
         _activeInstances.value = filtered
         _activeRpc.value = filtered.mapNotNull(::typeFor).toSet()
         Prefs.setActiveRpcInstanceIds(filtered)
+        persistActiveRpcTypes(_activeRpc.value)
         AppUtils.invalidateRunningServicesCache()
     }
 
     private fun suppressServiceDetection(durationMs: Long = SERVICE_GRACE_PERIOD_MS) {
         ignoreServiceDetectionUntilMs = System.currentTimeMillis() + durationMs
+    }
+
+    /**
+     * Marks [instanceId] as transitioning and schedules an automatic unlock after [TRANSITION_LOCK_MS].
+     * Uses a monotonic token so an earlier toggle's timer never clears a newer toggle's lock.
+     */
+    private fun markSwitching(instanceId: String) = synchronized(stateLock) {
+        val token = transitionSeq.incrementAndGet()
+        switchingTokens[instanceId] = token
+        switchingJobs.remove(instanceId)?.cancel()
+        _switchingInstances.update { it + instanceId }
+        switchingJobs[instanceId] = scope.launch {
+            delay(TRANSITION_LOCK_MS)
+            synchronized(stateLock) {
+                if (switchingTokens[instanceId] == token) {
+                    switchingTokens.remove(instanceId)
+                    switchingJobs.remove(instanceId)
+                    _switchingInstances.update { it - instanceId }
+                }
+            }
+        }
     }
 
     /**
@@ -231,7 +277,7 @@ class RpcManager @Inject constructor(
         val running = runningRpcTypes()
         val toStart = _activeInstances.value.filter { id ->
             val type = typeFor(id)
-            type != null && type != RpcType.None && type !in running
+            type != null && type != RpcType.None && type.isAvailableInFlavor() && type !in running
         }
         for (id in toStart) {
             Log.d(LogTags.RPC_MANAGER, "RPC instance $id is enabled but not running; restarting")
@@ -263,7 +309,12 @@ class RpcManager @Inject constructor(
     }
 
     /**
-     * Activates or replaces the active set of [rpcTypes].
+     * Activates, adds, or stops a set of [rpcTypes].
+     *
+     * - When [add] is `true`, starts [rpcTypes] while preserving unrelated active RPCs and
+     *   stopping only mutually exclusive counterparts (Custom vs Console, Media vs AppDetection).
+     * - When [add] is `false`, stops ONLY [rpcTypes] (or all RPCs if [rpcTypes] is empty / [RpcType.None])
+     *   without wiping unrelated active RPCs.
      */
     fun switchTo(
         rpcTypes: Set<RpcType>,
@@ -275,75 +326,56 @@ class RpcManager @Inject constructor(
         val previousIds = _activeInstances.value
         Log.d(LogTags.RPC_MANAGER, "Switching RPC: $previousTypes -> $rpcTypes (add=$add)")
 
-        val typesToStart = (rpcTypes - RpcType.None)
+        val normalizedInput = (rpcTypes - RpcType.None)
             .filter { it.isAvailableInFlavor() }
             .toSet()
 
-        val typesToStop = if (add) emptySet() else typesToStart
-
-        // Stop specified types when add=false
-        if (typesToStop.isNotEmpty()) {
-            stopRpcTypes(typesToStop)
-        } else {
-            suppressServiceDetection()
-        }
-
-        val typesToStartEffective = if (add) typesToStart else emptySet()
-
-        // CustomRpc and ConsoleRpc share CustomRpcService and are mutually exclusive.
-        val baseTypes = if (add) {
-            when {
-                RpcType.ConsoleRpc in typesToStartEffective -> previousTypes - RpcType.CustomRpc
-                RpcType.CustomRpc in typesToStartEffective -> previousTypes - RpcType.ConsoleRpc
-                else -> previousTypes
+        // When add=false: stop only the requested types, or stop everything if None/empty was passed.
+        if (!add) {
+            if (normalizedInput.isEmpty()) {
+                stopAllRpcServices()
+            } else {
+                stopRpcTypes(normalizedInput)
             }
-        } else {
-            emptySet()
+            return
         }
 
-        // Media RPC and App Detection RPC are mutually exclusive: Media RPC requires
-        // Usage Access (disabled in play flavor) while App Detection reads foreground apps
-        // via UsageStatsManager. Only one may run at a time.
-        val mediaAndAppDetectionTypes = setOf(RpcType.MediaRpc, RpcType.AppDetectionRpc)
-        val baseTypes2 = if (add) {
-            when {
-                RpcType.MediaRpc in typesToStartEffective -> baseTypes - RpcType.AppDetectionRpc
-                RpcType.AppDetectionRpc in typesToStartEffective -> baseTypes - RpcType.MediaRpc
-                else -> baseTypes
-            }
-        } else {
-            emptySet()
-        }
-        val finalTypes = baseTypes2 + typesToStartEffective
+        suppressServiceDetection()
 
-        if (RpcType.CustomRpc in typesToStartEffective) {
+        // Enforce mutual exclusivity (Custom <-> Console, Media <-> AppDetection).
+        val conflictsToStop = normalizedInput
+            .flatMap(::conflictingTypesFor)
+            .toSet() - normalizedInput
+        if (conflictsToStop.isNotEmpty()) {
+            stopRpcTypes(conflictsToStop)
+        }
+
+        val baseIdsAfterConflicts = _activeInstances.value
+            .filterNot { id -> typeFor(id) in conflictsToStop }
+            .toSet()
+
+        if (RpcType.CustomRpc in normalizedInput) {
             Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = rpcConfigString ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""]
         }
-        if (RpcType.ConsoleRpc in typesToStartEffective) {
+        if (RpcType.ConsoleRpc in normalizedInput) {
             Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = rpcConfigString ?: Prefs[Prefs.LAST_RUN_CONSOLE_RPC, ""]
         }
-        if (RpcType.DiscordOAuth2Rpc in typesToStartEffective) {
+        if (RpcType.DiscordOAuth2Rpc in normalizedInput) {
             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
         }
 
-        persistActiveRpcTypes(finalTypes)
+        val idsToStart = normalizedInput
+            .map(::instanceIdFor)
+            .filter { it.isNotEmpty() }
+            .toSet()
 
-        val excludedId = when {
-            RpcType.ConsoleRpc in typesToStartEffective -> RPC_INSTANCE_CUSTOM
-            RpcType.CustomRpc in typesToStartEffective -> "console_rpc"
-            else -> null
-        }
-        val baseIds = if (add) previousIds - excludedId.orEmpty() else emptySet()
-        val idsToStart = typesToStartEffective.map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
-        applyActive(baseIds + idsToStart)
+        applyActive(baseIdsAfterConflicts + idsToStart)
 
-        for (rpcType in typesToStartEffective) {
+        for (rpcType in normalizedInput) {
             startRpcService(rpcType, rpcConfigString, isConsoleRpc)
         }
-        if (typesToStartEffective.isEmpty() && typesToStop.isEmpty()) {
-            Log.d(LogTags.RPC_MANAGER, "All RPCs stopped")
-        } else if (typesToStop.isNotEmpty()) {
-            Log.d(LogTags.RPC_MANAGER, "Stopped RPC types: $typesToStop")
+        if (normalizedInput.isEmpty() && previousIds.isEmpty()) {
+            Log.d(LogTags.RPC_MANAGER, "No RPCs active")
         }
     }
 
@@ -360,7 +392,8 @@ class RpcManager @Inject constructor(
     }
 
     /**
-     * Activates or updates a specific [instanceId] for [rpcType].
+     * Activates or updates a specific [instanceId] for [rpcType] while enforcing
+     * flavor availability and mutual-exclusion rules.
      */
     fun switchToInstance(
         instanceId: String,
@@ -374,12 +407,18 @@ class RpcManager @Inject constructor(
             return
         }
         suppressServiceDetection()
+        markSwitching(instanceId)
 
-        // Mark instance as switching to prevent double-tap races.
-        _switchingInstances.update { current -> current + instanceId }
+        // Stop mutually exclusive RPC types (e.g., MediaRpc <-> AppDetectionRpc, Custom <-> Console).
+        val conflicts = conflictingTypesFor(rpcType)
+        if (conflicts.isNotEmpty()) {
+            stopRpcTypes(conflicts)
+        }
 
-        val updatedIds = _activeInstances.value + instanceId
-        applyActive(updatedIds)
+        val baseIds = _activeInstances.value
+            .filterNot { id -> typeFor(id) in conflicts }
+            .toSet()
+        applyActive(baseIds + instanceId)
 
         if (rpcType == RpcType.CustomRpc || rpcType == RpcType.AppDetectionRpc) {
             val existingInstances = Prefs.getHomeRpcInstances()
@@ -394,8 +433,6 @@ class RpcManager @Inject constructor(
                 )
             }
         }
-
-        persistActiveRpcTypes(updatedIds.mapNotNull(::typeFor).toSet())
 
         val effectiveConfig = if (rpcType == RpcType.CustomRpc) {
             Prefs.getCustomRpcConfig(instanceId.takeIf { it != RPC_INSTANCE_CUSTOM })
@@ -414,32 +451,14 @@ class RpcManager @Inject constructor(
             config = effectiveConfig,
             oauthIndex = oauthIndex,
         )
-
-        // Clear switching flag after a grace period so UI reflects final state.
-        scope.launch {
-            kotlinx.coroutines.delay(800L)
-            _switchingInstances.update { current -> current - instanceId }
-        }
     }
 
     /**
-     * Stops all active instances belonging to [rpcType] and stops its service.
+     * Stops all active instances belonging to [rpcType] and stops its backing service cleanly.
      */
     fun stopAllInstancesOfType(rpcType: RpcType) {
         if (rpcType == RpcType.None) return
-        suppressServiceDetection()
-        val matchingIds = _activeInstances.value.filter { typeFor(it) == rpcType }.toSet()
-        val remaining = _activeInstances.value - matchingIds
-        applyActive(remaining)
-        persistActiveRpcTypes(remaining.mapNotNull(::typeFor).toSet())
-        matchingIds.forEach(::removePresenceConfig)
-        serviceClassFor(rpcType)?.let { serviceClass ->
-            try {
-                context.stopService(Intent(context, serviceClass))
-            } catch (_: Exception) {
-                // Ignore stop failures for instances of this type
-            }
-        }
+        stopRpcTypes(setOf(rpcType))
     }
 
     /**
@@ -449,38 +468,31 @@ class RpcManager @Inject constructor(
     fun stopInstance(instanceId: String, rpcType: RpcType) {
         if (instanceId.isBlank()) return
         suppressServiceDetection()
-
-        // Mark instance as switching to prevent double-tap races.
-        _switchingInstances.update { current -> current + instanceId }
+        markSwitching(instanceId)
 
         val remaining = _activeInstances.value - instanceId
         applyActive(remaining)
-        persistActiveRpcTypes(remaining.mapNotNull(::typeFor).toSet())
         removePresenceConfig(instanceId)
 
         val serviceClass = serviceClassFor(rpcType) ?: return
-        val removeIntent = Intent(context, serviceClass).apply {
-            action = Constants.ACTION_REMOVE_INSTANCE
-            putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
-        }
-        try {
-            context.startService(removeIntent)
-        } catch (e: Exception) {
-            Log.w(LogTags.RPC_MANAGER, "Failed to dispatch remove-instance intent for $instanceId", e)
+        val hasSiblingOnSameService = remaining.any { id ->
+            val otherType = typeFor(id)
+            otherType != null && serviceClassFor(otherType) == serviceClass
         }
 
-        if (remaining.none { typeFor(it) == rpcType }) {
-            try {
-                context.stopService(Intent(context, serviceClass))
-            } catch (_: Exception) {
-                // Ignore stop failures for instances of this type
+        if (hasSiblingOnSameService) {
+            // Keep the shared foreground service alive for sibling instances and only remove this slot.
+            val removeIntent = Intent(context, serviceClass).apply {
+                action = Constants.ACTION_REMOVE_INSTANCE
+                putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
             }
-        }
-
-        // Clear switching flag after a grace period so UI reflects final state.
-        scope.launch {
-            kotlinx.coroutines.delay(800L)
-            _switchingInstances.update { current -> current - instanceId }
+            try {
+                context.startService(removeIntent)
+            } catch (e: Exception) {
+                Log.w(LogTags.RPC_MANAGER, "Failed to dispatch remove-instance intent for $instanceId", e)
+            }
+        } else {
+            stopServiceGracefully(serviceClass)
         }
     }
 
@@ -491,6 +503,7 @@ class RpcManager @Inject constructor(
         oauthIndex: Int = -1,
     ) {
         val resolvedType = rpcType ?: typeFor(instanceId) ?: return
+        if (!resolvedType.isAvailableInFlavor()) return
         val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }
 
         val intent = when (resolvedType) {
@@ -557,7 +570,7 @@ class RpcManager @Inject constructor(
                 Log.d(LogTags.RPC_MANAGER, "Starting CustomRpcService (custom mode)")
                 Intent(context, CustomRpcService::class.java).apply {
                     putExtra("RPC", rpcConfigString ?: Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""])
-                    putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, false)
+                    putExtra(CustomRpcService.EXTRA_CONSOLE_RPC, isConsoleRpc)
                 }
             }
             RpcType.ConsoleRpc -> {
@@ -598,13 +611,18 @@ class RpcManager @Inject constructor(
             try {
                 context.startService(intent)
             } catch (fallbackException: Exception) {
-                Log.e(LogTags.RPC_MANAGER, "Fallback startService also failed for ${componentName ?: intent.action}", fallbackException)
+                Log.e(
+                    LogTags.RPC_MANAGER,
+                    "Fallback startService also failed for ${componentName ?: intent.action}",
+                    fallbackException,
+                )
             }
         }
     }
 
     /**
-     * Stops all instances and services matching [rpcTypes].
+     * Stops all instances and backing services matching [rpcTypes] while leaving
+     * unrelated active RPC types untouched.
      */
     fun stopRpcTypes(rpcTypes: Set<RpcType>) {
         val typesToStop = rpcTypes - RpcType.None
@@ -618,14 +636,16 @@ class RpcManager @Inject constructor(
             typesToStop
         }
 
-        val remainingIds = _activeInstances.value.filterNot { id ->
+        val removedIds = _activeInstances.value.filter { id ->
             val resolvedType = typeFor(id)
-            resolvedType in effectiveStops || instanceIdFor(resolvedType ?: RpcType.None) in effectiveStops.map(::instanceIdFor)
+            resolvedType in effectiveStops ||
+                instanceIdFor(resolvedType ?: RpcType.None) in effectiveStops.map(::instanceIdFor)
         }.toSet()
 
-        persistActiveRpcTypes(remainingIds.mapNotNull(::typeFor).toSet())
+        val remainingIds = _activeInstances.value - removedIds
         applyActive(remainingIds)
 
+        removedIds.forEach(::removePresenceConfig)
         for (rpcType in effectiveStops) {
             removePresenceConfig(instanceIdFor(rpcType))
         }
@@ -640,21 +660,18 @@ class RpcManager @Inject constructor(
             Prefs[Prefs.ACTIVE_RPC_TYPE] = ""
         }
 
-        for (rpcType in effectiveStops) {
-            if (remainingIds.any { typeFor(it) == rpcType }) continue
-            val serviceClass = serviceClassFor(rpcType) ?: continue
-            try {
-                // Pass ACTION_STOP_SERVICE so MediaRpcService.onStartCommand handles
-                // it and calls stopForeground + stopSelf. Without the action,
-                // MediaRpcService ignores stopService() and keeps running.
-                val stopIntent = Intent(context, serviceClass).apply {
-                    if (rpcType == RpcType.MediaRpc) {
-                        action = com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
-                    }
-                }
-                context.stopService(stopIntent)
-            } catch (_: Exception) {
-                // Ignore stop failures for instances of this type
+        val servicesToStop = effectiveStops
+            .filter { stopType -> remainingIds.none { typeFor(it) == stopType } }
+            .mapNotNull(::serviceClassFor)
+            .distinct()
+
+        for (serviceClass in servicesToStop) {
+            val stillNeededByOtherType = remainingIds.any { id ->
+                val remainingType = typeFor(id)
+                remainingType != null && serviceClassFor(remainingType) == serviceClass
+            }
+            if (!stillNeededByOtherType) {
+                stopServiceGracefully(serviceClass)
             }
         }
     }
@@ -672,22 +689,32 @@ class RpcManager @Inject constructor(
             serviceClassFor(RpcType.ManualRpc),
             serviceClassFor(RpcType.AppDetectionRpc),
             serviceClassFor(RpcType.DiscordOAuth2Rpc),
-        ).distinct().forEach { serviceClass ->
-            runCatching {
-                val stopIntent = Intent(context, serviceClass).apply {
-                    if (serviceClass == MediaRpcService::class.java) {
-                        action = com.himyjan.kizzy.feature_rpc_base.Constants.ACTION_STOP_SERVICE
-                    }
-                }
-                context.stopService(stopIntent)
-            }.onFailure { error ->
-                // Optional: log error if needed
-            }
-        }
+        ).distinct().forEach(::stopServiceGracefully)
 
         clearAllPresenceConfigs()
-        persistActiveRpcTypes(emptySet())
         applyActive(emptySet())
+    }
+
+    /**
+     * Stops a backing service cleanly. Sends [Constants.ACTION_STOP_SERVICE] to
+     * [MediaRpcService] first because `MediaRpcService` ignores bare `stopService()`.
+     */
+    private fun stopServiceGracefully(serviceClass: Class<*>) {
+        runCatching {
+            val stopIntent = Intent(context, serviceClass).apply {
+                if (serviceClass == MediaRpcService::class.java) {
+                    action = Constants.ACTION_STOP_SERVICE
+                }
+            }
+            if (serviceClass == MediaRpcService::class.java &&
+                AppUtils.isServiceClassRunning(serviceClass.name)
+            ) {
+                context.startService(stopIntent)
+            }
+            context.stopService(stopIntent)
+        }.onFailure { error ->
+            Log.w(LogTags.RPC_MANAGER, "Failed to stop ${serviceClass.simpleName}: ${error.message}")
+        }
     }
 
     private fun runningRpcTypes(): Set<RpcType> = buildSet {
@@ -732,7 +759,7 @@ class RpcManager @Inject constructor(
         }
 
     private fun persistActiveRpcTypes(types: Set<RpcType>) {
-        val filtered = types - RpcType.None
+        val filtered = (types - RpcType.None).filter { it.isAvailableInFlavor() }.toSet()
         Prefs[Prefs.ACTIVE_RPC_TYPES] = filtered.joinToString(",") { it.name }
         Prefs[Prefs.ACTIVE_RPC_TYPE] = filtered.firstOrNull()?.name.orEmpty()
         Prefs[Prefs.MEDIA_RPC_ENABLED] = RpcType.MediaRpc in filtered
@@ -741,6 +768,11 @@ class RpcManager @Inject constructor(
 
     companion object {
         private const val SERVICE_GRACE_PERIOD_MS = 600L
+        private const val TRANSITION_LOCK_MS = 800L
+
+        private const val INSTANCE_ID_CONSOLE = "console_rpc"
+        private const val INSTANCE_ID_APP_DETECTION = "app_detection_rpc"
+        private const val INSTANCE_ID_OAUTH2 = "discord_oauth2_rpc"
 
         @Volatile
         private var instance: RpcManager? = null

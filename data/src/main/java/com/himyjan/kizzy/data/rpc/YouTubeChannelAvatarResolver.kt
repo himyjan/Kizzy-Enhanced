@@ -9,10 +9,12 @@ import io.ktor.client.statement.bodyAsText
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 
 /**
  * Resolves and caches YouTube channel avatar URLs (`yt3.ggpht.com` / `yt3.googleusercontent.com`)
- * with fallback support and safe coroutine cancellation propagation.
+ * with fallback support, single-flight deduplication, and safe coroutine cancellation propagation.
  *
  * Positive hits are cached with a TTL so repeated `updatePresenceLocked` / image-cache
  * misses for the same video don't repeatedly hit YouTube endpoints. Transient null
@@ -21,18 +23,24 @@ import kotlinx.coroutines.CancellationException
 class YouTubeChannelAvatarResolver(
     private val logger: Logger,
     private val client: HttpClient,
-    private val cacheTtlMs: Long = 10L * 60L * 1_000L,
-    private val maxEntries: Int = 128,
+    private val cacheTtlMs: Long = DEFAULT_CACHE_TTL_MS,
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
 ) : Trimable {
 
     private data class CachedAvatar(val url: String?, val cachedAtMs: Long)
 
     private val avatarCache = ConcurrentHashMap<String, CachedAvatar>()
+    private val inFlightLookups = ConcurrentHashMap<String, Deferred<String?>>()
 
     companion object {
+        private const val DEFAULT_CACHE_TTL_MS = 10L * 60L * 1_000L
+        private const val DEFAULT_MAX_ENTRIES = 128
+
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/124.0.0.0 Safari/537.36"
+
+        private val TRAILING_PUNCTUATION = charArrayOf(',', ';', '"', '\'', ')')
 
         /** Registry of all live [YouTubeChannelAvatarResolver] instances for trim-all. */
         private val instances = ConcurrentHashMap<YouTubeChannelAvatarResolver, AtomicReference<Boolean>>()
@@ -56,11 +64,10 @@ class YouTubeChannelAvatarResolver(
     /**
      * Trim this avatar cache according to system memory level [level].
      *
-     * Android 18 (API 38) calls [android.content.ComponentCallbacks2.onTrimMemory] when the
-     * app enters background or the system is under memory pressure. On background/critical
-     * levels, clear the avatar cache so resolved YouTube channel avatar URLs are not retained
-     * while the process runs as a background foreground service under a cgroup v2 memory limit.
+     * Clears cached avatar URLs when the app enters background or experiences memory
+     * pressure so the foreground service stays lean under cgroup v2 memory limits.
      */
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
             level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
@@ -73,6 +80,7 @@ class YouTubeChannelAvatarResolver(
     /**
      * Resolves a channel avatar URL for [videoId], using [fallbackChannelUrl] if
      * `YouTubeResolver.lookupChannelAvatar(videoId)` returns `null`.
+     * Coalesces concurrent requests for the same [videoId] into a single lookup.
      */
     suspend fun resolveAvatarUrl(
         videoId: String,
@@ -87,27 +95,43 @@ class YouTubeChannelAvatarResolver(
                 logger.v("YouTubeAvatar", "Cache hit for videoId=$cleanVideoId -> ${entry.url ?: "null"}")
                 return entry.url
             } else {
-                avatarCache.remove(cleanVideoId)
+                avatarCache.remove(cleanVideoId, entry)
             }
         }
 
-        val resolved = try {
-            // 1. Primary path: YouTubeResolver's built-in channel avatar lookup.
-            YouTubeResolver.lookupChannelAvatar(cleanVideoId, client)
-                ?: resolveFromChannelPage(fallbackChannelUrl)
+        inFlightLookups[cleanVideoId]?.let { return it.await() }
+
+        val deferred = CompletableDeferred<String?>()
+        val raced = inFlightLookups.putIfAbsent(cleanVideoId, deferred)
+        if (raced != null) return raced.await()
+
+        return try {
+            val resolved = try {
+                // 1. Primary path: YouTubeResolver's built-in channel avatar lookup.
+                YouTubeResolver.lookupChannelAvatar(cleanVideoId, client)
+                    ?: resolveFromChannelPage(fallbackChannelUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.v("YouTubeAvatar", "Failed to resolve channel avatar for $cleanVideoId: ${e.message}")
+                null
+            }
+
+            if (resolved != null) {
+                putBounded(cleanVideoId, resolved, System.currentTimeMillis())
+            }
+            logger.v("YouTubeAvatar", "Resolved avatar for videoId=$cleanVideoId -> ${resolved ?: "null"}")
+            deferred.complete(resolved)
+            resolved
         } catch (e: CancellationException) {
-            // Never swallow coroutine cancellation.
+            deferred.cancel(e)
             throw e
         } catch (e: Exception) {
-            logger.v("YouTubeAvatar", "Failed to resolve channel avatar for $cleanVideoId: ${e.message}")
+            deferred.complete(null)
             null
+        } finally {
+            inFlightLookups.remove(cleanVideoId, deferred)
         }
-
-        if (resolved != null) {
-            putBounded(cleanVideoId, resolved, now)
-        }
-        logger.v("YouTubeAvatar", "Resolved avatar for videoId=$cleanVideoId -> ${resolved ?: "null"}")
-        return resolved
     }
 
     /** Fallback: fetches the canonical channel URL if available and extracts a `yt3.*` avatar URL. */
@@ -117,23 +141,24 @@ class YouTubeChannelAvatarResolver(
         } ?: return null
 
         return try {
-            val html = client.get(targetUrl) {
+            val response = client.get(targetUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
+            }
+            if (response.status.value !in 200..299) return null
 
+            val html = response.bodyAsText()
             val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
             YouTubeChannelAvatarLookup.AVATAR_URL_REGEX.findAll(cleaned)
-                .map { it.value.trimEnd(',', ';', '"', '\'', ')') }
+                .map { it.value.trimEnd(*TRAILING_PUNCTUATION) }
                 .firstOrNull { candidate ->
-                    // Prefer channel profile/avatar images over banner/header assets.
                     val lower = candidate.lowercase()
-                    (!lower.contains("=w") ||
+                    !lower.contains("=w") ||
                         lower.contains("s176-") ||
                         lower.contains("s160-") ||
                         lower.contains("s240-") ||
                         lower.contains("s800-") ||
-                        lower.contains("c-k-c0x00ffffff-no-rj"))
+                        lower.contains("c-k-c0x00ffffff-no-rj")
                 }
         } catch (e: CancellationException) {
             throw e
@@ -149,13 +174,15 @@ class YouTubeChannelAvatarResolver(
     }
 
     private fun putBounded(key: String, url: String, nowMs: Long) {
-        if (avatarCache.size >= maxEntries) {
+        val safeMax = maxEntries.coerceAtLeast(1)
+        if (avatarCache.size >= safeMax) {
             val expiredKeys = avatarCache.entries
                 .filter { nowMs - it.value.cachedAtMs > cacheTtlMs }
                 .map { it.key }
             expiredKeys.forEach { avatarCache.remove(it) }
-            if (avatarCache.size >= maxEntries) {
-                avatarCache.keys.firstOrNull()?.let { avatarCache.remove(it) }
+            while (avatarCache.size >= safeMax) {
+                val oldestKey = avatarCache.entries.minByOrNull { it.value.cachedAtMs }?.key ?: break
+                avatarCache.remove(oldestKey)
             }
         }
         avatarCache[key] = CachedAvatar(url, nowMs)

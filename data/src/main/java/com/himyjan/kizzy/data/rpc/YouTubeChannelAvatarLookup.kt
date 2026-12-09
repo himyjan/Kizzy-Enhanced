@@ -1,21 +1,20 @@
 package com.himyjan.kizzy.data.rpc
 
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
-import io.ktor.client.request.get
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Resolves a YouTube channel avatar URL (`yt3.ggpht.com` / `yt3.googleusercontent.com`)
@@ -29,11 +28,15 @@ import kotlinx.serialization.json.jsonPrimitive
 object YouTubeChannelAvatarLookup {
 
     private const val INNERTUBE_PLAYER_URL = "https://www.youtube.com/youtubei/v1/player"
+    private const val CHANNEL_URL_PREFIX = "https://www.youtube.com/channel/"
+
     private const val DESKTOP_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/124.0.0.0 Safari/537.36"
+    private const val ANDROID_CLIENT_VERSION = "19.29.37"
+    private const val ANDROID_CLIENT_NAME_HEADER = "3" // InnerTube client ID for ANDROID
     private const val ANDROID_USER_AGENT =
-        "com.google.android.youtube/19.29.37 (Linux; U; Android 14; en_US) gzip"
+        "com.google.android.youtube/$ANDROID_CLIENT_VERSION (Linux; U; Android 14; en_US) gzip"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -43,13 +46,17 @@ object YouTubeChannelAvatarLookup {
     )
 
     // Matches explicit channel IDs (UC...) in JSON or HTML payloads.
-    private val CHANNEL_ID_REGEX = Regex("""(?:"externalChannelId"|"channelId"|"/channel/")\s*:?\s*"?(UC[A-Za-z0-9_-]{20,})""")
+    private val CHANNEL_ID_REGEX = Regex(
+        """(?:"externalChannelId"|"channelId"|"/channel/")\s*:?\s*"?(UC[A-Za-z0-9_-]{20,})""",
+    )
 
     private val INVALID_AVATAR_PATH_MARKERS = listOf(
         "default_avatar",
         "anonymous",
         "no_profile",
     )
+
+    private val TRAILING_PUNCTUATION = charArrayOf(',', ';', '"', '\'', ')', ']', '\\')
 
     /**
      * Attempts InnerTube player lookup first, then falls back to watch/channel HTML parsing.
@@ -64,7 +71,9 @@ object YouTubeChannelAvatarLookup {
 
         // 1. Primary path: InnerTube /youtubei/v1/player JSON.
         try {
-            lookupViaInnerTube(client, cleanId)?.let { return sanitizeAvatarUrl(it) }
+            lookupViaInnerTube(client, cleanId)?.let { candidate ->
+                sanitizeAvatarUrl(candidate)?.let { return it }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -73,7 +82,7 @@ object YouTubeChannelAvatarLookup {
 
         // 2. Fallback path: Watch page HTML (and /channel/<id> if a channel ID is found).
         return try {
-            lookupViaWatchAndChannelHtml(client, cleanId)?.let { sanitizeAvatarUrl(it) }
+            lookupViaWatchAndChannelHtml(client, cleanId)?.let(::sanitizeAvatarUrl)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -91,7 +100,7 @@ object YouTubeChannelAvatarLookup {
               "context": {
                 "client": {
                   "clientName": "ANDROID",
-                  "clientVersion": "19.29.37",
+                  "clientVersion": "$ANDROID_CLIENT_VERSION",
                   "androidSdkVersion": 34,
                   "hl": "en",
                   "gl": "US"
@@ -103,18 +112,26 @@ object YouTubeChannelAvatarLookup {
             }
         """.trimIndent()
 
-        val rawBody = client.post(INNERTUBE_PLAYER_URL) {
+        val response = client.post(INNERTUBE_PLAYER_URL) {
             contentType(ContentType.Application.Json)
             header("User-Agent", ANDROID_USER_AGENT)
             header("X-Goog-Api-Format-Version", "2")
+            header("X-YouTube-Client-Name", ANDROID_CLIENT_NAME_HEADER)
+            header("X-YouTube-Client-Version", ANDROID_CLIENT_VERSION)
             setBody(payload)
-        }.bodyAsText()
+        }
+        if (response.status.value !in 200..299) return null
 
-        val root = try {
-            json.parseToJsonElement(rawBody).jsonObject
+        val rawBody = response.bodyAsText()
+        if (rawBody.isBlank()) return null
+
+        val rootElement = try {
+            json.parseToJsonElement(rawBody)
         } catch (_: Exception) {
             return extractAvatarFromRawText(rawBody)
         }
+
+        val root = rootElement as? JsonObject ?: return extractAvatarFromRawText(rawBody)
 
         // Prefer structured thumbnail fields in microformat / videoDetails if present.
         extractAvatarFromJsonNode(root["microformat"])?.let { return it }
@@ -132,22 +149,25 @@ object YouTubeChannelAvatarLookup {
         videoId: String,
     ): String? {
         val watchUrl = YouTubeResolver.watchUrl(videoId)
-        val watchHtml = client.get(watchUrl) {
+        val watchResponse = client.get(watchUrl) {
             header("User-Agent", DESKTOP_USER_AGENT)
             header("Accept-Language", "en-US,en;q=0.9")
-        }.bodyAsText()
+        }
+        if (watchResponse.status.value !in 200..299) return null
 
+        val watchHtml = watchResponse.bodyAsText()
         extractAvatarFromRawText(watchHtml)?.let { return it }
 
         val channelId = CHANNEL_ID_REGEX.find(watchHtml.replace("\\/", "/"))?.groupValues?.getOrNull(1)
             ?: return null
 
-        val channelHtml = client.get("https://www.youtube.com/channel/$channelId") {
+        val channelResponse = client.get("$CHANNEL_URL_PREFIX$channelId") {
             header("User-Agent", DESKTOP_USER_AGENT)
             header("Accept-Language", "en-US,en;q=0.9")
-        }.bodyAsText()
+        }
+        if (channelResponse.status.value !in 200..299) return null
 
-        return extractAvatarFromRawText(channelHtml)
+        return extractAvatarFromRawText(channelResponse.bodyAsText())
     }
 
     private fun extractAvatarFromJsonNode(element: JsonElement?): String? {
@@ -158,35 +178,27 @@ object YouTubeChannelAvatarLookup {
     private fun findAvatarUrlInJsonElement(element: JsonElement): String? {
         return when (element) {
             is JsonObject -> {
-                // Check explicit thumbnail/avatar arrays first.
+                // Check explicit thumbnail/avatar/icon branches first before scanning other fields.
                 for ((key, value) in element) {
                     val lowerKey = key.lowercase()
                     if ("avatar" in lowerKey || "thumbnail" in lowerKey || "icon" in lowerKey) {
                         findAvatarUrlInJsonElement(value)?.let { return it }
                     }
                 }
-                // Otherwise scan child entries.
                 for ((_, value) in element) {
                     findAvatarUrlInJsonElement(value)?.let { return it }
                 }
                 null
             }
-            else -> {
-                // Handle JsonArray or JsonPrimitive safely.
-                runCatching {
-                    element.jsonArray.firstNotNullOfOrNull(::findAvatarUrlInJsonElement)
-                }.getOrNull() ?: runCatching {
-                    element.jsonPrimitive.contentOrNull
-                        ?.takeIf(::looksLikeChannelAvatarUrl)
-                }.getOrNull()
-            }
+            is JsonArray -> element.firstNotNullOfOrNull(::findAvatarUrlInJsonElement)
+            is JsonPrimitive -> element.contentOrNull?.takeIf(::looksLikeChannelAvatarUrl)
         }
     }
 
     private fun extractAvatarFromRawText(text: String): String? {
-        val normalized = text.replace("\\/", "/").replace("&amp;", "&")
+        val normalized = normalizeRawUrlText(text)
         return AVATAR_URL_REGEX.findAll(normalized)
-            .map { it.value.trimEnd(',', ';', '"', '\'', ')', ']') }
+            .map { it.value.trimEnd(*TRAILING_PUNCTUATION) }
             .firstOrNull(::looksLikeChannelAvatarUrl)
     }
 
@@ -196,19 +208,21 @@ object YouTubeChannelAvatarLookup {
         if (!("yt3.ggpht.com" in lower || "yt3.googleusercontent.com" in lower)) return false
         if (INVALID_AVATAR_PATH_MARKERS.any { it in lower }) return false
 
-        // Channel avatars commonly use square sizing parameters like `=s88-...`, `=s176-...`, or `=s800-...`,
-        // whereas wide channel banners often use `=w1060-...` or `=w2120-...`.
-        val isWideBanner = Regex("""[=/]w\d{3,}""").containsMatchIn(lower) &&
-            !Regex("""[=/]s\d{2,4}""").containsMatchIn(lower)
-        return !isWideBanner
+        // Reject explicit banner dimensions unless a square sizing token (`=s...`) is also present.
+        val hasExplicitWidth = Regex("""[=/]w\d{3,}""").containsMatchIn(lower)
+        val hasSquareSizing = Regex("""[=/]s\d{2,4}""").containsMatchIn(lower)
+        return !(hasExplicitWidth && !hasSquareSizing)
     }
 
+    private fun normalizeRawUrlText(raw: String): String = raw
+        .replace("\\/", "/")
+        .replace("\\u0026", "&")
+        .replace("&amp;", "&")
+
     private fun sanitizeAvatarUrl(rawUrl: String): String? {
-        val cleaned = rawUrl
-            .replace("\\/", "/")
-            .replace("&amp;", "&")
+        val cleaned = normalizeRawUrlText(rawUrl)
             .trim()
-            .trimEnd(',', ';', '"', '\'', ')', ']')
+            .trimEnd(*TRAILING_PUNCTUATION)
         return cleaned.takeIf(::looksLikeChannelAvatarUrl)
     }
 }

@@ -90,7 +90,6 @@ object YouTubeResolver {
     private const val NEGATIVE_CACHE_TTL_MS = 2L * 60L * 1_000L
     private const val POSITIVE_CACHE_TTL_MS = 30L * 60L * 1_000L
 
-    // IntRange cannot be `const val` in Kotlin; use `val` for range checks.
     private val VIDEO_ID_LENGTH_RANGE: IntRange = MIN_VIDEO_ID_LENGTH..MAX_VIDEO_ID_LENGTH
     private val HANDLE_LENGTH_RANGE: IntRange = MIN_HANDLE_LENGTH..MAX_HANDLE_LENGTH
 
@@ -99,13 +98,12 @@ object YouTubeResolver {
     private val LEGACY_CHANNEL_MARKERS = listOf("/c/", "/user/")
 
     // Matches "videoId":"ID" and escaped variants (\"videoId\":\"ID\") inside ytInitialData payloads.
-    private val VIDEO_ID_PATTERN = Regex("""\\?"videoId\\?":\\?"([A-Za-z0-9_-]{11})\\?"""")
+    private val VIDEO_ID_PATTERN = Regex("""\\?"videoId\\?":\\?"([A-Za-z0-9_-]{10,12})\\?"""")
 
     // Matches channel IDs in both JSON payloads and HTML meta/itemprop attributes.
     private val CHANNEL_ID_PATTERN =
-        Regex("""(?:"channelId"\s*:\s*"|itemprop=["']channelId["']\s+content=["'])(UC[A-Za-z0-9_-]{22})""")
+        Regex("""(?:"channelId"\s*:\s*"|itemprop=["']channelId["']\s+content=["'])(UC[A-Za-z0-9_-]{20,})""")
 
-    // Desktop User-Agent + consent cookie avoids consent/interstitial shells that omit ytInitialData.
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/124.0.0.0 Safari/537.36"
@@ -144,7 +142,7 @@ object YouTubeResolver {
 
     // Pre-compiled and ordered from most specific (channel owner avatar) to broader fallbacks.
     private val CHANNEL_AVATAR_REGEXES: List<Regex> = listOf(
-        Regex(""""avatar"\s*:\s*\{[\s\S]{0,500}?"url"\s*:\s*"(https://yt3[^"]+)"[\s\S]{0,500}?"a11yLabel"\s*:\s*"Go to channel"""),
+        Regex(""""avatar"\s*:\s*\{[\s\S]{0,500}?"url"\s*:\s*"(https://yt3[^"]+)"[\s\S]{0,500}?"a11yLabel"\s*:\s*"Go to channel""""),
         Regex(""""avatarViewModel"\s*:\s*\{[\s\S]{0,300}?"sources"\s*:\s*\[\{\s*"url"\s*:\s*"(https://yt3[^"]+)""""),
         Regex("""avatar[\s\S]{0,300}?(https://yt3[^"]+)"""),
     )
@@ -154,9 +152,6 @@ object YouTubeResolver {
     private val HANDLE_REGEX = Regex("^[A-Za-z0-9._-]+$")
     private val COLLAB_SEPARATOR_REGEX = Regex("""\b(feat\.?|ft\.?|x|vs\.?)\b|[&,]""", RegexOption.IGNORE_CASE)
 
-    /**
-     * Evicts expired entries and enforces a hard entry cap so caches stay bounded over long sessions.
-     */
     private fun <K, V> pruneIfNeeded(
         map: ConcurrentHashMap<K, TimedEntry<V>>,
         ttlMs: Long,
@@ -234,8 +229,6 @@ object YouTubeResolver {
      * - Video -> `https://youtu.be/<id>` (only when the video ID is valid)
      * - Channel -> `https://www.youtube.com/channel/<id>` or `https://www.youtube.com/@<handle>`
      * - Playlist -> `https://www.youtube.com/playlist?list=<id>`
-     *
-     * Returns `null` when a `youtu.be` URL is missing a valid video ID or malformed.
      */
     fun toRpcUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
@@ -244,7 +237,6 @@ object YouTubeResolver {
 
         val unwrapped = unwrapYmusicUrl(trimmed)
 
-        // Check video ID first; reject malformed youtu.be URLs rather than emitting broken links.
         extractVideoId(unwrapped)?.let { id ->
             if (isValidVideoId(id)) return "$SHORT_URL_PREFIX$id"
         }
@@ -264,9 +256,6 @@ object YouTubeResolver {
         return null
     }
 
-    /**
-     * Returns `true` when [url] targets the `youtu.be` short domain without a valid video ID.
-     */
     private fun isMalformedShortUrl(url: String): Boolean {
         val candidate = normalizeScheme(url.trim())
         val host = runCatching { URI(candidate).host?.lowercase() }.getOrNull() ?: return false
@@ -283,29 +272,22 @@ object YouTubeResolver {
                 it.startsWith("http://", ignoreCase = true)
         }
 
-    /**
-     * Resolves a direct, non-search URL from a raw link or explicit identifier.
-     */
     private fun directUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
         val trimmed = url.trim()
         if (isBareChannelId(trimmed)) return channelUrl(trimmed)
         if (isValidVideoId(trimmed)) return "$SHORT_URL_PREFIX$trimmed"
 
-        // Only treat explicit `@` prefixes as handles so arbitrary artist names are never guessed.
         if (trimmed.startsWith("@")) {
             val handle = trimmed.removePrefix("@")
             if (isValidHandle(handle)) return "$HANDLE_URL_PREFIX$handle"
         }
 
-        // If a youtu.be URL is malformed, return null immediately instead of falling through.
         if (isMalformedShortUrl(trimmed)) return null
 
         toRpcUrl(trimmed)?.let { return sanitizeHttpsUrl(it) }
 
         val plain = sanitizeHttpsUrl(trimmed) ?: return null
-        // Reject all search/results pages (query-based or path-based) — they are not
-        // direct media links and should never be used as Discord activity URLs.
         val lower = plain.lowercase()
         if (lower.contains("/results?") ||
             lower.contains("/search?") ||
@@ -329,28 +311,18 @@ object YouTubeResolver {
             value.startsWith(CHANNEL_ID_PREFIX) &&
             value.substring(CHANNEL_ID_PREFIX.length).all { it.isLetterOrDigit() || it == '_' || it == '-' }
 
-    /**
-     * Returns the highest-priority direct media URL across [mediaUrl], [albumUrl], and [channelUrl].
-     */
     fun primaryMediaUrl(mediaUrl: String?, albumUrl: String?, channelUrl: String?): String? =
         directUrl(mediaUrl) ?: directUrl(albumUrl) ?: directUrl(channelUrl)
 
-    /**
-     * Returns the highest-priority direct cover/image link across [albumUrl], [playlistUrl], and [mediaUrl].
-     */
     fun largeImageUrl(
         mediaUrl: String?,
         albumUrl: String?,
         playlistUrl: String?,
     ): String? = directUrl(albumUrl) ?: directUrl(playlistUrl) ?: directUrl(mediaUrl)
 
-    /**
-     * Extracts and validates the video ID from a `youtu.be/<id>` URL.
-     */
     private fun extractShortVideoId(url: String): String? {
         if (!url.contains("youtu.be/", ignoreCase = true)) return null
-        val afterShort = url.substringAfterLast("youtu.be/", "")
-            .trimStart('/')
+        val afterShort = url.substringAfterLast("youtu.be/", "").trimStart('/')
         val candidate = afterShort
             .substringBefore('?')
             .substringBefore('&')
@@ -512,12 +484,13 @@ object YouTubeResolver {
         val encoded = withContext(Dispatchers.IO) {
             URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         }
-        val body = client.get("$SEARCH_URL_PREFIX$encoded") {
+        val response = client.get("$SEARCH_URL_PREFIX$encoded") {
             headers.append("User-Agent", USER_AGENT)
             headers.append("Accept-Language", "en-US,en;q=0.9")
-        }.bodyAsText()
-
-        return VIDEO_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)
+        }
+        if (response.status.value !in 200..299) return null
+        val body = response.bodyAsText()
+        return VIDEO_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
     }
 
     /**
@@ -575,12 +548,13 @@ object YouTubeResolver {
 
     private suspend fun lookupChannelId(videoId: String): String? =
         try {
-            val body = client.get(watchUrl(videoId)) {
+            val response = client.get(watchUrl(videoId)) {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
                 headers.append("Cookie", CONSENT_COOKIE)
-            }.bodyAsText()
-            CHANNEL_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)
+            }
+            if (response.status.value !in 200..299) null
+            else CHANNEL_ID_PATTERN.find(response.bodyAsText())?.groupValues?.getOrNull(1)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -590,10 +564,6 @@ object YouTubeResolver {
     /**
      * Looks up a YouTube channel avatar URL (`yt3.ggpht.com` / `yt3.googleusercontent.com`)
      * for [videoId] using InnerTube first and falling back to watch/channel HTML parsing.
-     *
-     * Delegates to [YouTubeChannelAvatarLookup.lookupChannelAvatar], which reuses the shared
-     * [HttpClient] ([client]) unless overridden via [attachClient]. Returns `null` cleanly
-     * when no avatar can be resolved or the request is cancelled.
      */
     suspend fun lookupChannelAvatar(
         videoId: String,
@@ -611,15 +581,22 @@ object YouTubeResolver {
         getCached(channelAvatarCache, cleanUrl, AVATAR_CACHE_TTL_MS)?.let { return it }
 
         return try {
-            val body = client.get(cleanUrl) {
+            val response = client.get(cleanUrl) {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
                 headers.append("Cookie", CONSENT_COOKIE)
-            }.bodyAsText()
+            }
+            if (response.status.value !in 200..299) {
+                putCached(channelAvatarCache, cleanUrl, null, NEGATIVE_CACHE_TTL_MS)
+                return null
+            }
+
+            val body = response.bodyAsText()
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: body length=${body.length}")
 
             val matched = extractAvatarFromHtml(body)
-            putCached(channelAvatarCache, cleanUrl, matched, AVATAR_CACHE_TTL_MS)
+            val ttl = if (matched != null) AVATAR_CACHE_TTL_MS else NEGATIVE_CACHE_TTL_MS
+            putCached(channelAvatarCache, cleanUrl, matched, ttl)
             if (matched == null) {
                 Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: no pattern matched")
             }
@@ -637,7 +614,7 @@ object YouTubeResolver {
             val unescaped = rawAvatar
                 .replace("\\/", "/")
                 .replace("\\u0026", "&")
-            // Normalize size suffix on yt3 CDN URLs so external clients receive a valid image size.
+                .trimEnd(',', ';', '"', '\'', ')', ']')
             val baseUrl = unescaped.substringBefore('=')
             return if (baseUrl.contains("yt3.", ignoreCase = true)) {
                 "$baseUrl$AVATAR_SIZE_SUFFIX"
@@ -658,18 +635,12 @@ object YouTubeResolver {
         return decoded.trimEnd('/')
     }
 
-    /**
-     * Builds a URL-encoded YouTube search URL for [query].
-     */
     @Suppress("unused")
     fun searchUrl(query: String): String {
         val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         return "$SEARCH_URL_PREFIX$encoded"
     }
 
-    /**
-     * Normalizes raw title, artist, channel, and uploader fields into [NormalizedYouTubeMeta].
-     */
     @Suppress("unused")
     fun normalizeYouTubeMetadata(
         rawTitle: String?,
@@ -701,14 +672,6 @@ object YouTubeResolver {
 
     private fun normalizeScheme(value: String): String =
         if (value.contains("://")) value else "https://$value"
-
-    private fun segmentAfter(source: String, marker: String): String =
-        source.substringAfter(marker, "")
-            .substringBefore('/')
-            .substringBefore('?')
-            .substringBefore('&')
-            .substringBefore('#')
-            .trim()
 
     private fun segmentAfterIgnoreCase(source: String, marker: String): String {
         val idx = source.indexOf(marker, ignoreCase = true)
