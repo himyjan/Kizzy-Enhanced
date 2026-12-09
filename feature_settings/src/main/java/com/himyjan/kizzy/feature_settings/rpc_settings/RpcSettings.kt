@@ -1,6 +1,5 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
-import com.himyjan.kizzy.domain.interfaces.LogTags
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -9,12 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
-import com.himyjan.kizzy.data.rpc.MultiRpcManager
-import com.himyjan.kizzy.data.utils.uriToFile
-import com.himyjan.kizzy.domain.repository.KizzyRepository
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,15 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,8 +51,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.himyjan.kizzy.data.BuildConfig.ENABLE_GATEWAY_RPC
 import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.data.utils.uriToFile
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcButtons
+import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
@@ -76,17 +66,19 @@ import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_SECRET
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFM
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
 import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
-import com.himyjan.kizzy.feature_settings.rpc_settings.ListenBrainzTokenSetupSection
-import com.himyjan.kizzy.feature_settings.rpc_settings.ListenBrainzViewModel
 import com.himyjan.kizzy.preference.Prefs
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.RpcField
 import com.himyjan.kizzy.ui.components.SettingItem
 import com.himyjan.kizzy.ui.components.Subtitle
 import com.himyjan.kizzy.ui.components.dialog.SingleChoiceItem
 import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -100,9 +92,14 @@ private val rpcJson = Json {
     coerceInputValues = true
 }
 
-/** How long to wait for the installed Discord app's Binder handshake. */
+/** Timeout waiting for Discord's local Binder RPC handshake/READY during login. */
 private const val LOCAL_LOGIN_TIMEOUT_MS = 15_000L
 
+/**
+ * RPC settings screen managing connection transport (OAuth2, Local Binder IPC, or Gateway),
+ * multi-session app slots, cover art defaults, buttons, and Last.fm / Libre.fm / ListenBrainz
+ * scrobbler integrations.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RpcSettings(
@@ -120,6 +117,8 @@ fun RpcSettings(
     val rpcAppAuthorizedToast2 = stringResource(R.string.rpc_app_authorized_toast, "2")
     val rpcAppAuthorizedToast3 = stringResource(R.string.rpc_app_authorized_toast, "3")
     val scope = rememberCoroutineScope()
+
+    var isAuthorizingOAuth by remember { mutableStateOf(false) }
     var isLowResIconsEnabled by remember { mutableStateOf(Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) }
     var autoCheckUpdateEnabled by remember { mutableStateOf(Prefs[Prefs.AUTO_CHECK_UPDATE, true]) }
     var useImgur by remember { mutableStateOf(Prefs[Prefs.USE_IMGUR, false]) }
@@ -140,7 +139,9 @@ fun RpcSettings(
 
     val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap())
     var connectionMethod by remember(prefsMap) {
-        mutableStateOf(prefsMap[Prefs.RPC_CONNECTION_METHOD] as? String ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2)
+        mutableStateOf(
+            prefsMap[Prefs.RPC_CONNECTION_METHOD] as? String ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2,
+        )
     }
 
     val kizzyRepository: KizzyRepository = remember {
@@ -175,7 +176,7 @@ fun RpcSettings(
         mutableStateOf(
             runCatching {
                 rpcJson.decodeFromString<RpcButtons>(Prefs[Prefs.RPC_BUTTONS_DATA, "{}"])
-            }.getOrDefault(RpcButtons())
+            }.getOrDefault(RpcButtons()),
         )
     }
     var customActivityStatus by remember {
@@ -225,10 +226,40 @@ fun RpcSettings(
 
     val listenBrainzViewModel = hiltViewModel<ListenBrainzViewModel>()
 
-    // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
+    fun launchOAuthSlot(slot: String, onSuccessToast: (() -> Unit)? = null) {
+        if (isAuthorizingOAuth) return
+        val currentActivity = activity
+        if (currentActivity == null) {
+            oauth2Error = "No active Activity context"
+            return
+        }
+        isAuthorizingOAuth = true
+        oauth2Error = ""
+        scope.launch {
+            try {
+                val result = discordAuth.authorize(currentActivity, slot)
+                Log.d(
+                    LogTags.SETTINGS,
+                    "OAuth2 slot $slot authorized: access_len=${result.accessToken.length}, refresh_len=${result.refreshToken.length}, expires_in=${result.expiresInSec}s",
+                )
+                oauth2Error = ""
+                onSuccessToast?.invoke()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
+                oauth2Error = e.message ?: authorizationFailedMessage
+                Log.e(LogTags.SETTINGS, "OAuth2 authorization failed for slot $slot", e)
+            } catch (e: Exception) {
+                oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
+                Log.e(LogTags.SETTINGS, "OAuth2 unexpected failure for slot $slot", e)
+            } finally {
+                isAuthorizingOAuth = false
+            }
+        }
+    }
+
     Scaffold(
-        modifier = Modifier
-                .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -241,12 +272,12 @@ fun RpcSettings(
                     IconButton(onClick = onBackPressed) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_back),
-                            contentDescription = null
+                            contentDescription = null,
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { paddingValues ->
         LazyColumn(modifier = Modifier.padding(paddingValues)) {
             item(key = "general_settings") {
@@ -271,7 +302,8 @@ fun RpcSettings(
                 }
                 SettingItem(
                     title = stringResource(id = R.string.rpc_connection_method),
-                    description = stringResource(id = R.string.rpc_connection_method_desc) + "  •  " + stringResource(R.string.currently_using, currentMethod),
+                    description = stringResource(id = R.string.rpc_connection_method_desc) +
+                            "  •  " + stringResource(R.string.currently_using, currentMethod),
                     icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
                     showConnectionMethodDialog = true
@@ -280,7 +312,8 @@ fun RpcSettings(
             item(key = "oauth2_client_id") {
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
-                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (discordOAuth2ClientId.isNotEmpty()) "  •  $discordOAuth2ClientId" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) +
+                            (if (discordOAuth2ClientId.isNotEmpty()) "  •  $discordOAuth2ClientId" else "  •  (" + stringResource(R.string.optional) + ")"),
                     icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     discordOAuth2ClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
@@ -296,35 +329,18 @@ fun RpcSettings(
                 AnimatedVisibility(visible = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
                     SettingItem(
                         title = stringResource(id = R.string.discord_oauth2_authorize),
-                        description = stringResource(id = R.string.discord_oauth2_authorize_desc)
-                                + if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
+                        description = stringResource(id = R.string.discord_oauth2_authorize_desc) +
+                                if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
-                        val currentActivity = activity
-                        if (currentActivity == null) {
-                            oauth2Error = "No active Activity context"
-                            return@SettingItem
-                        }
-                        oauth2Error = ""
-                        scope.launch {
-                            try {
-                                val result = discordAuth.authorize(currentActivity)
-                                Log.d(LogTags.SETTINGS, "OAuth2 authorized: bearer_token len=${result.accessToken.length}, refresh_token len=${result.refreshToken.length}, expires_in=${result.expiresInSec}s")
-                                gatewayTokenMode = true
-                                showUserLogin = true
-                                oauth2Error = ""
-                                Toast.makeText(
-                                    context,
-                                    "Discord OAuth2 authorized. Now log in to capture your account token.",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                                oauth2Error = e.message ?: authorizationFailedMessage
-                                Log.e(LogTags.SETTINGS, "OAuth2 authorization failed", e)
-                            } catch (e: Exception) {
-                                oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
-                                Log.e(LogTags.SETTINGS, "OAuth2 authorization unexpected failure", e)
-                            }
+                        launchOAuthSlot(slot = "1") {
+                            gatewayTokenMode = true
+                            showUserLogin = true
+                            Toast.makeText(
+                                context,
+                                "Discord OAuth2 authorized. Now log in to capture your account token.",
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         }
                     }
                 }
@@ -333,7 +349,8 @@ fun RpcSettings(
                 val appId2 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, ""]
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
-                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId2.isNotEmpty()) "  •  $appId2" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) +
+                            (if (appId2.isNotEmpty()) "  •  $appId2" else "  •  (" + stringResource(R.string.optional) + ")"),
                     icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     editingClientId2 = appId2
@@ -344,7 +361,8 @@ fun RpcSettings(
                 val appId3 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, ""]
                 SettingItem(
                     title = stringResource(id = R.string.discord_oauth2_client_id),
-                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) + (if (appId3.isNotEmpty()) "  •  $appId3" else "  •  (" + stringResource(R.string.optional) + ")"),
+                    description = stringResource(id = R.string.discord_oauth2_client_id_desc) +
+                            (if (appId3.isNotEmpty()) "  •  $appId3" else "  •  (" + stringResource(R.string.optional) + ")"),
                     icon = ImageVector.vectorResource(R.drawable.ic_person),
                 ) {
                     editingClientId3 = appId3
@@ -361,7 +379,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_rpc_board_open),
                     description = stringResource(id = R.string.custom_rpc_board_open_desc),
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_custom_rpc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_custom_rpc),
                 ) {
                     navigateToCustomRpcBoardScreen?.invoke()
                 }
@@ -383,22 +401,17 @@ fun RpcSettings(
                 val appId2 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, "1573725984845201438"]
                 val enabled2 = Prefs[Prefs.RPC_SESSION_2_ENABLED, false]
                 SettingItem(
-                    title = stringResource(R.string.rpc_app_title, "2") + (if (enabled2) "  (" + stringResource(R.string.state_on) + ")" else ""),
-                    description = if (token2.isNotEmpty()) stringResource(R.string.authorized_app, appId2) else stringResource(R.string.tap_to_authorize_app, appId2),
+                    title = stringResource(id = R.string.rpc_app_title, "2") +
+                            (if (enabled2) "  (" + stringResource(R.string.state_on) + ")" else ""),
+                    description = if (token2.isNotEmpty()) {
+                        stringResource(R.string.authorized_app, appId2)
+                    } else {
+                        stringResource(R.string.tap_to_authorize_app, appId2)
+                    },
                     icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
-                    val currentActivity = activity ?: return@SettingItem
-                    oauth2Error = ""
-                    scope.launch {
-                        try {
-                            val result = discordAuth.authorize(currentActivity, "2")
-                            Log.d(LogTags.SETTINGS, "OAuth2 slot 2 authorized: len=${result.accessToken.length}")
-                            Toast.makeText(context, rpcAppAuthorizedToast2, Toast.LENGTH_SHORT).show()
-                        } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                            oauth2Error = e.message ?: authorizationFailedMessage
-                        } catch (e: Exception) {
-                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
-                        }
+                    launchOAuthSlot(slot = "2") {
+                        Toast.makeText(context, rpcAppAuthorizedToast2, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -407,22 +420,17 @@ fun RpcSettings(
                 val appId3 = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, "1573728208854065293"]
                 val enabled3 = Prefs[Prefs.RPC_SESSION_3_ENABLED, false]
                 SettingItem(
-                    title = stringResource(R.string.rpc_app_title, "3") + (if (enabled3) "  (" + stringResource(R.string.state_on) + ")" else ""),
-                    description = if (token3.isNotEmpty()) stringResource(R.string.authorized_app, appId3) else stringResource(R.string.tap_to_authorize_app, appId3),
+                    title = stringResource(id = R.string.rpc_app_title, "3") +
+                            (if (enabled3) "  (" + stringResource(R.string.state_on) + ")" else ""),
+                    description = if (token3.isNotEmpty()) {
+                        stringResource(R.string.authorized_app, appId3)
+                    } else {
+                        stringResource(R.string.tap_to_authorize_app, appId3)
+                    },
                     icon = ImageVector.vectorResource(R.drawable.ic_info),
                 ) {
-                    val currentActivity = activity ?: return@SettingItem
-                    oauth2Error = ""
-                    scope.launch {
-                        try {
-                            val result = discordAuth.authorize(currentActivity, "3")
-                            Log.d(LogTags.SETTINGS, "OAuth2 slot 3 authorized: len=${result.accessToken.length}")
-                            Toast.makeText(context, rpcAppAuthorizedToast3, Toast.LENGTH_SHORT).show()
-                        } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
-                            oauth2Error = e.message ?: authorizationFailedMessage
-                        } catch (e: Exception) {
-                            oauth2Error = resources.getString(R.string.unexpected_error, e.message ?: "")
-                        }
+                    launchOAuthSlot(slot = "3") {
+                        Toast.makeText(context, rpcAppAuthorizedToast3, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -440,30 +448,34 @@ fun RpcSettings(
             item(key = "rpc_default_cover_art_large") {
                 var defaultLargeCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""]) }
                 val pickLargeCoverArt = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.PickVisualMedia()
+                    contract = ActivityResultContracts.PickVisualMedia(),
                 ) { uri ->
-                    uri?.let {
+                    uri?.let { pickedUri ->
                         scope.launch {
-                            val file = withContext(Dispatchers.IO) { context.uriToFile(it) }
-                            val uploaded = file?.let { f ->
-                                kizzyRepository.uploadImage(f)
+                            val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
+                            try {
+                                val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
+                                if (!uploaded.isNullOrBlank()) {
+                                    defaultLargeCoverArt = uploaded
+                                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = uploaded
+                                    Toast.makeText(
+                                        context,
+                                        R.string.default_cover_art_uploaded,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.default_cover_art_upload_failed,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } finally {
+                                file?.delete()
                             }
-                            file?.delete()
-                            if (uploaded?.isNotBlank() == true) {
-                                defaultLargeCoverArt = uploaded.orEmpty()
-                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = uploaded.orEmpty()
-                                Toast.makeText(
-                                    context,
-                                    R.string.default_cover_art_uploaded,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    R.string.default_cover_art_upload_failed,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }                        }
+                        }
                     }
                 }
                 RpcField(
@@ -471,14 +483,18 @@ fun RpcSettings(
                     label = R.string.rpc_default_cover_art_large,
                     trailingIcon = {
                         IconButton(
-                            onClick = { pickLargeCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
+                            onClick = {
+                                pickLargeCoverArt.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")),
+                                )
+                            },
                         ) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_image),
-                                contentDescription = "Pick image"
+                                contentDescription = "Pick image",
                             )
                         }
-                    }
+                    },
                 ) {
                     defaultLargeCoverArt = it
                     Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = defaultLargeCoverArt
@@ -487,29 +503,32 @@ fun RpcSettings(
             item(key = "rpc_default_cover_art_small") {
                 var defaultSmallCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""]) }
                 val pickSmallCoverArt = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.PickVisualMedia()
+                    contract = ActivityResultContracts.PickVisualMedia(),
                 ) { uri ->
-                    uri?.let {
+                    uri?.let { pickedUri ->
                         scope.launch {
-                            val file = withContext(Dispatchers.IO) { context.uriToFile(it) }
-                            val uploaded = file?.let { f ->
-                                kizzyRepository.uploadImage(f)
-                            }
-                            file?.delete()
-                            if (uploaded?.isNotBlank() == true) {
-                                defaultSmallCoverArt = uploaded.orEmpty()
-                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = uploaded.orEmpty()
-                                Toast.makeText(
-                                    context,
-                                    R.string.default_cover_art_uploaded,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    R.string.default_cover_art_upload_failed,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                            val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
+                            try {
+                                val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
+                                if (!uploaded.isNullOrBlank()) {
+                                    defaultSmallCoverArt = uploaded
+                                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = uploaded
+                                    Toast.makeText(
+                                        context,
+                                        R.string.default_cover_art_uploaded,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.default_cover_art_upload_failed,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } finally {
+                                file?.delete()
                             }
                         }
                     }
@@ -519,14 +538,18 @@ fun RpcSettings(
                     label = R.string.rpc_default_cover_art_small,
                     trailingIcon = {
                         IconButton(
-                            onClick = { pickSmallCoverArt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*"))) }
+                            onClick = {
+                                pickSmallCoverArt.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")),
+                                )
+                            },
                         ) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_image),
-                                contentDescription = "Pick image"
+                                contentDescription = "Pick image",
                             )
                         }
-                    }
+                    },
                 ) {
                     defaultSmallCoverArt = it
                     Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
@@ -570,7 +593,7 @@ fun RpcSettings(
                     SettingItem(
                         title = stringResource(R.string.rpc_buttons),
                         description = stringResource(R.string.rpc_settings_button_configs),
-                        icon = ImageVector.vectorResource(R.drawable.ic_smart_button)
+                        icon = ImageVector.vectorResource(R.drawable.ic_smart_button),
                     ) {
                         showButtonsConfigDialog = true
                     }
@@ -580,7 +603,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.activity_type_label),
                     description = stringResource(id = R.string.custom_activity_type_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_code)
+                    icon = ImageVector.vectorResource(R.drawable.ic_code),
                 ) {
                     showActivityTypeDialog = true
                 }
@@ -589,17 +612,17 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_activity_status),
                     description = stringResource(id = R.string.custom_activity_status_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_do_not_disturb_on)
+                    icon = ImageVector.vectorResource(R.drawable.ic_do_not_disturb_on),
                 ) {
                     showActivityStatusDialog = true
                 }
             }
             item(key = "set_previous_run_config") {
                 PreferenceSwitch(
-                    title = stringResource(R.string.set_previous_run_config_in_custom_rpc),
-                    description = stringResource(R.string.set_previous_run_config_in_custom_rpc_desc),
+                    title = stringResource(id = R.string.set_previous_run_config_in_custom_rpc),
+                    description = stringResource(id = R.string.set_previous_run_config_in_custom_rpc_desc),
                     icon = ImageVector.vectorResource(R.drawable.ic_cached),
-                    isChecked = setLastRunRpcConfigOption
+                    isChecked = setLastRunRpcConfigOption,
                 ) {
                     setLastRunRpcConfigOption = !setLastRunRpcConfigOption
                     Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC] = setLastRunRpcConfigOption
@@ -609,7 +632,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.custom_application_id),
                     description = stringResource(id = R.string.custom_application_id_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_pin)
+                    icon = ImageVector.vectorResource(R.drawable.ic_pin),
                 ) {
                     showApplicationIdDialog = true
                 }
@@ -622,7 +645,7 @@ fun RpcSettings(
                     title = stringResource(id = R.string.use_imgur),
                     description = stringResource(id = R.string.use_imgur_desc),
                     icon = ImageVector.vectorResource(R.drawable.ic_image),
-                    isChecked = useImgur
+                    isChecked = useImgur,
                 ) {
                     useImgur = !useImgur
                     Prefs[Prefs.USE_IMGUR] = useImgur
@@ -633,7 +656,7 @@ fun RpcSettings(
                     SettingItem(
                         title = stringResource(id = R.string.set_imgur_client_id),
                         description = stringResource(id = R.string.set_imgur_client_id_desc),
-                        icon = ImageVector.vectorResource(R.drawable.ic_code)
+                        icon = ImageVector.vectorResource(R.drawable.ic_code),
                     ) {
                         showImgurClientIdDialog = true
                     }
@@ -665,7 +688,7 @@ fun RpcSettings(
                 SettingItem(
                     title = stringResource(id = R.string.delete_saved_icon_urls),
                     description = stringResource(id = R.string.delete_saved_icon_urls_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_delete_forever)
+                    icon = ImageVector.vectorResource(R.drawable.ic_delete_forever),
                 ) {
                     Prefs.removeAsync(Prefs.SAVED_IMAGES)
                     Prefs.removeAsync(Prefs.SAVED_ARTWORK)
@@ -740,7 +763,7 @@ fun RpcSettings(
                     Column {
                         SingleChoiceItem(
                             text = Constants.APP_DIRECTORY,
-                            selected = configsDir == Constants.APP_DIRECTORY
+                            selected = configsDir == Constants.APP_DIRECTORY,
                         ) {
                             configsDir = Constants.APP_DIRECTORY
                             Prefs[Prefs.CONFIGS_DIRECTORY] = configsDir
@@ -748,14 +771,14 @@ fun RpcSettings(
                         }
                         SingleChoiceItem(
                             text = Constants.DOWNLOADS_DIRECTORY,
-                            selected = configsDir == Constants.DOWNLOADS_DIRECTORY
+                            selected = configsDir == Constants.DOWNLOADS_DIRECTORY,
                         ) {
                             configsDir = Constants.DOWNLOADS_DIRECTORY
                             Prefs[Prefs.CONFIGS_DIRECTORY] = configsDir
                             showDirConfigDialog = false
                         }
                     }
-                }
+                },
             )
         }
 
@@ -769,7 +792,7 @@ fun RpcSettings(
                         if (ENABLE_GATEWAY_RPC) {
                             SingleChoiceItem(
                                 text = stringResource(R.string.rpc_connection_method_gateway),
-                                selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                                selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY,
                             ) {
                                 connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
@@ -781,7 +804,7 @@ fun RpcSettings(
                         }
                         SingleChoiceItem(
                             text = stringResource(id = R.string.rpc_connection_method_oauth2),
-                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2,
                         ) {
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
@@ -789,15 +812,14 @@ fun RpcSettings(
                         }
                         SingleChoiceItem(
                             text = stringResource(id = R.string.rpc_connection_method_local),
-                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL
+                            selected = connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL,
                         ) {
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             showConnectionMethodDialog = false
 
-                            // Selecting Local must also sign in to the installed Discord
-                            // app if there is no active local session yet. Close stale
-                            // transports first so the new Binder session is used by RPC.
+                            // Tear down stale transports first so switching to Local Binder IPC
+                            // starts a clean session with the installed Discord app.
                             scope.launch {
                                 val multiRpc = EntryPointAccessors.fromApplication(
                                     context.applicationContext,
@@ -805,7 +827,7 @@ fun RpcSettings(
                                 ).multiRpcManager()
 
                                 val alreadyLoggedIn = Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN, false] &&
-                                    multiRpc.sessionWithoutBuiltIn("1")?.isRpcRunning() == true
+                                        multiRpc.sessionWithoutBuiltIn("1")?.isRpcRunning() == true
                                 if (alreadyLoggedIn) {
                                     Toast.makeText(
                                         context,
@@ -838,7 +860,7 @@ fun RpcSettings(
                             }
                         }
                     }
-                }
+                },
             )
         }
 
@@ -865,14 +887,14 @@ fun RpcSettings(
                             value = rpcButtons.button1,
                             label = R.string.button1_label,
                             isError = rpcButtons.button1.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
-                            errorMessage = stringResource(R.string.activity_button_max_character)
+                            errorMessage = stringResource(R.string.activity_button_max_character),
                         ) {
                             rpcButtons = rpcButtons.copy(button1 = it)
                         }
                         AnimatedVisibility(visible = rpcButtons.button1.isNotEmpty()) {
                             RpcField(
                                 value = rpcButtons.button1Url,
-                                label = R.string.button1_url
+                                label = R.string.button1_url,
                             ) {
                                 rpcButtons = rpcButtons.copy(button1Url = it)
                             }
@@ -881,20 +903,20 @@ fun RpcSettings(
                             value = rpcButtons.button2,
                             label = R.string.button2_label,
                             isError = rpcButtons.button2.length >= Constants.MAX_ALLOWED_CHARACTER_LENGTH,
-                            errorMessage = stringResource(R.string.activity_button_max_character)
+                            errorMessage = stringResource(R.string.activity_button_max_character),
                         ) {
                             rpcButtons = rpcButtons.copy(button2 = it)
                         }
                         AnimatedVisibility(visible = rpcButtons.button2.isNotEmpty()) {
                             RpcField(
                                 value = rpcButtons.button2Url,
-                                label = R.string.button2_url
+                                label = R.string.button2_url,
                             ) {
                                 rpcButtons = rpcButtons.copy(button2Url = it)
                             }
                         }
                     }
-                }
+                },
             )
         }
 
@@ -919,16 +941,16 @@ fun RpcSettings(
                                     contentDescription = null,
                                     modifier = Modifier.clickable {
                                         activityTypeExpanded = !activityTypeExpanded
-                                    }
+                                    },
                                 )
-                            }
+                            },
                         ) {
                             customActivityType = it
                         }
                         DropdownMenu(
                             expanded = activityTypeExpanded,
                             onDismissRequest = { activityTypeExpanded = false },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Constants.ACTIVITY_TYPE.forEach { (label, value) ->
                                 DropdownMenuItem(
@@ -944,14 +966,15 @@ fun RpcSettings(
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (customActivityType.toIntOrNull() in Constants.KNOWN_ACTIVITY_TYPES) {
-                            Prefs[Prefs.CUSTOM_ACTIVITY_TYPE] = customActivityType.toInt()
+                        val parsed = customActivityType.toIntOrNull()
+                        if (parsed != null && parsed in Constants.KNOWN_ACTIVITY_TYPES) {
+                            Prefs[Prefs.CUSTOM_ACTIVITY_TYPE] = parsed
                             showActivityTypeDialog = false
                         }
                     }) {
                         Text(text = stringResource(R.string.save))
                     }
-                }
+                },
             )
         }
 
@@ -966,7 +989,7 @@ fun RpcSettings(
                             val value = Constants.ACTIVITY_STATUS.valueAt(i)
                             SingleChoiceItem(
                                 text = stringResource(resId),
-                                selected = value == customActivityStatus
+                                selected = value == customActivityStatus,
                             ) {
                                 customActivityStatus = value
                                 Prefs[Prefs.CUSTOM_ACTIVITY_STATUS] = value
@@ -974,7 +997,7 @@ fun RpcSettings(
                             }
                         }
                     }
-                }
+                },
             )
         }
 
@@ -988,30 +1011,35 @@ fun RpcSettings(
                         RpcField(
                             value = customApplicationId,
                             label = R.string.application_id,
-                            isError = customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() },
+                            isError = customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE ||
+                                    !customApplicationId.all { it.isDigit() },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             onValueChange = { newText ->
-                                if (newText.length <= Constants.MAX_APPLICATION_ID_LENGTH_RANGE.last && newText.all { it.isDigit() }) {
+                                if (newText.length <= Constants.MAX_APPLICATION_ID_LENGTH_RANGE.last &&
+                                    newText.all { it.isDigit() }
+                                ) {
                                     customApplicationId = newText
                                 }
-                            }
+                            },
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            if (customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() }) {
+                            if (customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE ||
+                                !customApplicationId.all { it.isDigit() }
+                            ) {
                                 Toast.makeText(
                                     context,
                                     applicationIdInvalidMessage,
-                                    Toast.LENGTH_SHORT
+                                    Toast.LENGTH_SHORT,
                                 ).show()
                             } else {
                                 Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID] = customApplicationId
                                 showApplicationIdDialog = false
                             }
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.save))
                     }
@@ -1032,19 +1060,18 @@ fun RpcSettings(
                         RpcField(
                             value = imgurClientId,
                             label = R.string.imgur_client_id,
-                            onValueChange = { imgurClientId = it }
+                            onValueChange = { imgurClientId = it },
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            if (imgurClientId.isBlank()) {
-                                imgurClientId = Constants.IMGUR_CLIENT_ID
-                            }
-                            Prefs[Prefs.IMGUR_CLIENT_ID] = imgurClientId
+                            val normalizedId = imgurClientId.trim().ifBlank { Constants.IMGUR_CLIENT_ID }
+                            imgurClientId = normalizedId
+                            Prefs[Prefs.IMGUR_CLIENT_ID] = normalizedId
                             showImgurClientIdDialog = false
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.save))
                     }
@@ -1062,7 +1089,7 @@ fun RpcSettings(
                         RpcField(
                             value = discordOAuth2ClientId,
                             label = R.string.discord_oauth2_client_id,
-                            onValueChange = { discordOAuth2ClientId = it }
+                            onValueChange = { discordOAuth2ClientId = it },
                         )
                     }
                 },
@@ -1071,7 +1098,7 @@ fun RpcSettings(
                         onClick = {
                             Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID] = discordOAuth2ClientId.trim()
                             showClientIdDialog = false
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.save))
                     }
@@ -1089,7 +1116,7 @@ fun RpcSettings(
                         RpcField(
                             value = editingClientId2,
                             label = R.string.discord_oauth2_client_id,
-                            onValueChange = { editingClientId2 = it }
+                            onValueChange = { editingClientId2 = it },
                         )
                     }
                 },
@@ -1098,7 +1125,7 @@ fun RpcSettings(
                         onClick = {
                             Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2] = editingClientId2.trim()
                             showClientIdDialog2 = false
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.save))
                     }
@@ -1116,7 +1143,7 @@ fun RpcSettings(
                         RpcField(
                             value = editingClientId3,
                             label = R.string.discord_oauth2_client_id,
-                            onValueChange = { editingClientId3 = it }
+                            onValueChange = { editingClientId3 = it },
                         )
                     }
                 },
@@ -1125,7 +1152,7 @@ fun RpcSettings(
                         onClick = {
                             Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3] = editingClientId3.trim()
                             showClientIdDialog3 = false
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.save))
                     }
@@ -1155,7 +1182,10 @@ fun RpcSettings(
                     showUserLogin = false
                     gatewayTokenMode = false
                     oauth2Error = ""
-                    Log.d(LogTags.SETTINGS, "Account token saved (len=${token.length}, parts=${token.count { it == '.' } + 1})")
+                    Log.d(
+                        LogTags.SETTINGS,
+                        "Account token saved (len=${token.length}, parts=${token.count { it == '.' } + 1})",
+                    )
                 },
             )
         }
@@ -1215,13 +1245,18 @@ fun RpcSettings(
                         RpcField(
                             value = lastfmPassword,
                             label = R.string.lastfm_password,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Done,
+                            ),
                             password = !lastfmPasswordVisible,
                             trailingIcon = {
                                 IconButton(onClick = { lastfmPasswordVisible = !lastfmPasswordVisible }) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
-                                        contentDescription = stringResource(if (lastfmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
+                                        contentDescription = stringResource(
+                                            if (lastfmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password,
+                                        ),
                                     )
                                 }
                             },
@@ -1230,19 +1265,23 @@ fun RpcSettings(
                         }
 
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             val lastFmSessionKey = Prefs[Prefs.LASTFM_SESSION_KEY, ""]
                             val isAuthenticated = lastFmSessionKey.isNotBlank()
                             Text(
                                 text = stringResource(
-                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                                color = if (isAuthenticated) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
-                                TextButton(
+                            TextButton(
                                 onClick = {
                                     scope.launch {
                                         Prefs[Prefs.LASTFM_SESSION_KEY] = ""
@@ -1255,9 +1294,10 @@ fun RpcSettings(
                                         lastfmUsername = ""
                                         lastfmApiKey = DEFAULT_LASTFM_API_KEY
                                         lastfmSecret = DEFAULT_LASTFM_SECRET
+                                        lastfmPendingToken = null
                                         isLastFmEnabled = false
                                     }
-                                }
+                                },
                             ) {
                                 Text(text = stringResource(R.string.lastfm_logout))
                             }
@@ -1266,38 +1306,63 @@ fun RpcSettings(
                                     TextButton(
                                         onClick = {
                                             if (lastfmApiKey.isBlank() || lastfmSecret.isBlank()) {
-                                                Toast.makeText(context, "Enter API key and secret first", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(
+                                                    context,
+                                                    "Enter API key and secret first",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
                                             } else {
                                                 scope.launch {
                                                     LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
                                                     val token = try {
                                                         LastFMandLibreFM.getToken()
+                                                    } catch (e: CancellationException) {
+                                                        throw e
                                                     } catch (e: Exception) {
-                                                        Toast.makeText(context, "Last.fm get token failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Last.fm get token failed: ${e.message}",
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
                                                         null
                                                     }
                                                     if (token?.token?.isNotEmpty() == true) {
                                                         lastfmPendingToken = token.token
-                                                        val authUrl = "https://www.last.fm/api/auth/?api_key=$lastfmApiKey&token=${token.token}"
-                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_authorize_toast), Toast.LENGTH_LONG).show()
+                                                        val authUrl =
+                                                            "https://www.last.fm/api/auth/?api_key=${Uri.encode(lastfmApiKey)}&token=${Uri.encode(token.token)}"
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, authUrl.toUri()))
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(R.string.lastfm_authorize_toast),
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
                                                     }
                                                 }
                                             }
-                                        }
+                                        },
                                     ) {
                                         Text(text = stringResource(R.string.lastfm_get_token))
                                     }
 
-                                    if (lastfmPendingToken != null) {
+                                    val pendingToken = lastfmPendingToken
+                                    if (pendingToken != null) {
                                         TextButton(
                                             onClick = {
                                                 scope.launch {
                                                     LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
                                                     val session = try {
-                                                        LastFMandLibreFM.getSession(lastfmPendingToken!!)
+                                                        LastFMandLibreFM.getSession(pendingToken)
+                                                    } catch (e: CancellationException) {
+                                                        throw e
                                                     } catch (e: Exception) {
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_get_session_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(
+                                                                R.string.lastfm_get_session_failed,
+                                                                e.message ?: "",
+                                                            ),
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
                                                         null
                                                     }
                                                     if (session != null && session.key.isNotEmpty()) {
@@ -1306,12 +1371,20 @@ fun RpcSettings(
                                                         Prefs[Prefs.LASTFM_ENABLED] = true
                                                         isLastFmEnabled = true
                                                         lastfmPendingToken = null
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(R.string.lastfm_logged_in),
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
                                                     } else {
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(R.string.lastfm_login_failed),
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
                                                     }
                                                 }
-                                            }
+                                            },
                                         ) {
                                             Text(text = stringResource(R.string.lastfm_get_session))
                                         }
@@ -1320,14 +1393,27 @@ fun RpcSettings(
                                     TextButton(
                                         onClick = {
                                             if (lastfmUsername.isBlank() || lastfmPassword.isBlank()) {
-                                                Toast.makeText(context, resources.getString(R.string.lastfm_enter_credentials), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(
+                                                    context,
+                                                    resources.getString(R.string.lastfm_enter_credentials),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
                                             } else {
                                                 scope.launch {
                                                     LastFMandLibreFM.init(lastfmApiKey, lastfmSecret)
                                                     val session = try {
                                                         LastFMandLibreFM.getMobileSession(lastfmUsername, lastfmPassword)
+                                                    } catch (e: CancellationException) {
+                                                        throw e
                                                     } catch (e: Exception) {
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed_detail, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(
+                                                                R.string.lastfm_login_failed_detail,
+                                                                e.message ?: "",
+                                                            ),
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
                                                         null
                                                     }
                                                     if (session != null && session.key.isNotEmpty()) {
@@ -1336,13 +1422,24 @@ fun RpcSettings(
                                                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
                                                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
                                                         isLastFmEnabled = true
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_logged_in_as, session.name), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(
+                                                                R.string.lastfm_logged_in_as,
+                                                                session.name,
+                                                            ),
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
                                                     } else {
-                                                        Toast.makeText(context, resources.getString(R.string.lastfm_login_failed), Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(
+                                                            context,
+                                                            resources.getString(R.string.lastfm_login_failed),
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
                                                     }
                                                 }
                                             }
-                                        }
+                                        },
                                     ) {
                                         Text(text = stringResource(R.string.login_with_username_password))
                                     }
@@ -1439,13 +1536,18 @@ fun RpcSettings(
                         RpcField(
                             value = librefmPassword,
                             label = R.string.librefm_password,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Done,
+                            ),
                             password = !librefmPasswordVisible,
                             trailingIcon = {
                                 IconButton(onClick = { librefmPasswordVisible = !librefmPasswordVisible }) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.ic_remove_red_eye),
-                                        contentDescription = stringResource(if (librefmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password)
+                                        contentDescription = stringResource(
+                                            if (librefmPasswordVisible) R.string.lastfm_hide_password else R.string.lastfm_show_password,
+                                        ),
                                     )
                                 }
                             },
@@ -1454,17 +1556,21 @@ fun RpcSettings(
                         }
 
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             val libreFmSessionKey = Prefs[Prefs.LIBREFM_SESSION_KEY, ""]
                             val isAuthenticated = libreFmSessionKey.isNotBlank()
                             Text(
                                 text = stringResource(
-                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                                color = if (isAuthenticated) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
                             TextButton(
                                 onClick = {
@@ -1475,7 +1581,7 @@ fun RpcSettings(
                                         librefmPassword = ""
                                         librefmUsername = ""
                                     }
-                                }
+                                },
                             ) {
                                 Text(text = stringResource(R.string.lastfm_logout))
                             }
@@ -1487,14 +1593,24 @@ fun RpcSettings(
                                         val user = librefmUsername.trim()
                                         val pass = librefmPassword.trim()
                                         if (key.isBlank() || secret.isBlank() || user.isBlank() || pass.isBlank()) {
-                                            Toast.makeText(context, "Enter API key, secret, username and password first", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(
+                                                context,
+                                                "Enter API key, secret, username and password first",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
                                         } else {
                                             scope.launch {
                                                 LibreFMandLibreFM.init(key, secret)
                                                 val session = try {
                                                     LibreFMandLibreFM.getMobileSession(user, pass)
+                                                } catch (e: CancellationException) {
+                                                    throw e
                                                 } catch (e: Exception) {
-                                                    Toast.makeText(context, "Libre.fm login failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Libre.fm login failed: ${e.message}",
+                                                        Toast.LENGTH_LONG,
+                                                    ).show()
                                                     null
                                                 }
                                                 if (session != null && session.key.isNotEmpty()) {
@@ -1503,13 +1619,21 @@ fun RpcSettings(
                                                     Prefs[Prefs.LIBREFM_USERNAME] = user
                                                     Prefs[Prefs.LIBREFM_PASSWORD] = pass
                                                     isLibreFmEnabled = true
-                                                    Toast.makeText(context, "Logged in to Libre.fm", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Logged in to Libre.fm",
+                                                        Toast.LENGTH_SHORT,
+                                                    ).show()
                                                 } else {
-                                                    Toast.makeText(context, "Libre.fm login failed", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Libre.fm login failed",
+                                                        Toast.LENGTH_SHORT,
+                                                    ).show()
                                                 }
                                             }
                                         }
-                                    }
+                                    },
                                 ) {
                                     Text(text = stringResource(R.string.lastfm_login))
                                 }
@@ -1520,7 +1644,7 @@ fun RpcSettings(
                             text = stringResource(R.string.librefm_api_key_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
                 },
@@ -1558,7 +1682,7 @@ fun RpcSettings(
                         ListenBrainzTokenSetupSection(
                             viewModel = listenBrainzViewModel,
                             authTabLauncher = authTabLauncher,
-                            onTokenSaved = { token, username ->
+                            onTokenSaved = { token, _ ->
                                 listenbrainzUserToken = token
                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
                                 Prefs[Prefs.LISTENBRAINZ_ENABLED] = true
@@ -1568,17 +1692,21 @@ fun RpcSettings(
                         )
 
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             val listenbrainzToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
                             val isAuthenticated = listenbrainzToken.isNotBlank()
                             Text(
                                 text = stringResource(
-                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated
+                                    if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isAuthenticated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                                color = if (isAuthenticated) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
                             if (isAuthenticated) {
                                 TextButton(
@@ -1587,7 +1715,7 @@ fun RpcSettings(
                                             Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = ""
                                             listenbrainzUserToken = ""
                                         }
-                                    }
+                                    },
                                 ) {
                                     Text(text = stringResource(R.string.lastfm_logout))
                                 }
@@ -1595,14 +1723,22 @@ fun RpcSettings(
                                 TextButton(
                                     onClick = {
                                         if (listenbrainzUserToken.isBlank()) {
-                                            Toast.makeText(context, resources.getString(R.string.listenbrainz_enter_token_first), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(
+                                                context,
+                                                resources.getString(R.string.listenbrainz_enter_token_first),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
                                         } else {
                                             scope.launch {
                                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
-                                                Toast.makeText(context, resources.getString(R.string.listenbrainz_token_saved), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(
+                                                    context,
+                                                    resources.getString(R.string.listenbrainz_token_saved),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
                                             }
                                         }
-                                    }
+                                    },
                                 ) {
                                     Text(text = stringResource(R.string.lastfm_login))
                                 }
@@ -1613,7 +1749,7 @@ fun RpcSettings(
                             text = stringResource(R.string.listenbrainz_user_token_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            modifier = Modifier.padding(vertical = 4.dp),
                         )
 
                         PreferenceSwitch(

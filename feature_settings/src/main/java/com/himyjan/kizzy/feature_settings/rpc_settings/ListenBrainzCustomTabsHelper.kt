@@ -1,54 +1,57 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
 import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
+import com.himyjan.kizzy.domain.interfaces.LogTags
 
 const val LISTENBRAINZ_PROFILE_URL = "https://listenbrainz.org/profile/"
 
 /**
- * Opens the ListenBrainz profile page so the user can copy their user token.
+ * Opens the ListenBrainz profile page in a browser tab so the user can copy their user token.
  *
- * Prefers [AuthTabIntent] when the device browser supports it (provides
- * ActivityResultLauncher integration for the OAuth-compatible browser session).
- * Falls back to a regular [CustomTabsIntent] when AuthTabIntent is unavailable.
+ * Prefers [AuthTabIntent] when a browser supporting Auth Tabs is available and [context] is an
+ * [Activity], falling back to [CustomTabsIntent]. Preserves cookies so existing MusicBrainz /
+ * ListenBrainz sessions remain signed in.
  *
- * Uses a non-ephemeral browsing session so the user's existing MusicBrainz
- * login cookies are preserved — they should already be signed in to
- * listenbrainz.org and can copy their token without re-entering credentials.
- *
- * @param launcher ActivityResultLauncher registered by the host Activity/Composable.
- * @param context Android Context for fallback CustomTabsIntent launch.
- * @param url Profile page URL (default: https://listenbrainz.org/profile/).
+ * @return `true` if a browser tab intent was dispatched, `false` if no handler was available.
  */
 fun openListenBrainzProfile(
     launcher: ActivityResultLauncher<Intent>,
     context: Context,
     url: String = LISTENBRAINZ_PROFILE_URL,
-) {
-    val uri = Uri.parse(url)
-
-    // Prefer AuthTabIntent when supported by the browser.
+): Boolean {
+    val uri = url.toUri()
     val browserPackage = CustomTabsClient.getPackageName(context, null)
     val activity = context as? Activity
     val authTabSupported = activity != null &&
         browserPackage != null &&
         CustomTabsClient.isAuthTabSupported(activity, browserPackage)
 
-    if (authTabSupported) {
-        val authTabIntent = AuthTabIntent.Builder().build()
-        authTabIntent.launch(launcher, uri, "https")
-    } else {
-        // Fallback to regular CustomTabsIntent.
-        val customTabsIntent = CustomTabsIntent.Builder()
-            .setShowTitle(true)
-            .setUrlBarHidingEnabled(true)
-            .build()
-        customTabsIntent.launchUrl(context, uri)
+    return try {
+        if (authTabSupported) {
+            val authTabIntent = AuthTabIntent.Builder().build()
+            authTabIntent.launch(launcher, uri, "https")
+        } else {
+            val customTabsIntent = CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .setUrlBarHidingEnabled(true)
+                .build()
+            customTabsIntent.launchUrl(context, uri)
+        }
+        true
+    } catch (e: ActivityNotFoundException) {
+        Log.w(LogTags.SETTINGS, "No browser available to open ListenBrainz profile", e)
+        false
+    } catch (e: SecurityException) {
+        Log.w(LogTags.SETTINGS, "Security exception opening ListenBrainz profile", e)
+        false
     }
 }

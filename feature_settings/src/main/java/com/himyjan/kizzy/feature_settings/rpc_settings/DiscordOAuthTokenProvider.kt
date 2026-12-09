@@ -8,10 +8,8 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 
 /**
- * Hilt binding that exposes the feature-layer OAuth2 implementation to the data layer.
- *
- * Best practice: token resolution/refresh has exactly one owner (DiscordOAuth2Auth).
- * This adapter exists only to avoid a circular module dependency; it adds no token logic.
+ * Adapter implementing [OAuthTokenProvider] via [DiscordOAuth2Auth] so data-layer
+ * components can resolve and refresh OAuth2 tokens without depending on feature UI.
  */
 @Singleton
 class DiscordOAuthTokenProvider @Inject constructor(

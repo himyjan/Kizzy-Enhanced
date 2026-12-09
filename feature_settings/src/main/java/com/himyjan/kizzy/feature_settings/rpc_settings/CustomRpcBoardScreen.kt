@@ -13,6 +13,7 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
 import android.content.Intent
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -48,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,20 +58,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.himyjan.kizzy.data.rpc.CustomRpcBoardItem
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.feature_rpc_base.CustomRpcBoardManager
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+/**
+ * Screen for managing reusable Custom RPC preset boards, activating a board into
+ * [CustomRpcService], and reordering or editing entries.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomRpcBoardScreen(
     onBackPressed: () -> Unit,
-    boardManager: CustomRpcBoardManager = CustomRpcBoardManager.getInstance(LocalContext.current.applicationContext)
+    boardManager: CustomRpcBoardManager = CustomRpcBoardManager.getInstance(
+        LocalContext.current.applicationContext,
+    ),
 ) {
     val context = LocalContext.current
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     var showEditorDialog by remember { mutableStateOf(false) }
     var editingBoard by remember { mutableStateOf<CustomRpcBoardItem?>(null) }
@@ -85,14 +97,22 @@ fun CustomRpcBoardScreen(
     }
 
     fun startCustomRpcService() {
-        val intent = Intent(context, CustomRpcService::class.java).apply {
+        val intent = Intent(appContext, CustomRpcService::class.java).apply {
             putExtra("RPC", "")
         }
-        context.startForegroundService(intent)
+        try {
+            appContext.startForegroundService(intent)
+        } catch (e: Exception) {
+            Log.w(LogTags.SETTINGS, "Failed to start CustomRpcService from board: ${e.message}")
+        }
     }
 
     fun stopCustomRpcService() {
-        context.stopService(Intent(context, CustomRpcService::class.java))
+        try {
+            appContext.stopService(Intent(appContext, CustomRpcService::class.java))
+        } catch (e: Exception) {
+            Log.w(LogTags.SETTINGS, "Failed to stop CustomRpcService from board: ${e.message}")
+        }
     }
 
     Column(
@@ -125,16 +145,20 @@ fun CustomRpcBoardScreen(
                     isActive = isActive,
                     onToggle = {
                         scope.launch {
-                            if (isActive) {
-                                boardManager.deactivateBoard()
-                                activeBoardId = null
-                                refreshBoards()
-                                stopCustomRpcService()
-                            } else {
-                                boardManager.activateBoard(board)
-                                activeBoardId = board.id
-                                refreshBoards()
-                                startCustomRpcService()
+                            try {
+                                if (isActive) {
+                                    boardManager.deactivateBoard()
+                                    activeBoardId = null
+                                    refreshBoards()
+                                    stopCustomRpcService()
+                                } else {
+                                    boardManager.activateBoard(board)
+                                    activeBoardId = board.id
+                                    refreshBoards()
+                                    startCustomRpcService()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
                             }
                         }
                     },
@@ -144,24 +168,36 @@ fun CustomRpcBoardScreen(
                     },
                     onDelete = {
                         scope.launch {
-                            boardManager.deleteBoard(board.id)
-                            if (board.id == activeBoardId) {
-                                activeBoardId = null
-                                stopCustomRpcService()
+                            try {
+                                boardManager.deleteBoard(board.id)
+                                if (board.id == activeBoardId) {
+                                    activeBoardId = null
+                                    stopCustomRpcService()
+                                }
+                                refreshBoards()
+                            } catch (e: CancellationException) {
+                                throw e
                             }
-                            refreshBoards()
                         }
                     },
                     onMoveUp = {
                         scope.launch {
-                            boardManager.moveBoard(board.id, -1)
-                            refreshBoards()
+                            try {
+                                boardManager.moveBoard(board.id, -1)
+                                refreshBoards()
+                            } catch (e: CancellationException) {
+                                throw e
+                            }
                         }
                     },
                     onMoveDown = {
                         scope.launch {
-                            boardManager.moveBoard(board.id, +1)
-                            refreshBoards()
+                            try {
+                                boardManager.moveBoard(board.id, +1)
+                                refreshBoards()
+                            } catch (e: CancellationException) {
+                                throw e
+                            }
                         }
                     },
                 )
@@ -193,16 +229,21 @@ fun CustomRpcBoardScreen(
                     editingBoard = null
                 },
                 onSave = { board ->
-                    scope.launch {
-                        if (editingBoard == null) {
-                            boardManager.addBoard(board)
-                        } else {
-                            boardManager.updateBoard(board)
-                        }
-                        refreshBoards()
-                    }
+                    val wasEditing = editingBoard != null
                     showEditorDialog = false
                     editingBoard = null
+                    scope.launch {
+                        try {
+                            if (wasEditing) {
+                                boardManager.updateBoard(board)
+                            } else {
+                                boardManager.addBoard(board)
+                            }
+                            refreshBoards()
+                        } catch (e: CancellationException) {
+                            throw e
+                        }
+                    }
                 },
             )
         }
@@ -324,7 +365,7 @@ private fun CustomRpcBoardEditorDialog(
 
     LaunchedEffect(activityTypeState) {
         var previousText = activityTypeState.text.toString()
-        androidx.compose.runtime.snapshotFlow { activityTypeState.text.toString() }
+        snapshotFlow { activityTypeState.text.toString() }
             .collect { currentText ->
                 if (currentText != previousText) {
                     previousText = currentText
@@ -342,7 +383,7 @@ private fun CustomRpcBoardEditorDialog(
                     stringResource(R.string.custom_rpc_board_add)
                 } else {
                     stringResource(R.string.custom_rpc_board_edit)
-                }
+                },
             )
         },
         text = {
@@ -385,7 +426,7 @@ private fun CustomRpcBoardEditorDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val activityTypeText = activityTypeState.text.toString()
+                val activityTypeText = activityTypeState.text.toString().trim()
                 val parsed = activityTypeText.toIntOrNull()
                 val valid = when (parsed) {
                     null -> {
@@ -407,23 +448,23 @@ private fun CustomRpcBoardEditorDialog(
                 onSave(
                     CustomRpcBoardItem(
                         id = id,
-                        label = labelState.text.toString(),
-                        applicationId = applicationIdState.text.toString(),
+                        label = labelState.text.toString().trim(),
+                        applicationId = applicationIdState.text.toString().trim(),
                         activityType = parsed ?: 0,
-                        name = nameState.text.toString(),
-                        details = detailsState.text.toString(),
-                        state = stateFieldState.text.toString(),
-                        largeImage = largeImageState.text.toString(),
-                        smallImage = smallImageState.text.toString(),
-                        largeText = largeTextState.text.toString(),
-                        smallText = smallTextState.text.toString(),
-                        button1Label = button1LabelState.text.toString(),
-                        button1Url = button1UrlState.text.toString(),
-                        button2Label = button2LabelState.text.toString(),
-                        button2Url = button2UrlState.text.toString(),
-                        timestampMode = timestampModeState.text.toString(),
-                        customStartMs = customStartMsState.text.toString().toLongOrNull(),
-                    )
+                        name = nameState.text.toString().trim(),
+                        details = detailsState.text.toString().trim(),
+                        state = stateFieldState.text.toString().trim(),
+                        largeImage = largeImageState.text.toString().trim(),
+                        smallImage = smallImageState.text.toString().trim(),
+                        largeText = largeTextState.text.toString().trim(),
+                        smallText = smallTextState.text.toString().trim(),
+                        button1Label = button1LabelState.text.toString().trim(),
+                        button1Url = button1UrlState.text.toString().trim(),
+                        button2Label = button2LabelState.text.toString().trim(),
+                        button2Url = button2UrlState.text.toString().trim(),
+                        timestampMode = timestampModeState.text.toString().trim().ifEmpty { "NONE" },
+                        customStartMs = customStartMsState.text.toString().trim().toLongOrNull(),
+                    ),
                 )
             }) {
                 Text(text = stringResource(R.string.save))
@@ -440,7 +481,7 @@ private fun CustomRpcBoardEditorDialog(
 @Composable
 private fun TextFieldRow(
     label: String,
-    state: androidx.compose.foundation.text.input.TextFieldState,
+    state: TextFieldState,
 ) {
     OutlinedTextField(
         state = state,

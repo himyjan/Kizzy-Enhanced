@@ -1,9 +1,11 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
-import androidx.compose.animation.AnimatedVisibility
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,29 +30,20 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.TokenValidationResult
+import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.resources.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * ListenBrainz token setup card with AuthTabIntent launch, clipboard paste, token
- * validation, and verified username display.
- *
- * Uses `collectAsStateWithLifecycle()` so collection pauses when the composable
- * stops, while the ViewModel's background validation keeps running.
- *
- * @param viewModel The [ListenBrainzViewModel] exposing [uiState].
- * @param authTabLauncher Optional ActivityResultLauncher for AuthTabIntent browser
- *   sessions. When null, falls back to a direct CustomTabsIntent launch.
- * @param onTokenSaved Callback invoked when a token is successfully validated.
- * @param modifier Optional modifier.
+ * ListenBrainz token setup section with browser profile launch, clipboard paste,
+ * token validation, and verified username display.
  */
 @Composable
 fun ListenBrainzTokenSetupSection(
@@ -61,19 +54,18 @@ fun ListenBrainzTokenSetupSection(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
 
     val tokenState = rememberTextFieldState(initialText = uiState.tokenInput)
 
-    // Keep state synced when ViewModel resets or updates tokenInput externally
     LaunchedEffect(uiState.tokenInput) {
         if (tokenState.text.toString() != uiState.tokenInput) {
             tokenState.setTextAndPlaceCursorAtEnd(uiState.tokenInput)
         }
     }
 
-    // Push user edits from TextFieldState back to ViewModel
     LaunchedEffect(tokenState) {
         snapshotFlow { tokenState.text.toString() }
             .distinctUntilChanged()
@@ -103,15 +95,30 @@ fun ListenBrainzTokenSetupSection(
 
         OutlinedButton(
             onClick = {
-                authTabLauncher?.let { launcher ->
+                val opened = authTabLauncher?.let { launcher ->
                     openListenBrainzProfile(launcher = launcher, context = context)
                 } ?: run {
-                    // Fallback when no launcher was provided: launch CustomTabsIntent directly.
-                    val customTabsIntent = androidx.browser.customtabs.CustomTabsIntent.Builder()
-                        .setShowTitle(true)
-                        .setUrlBarHidingEnabled(true)
-                        .build()
-                    customTabsIntent.launchUrl(context, Uri.parse(LISTENBRAINZ_PROFILE_URL))
+                    try {
+                        val customTabsIntent = CustomTabsIntent.Builder()
+                            .setShowTitle(true)
+                            .setUrlBarHidingEnabled(true)
+                            .build()
+                        customTabsIntent.launchUrl(context, LISTENBRAINZ_PROFILE_URL.toUri())
+                        true
+                    } catch (e: ActivityNotFoundException) {
+                        Log.w(LogTags.SETTINGS, "No browser available for ListenBrainz fallback", e)
+                        false
+                    } catch (e: SecurityException) {
+                        Log.w(LogTags.SETTINGS, "Security error opening ListenBrainz fallback", e)
+                        false
+                    }
+                }
+                if (!opened) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.authorization_failed),
+                        Toast.LENGTH_SHORT,
+                    )
                 }
             },
         ) {
@@ -148,17 +155,17 @@ fun ListenBrainzTokenSetupSection(
             isError = uiState.errorMessage != null,
         )
 
-        if (uiState.errorMessage != null) {
+        uiState.errorMessage?.let { error ->
             Text(
-                text = uiState.errorMessage.orEmpty(),
+                text = error,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
         }
 
-        if (uiState.verifiedUsername != null) {
+        uiState.verifiedUsername?.let { username ->
             Text(
-                text = stringResource(R.string.connected_as, uiState.verifiedUsername ?: ""),
+                text = stringResource(R.string.connected_as, username),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )

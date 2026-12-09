@@ -6,9 +6,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Allows the settings UI to reach the singleton [MultiRpcManager] so switching
- * the connection method to Local Discord App can tear down stale sessions and
- * establish a fresh Binder session immediately.
+ * Hilt entry point giving settings UI access to [MultiRpcManager] so switching
+ * to Local RPC can stop stale sessions and establish a fresh Binder connection.
  */
 @EntryPoint
 @InstallIn(SingletonComponent::class)

@@ -5,7 +5,7 @@
  *  *  * LeaderboardSettings.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
  *  *  * permission of yzziK(Vaibhav)
- *  ******************************************************************
+ *  *****************************************************************
  *
  */
 
@@ -60,8 +60,13 @@ import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SettingItem
 import com.himyjan.kizzy.ui.components.Subtitle
 import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+/**
+ * Settings screen configuring Discord leaderboard bot token, target channel,
+ * embed metadata, update cadence, entry count, and manual/periodic posting.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardSettings(
@@ -78,13 +83,16 @@ fun LeaderboardSettings(
     val isEnabled = prefsMap[Prefs.DISCORD_LEADERBOARD_ENABLED] as? Boolean ?: false
     val botToken = prefsMap[Prefs.DISCORD_LEADERBOARD_BOT_TOKEN] as? String ?: ""
     val channelId = prefsMap[Prefs.DISCORD_LEADERBOARD_CHANNEL_ID] as? String ?: ""
-    val intervalMinutes = (prefsMap[Prefs.DISCORD_LEADERBOARD_UPDATE_INTERVAL_MIN] as? Long ?: 5L).toInt().coerceAtLeast(1)
+    val intervalMinutes = (prefsMap[Prefs.DISCORD_LEADERBOARD_UPDATE_INTERVAL_MIN] as? Long ?: 5L)
+        .toInt()
+        .coerceAtLeast(1)
     val maxEntries = (prefsMap[Prefs.DISCORD_LEADERBOARD_MAX_ENTRIES] as? Int ?: 10).coerceIn(1, 25)
     val title = prefsMap[Prefs.DISCORD_LEADERBOARD_TITLE] as? String ?: "🏆 Kizzy Leaderboard"
     val description = prefsMap[Prefs.DISCORD_LEADERBOARD_DESCRIPTION] as? String ?: ""
 
     var entries by remember { mutableStateOf(emptyList<LeaderboardEntry>()) }
     var refreshKey by remember { mutableLongStateOf(0L) }
+    var isPosting by remember { mutableStateOf(false) }
 
     var showBotTokenDialog by remember { mutableStateOf(false) }
     var showChannelIdDialog by remember { mutableStateOf(false) }
@@ -95,19 +103,31 @@ fun LeaderboardSettings(
 
     fun loadEntries() {
         scope.launch {
-            entries = manager.getTopEntries(maxEntries)
+            try {
+                entries = manager.getTopEntries(maxEntries)
+            } catch (e: CancellationException) {
+                throw e
+            }
         }
     }
 
     fun postNow() {
+        if (isPosting) return
+        isPosting = true
         scope.launch {
-            val top = manager.getTopEntries(maxEntries)
-            if (top.isEmpty()) {
-                Toast.makeText(context, R.string.discord_leaderboard_no_scores, Toast.LENGTH_SHORT).show()
-                return@launch
+            try {
+                val top = manager.getTopEntries(maxEntries)
+                if (top.isEmpty()) {
+                    Toast.makeText(context, R.string.discord_leaderboard_no_scores, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                manager.updateLeaderboard(top)
+                Toast.makeText(context, R.string.discord_leaderboard_post_success, Toast.LENGTH_SHORT).show()
+            } catch (e: CancellationException) {
+                throw e
+            } finally {
+                isPosting = false
             }
-            manager.updateLeaderboard(top)
-            Toast.makeText(context, R.string.discord_leaderboard_post_success, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -124,7 +144,6 @@ fun LeaderboardSettings(
         )
 
         Scaffold(modifier = Modifier.weight(1f)) { paddingValues ->
-            // LazyColumn with safe padding values for Edge-to-Edge layout.
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -151,9 +170,16 @@ fun LeaderboardSettings(
                     }
                 }
                 item(key = "leaderboard_bot_token") {
+                    val maskedToken = if (botToken.isEmpty()) {
+                        "(not set)"
+                    } else if (botToken.length <= 6) {
+                        "••••••"
+                    } else {
+                        "${botToken.take(3)}••••${botToken.takeLast(3)}"
+                    }
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_bot_token),
-                        description = stringResource(R.string.discord_leaderboard_bot_token_desc) + "  •  ${botToken.ifEmpty { "(not set)" }}",
+                        description = stringResource(R.string.discord_leaderboard_bot_token_desc) + "  •  $maskedToken",
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showBotTokenDialog = true
@@ -162,7 +188,8 @@ fun LeaderboardSettings(
                 item(key = "leaderboard_channel_id") {
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_channel_id),
-                        description = stringResource(R.string.discord_leaderboard_channel_id_desc) + "  •  ${channelId.ifEmpty { "(not set)" }}",
+                        description = stringResource(R.string.discord_leaderboard_channel_id_desc) +
+                            "  •  ${channelId.ifEmpty { "(not set)" }}",
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showChannelIdDialog = true
@@ -197,7 +224,8 @@ fun LeaderboardSettings(
                 item(key = "leaderboard_description") {
                     SettingItem(
                         title = stringResource(R.string.discord_leaderboard_description),
-                        description = stringResource(R.string.discord_leaderboard_description_desc) + (if (description.isNotEmpty()) "  •  $description" else "  •  (not set)"),
+                        description = stringResource(R.string.discord_leaderboard_description_desc) +
+                            (if (description.isNotEmpty()) "  •  $description" else "  •  (not set)"),
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         showDescriptionDialog = true
@@ -331,7 +359,7 @@ fun LeaderboardSettings(
         visible = showIntervalDialog,
         onDismiss = { showIntervalDialog = false },
         onSave = {
-            val nextInterval = (it.toIntOrNull() ?: 5).coerceAtLeast(1)
+            val nextInterval = (it.trim().toIntOrNull() ?: 5).coerceAtLeast(1)
             Prefs[Prefs.DISCORD_LEADERBOARD_UPDATE_INTERVAL_MIN] = nextInterval.toLong()
             if (isEnabled) {
                 manager.startPeriodicUpdates(nextInterval.toLong())
@@ -344,7 +372,7 @@ fun LeaderboardSettings(
         visible = showMaxEntriesDialog,
         onDismiss = { showMaxEntriesDialog = false },
         onSave = {
-            val nextMax = (it.toIntOrNull() ?: 10).coerceIn(1, 25)
+            val nextMax = (it.trim().toIntOrNull() ?: 10).coerceIn(1, 25)
             Prefs[Prefs.DISCORD_LEADERBOARD_MAX_ENTRIES] = nextMax
             refreshKey = System.currentTimeMillis()
         },
