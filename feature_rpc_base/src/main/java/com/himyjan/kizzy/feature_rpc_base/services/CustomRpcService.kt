@@ -226,6 +226,11 @@ class CustomRpcService : Service(), RpcTargetHost {
         intent?.let { readConsoleMode(it) }
 
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
+            // Guard against re-entrant stop: removeInstanceState() and stopAllInstancesOfType()
+            // both send ACTION_STOP_SERVICE, which would cause an infinite loop.
+            if (explicitStop) {
+                return START_NOT_STICKY
+            }
             explicitStop = true
             WorkManagerHelper.cancelRpcRecovery(this)
             val stopInstanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
@@ -248,7 +253,9 @@ class CustomRpcService : Service(), RpcTargetHost {
                 return START_STICKY
             }
 
-            customRpcs.keys.toList().forEach { id -> removeInstanceState(id) }
+            // stopAllInstancesOfType() will call removeInstance() for each active instance,
+            // which properly closes sessions. Don't call removeInstanceState() here to avoid
+            // re-entrant ACTION_STOP_SERVICE intents.
             notificationManager.cancel(Constants.NOTIFICATION_ID_CUSTOM_RPC)
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.CustomRpc)
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ConsoleRpc)
