@@ -1083,6 +1083,8 @@ class MetadataResolver @Inject constructor(
             if (segments.size < 2) continue
             val creator = segments[0].lowercase()
             val trackSlug = segments[1].lowercase()
+            // Reject SoundCloud CDN domains (sndcdn.com) - they are not track URLs
+            if (creator.contains("sndcdn", ignoreCase = true)) continue
             if (creator in NON_PROFILE_SECTION_SLUGS) continue
             if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
                 trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")

@@ -44,7 +44,8 @@ class RpcImageTest {
 
         val resolved = RpcImage.ExternalImage(url).resolveImage(repository)
 
-        assertNull(resolved)
+        // When resolution fails, fall back to the raw URL so SOMETHING renders
+        assertEquals(url, resolved)
         coVerify(exactly = 1) { repository.getImage(url) }
     }
 

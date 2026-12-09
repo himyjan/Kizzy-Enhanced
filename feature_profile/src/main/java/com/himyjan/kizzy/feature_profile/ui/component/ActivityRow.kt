@@ -307,6 +307,7 @@ val renderedDetails = rpcConfig?.details?.takeIf { it.isNotEmpty() }
     // Discord Media RPC may place the artist/channel link in any of these fields.
     val smallImageLink = listOfNotNull(
         cfg?.smallUrl?.takeIf { it.isNotBlank() },
+        cfg?.smallImage?.takeIf { it.isNotBlank() },
         cfg?.channelUrl?.takeIf { it.isNotBlank() },
         cfg?.stateUrl?.takeIf { it.isNotBlank() },
     ).firstOrNull()
