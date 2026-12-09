@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -513,15 +514,29 @@ class MultiRpcManager @Inject constructor(
         if (socket.isWebSocketConnected()) return
         connectJobs[instanceId]?.cancel()
         connectJobs[instanceId] = launch {
-            try {
-                socket.connect()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.w("MultiRpcManager", "Failed to connect socket for $instanceId: ${e.message}")
-            } finally {
-                connectJobs.remove(instanceId)
+            var retryCount = 0
+            val maxRetries = 3
+            while (retryCount <= maxRetries) {
+                try {
+                    socket.connect()
+                    return@launch
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    retryCount++
+                    if (retryCount <= maxRetries) {
+                        val delayMs = (retryCount * 1000L).coerceAtMost(10_000L)
+                        logger.w(
+                            "MultiRpcManager",
+                            "Socket connect failed for $instanceId (attempt $retryCount/$maxRetries): ${e.message}. Retrying in ${delayMs}ms...",
+                        )
+                        delay(delayMs)
+                    } else {
+                        logger.w("MultiRpcManager", "Failed to connect socket for $instanceId after $maxRetries attempts: ${e.message}")
+                    }
+                }
             }
+            connectJobs.remove(instanceId)
         }
     }
 
