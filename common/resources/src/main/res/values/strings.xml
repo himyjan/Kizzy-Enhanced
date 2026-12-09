@@ -384,6 +384,10 @@
     <string name="login_with_discord_gateway_desc">Sign in via WebView; no token required upfront</string>
     <string name="login_with_local_discord_app">Login with Local Discord App</string>
     <string name="login_with_local_discord_app_desc">Use the Discord app installed on your device; no token or OAuth login required</string>
+    <string name="local_discord_already_connected">Already connected to the local Discord app</string>
+    <string name="local_discord_connected">Connected to the local Discord app</string>
+    <string name="local_discord_connect_failed">Could not connect to the local Discord app — using
+        OAuth2 instead</string>
     <string name="paste_account_token">Paste your account token manually</string>
     <!-- Best practice: frame raw account-token entry honestly — it is NOT OAuth2. -->
     <string name="advanced_account_token_login">Advanced: paste account token (not OAuth)</string>
