@@ -251,10 +251,12 @@ class MediaSessionPayloadBuilderTest {
     }
 
     @Test
-    fun `resolveCoverArt prefers embedded bitmap cover art when enabled`() = runTest {
-        val embeddedBitmap = mockk<Bitmap>(relaxed = true)
-        every { metadataResolver.getCoverArt(any()) } returns embeddedBitmap
-        every { metadataResolver.getArtworkUri(any()) } returns "https://example.com/fallback-cover.jpg"
+    fun `resolveCoverArt uses remote cover URL and never embeds a bitmap`() = runTest {
+        // The presence layer only accepts remote URLs / mp: keys — no image bytes
+        // are decoded or uploaded from the device. getCoverArt() (bitmap) is legacy.
+        val remoteUrl = "https://i.ytimg.com/vi/embeddedtrack/hqdefault.jpg"
+        every { metadataResolver.getCoverArtUrl(any(), any()) } returns remoteUrl
+        every { metadataResolver.getCoverArt(any()) } returns mockk<Bitmap>(relaxed = true)
 
         val session = mockController(
             pkg = "com.music.app",
@@ -267,8 +269,10 @@ class MediaSessionPayloadBuilderTest {
         val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
 
         assertNotNull(resolved)
-        assertNotNull(resolved!!.commonRpc.largeImage)
-        assertEquals(resolved.richMetadata.coverArt, resolved.commonRpc.largeImage)
+        val largeImage = resolved!!.commonRpc.largeImage
+        assertTrue(largeImage is RpcImage.ExternalImage)
+        assertEquals(remoteUrl, (largeImage as RpcImage.ExternalImage).image)
+        assertNull(resolved.richMetadata.coverArt as? RpcImage.BitmapImage)
     }
 
     @Test
