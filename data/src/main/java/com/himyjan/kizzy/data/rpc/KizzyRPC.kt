@@ -653,7 +653,14 @@ class KizzyRPC @Inject constructor(
                 logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
             } else {
                 logger.d(logTag, "WebSocket connected after waiting")
-                delay(POST_CONNECT_DELAY_MS)
+                // Local IPC is READY immediately after the Binder handshake; the 2s
+                // Gateway settle delay only wastes time there.
+                val warmupMs = if (discordWebSocket is com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket) {
+                    0L
+                } else {
+                    POST_CONNECT_DELAY_MS
+                }
+                if (warmupMs > 0L) delay(warmupMs)
             }
 
             presenceSendMutex.withLock {

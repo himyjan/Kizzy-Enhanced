@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import kizzy.gateway.DiscordWebSocket
@@ -41,9 +43,14 @@ class LocalDiscordWebSocket(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    /** True once the first activity has been pushed for this connection. */
+    @Volatile
+    private var firstActivityPushed = false
+
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
             // A lost local connection means Discord is no longer showing our activity.
+            firstActivityPushed = false
             onPresenceDropped?.invoke()
         }
     }
@@ -68,7 +75,7 @@ class LocalDiscordWebSocket(
         if (!isWebSocketConnected()) return false
         val activity = presence.activities?.firstOrNull()?.let(::mapActivity)
         var nonce: String? = null
-        return try {
+        val sent = try {
             withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
                 suspendCancellableCoroutine<Boolean> { cont ->
                     // An empty activity list is how Kizzy clears presence.
@@ -92,11 +99,25 @@ class LocalDiscordWebSocket(
         } finally {
             client.forgetCallback(nonce)
         }
+
+        // Discord's local client can take a while to register a brand-new activity
+        // when it only receives one frame (the next one is paced ~14s later by the
+        // service). Push an immediate duplicate to make it appear right away.
+        if (sent && activity != null && !firstActivityPushed) {
+            firstActivityPushed = true
+            scope.launch {
+                delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
+                if (isWebSocketConnected()) client.setActivity(activity)
+            }
+        }
+        return sent
     }
 
     companion object {
         private const val TAG = "LocalDiscordWebSocket"
         private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
+        /** Rapid follow-up so Discord registers a brand-new activity immediately. */
+        private const val FIRST_ACTIVITY_BOOST_DELAY_MS = 700L
     }
 
     override fun isWebSocketConnected(): Boolean =
