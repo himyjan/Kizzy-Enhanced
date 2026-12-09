@@ -2,6 +2,7 @@ package kizzy.gateway.test
 
 import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import kizzy.gateway.DiscordWebSocketImpl
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +78,42 @@ class SessionsReplaceTest {
             ]}
         """.trimIndent()
         assertFalse(gateway().isOurActivityPresent(json))
+    }
+
+    @Test
+    fun `dropped activity triggers a rate-limited re-apply`() {
+        val dropped = """
+            {"t":"SESSIONS_REPLACE","s":1,"op":0,"d":[
+              {"status":"idle","session_id":"all","client_info":{"os":"unknown","client":"unknown"},
+               "activities":[{"type":4,"name":"Custom Status"}]}
+            ]}
+        """.trimIndent()
+        val present = """
+            {"t":"SESSIONS_REPLACE","s":2,"op":0,"d":[
+              {"status":"idle","session_id":"abc","client_info":{"os":"android","client":"mobile"},
+               "activities":[{"type":2,"name":"$trackName","application_id":"$appId"}]}
+            ]}
+        """.trimIndent()
+
+        var reapplies = 0
+        val gateway = gateway().apply { onPresenceDropped = { reapplies++ } }
+
+        // Dropped -> re-apply.
+        gateway.handleSessionsReplace(dropped)
+        assertEquals(1, reapplies)
+
+        // Second drop inside the cooldown -> no extra re-apply (no ping-pong).
+        gateway.handleSessionsReplace(dropped)
+        assertEquals(1, reapplies)
+
+        // An echoed SESSIONS_REPLACE still holding our activity -> no re-apply.
+        gateway.handleSessionsReplace(present)
+        assertEquals(1, reapplies)
+
+        // Simulate the cooldown having elapsed -> re-apply again.
+        gateway.lastPresenceDropReapplyMs = System.currentTimeMillis() - 3_000L
+        gateway.handleSessionsReplace(dropped)
+        assertEquals(2, reapplies)
     }
 
     @Test
