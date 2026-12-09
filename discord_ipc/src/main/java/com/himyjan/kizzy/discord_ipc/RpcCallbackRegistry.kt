@@ -4,44 +4,75 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Pure (Android-free) nonce → callback registry for SET_ACTIVITY acknowledgements.
+ * Pure (Android-free) correlation nonce-to-callback registry for `SET_ACTIVITY` responses.
  *
- * Best practice: extracted from LocalDiscordRpcClient so nonce correlation, timeout
- * cleanup and disconnect fail-all semantics can be unit-tested on the JVM. The client
- * and its timeout wrapper only deal with transport concerns.
+ * Bounded by [SocialSdkConsts.NONCE_CACHE_SIZE] to prevent unbounded growth if
+ * acknowledgements are never returned by the remote service.
  */
 internal class RpcCallbackRegistry {
 
+    private val lock = Any()
+    private val insertionOrder = ArrayDeque<String>()
     private val callbacks = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
 
-    /** Registers a callback and returns the nonce to put on the outbound frame. */
+    /** Registers [callback] and returns a unique nonce for the outbound RPC frame. */
     fun register(callback: (Result<Unit>) -> Unit): String {
         val nonce = UUID.randomUUID().toString()
-        callbacks[nonce] = callback
+        synchronized(lock) {
+            while (insertionOrder.size >= SocialSdkConsts.NONCE_CACHE_SIZE) {
+                val evicted = insertionOrder.removeFirstOrNull() ?: break
+                callbacks.remove(evicted)?.invoke(
+                    Result.failure(LocalRpcException("RPC callback evicted due to cache limit")),
+                )
+            }
+            insertionOrder.addLast(nonce)
+            callbacks[nonce] = callback
+        }
         return nonce
     }
 
-    /** Completes a pending callback exactly once. Returns false when unknown/already completed. */
+    /** Completes a registered callback once and removes it from the registry. */
     fun complete(nonce: String?, result: Result<Unit>): Boolean {
         if (nonce == null) return false
-        return callbacks.remove(nonce)?.let { callback ->
-            callback(result)
-            true
-        } ?: false
+        val callback = synchronized(lock) {
+            insertionOrder.remove(nonce)
+            callbacks.remove(nonce)
+        } ?: return false
+        callback(result)
+        return true
     }
 
-    /** Drops a callback (e.g. after the caller's ack timeout) so it cannot fire later. */
+    /** Removes a callback without invoking it (e.g., after a caller timeout). */
     fun forget(nonce: String?) {
-        if (nonce != null) callbacks.remove(nonce)
+        if (nonce == null) return
+        synchronized(lock) {
+            insertionOrder.remove(nonce)
+            callbacks.remove(nonce)
+        }
     }
 
-    fun clear() = callbacks.clear()
+    /** Clears all pending callbacks without invoking them. */
+    fun clear() {
+        synchronized(lock) {
+            insertionOrder.clear()
+            callbacks.clear()
+        }
+    }
 
-    /** Fails every pending callback on disconnect/close so callers never hang. */
+    /** Fails every pending callback with [error] and clears the registry. */
     fun failAll(error: Throwable) {
-        val pending = callbacks.keys.toList()
-        pending.forEach { nonce -> complete(nonce, Result.failure(error)) }
+        val pending: List<Pair<String, (Result<Unit>) -> Unit>>
+        synchronized(lock) {
+            pending = insertionOrder.mapNotNull { nonce ->
+                callbacks.remove(nonce)?.let { nonce to it }
+            }
+            insertionOrder.clear()
+        }
+        pending.forEach { (_, callback) ->
+            callback(Result.failure(error))
+        }
     }
 
+    /** Returns the number of currently registered callbacks awaiting completion. */
     fun pendingCount(): Int = callbacks.size
 }
