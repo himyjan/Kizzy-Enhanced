@@ -145,11 +145,17 @@ open class DiscordWebSocketImpl(
         private const val RECONNECT_MAX_BACKOFF_SHIFT = 5
         private const val CLOSE_RECONNECT_CODE: Short = 4000
         private const val CUSTOM_STATUS_TYPE = 4
+        /** Minimum gap between two SESSIONS_REPLACE-driven re-applies (avoids ping-pong). */
+        private const val PRESENCE_DROP_REAPPLY_COOLDOWN_MS = 2_000L
 
         private val NON_RESUMABLE_CLOSE_CODES = setOf(4004, 4010, 4011, 4012, 4013, 4014)
     }
 
     override var onPresenceDropped: (() -> Unit)? = null
+
+    /** Last time a dropped activity triggered a re-apply, guarded by cooldown. */
+    @Volatile
+    internal var lastPresenceDropReapplyMs = 0L
 
     @Volatile
     internal var lastSentActivityApplicationId: String? = null
@@ -402,11 +408,7 @@ open class DiscordWebSocketImpl(
             DISPATCH -> {
                 payload.handleDispatch(jsonString)
                 if (payload.t == "SESSIONS_REPLACE") {
-                    if (isOurActivityPresent(jsonString)) {
-                        logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
-                    } else {
-                        logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — skipping reactive re-apply")
-                    }
+                    handleSessionsReplace(jsonString)
                 }
             }
             HEARTBEAT -> sendHeartBeat()
@@ -441,6 +443,8 @@ open class DiscordWebSocketImpl(
                 connected = true
                 reconnectAttempts = 0
                 _connectionState.value = ConnectionState.Connected
+                // A resumed session usually lost its activity; restore it.
+                onPresenceDropped?.invoke()
             }
             else -> {}
         }
@@ -475,6 +479,26 @@ open class DiscordWebSocketImpl(
         val interval = decodePayloadData<Heartbeat>(jsonString)?.heartbeatInterval ?: return
         logger.i(logTag, "Setting heartbeatInterval=$interval")
         startHeartbeatJob(interval, gen)
+    }
+
+    /**
+     * Handles a SESSIONS_REPLACE dispatch. If Discord dropped our activity, ask the
+     * owner to re-apply it — rate-limited so multiple local gateway sessions cannot
+     * ping-pong presence updates indefinitely.
+     */
+    internal fun handleSessionsReplace(jsonString: String) {
+        if (isOurActivityPresent(jsonString)) {
+            logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastPresenceDropReapplyMs >= PRESENCE_DROP_REAPPLY_COOLDOWN_MS) {
+            lastPresenceDropReapplyMs = now
+            logger.i(logTag, "SESSIONS_REPLACE no longer contains our activity — re-applying presence")
+            onPresenceDropped?.invoke()
+        } else {
+            logger.d(logTag, "SESSIONS_REPLACE no longer contains our activity — re-apply within cooldown")
+        }
     }
 
     internal fun isOurActivityPresent(jsonString: String): Boolean {
