@@ -80,6 +80,7 @@
     <string name="enable_app_detection_rpc">Enable App Detection RPC</string>
     <string name="start_app_detection_rpc">Start App Detection RPC</string>
     <string name="start_app_detection_rpc_toast">App Detection RPC started</string>
+    <string name="app_detection_rpc_unavailable_play">App Detection RPC is not available in the Play Store build</string>
 
     <!-- Media RPC -->
     <string name="media_rpc">Media RPC</string>

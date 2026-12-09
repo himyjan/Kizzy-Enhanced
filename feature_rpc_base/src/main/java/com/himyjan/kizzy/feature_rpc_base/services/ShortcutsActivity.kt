@@ -17,6 +17,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.resources.R
 
 class ShortcutsActivity : Activity() {
@@ -47,6 +48,13 @@ class ShortcutsActivity : Activity() {
     private fun handleShortcut() {
         when (intent?.action) {
             Intents.START_APP_DETECTION_SHORTCUT -> {
+                if (!BuildConfig.ENABLE_APP_DETECTION) {
+                    Toast.makeText(
+                        this, R.string.app_detection_rpc_unavailable_play, Toast.LENGTH_SHORT
+                    ).show()
+                    finish()
+                    return
+                }
                 stopAllRpcServices()
                 startRpcService(AppDetectionRpcService::class.java)
                 Toast.makeText(
