@@ -610,9 +610,10 @@ class KizzyRPC @Inject constructor(
             return
         }
 
-        // For local IPC, skip the connected check and log spam since IPC connects
-        // quickly and we don't want to pollute the logs with repeated "already connected" messages.
         val isLocal = discordWebSocket is LocalDiscordWebSocket
+
+        // For local IPC, socket connection is managed by MultiRpcManager.scheduleSocketConnect.
+        // Don't block here trying to connect/reconnect; just send and let the manager handle reconnects.
         val sent = presenceSendMutex.withLock {
             discordWebSocket.sendActivity(targetPresence)
         }
@@ -621,14 +622,12 @@ class KizzyRPC @Inject constructor(
             return
         }
 
-        // If initial send failed, try to connect and retry once.
-        if (isLocal || !discordWebSocket.isWebSocketConnected()) {
-            if (!isLocal) {
-                logger.d(logTag, "WebSocket not connected; attempting connect")
-            }
+        // Gateway-only: attempt connect + retry once. Local IPC is handled by the manager.
+        if (!isLocal && !discordWebSocket.isWebSocketConnected()) {
+            logger.d(logTag, "WebSocket not connected; attempting connect")
             discordWebSocket.connect()
             if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                val warmupMs = if (isLocal) 0L else POST_CONNECT_DELAY_MS
+                val warmupMs = POST_CONNECT_DELAY_MS
                 if (warmupMs > 0L) delay(warmupMs)
                 val sentRetry = presenceSendMutex.withLock {
                     discordWebSocket.sendActivity(targetPresence)
@@ -638,11 +637,11 @@ class KizzyRPC @Inject constructor(
                     return
                 }
             }
-        }
-
-        if (!isLocal) {
             logger.w(logTag, "Presence send failed after connect attempt")
         }
+
+        // Local IPC: send failed but we won't block here. The socket may not be READY yet
+        // (Discord app not running, or IPC not initialized). Don't spam logs or block.
     }
 
     suspend fun updateRPC(
