@@ -99,6 +99,9 @@ class KizzyTileService : TileService() {
         )
             .setTitle(getString(R.string.choose_rpc))
             .setSingleChoiceItems(rpc, -1) { dialog, which ->
+                // The dialog labels are Media / Manual / Custom — option 2 must start
+                // CustomRpcService, not AppDetectionRpcService (which is unavailable on
+                // the Play flavor and has its own settings screen).
                 val instanceId = when (which) {
                     0 -> {
                         startRpcService(MediaRpcService::class.java)
@@ -109,8 +112,8 @@ class KizzyTileService : TileService() {
                         "manual_rpc"
                     }
                     2 -> {
-                        startRpcService(AppDetectionRpcService::class.java)
-                        "app_detection_rpc"
+                        startRpcService(CustomRpcService::class.java)
+                        "custom_rpc"
                     }
                     else -> ""
                 }
@@ -118,7 +121,7 @@ class KizzyTileService : TileService() {
                     val rpcType = when (which) {
                         0 -> RpcType.MediaRpc
                         1 -> RpcType.ManualRpc
-                        else -> RpcType.AppDetectionRpc
+                        else -> RpcType.CustomRpc
                     }
                     rpcManager.switchToInstance(
                         instanceId = instanceId,

@@ -3,6 +3,7 @@ package com.himyjan.kizzy.feature_rpc_base
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
@@ -57,6 +58,15 @@ class RpcManager @Inject constructor(
         AppDetectionRpc,
         DiscordOAuth2Rpc,
     }
+
+    /**
+     * App Detection reads foreground apps via UsageStatsManager. The Play flavor does not
+     * declare PACKAGE_USAGE_STATS (ENABLE_APP_DETECTION=false), so the RPC must never be
+     * started, persisted or reported active there — not even from a shortcut, tile or
+     * widget that bypasses the settings screen.
+     */
+    private fun RpcType.isAvailableInFlavor(): Boolean =
+        this != RpcType.AppDetectionRpc || BuildConfig.ENABLE_APP_DETECTION
 
     /** Returns the canonical lowercase identifier stored in preferences for each [RpcType]. */
     public fun RpcType.typeInstanceString(): String = when (this) {
@@ -271,7 +281,9 @@ class RpcManager @Inject constructor(
             suppressServiceDetection()
         }
 
-        val typesToStart = rpcTypes - RpcType.None
+        val typesToStart = (rpcTypes - RpcType.None)
+            .filter { it.isAvailableInFlavor() }
+            .toSet()
 
         // CustomRpc and ConsoleRpc share CustomRpcService and are mutually exclusive.
         val baseTypes = if (add) {
@@ -350,6 +362,10 @@ class RpcManager @Inject constructor(
         config: String? = null,
     ) {
         if (instanceId.isBlank() || rpcType == RpcType.None) return
+        if (!rpcType.isAvailableInFlavor()) {
+            Log.d(LogTags.RPC_MANAGER, "Ignoring $rpcType: unavailable in this flavor")
+            return
+        }
         suppressServiceDetection()
 
         // Mark instance as switching to prevent double-tap races.
@@ -521,6 +537,10 @@ class RpcManager @Inject constructor(
         rpcConfigString: String?,
         isConsoleRpc: Boolean,
     ) {
+        if (!rpcType.isAvailableInFlavor()) {
+            Log.d(LogTags.RPC_MANAGER, "Not starting $rpcType: unavailable in this flavor")
+            return
+        }
         val intent = when (rpcType) {
             RpcType.MediaRpc -> {
                 Log.d(LogTags.RPC_MANAGER, "Starting MediaRpcService")
@@ -655,7 +675,9 @@ class RpcManager @Inject constructor(
         if (AppUtils.customRpcRunning()) add(RpcType.CustomRpc)
         if (AppUtils.consoleRpcRunning()) add(RpcType.ConsoleRpc)
         if (AppUtils.manualRpcRunning()) add(RpcType.ManualRpc)
-        if (AppUtils.appDetectionRunning()) add(RpcType.AppDetectionRpc)
+        if (BuildConfig.ENABLE_APP_DETECTION && AppUtils.appDetectionRunning()) {
+            add(RpcType.AppDetectionRpc)
+        }
         if (AppUtils.isServiceClassRunning(DiscordOAuth2RpcService::class.java.name)) {
             add(RpcType.DiscordOAuth2Rpc)
         }
@@ -671,6 +693,7 @@ class RpcManager @Inject constructor(
                 if (trimmed.isEmpty()) null
                 else runCatching { RpcType.valueOf(trimmed) }.getOrNull()
             }
+            .filter { it.isAvailableInFlavor() }
             .toSet() - RpcType.None
         return parsed.ifEmpty { legacyRpcTypes() }
     }

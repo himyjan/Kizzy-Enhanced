@@ -179,6 +179,11 @@ class MultiRpcManager @Inject constructor(
 
     /** Returns or lazily creates an isolated session for `app_detection_rpc`. */
     fun appDetectionSession(): KizzyRPC? {
+        // Play flavor has no Usage Access permission, so App Detection cannot run there.
+        if (!BuildConfig.ENABLE_APP_DETECTION) {
+            logger.w("MultiRpcManager", "App Detection is disabled in this flavor")
+            return null
+        }
         val instanceId = "app_detection_rpc"
         synchronized(lock) {
             customSessions[instanceId]?.let { return it.rpc }
