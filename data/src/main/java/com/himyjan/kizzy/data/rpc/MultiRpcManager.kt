@@ -514,9 +514,12 @@ class MultiRpcManager @Inject constructor(
         if (socket.isWebSocketConnected()) return
         connectJobs[instanceId]?.cancel()
         connectJobs[instanceId] = launch {
+            // For local IPC, Discord app controls the connection. If Discord isn't running
+            // or IPC isn't enabled, repeated retries just spam logs. Try once and let the
+            // presence sender handle retries on its own cadence.
+            val maxRetries = if (socket is LocalDiscordWebSocket) 1 else 3
             var retryCount = 0
-            val maxRetries = 3
-            while (retryCount <= maxRetries) {
+            while (retryCount < maxRetries) {
                 try {
                     socket.connect()
                     return@launch
@@ -524,15 +527,19 @@ class MultiRpcManager @Inject constructor(
                     throw e
                 } catch (e: Exception) {
                     retryCount++
-                    if (retryCount <= maxRetries) {
-                        val delayMs = (retryCount * 1000L).coerceAtMost(10_000L)
-                        logger.w(
-                            "MultiRpcManager",
-                            "Socket connect failed for $instanceId (attempt $retryCount/$maxRetries): ${e.message}. Retrying in ${delayMs}ms...",
-                        )
+                    if (retryCount < maxRetries) {
+                        val delayMs = if (socket is LocalDiscordWebSocket) 5_000L else (retryCount * 1000L).coerceAtMost(10_000L)
+                        if (socket !is LocalDiscordWebSocket) {
+                            logger.w(
+                                "MultiRpcManager",
+                                "Socket connect failed for $instanceId (attempt $retryCount/$maxRetries): ${e.message}. Retrying in ${delayMs}ms...",
+                            )
+                        }
                         delay(delayMs)
                     } else {
-                        logger.w("MultiRpcManager", "Failed to connect socket for $instanceId after $maxRetries attempts: ${e.message}")
+                        if (socket !is LocalDiscordWebSocket) {
+                            logger.w("MultiRpcManager", "Failed to connect socket for $instanceId after $maxRetries attempts: ${e.message}")
+                        }
                     }
                 }
             }

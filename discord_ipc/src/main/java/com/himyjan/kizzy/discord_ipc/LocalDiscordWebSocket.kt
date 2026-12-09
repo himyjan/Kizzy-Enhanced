@@ -1,18 +1,14 @@
 package com.himyjan.kizzy.discord_ipc
 
 import android.content.Context
-import android.util.Log
 import com.himyjan.kizzy.discord_ipc.ActivityGamePlatform.ANDROID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeout
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.entities.presence.Activity as GatewayActivity
 import kizzy.gateway.entities.presence.ActivityButton as GatewayButton
@@ -70,32 +66,15 @@ class LocalDiscordWebSocket(
     override suspend fun sendActivity(presence: Presence): Boolean {
         if (!isWebSocketConnected()) return false
         val activity = presence.activities?.firstOrNull()?.let(::mapActivity)
-        var nonce: String? = null
-        val sent = try {
-            withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
-                suspendCancellableCoroutine { cont ->
-                    nonce = client.setActivity(activity) { result ->
-                        if (cont.isActive) {
-                            cont.resumeWith(Result.success(result.isSuccess))
-                        }
-                    }
-                }
-            }
-        } catch (_: TimeoutCancellationException) {
-            Log.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
-            false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "setActivity failed: ${e.message}")
-            false
-        } finally {
-            client.forgetCallback(nonce)
-        }
 
-        // Discord's local client can delay registering an initial activity until a follow-up
-        // frame arrives; push a single delayed duplicate on the first non-null activity.
-        if (sent && activity != null && !firstActivityPushed) {
+        // Local IPC: Discord local binder is fire-and-forget. Send the frame and
+        // return immediately without waiting for an ack, to avoid 2s timeout spam
+        // when Discord app doesn't respond to SET_ACTIVITY within the timeout.
+        client.setActivity(activity)
+
+        // Discord's local client can delay registering an initial activity until a
+        // follow-up frame arrives; push a single delayed duplicate on the first activity.
+        if (activity != null && !firstActivityPushed) {
             firstActivityPushed = true
             scope.launch {
                 try {
@@ -108,7 +87,7 @@ class LocalDiscordWebSocket(
                 }
             }
         }
-        return sent
+        return true
     }
 
     companion object {
