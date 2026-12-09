@@ -83,7 +83,8 @@ class AppDetectionRpcService : Service() {
     private var pollJob: Job? = null
 
     // Tracks all active instance IDs and their bound KizzyRPC transport sessions.
-    private val instanceSessions = ConcurrentHashMap<String, KizzyRPC?>()
+    // ConcurrentHashMap forbids null keys/values, so only resolved sessions are stored.
+    private val instanceSessions = ConcurrentHashMap<String, KizzyRPC>()
     private var currentInstanceId: String = DEFAULT_INSTANCE_ID
     private var activeRpc: KizzyRPC? = null
     private var activeNotificationId: Int = Constants.NOTIFICATION_ID_APP_DETECTION
@@ -120,7 +121,11 @@ class AppDetectionRpcService : Service() {
 
         // Ensure a default session is bound right away even before an ACTION_ADD_INSTANCE intent arrives.
         val defaultSession = resolveSessionForInstance(DEFAULT_INSTANCE_ID)
-        instanceSessions.putIfAbsent(DEFAULT_INSTANCE_ID, defaultSession)
+        if (defaultSession != null) {
+            instanceSessions.putIfAbsent(DEFAULT_INSTANCE_ID, defaultSession)
+        } else {
+            Log.w(LogTags.APP_DETECTION, "Default session unavailable; App Detection will stay idle until configured")
+        }
         if (activeRpc == null) {
             activeRpc = defaultSession
         }
@@ -162,7 +167,11 @@ class AppDetectionRpcService : Service() {
                     stateMutex.withLock {
                         currentInstanceId = instanceId
                         val session = resolveSessionForInstance(instanceId)
-                        instanceSessions[instanceId] = session
+                        if (session != null) {
+                            instanceSessions[instanceId] = session
+                        } else {
+                            instanceSessions.remove(instanceId)
+                        }
                         activeRpc = session
 
                         // Reset cached presence key so the newly added/updated instance pushes promptly.
@@ -446,7 +455,7 @@ class AppDetectionRpcService : Service() {
     private suspend fun clearPresenceAcrossAllSessionsLocked() {
         val sessions = buildSet {
             activeRpc?.let { add(it) }
-            instanceSessions.values.forEach { session -> session?.let { add(it) } }
+            instanceSessions.values.forEach(::add)
         }
         for (session in sessions) {
             runCatching { session.clearPresence() }
