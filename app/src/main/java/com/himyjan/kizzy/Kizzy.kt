@@ -141,7 +141,10 @@ internal fun Kizzy(
             val isFirstLaunched = Prefs[Prefs.IS_FIRST_LAUNCHED, true]
             val hasValidToken = Prefs[Prefs.TOKEN, ""].trim().isNotBlank() ||
                     Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim().isNotBlank() ||
-                    Prefs.getConfiguredOAuthAppCount() > 0
+                    Prefs.getConfiguredOAuthAppCount() > 0 ||
+                    // Local Discord IPC login has no OAuth token; treat its persisted
+                    // login flag as a valid session so cold start goes to Home.
+                    Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN, false]
             // Play flavor does not declare PACKAGE_USAGE_STATS, so Usage Access
             // is not required there. Only gate on Usage Access for github flavor.
             val usageAccessGranted = if (enableUsageAccess) usageAccessStatus.value else true
