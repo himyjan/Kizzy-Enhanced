@@ -1,25 +1,27 @@
 package kizzy.gateway
 
+import java.util.concurrent.atomic.AtomicBoolean
 import kizzy.gateway.entities.presence.Presence
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Legacy fan-out WebSocket: one logical [DiscordWebSocket] that dispatches to one real
- * [DiscordWebSocketImpl] per parallel RPC instance.
+ * Legacy fan-out WebSocket: dispatches a logical [DiscordWebSocket] call across multiple
+ * underlying [DiscordWebSocketImpl] instances (one per parallel RPC instance)[cite: 3].
  *
- * @Deprecated/unwired in production — MultiRpcManager creates one transport per session.
- * Kept correct for anyone who wires it later:
- *  - no duplicate throttler/debounce (KizzyRPC owns rate limiting in the live pipeline);
- *  - each socket is gated on its own READY state;
- *  - deduplication is computed on the FINAL per-socket payload, after applicationId/name
- *    mutation, so two distinct socket payloads can never collide on a pre-mutation hash.
+ * Kept wired-ready while [com.himyjan.kizzy.data.rpc.MultiRpcManager] owns per-session
+ * transports in production:
+ * - No extra debounce/throttling here (upstream RPC owns pacing and rate limiting)[cite: 3].
+ * - Each child socket is gated on its own connected/READY state[cite: 3].
+ * - Deduplication runs on each socket's FINAL post-mutation payload so distinct clones never
+ *   collide on a pre-mutation payload[cite: 3].
  */
 @Deprecated("Unwired legacy fan-out: MultiRpcManager creates one DiscordWebSocket per session")
 class BroadcastDiscordWebSocket : DiscordWebSocket {
@@ -33,29 +35,52 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
         val nameSuffix: String,
     )
 
-    /** Standalone lock object: never lock on boxed primitives or value classes (ART). */
+    // Standalone lock object: never synchronize on boxed primitives or value classes on ART[cite: 3].
     private val lock = Any()
     private val entries = LinkedHashMap<String, Entry>()
-    private val json = Json { encodeDefaults = true }
     private val lastSentBySocket = HashMap<String, String>()
+    private val closed = AtomicBoolean(false)
+
+    // Compact JSON serializer for deterministic per-socket payload deduplication.
+    private val dedupeJson = Json {
+        ignoreUnknownKeys = true
+    }
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    /**
+     * Registers or replaces a child [socket] for [instanceId], closing any previous socket
+     * for that same instance outside the lock to avoid holding locks during I/O[cite: 3].
+     */
     fun addSocket(
         instanceId: String,
         appId: String,
         socket: DiscordWebSocketImpl,
         nameSuffix: String = "",
     ) {
-        val callback: () -> Unit = { onPresenceDropped?.invoke() }
-        synchronized(lock) {
-            entries.remove(instanceId)?.socket?.close()
-            socket.onPresenceDropped = callback
-            entries[instanceId] = Entry(instanceId, appId, socket, nameSuffix)
-            lastSentBySocket.remove(instanceId)
+        if (closed.get()) {
+            socket.close()
+            return
         }
+
+        val replacedSocket = synchronized(lock) {
+            val previous = entries.remove(instanceId)?.socket
+            lastSentBySocket.remove(instanceId)
+            socket.onPresenceDropped = { onPresenceDropped?.invoke() }
+            entries[instanceId] = Entry(
+                instanceId = instanceId.trim(),
+                appId = appId.trim(),
+                socket = socket,
+                nameSuffix = nameSuffix.trim(),
+            )
+            previous
+        }
+        replacedSocket?.close()
     }
 
+    /**
+     * Removes and closes the child socket associated with [instanceId][cite: 3].
+     */
     fun removeSocket(instanceId: String) {
         val removed = synchronized(lock) {
             lastSentBySocket.remove(instanceId)
@@ -75,41 +100,81 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
     private fun snapshot(): List<Entry> = synchronized(lock) { entries.values.toList() }
 
     override suspend fun connect() {
+        if (closed.get()) return
         snapshot().forEach { entry ->
-            launch { entry.socket.connect() }
+            launch {
+                try {
+                    entry.socket.connect()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Individual socket failures should not cancel sibling connections.
+                }
+            }
         }
     }
 
-    /** Pure fan-out: upstream KizzyRPC already owns coalescing, rate limit and dedupe. */
     override suspend fun sendActivity(presence: Presence): Boolean = sendNow(presence)
 
     private suspend fun sendNow(presence: Presence): Boolean {
+        if (closed.get()) return false
         val sockets = snapshot()
         if (sockets.isEmpty()) return false
+
         val results = sockets.map { entry ->
             async {
                 if (!entry.socket.isWebSocketConnected()) return@async false
+
+                val suffix = entry.nameSuffix
                 val finalPresence = presence.copy(
                     activities = presence.activities?.map { activity ->
-                        activity?.copy(
-                            applicationId = entry.appId.ifBlank { activity.applicationId },
-                            // Discord de-duplicates activities with the same name, so a clone
-                            // needs its own display name.
-                            name = if (entry.nameSuffix.isBlank()) activity.name
-                            else listOfNotNull(activity.name, entry.nameSuffix).joinToString(" • "),
+                        if (activity == null) return@map null
+                        val resolvedAppId = entry.appId.ifEmpty { activity.applicationId }
+                        val resolvedName = formatCloneActivityName(activity.name, suffix)
+                        activity.copy(
+                            applicationId = resolvedAppId,
+                            name = resolvedName,
                         )
                     },
                 )
-                // Best practice: dedupe on the EFFECTIVE payload for THIS socket.
-                val effectiveJson = json.encodeToString(finalPresence)
-                val alreadySent = synchronized(lock) { lastSentBySocket[entry.instanceId] == effectiveJson }
+
+                // Deduplicate against the final per-socket payload after appId and name mutation[cite: 3].
+                val effectivePayload = dedupeJson.encodeToString(finalPresence)
+                val alreadySent = synchronized(lock) {
+                    lastSentBySocket[entry.instanceId] == effectivePayload
+                }
                 if (alreadySent) return@async false
-                val sent = runCatching { entry.socket.sendActivity(finalPresence) }.getOrDefault(false)
-                if (sent) synchronized(lock) { lastSentBySocket[entry.instanceId] = effectiveJson }
+
+                val sent = try {
+                    entry.socket.sendActivity(finalPresence)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+
+                if (sent) {
+                    synchronized(lock) {
+                        lastSentBySocket[entry.instanceId] = effectivePayload
+                    }
+                }
                 sent
             }
         }.awaitAll()
+
         return results.any { it }
+    }
+
+    /**
+     * Appends [nameSuffix] once so Discord does not collapse parallel clone activities
+     * that share the same title[cite: 3].
+     */
+    private fun formatCloneActivityName(baseName: String?, suffix: String): String? {
+        if (suffix.isEmpty()) return baseName
+        val current = baseName.orEmpty()
+        val formattedSuffix = " • $suffix"
+        if (current.endsWith(formattedSuffix)) return current
+        return if (current.isEmpty()) suffix else "$current$formattedSuffix"
     }
 
     override fun isWebSocketConnected(): Boolean = hasConnectedSocket()
@@ -119,12 +184,17 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
     }
 
     override fun close() {
-        synchronized(lock) { lastSentBySocket.clear() }
+        if (!closed.compareAndSet(false, true)) return
         val sockets = synchronized(lock) {
+            lastSentBySocket.clear()
             val all = entries.values.toList()
             entries.clear()
             all
         }
-        sockets.forEach { it.socket.close() }
+        sockets.forEach { entry ->
+            entry.socket.onPresenceDropped = null
+            entry.socket.close()
+        }
+        coroutineContext.cancel()
     }
 }
