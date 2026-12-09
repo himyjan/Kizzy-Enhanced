@@ -10,7 +10,11 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
+import com.himyjan.kizzy.data.utils.uriToFile
+import com.himyjan.kizzy.domain.repository.KizzyRepository
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -137,6 +141,13 @@ fun RpcSettings(
     val prefsMap by Prefs.prefsState.collectAsState(initial = emptyMap())
     var connectionMethod by remember(prefsMap) {
         mutableStateOf(prefsMap[Prefs.RPC_CONNECTION_METHOD] as? String ?: Prefs.RPC_CONNECTION_METHOD_OAUTH2)
+    }
+
+    val kizzyRepository: KizzyRepository = remember {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            KizzyRepositoryEntryPoint::class.java,
+        ).repository()
     }
 
     val discordAuth = remember(context, scope, authTabLauncher) {
@@ -432,8 +443,27 @@ fun RpcSettings(
                     contract = ActivityResultContracts.PickVisualMedia()
                 ) { uri ->
                     uri?.let {
-                        defaultLargeCoverArt = it.toString()
-                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = defaultLargeCoverArt
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { context.uriToFile(it) }
+                            val uploaded = file?.let { f ->
+                                kizzyRepository.uploadImage(f)
+                            }
+                            file?.delete()
+                            if (uploaded?.isNotBlank() == true) {
+                                defaultLargeCoverArt = uploaded.orEmpty()
+                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = uploaded.orEmpty()
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_uploaded,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_upload_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }                        }
                     }
                 }
                 RpcField(
@@ -460,8 +490,28 @@ fun RpcSettings(
                     contract = ActivityResultContracts.PickVisualMedia()
                 ) { uri ->
                     uri?.let {
-                        defaultSmallCoverArt = it.toString()
-                        Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { context.uriToFile(it) }
+                            val uploaded = file?.let { f ->
+                                kizzyRepository.uploadImage(f)
+                            }
+                            file?.delete()
+                            if (uploaded?.isNotBlank() == true) {
+                                defaultSmallCoverArt = uploaded.orEmpty()
+                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = uploaded.orEmpty()
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_uploaded,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_upload_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
                     }
                 }
                 RpcField(
