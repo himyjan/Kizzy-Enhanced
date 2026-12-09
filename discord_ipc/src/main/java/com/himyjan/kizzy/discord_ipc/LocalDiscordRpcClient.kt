@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.os.Process
 import android.os.RemoteException
 import android.util.Log
 import com.discord.socialsdk.rpc.IDiscordRpcCallback
 import com.discord.socialsdk.rpc.IDiscordRpcConnection
 import com.discord.socialsdk.rpc.IDiscordRpcService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,8 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
-/** Explicit connection state exposed to callers. */
+/** Explicit connection lifecycle state exposed to callers. */
 enum class RpcConnectionState {
     DISCONNECTED,
     BINDING,
@@ -33,115 +36,140 @@ enum class RpcConnectionState {
     READY,
 }
 
-/** Thrown when the local Discord RPC handshake or send fails. */
+/** Thrown when the local Discord RPC handshake, frame encoding, or send fails. */
 class LocalRpcException(message: String, val code: Int? = null) : Exception(message)
 
 /** Outcome returned by [LocalDiscordRpcClient.awaitReady]. */
 sealed interface LocalRpcReadyResult {
-    /** Discord emitted READY and the connection can send frames. */
+    /** Discord emitted `READY` and the connection is ready to send frames. */
     data object Ready : LocalRpcReadyResult
 
-    /** Discord closed or disconnected before READY (e.g., code=1000 reason=Not authenticated). */
+    /** Discord closed or disconnected before `READY` (e.g., `code=1000 reason=Not authenticated`). */
     data class Disconnected(val code: Int, val reason: String?) : LocalRpcReadyResult
 
-    /** Timed out waiting for READY after the handshake succeeded. */
+    /** Timed out waiting for `READY` after binding/handshake. */
     data object Timeout : LocalRpcReadyResult
 }
 
 /**
- * Pure-Kotlin client for Discord's local Social SDK RPC (binder IPC).
+ * Pure-Kotlin client for Discord's local Social SDK RPC (Android binder IPC).
  *
- * Lifecycle is bound to [close]: the coroutine scope is cancelled and the service
- * is unbound, so it can be held as a singleton without leaking a binder connection.
+ * Thread-safe across binder threads, caller threads, and background coroutines using
+ * [stateLock] and a monotonically increasing [connectionGeneration] token so stale
+ * callbacks or timeouts from superseded attempts never corrupt active state.
  *
- * @param context application context used to resolve and bind Discord's RPC service
+ * @param context Application context used to resolve and bind Discord's RPC service.
+ * @param logTag Tag used for Android [Log] output.
  */
 class LocalDiscordRpcClient(
     context: Context,
     private val logTag: String = "LocalDiscordAppRPC",
 ) : AutoCloseable {
 
-    private val appContext = context.applicationContext
-    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+    private val appContext: Context = context.applicationContext
+    private val json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // Guards handlers list access and iteration snapshots.
+    private val handlersLock = Any()
     private val handlers = mutableListOf<RpcEventHandler>()
+
+    // Guards all connection state, binder handles, timeouts, and queued frames.
+    private val stateLock = Any()
+    private var connectionGeneration: Long = 0L
 
     private val _state = MutableStateFlow(RpcConnectionState.DISCONNECTED)
     val state: StateFlow<RpcConnectionState> = _state.asStateFlow()
 
-    // Stores the latest close code/reason so callers can inspect rejections like Not authenticated.
+    // Stores the most recent close code and reason (e.g., auth failure or abnormal close).
     private val _lastClose = MutableStateFlow<Pair<Int, String?>?>(null)
     val lastClose: StateFlow<Pair<Int, String?>?> = _lastClose.asStateFlow()
 
-    // User identity delivered with the DISPATCH/READY event. Local IPC needs no
-    // OAuth token, so this is the only way the UI can show a logged-in profile.
+    // User profile delivered with DISPATCH/READY; local IPC requires no OAuth token.
     private val _user = MutableStateFlow<RpcUser?>(null)
     val user: StateFlow<RpcUser?> = _user.asStateFlow()
 
-    @Volatile
     private var rpcService: IDiscordRpcService? = null
-
-    @Volatile
     private var rpcConnection: IDiscordRpcConnection? = null
-
-    @Volatile
     private var isBound = false
-
-    @Volatile
     private var pendingApplicationId: Long? = null
-
-    @Volatile
     private var readyTimeout: Job? = null
+    private var closed = false
 
-    @Volatile
-    private var destroyPending = false
-
-    // Nonce -> callback registry (pure, Android-free); safe across binder and coroutine threads.
+    // Pure nonce -> callback registry for SET_ACTIVITY acknowledgements.
     private val callbacks = RpcCallbackRegistry()
 
-    // Outbound frames queued while the connection is not yet READY.
+    // Outbound frames queued while binding/connecting before READY is reached.
     private val pendingFrames = ArrayDeque<String>()
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             Log.d(logTag, "onServiceConnected: name=$name")
-            if (destroyPending) {
-                unbindSafely()
-                return
+            val gen: Long
+            val applicationId: Long?
+            val serviceInterface = IDiscordRpcService.Stub.asInterface(service)
+
+            synchronized(stateLock) {
+                if (closed || _state.value == RpcConnectionState.DISCONNECTED) {
+                    unbindSafelyLocked()
+                    return
+                }
+                gen = connectionGeneration
+                applicationId = pendingApplicationId
+                rpcService = serviceInterface
             }
 
-            rpcService = IDiscordRpcService.Stub.asInterface(service)
-            val applicationId = pendingApplicationId
             if (applicationId == null) {
                 Log.w(logTag, "Service connected but no application id was requested")
                 return
             }
 
-            startReadyTimeout()
+            startReadyTimeout(gen)
             try {
-                val connection = rpcService?.connect(
+                val connection = serviceInterface?.connect(
                     applicationId,
                     SocialSdkConsts.RPC_VERSION,
                     rpcCallback,
                 )
                 if (connection == null) {
-                    fail("Discord rejected the RPC handshake", SocialSdkConsts.CLOSE_ABNORMAL)
+                    failIfCurrent(gen, "Discord rejected the RPC handshake", SocialSdkConsts.CLOSE_ABNORMAL)
                     return
                 }
-                rpcConnection = connection
-                _state.value = RpcConnectionState.CONNECTING
-                Log.d(logTag, "RPC handshake accepted, state=CONNECTING")
-                notifyConnected()
+
+                val shouldNotifyConnected = synchronized(stateLock) {
+                    if (closed || gen != connectionGeneration) {
+                        try {
+                            connection.disconnect()
+                        } catch (_: RemoteException) {
+                        }
+                        false
+                    } else {
+                        rpcConnection = connection
+                        _state.value = RpcConnectionState.CONNECTING
+                        Log.d(logTag, "RPC handshake accepted, state=CONNECTING")
+                        true
+                    }
+                }
+
+                if (shouldNotifyConnected) {
+                    notifyConnected()
+                }
             } catch (e: RemoteException) {
-                fail("Failed to connect to Discord: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
+                failIfCurrent(gen, "Failed to connect to Discord: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             Log.d(logTag, "onServiceDisconnected: name=$name")
-            handleDisconnected(SocialSdkConsts.CLOSE_ABNORMAL, "Discord service disconnected")
+            handleDisconnected(
+                code = SocialSdkConsts.CLOSE_ABNORMAL,
+                reason = "Discord service disconnected",
+                forceNotify = false,
+            )
         }
     }
 
@@ -153,9 +181,25 @@ class LocalDiscordRpcClient(
                 val payload = json.decodeFromString<RpcPayload>(frame)
                 when (payload.command) {
                     RpcCommand.DISPATCH -> if (payload.event == RpcEvent.READY) {
-                        _user.value = extractReadyUser(frame)
-                        onReady()
+                        val readyUser = extractReadyUser(frame)
+                        val shouldNotifyReady = synchronized(stateLock) {
+                            if (closed || _state.value == RpcConnectionState.DISCONNECTED) {
+                                false
+                            } else {
+                                readyTimeout?.cancel()
+                                readyTimeout = null
+                                _user.value = readyUser
+                                _state.value = RpcConnectionState.READY
+                                true
+                            }
+                        }
+                        if (shouldNotifyReady) {
+                            Log.d(logTag, "RPC READY - Discord local connection established")
+                            notifyReady()
+                            flushPendingFramesAsync()
+                        }
                     }
+
                     RpcCommand.SET_ACTIVITY -> {
                         val nonce = payload.nonce
                         if (payload.event == RpcEvent.ERROR) {
@@ -181,79 +225,100 @@ class LocalDiscordRpcClient(
 
         override fun onClose(code: Int, reason: String?) {
             Log.d(logTag, "Discord onClose: code=$code reason=$reason")
-            handleDisconnected(code, reason)
+            handleDisconnected(code = code, reason = reason, forceNotify = false)
         }
     }
 
-    /** Whether a Discord package exposing the RPC service is installed and resolvable. */
+    /** Returns `true` if a supported Discord package exposing the RPC service is installed. */
     fun isDiscordInstalled(): Boolean = resolveServiceIntent() != null
 
+    /** Registers an [RpcEventHandler] to receive connection, readiness, activity, and close events. */
     fun addHandler(handler: RpcEventHandler) {
-        synchronized(handlers) { handlers.add(handler) }
+        synchronized(handlersLock) {
+            if (!handlers.contains(handler)) {
+                handlers.add(handler)
+            }
+        }
     }
 
+    /** Unregisters a previously added [RpcEventHandler]. */
     fun removeHandler(handler: RpcEventHandler) {
-        synchronized(handlers) { handlers.remove(handler) }
+        synchronized(handlersLock) {
+            handlers.remove(handler)
+        }
     }
 
     /**
-     * Binds to Discord and opens an RPC connection for [applicationId].
-     * Safe to call repeatedly while already connected for the same id.
+     * Binds to Discord's local RPC service and initiates a connection for [applicationId].
+     * Safe to call repeatedly when already connected or connecting.
      */
     fun connect(applicationId: Long) {
-        if (destroyPending) {
-            throw LocalRpcException("LocalDiscordRpcClient is closed", SocialSdkConsts.CLOSE_ABNORMAL)
-        }
-        if (_state.value == RpcConnectionState.READY && rpcConnection != null) return
-        if (isBound && _state.value != RpcConnectionState.DISCONNECTED) {
-            pendingApplicationId = applicationId
-            return
-        }
-
-        // Unbind any stale connection before initiating a fresh bind.
-        if (isBound && _state.value == RpcConnectionState.DISCONNECTED) {
-            unbindSafely()
-            Log.d(logTag, "Unbound stale connection before reconnect")
-        }
-
         val intent = resolveServiceIntent() ?: throw LocalRpcException(
             "Discord app not installed or RPC service not available",
             SocialSdkConsts.INVALID_CLIENT_ID,
         )
-        Log.d(logTag, "Resolved Discord RPC service intent: $intent")
 
-        _lastClose.value = null
-        pendingApplicationId = applicationId
-        _state.value = RpcConnectionState.BINDING
+        synchronized(stateLock) {
+            if (closed) {
+                throw LocalRpcException("LocalDiscordRpcClient is closed", SocialSdkConsts.CLOSE_ABNORMAL)
+            }
+            if (_state.value == RpcConnectionState.READY && rpcConnection != null) {
+                return
+            }
+            if (isBound && _state.value != RpcConnectionState.DISCONNECTED) {
+                pendingApplicationId = applicationId
+                return
+            }
 
-        val bindResult = try {
-            appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-        } catch (e: Exception) {
-            pendingApplicationId = null
-            _state.value = RpcConnectionState.DISCONNECTED
-            Log.e(logTag, "bindService exception: ${e.message}")
-            throw LocalRpcException("bindService exception: ${e.message}", SocialSdkConsts.CLOSE_ABNORMAL)
-        }
+            // Tear down any leftover binding from a prior disconnected attempt.
+            if (isBound) {
+                unbindSafelyLocked()
+                Log.d(logTag, "Unbound stale connection before reconnect")
+            }
 
-        Log.d(logTag, "bindService result: $bindResult")
-        isBound = bindResult
-        if (!isBound) {
-            pendingApplicationId = null
-            _state.value = RpcConnectionState.DISCONNECTED
-            throw LocalRpcException("Failed to bind to Discord RPC service", SocialSdkConsts.CLOSE_ABNORMAL)
+            connectionGeneration++
+            _lastClose.value = null
+            pendingApplicationId = applicationId
+            _state.value = RpcConnectionState.BINDING
+
+            Log.d(logTag, "Resolved Discord RPC service intent: $intent")
+            val bindResult = try {
+                appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+            } catch (e: Exception) {
+                pendingApplicationId = null
+                _state.value = RpcConnectionState.DISCONNECTED
+                Log.e(logTag, "bindService exception: ${e.message}")
+                throw LocalRpcException(
+                    "bindService exception: ${e.message}",
+                    SocialSdkConsts.CLOSE_ABNORMAL,
+                )
+            }
+
+            Log.d(logTag, "bindService result: $bindResult")
+            isBound = bindResult
+            if (!isBound) {
+                pendingApplicationId = null
+                _state.value = RpcConnectionState.DISCONNECTED
+                throw LocalRpcException(
+                    "Failed to bind to Discord RPC service",
+                    SocialSdkConsts.CLOSE_ABNORMAL,
+                )
+            }
         }
     }
 
-    /** Convenience overload accepting a numeric application id string. */
+    /** Convenience overload accepting a numeric Discord application ID string. */
     fun connect(applicationId: String) {
-        val numeric = applicationId.toLongOrNull()
-            ?: throw LocalRpcException("Application id must be numeric", SocialSdkConsts.INVALID_CLIENT_ID)
+        val numeric = applicationId.trim().toLongOrNull()
+            ?: throw LocalRpcException(
+                "Application id must be numeric",
+                SocialSdkConsts.INVALID_CLIENT_ID,
+            )
         connect(numeric)
     }
 
     /**
-     * Suspends until the client reaches [RpcConnectionState.READY], failing fast as soon as
-     * [RpcEventHandler.onDisconnected] fires (such as `code=1000 reason=Not authenticated`).
+     * Suspends until [RpcConnectionState.READY] or until a terminal disconnect/timeout occurs.
      */
     suspend fun awaitReady(
         timeoutMs: Long = SocialSdkConsts.RPC_READY_TIMEOUT_MS,
@@ -265,44 +330,42 @@ class LocalDiscordRpcClient(
         val deferred = CompletableDeferred<LocalRpcReadyResult>()
         val listener = object : RpcEventHandler() {
             override fun onReady() {
-                // Complete once with Ready; subsequent events are ignored.
                 deferred.complete(LocalRpcReadyResult.Ready)
             }
 
             override fun onDisconnected(code: Int, reason: String?) {
-                // Fail fast on terminal close events instead of waiting for timeoutMs.
+                // Fail fast on close events instead of waiting for the full timeout.
                 deferred.complete(LocalRpcReadyResult.Disconnected(code, reason))
             }
         }
 
         addHandler(listener)
         try {
-            // Re-check state after adding the listener to prevent missing an immediate event.
-            if (_state.value == RpcConnectionState.READY) {
-                return LocalRpcReadyResult.Ready
-            }
-            if (_state.value == RpcConnectionState.DISCONNECTED) {
-                val last = _lastClose.value
-                return LocalRpcReadyResult.Disconnected(
-                    code = last?.first ?: SocialSdkConsts.CLOSE_ABNORMAL,
-                    reason = last?.second ?: "Disconnected before READY",
-                )
+            // Re-check state after registration to avoid missing an event that raced with addHandler.
+            when (_state.value) {
+                RpcConnectionState.READY -> return LocalRpcReadyResult.Ready
+                RpcConnectionState.DISCONNECTED -> {
+                    val last = _lastClose.value
+                    return LocalRpcReadyResult.Disconnected(
+                        code = last?.first ?: SocialSdkConsts.CLOSE_ABNORMAL,
+                        reason = last?.second ?: "Disconnected before READY",
+                    )
+                }
+                else -> Unit
             }
 
             return withTimeoutOrNull(timeoutMs) {
                 deferred.await()
             } ?: LocalRpcReadyResult.Timeout
         } finally {
-            // Always clean up the temporary handler so it does not leak across retries.
             removeHandler(listener)
         }
     }
 
     /**
-     * Sets the current activity, or clears it when [activity] is null.
+     * Sends an activity update or clears the active presence when [activity] is `null`.
      *
-     * Best practice: returns the nonce so a caller that times out waiting for the
-     * acknowledgement can unregister its callback instead of leaking it forever.
+     * @return The registered correlation nonce when [callback] is provided, or `null` otherwise.
      */
     fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String? {
         val nonce = if (callback != null) callbacks.register(callback) else null
@@ -310,7 +373,7 @@ class LocalDiscordRpcClient(
         val payload = RpcPayload(
             command = RpcCommand.SET_ACTIVITY,
             nonce = nonce,
-            args = ActivityArguments(pid = android.os.Process.myPid(), activity = activity),
+            args = ActivityArguments(pid = Process.myPid(), activity = activity),
         )
         val frame = try {
             json.encodeToString(payload)
@@ -320,56 +383,72 @@ class LocalDiscordRpcClient(
         }
 
         if (!sendFrame(frame)) {
-            // Queue outbound activity frames while the connection is not yet READY.
-            synchronized(pendingFrames) {
-                if (pendingFrames.size >= SocialSdkConsts.FRAME_QUEUE_CAPACITY) {
-                    pendingFrames.removeFirstOrNull()
+            synchronized(stateLock) {
+                if (!closed && _state.value != RpcConnectionState.DISCONNECTED) {
+                    if (pendingFrames.size >= SocialSdkConsts.FRAME_QUEUE_CAPACITY) {
+                        pendingFrames.removeFirstOrNull()
+                    }
+                    pendingFrames.addLast(frame)
                 }
-                pendingFrames.addLast(frame)
             }
         }
         return nonce
     }
 
     /**
-     * Extracts the user object from a DISPATCH/READY frame. The typed [RpcPayload]
-     * models `data` as an error, so parse the JSON tree directly and stay defensive
-     * against payload variations across Discord versions.
+     * Parses `data.user` from a `DISPATCH/READY` JSON frame without relying on [RpcPayload.data].
      */
     private fun extractReadyUser(frame: String): RpcUser? = runCatching {
-        val root = json.parseToJsonElement(frame)
-        val obj = root as? kotlinx.serialization.json.JsonObject ?: return null
-        val userElement = obj["data"]?.let { dataObj ->
-            (dataObj as? kotlinx.serialization.json.JsonObject)?.get("user")
-        } ?: return null
+        val root = json.parseToJsonElement(frame) as? JsonObject ?: return null
+        val dataObj = root["data"] as? JsonObject ?: return null
+        val userElement = dataObj["user"] ?: return null
         json.decodeFromJsonElement(RpcUser.serializer(), userElement)
     }.getOrNull()
 
-    /** Removes a pending callback (e.g. after the caller's ack timeout). */
+    /** Unregisters a pending acknowledgement callback (e.g., on caller timeout). */
     fun forgetCallback(nonce: String?) = callbacks.forget(nonce)
 
-    fun clearActivity() = setActivity(null)
+    /** Clears the currently displayed Discord Rich Presence activity. */
+    fun clearActivity(): String? = setActivity(null)
 
+    /** Disconnects from Discord and unbinds the RPC service if currently bound or active. */
     fun disconnect() {
-        if (!isBound && rpcConnection == null && _state.value == RpcConnectionState.DISCONNECTED) return
-        handleDisconnected(SocialSdkConsts.CLOSE_ABNORMAL, "Client disconnected")
+        val shouldDisconnect = synchronized(stateLock) {
+            isBound || rpcConnection != null || _state.value != RpcConnectionState.DISCONNECTED
+        }
+        if (!shouldDisconnect) return
+        handleDisconnected(
+            code = SocialSdkConsts.CLOSE_ABNORMAL,
+            reason = "Client disconnected",
+            forceNotify = false,
+        )
     }
 
-    /** Releases all resources. The client cannot be reused afterwards. */
+    /** Permanently closes the client, cancels coroutines, and releases binder resources. */
     override fun close() {
-        if (destroyPending) return
-        destroyPending = true
+        synchronized(stateLock) {
+            if (closed) return
+            closed = true
+            connectionGeneration++
+            readyTimeout?.cancel()
+            readyTimeout = null
+            pendingFrames.clear()
+        }
         disconnect()
-        readyTimeout?.cancel()
         callbacks.clear()
-        synchronized(pendingFrames) { pendingFrames.clear() }
-        synchronized(handlers) { handlers.clear() }
+        synchronized(handlersLock) { handlers.clear() }
         scope.cancel()
     }
 
     private fun sendFrame(frame: String): Boolean {
-        val connection = rpcConnection ?: return false
-        if (_state.value != RpcConnectionState.READY) return false
+        val connection: IDiscordRpcConnection?
+        val isReady: Boolean
+        synchronized(stateLock) {
+            connection = rpcConnection
+            isReady = !closed && _state.value == RpcConnectionState.READY
+        }
+        if (!isReady || connection == null) return false
+
         return try {
             connection.sendFrame(frame)
             true
@@ -379,63 +458,107 @@ class LocalDiscordRpcClient(
         }
     }
 
-    private fun onReady() {
-        readyTimeout?.cancel()
-        _state.value = RpcConnectionState.READY
-        Log.d(logTag, "RPC READY - Discord local connection established")
-        notifyReady()
-
-        // Flush frames that were queued before the handshake completed.
+    private fun flushPendingFramesAsync() {
         scope.launch {
-            while (true) {
-                val frame = synchronized(pendingFrames) { pendingFrames.removeFirstOrNull() }
-                    ?: break
-                if (!sendFrame(frame)) {
-                    synchronized(pendingFrames) { pendingFrames.addFirst(frame) }
-                    break
+            try {
+                while (true) {
+                    val frame = synchronized(stateLock) {
+                        if (closed || _state.value != RpcConnectionState.READY) {
+                            null
+                        } else {
+                            pendingFrames.removeFirstOrNull()
+                        }
+                    } ?: break
+
+                    if (!sendFrame(frame)) {
+                        synchronized(stateLock) {
+                            if (!closed && pendingFrames.size < SocialSdkConsts.FRAME_QUEUE_CAPACITY) {
+                                pendingFrames.addFirst(frame)
+                            }
+                        }
+                        break
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            }
+        }
+    }
+
+    private fun startReadyTimeout(generation: Long) {
+        synchronized(stateLock) {
+            readyTimeout?.cancel()
+            readyTimeout = scope.launch {
+                try {
+                    delay(SocialSdkConsts.RPC_READY_TIMEOUT_MS)
+                    val timedOut = synchronized(stateLock) {
+                        !closed &&
+                            generation == connectionGeneration &&
+                            _state.value != RpcConnectionState.READY &&
+                            _state.value != RpcConnectionState.DISCONNECTED
+                    }
+                    if (timedOut) {
+                        failIfCurrent(
+                            generation = generation,
+                            message = "Timed out waiting for Discord RPC to become ready",
+                            code = SocialSdkConsts.CLOSE_ABNORMAL,
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 }
             }
         }
     }
 
-    private fun startReadyTimeout() {
-        readyTimeout?.cancel()
-        readyTimeout = scope.launch {
-            delay(SocialSdkConsts.RPC_READY_TIMEOUT_MS)
-            if (_state.value != RpcConnectionState.READY) {
-                fail("Timed out waiting for Discord RPC to become ready", SocialSdkConsts.CLOSE_ABNORMAL)
+    private fun failIfCurrent(generation: Long, message: String, code: Int) {
+        val isCurrent = synchronized(stateLock) { !closed && generation == connectionGeneration }
+        if (!isCurrent) return
+        Log.w(logTag, "$code - $message")
+        handleDisconnected(code = code, reason = message, forceNotify = false)
+    }
+
+    private fun handleDisconnected(code: Int, reason: String?, forceNotify: Boolean) {
+        val connToClose: IDiscordRpcConnection?
+        val shouldNotify: Boolean
+
+        synchronized(stateLock) {
+            val wasActive = isBound || rpcConnection != null || _state.value != RpcConnectionState.DISCONNECTED
+            if (!wasActive && !forceNotify && _state.value == RpcConnectionState.DISCONNECTED) {
+                return
+            }
+
+            readyTimeout?.cancel()
+            readyTimeout = null
+            connToClose = rpcConnection
+            rpcConnection = null
+            rpcService = null
+            pendingApplicationId = null
+            pendingFrames.clear()
+
+            _lastClose.value = code to reason
+            _state.value = RpcConnectionState.DISCONNECTED
+            _user.value = null
+
+            unbindSafelyLocked()
+            shouldNotify = wasActive || forceNotify
+        }
+
+        if (connToClose != null) {
+            try {
+                connToClose.disconnect()
+            } catch (_: RemoteException) {
             }
         }
-    }
 
-    private fun fail(message: String, code: Int) {
-        Log.w(logTag, "$code - $message")
-        handleDisconnected(code, message)
-    }
-
-    private fun handleDisconnected(code: Int, reason: String?) {
-        readyTimeout?.cancel()
-        _lastClose.value = code to reason
-
-        try {
-            rpcConnection?.disconnect()
-        } catch (_: RemoteException) {
-        }
-        rpcConnection = null
-        rpcService = null
-        pendingApplicationId = null
-        _state.value = RpcConnectionState.DISCONNECTED
-        _user.value = null
-
-        unbindSafely()
-
-        // Fail all pending callbacks so callers never hang.
         callbacks.failAll(LocalRpcException(reason ?: "Disconnected", code))
         callbacks.clear()
-        notifyDisconnected(code, reason)
+        if (shouldNotify) {
+            notifyDisconnected(code, reason)
+        }
     }
 
-    private fun unbindSafely() {
+    private fun unbindSafelyLocked() {
         if (!isBound) return
         try {
             appContext.unbindService(serviceConnection)
@@ -461,22 +584,25 @@ class LocalDiscordRpcClient(
                 return intent
             }
         }
-        Log.w(logTag, "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}")
+        Log.w(
+            logTag,
+            "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}",
+        )
         return null
     }
 
-    private fun notifyConnected() = synchronized(handlers) { handlers.toList() }
+    private fun notifyConnected() = synchronized(handlersLock) { handlers.toList() }
         .forEach { safeCall { it.onConnected() } }
 
-    private fun notifyReady() = synchronized(handlers) { handlers.toList() }
+    private fun notifyReady() = synchronized(handlersLock) { handlers.toList() }
         .forEach { safeCall { it.onReady() } }
 
     private fun notifyActivityResult(success: Boolean, message: String?) =
-        synchronized(handlers) { handlers.toList() }
+        synchronized(handlersLock) { handlers.toList() }
             .forEach { safeCall { it.onActivityResult(success, message) } }
 
     private fun notifyDisconnected(code: Int, reason: String?) =
-        synchronized(handlers) { handlers.toList() }
+        synchronized(handlersLock) { handlers.toList() }
             .forEach { safeCall { it.onDisconnected(code, reason) } }
 
     private inline fun safeCall(block: () -> Unit) {
@@ -486,5 +612,4 @@ class LocalDiscordRpcClient(
             Log.w(logTag, "Handler callback failed: ${e.message}")
         }
     }
-
 }

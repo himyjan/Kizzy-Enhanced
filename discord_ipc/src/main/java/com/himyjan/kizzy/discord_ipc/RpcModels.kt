@@ -11,7 +11,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** A single JSON frame exchanged with Discord's local RPC service. */
+/** A single JSON frame exchanged with Discord's local Social SDK RPC service. */
 @Serializable
 data class RpcPayload(
     @SerialName("cmd") val command: RpcCommand,
@@ -28,8 +28,7 @@ enum class RpcCommand { DISPATCH, SET_ACTIVITY }
 enum class RpcEvent { READY, ERROR }
 
 /**
- * Discord user embedded in the local RPC DISPATCH/READY event data.
- * Fields mirror Discord's Social SDK payload; unknown keys are ignored.
+ * Discord user identity included in `DISPATCH/READY` frames.
  */
 @Serializable
 data class RpcUser(
@@ -50,10 +49,10 @@ data class ActivityArguments(
 )
 
 /**
- * The activity payload Discord renders as Rich Presence.
+ * Rich Presence activity payload sent over local RPC.
  *
- * Field names follow Discord's RPC protocol exactly; optional fields are omitted
- * from the encoded JSON to avoid Discord rejecting unknown/null values.
+ * Null/default optional fields use `EncodeDefault(Mode.NEVER)` so omitted fields are not
+ * serialized onto the wire.
  */
 @Serializable
 data class Activity(
@@ -115,7 +114,13 @@ data class ActivityAssets(
     @SerialName("small_url") @EncodeDefault(Mode.NEVER) val smallUrl: String? = null,
 )
 
-/** @param size current and maximum party size, as [current, max]. */
+/**
+ * Party metadata for an activity.
+ *
+ * @param id Party identifier.
+ * @param size Two-element list `[currentSize, maxSize]`.
+ * @param privacy Party visibility level.
+ */
 @Serializable
 data class ActivityParty(
     val id: String,
@@ -124,6 +129,7 @@ data class ActivityParty(
 ) {
     init {
         require(size.size == 2) { "party size must be [current, max]" }
+        require(size[0] >= 0 && size[1] >= 0) { "party size values must be non-negative" }
     }
 }
 
@@ -149,15 +155,16 @@ enum class ActivityGamePlatform(val value: Byte) {
 }
 
 /**
- * Serializes an enum by the explicit protocol integer declared in [ActivityType.value].
- * This keeps the wire format stable if entries are ever reordered in source.
+ * Serializes an enum by its explicit wire integer rather than declaration order.
  */
 abstract class EnumByValueSerializer<T : Enum<T>>(
-    private val values: Collection<T>,
+    values: Collection<T>,
     private val valueOf: (T) -> Int,
     serialName: String,
 ) : KSerializer<T> {
+    private val fallback: T = values.first()
     private val byValue = values.associateBy(valueOf)
+
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor(serialName, PrimitiveKind.INT)
 
@@ -167,7 +174,7 @@ abstract class EnumByValueSerializer<T : Enum<T>>(
 
     override fun deserialize(decoder: Decoder): T {
         val raw = decoder.decodeInt()
-        return byValue[raw] ?: values.first()
+        return byValue[raw] ?: fallback
     }
 }
 

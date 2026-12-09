@@ -1,10 +1,10 @@
 package com.himyjan.kizzy.discord_ipc
 
 /**
- * Receives lifecycle and activity events from [LocalDiscordRpcClient].
+ * Callback interface for connection lifecycle and activity events from [LocalDiscordRpcClient].
  *
- * Callbacks may arrive on a binder thread; implementations must switch to the
- * main thread before touching UI.
+ * Methods may be invoked on binder or background threads; UI updates should be dispatched
+ * to the main thread.
  */
 abstract class RpcEventHandler {
     open fun onConnected() {}

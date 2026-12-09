@@ -22,13 +22,12 @@ import kizzy.gateway.entities.presence.Presence
 import kizzy.gateway.entities.presence.Timestamps as GatewayTimestamps
 
 /**
- * A [DiscordWebSocket] backed by Discord's local binder RPC instead of the
- * remote gateway. Plug this into [com.himyjan.kizzy.data.rpc.KizzyRPC] and every
- * RPC mode (Media / Manual / Custom / App Detection) works unchanged, with no
- * token or OAuth required.
+ * [DiscordWebSocket] implementation backed by Discord's local binder RPC instead of
+ * the remote Discord Gateway, allowing RPC modes to operate without an OAuth token.
  *
- * @param context application context
- * @param applicationId numeric Discord application id used for the handshake
+ * @param context Application or service context used to bind Discord's RPC service.
+ * @param applicationId Numeric Discord application ID string used for the handshake.
+ * @param logTag Tag used for Android [Log] output.
  */
 class LocalDiscordWebSocket(
     context: Context,
@@ -43,13 +42,11 @@ class LocalDiscordWebSocket(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
-    /** True once the first activity has been pushed for this connection. */
     @Volatile
     private var firstActivityPushed = false
 
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
-            // A lost local connection means Discord is no longer showing our activity.
             firstActivityPushed = false
             onPresenceDropped?.invoke()
         }
@@ -60,16 +57,15 @@ class LocalDiscordWebSocket(
     }
 
     override suspend fun connect() {
+        firstActivityPushed = false
         client.connect(applicationId)
     }
 
     /**
-     * Sends a presence frame and waits for Discord's bounded acknowledgement.
+     * Sends a presence frame and awaits Discord's bounded `SET_ACTIVITY` acknowledgement.
      *
-     * Best practice: never report success optimistically. The client correlates the
-     * SET_ACTIVITY response by nonce; a timeout/error is returned as false so KizzyRPC
-     * can decide (with its own cooldown) whether to retry. Cancellation is rethrown,
-     * and the nonce callback is unregistered on every exit path to avoid leaks.
+     * Rethrows [CancellationException] and always unregisters the correlation nonce in
+     * `finally` so timed-out or cancelled calls never leak callbacks.
      */
     override suspend fun sendActivity(presence: Presence): Boolean {
         if (!isWebSocketConnected()) return false
@@ -77,18 +73,15 @@ class LocalDiscordWebSocket(
         var nonce: String? = null
         val sent = try {
             withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
-                suspendCancellableCoroutine<Boolean> { cont ->
-                    // An empty activity list is how Kizzy clears presence.
+                suspendCancellableCoroutine { cont ->
                     nonce = client.setActivity(activity) { result ->
                         if (cont.isActive) {
                             cont.resumeWith(Result.success(result.isSuccess))
                         }
                     }
-                    // Cleanup is handled by the outer `finally` (also runs on cancellation).
                 }
             }
-        } catch (e: TimeoutCancellationException) {
-            // Transient binder/app hiccup: report failure, no tight retry loop here.
+        } catch (_: TimeoutCancellationException) {
             Log.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
             false
         } catch (e: CancellationException) {
@@ -100,14 +93,19 @@ class LocalDiscordWebSocket(
             client.forgetCallback(nonce)
         }
 
-        // Discord's local client can take a while to register a brand-new activity
-        // when it only receives one frame (the next one is paced ~14s later by the
-        // service). Push an immediate duplicate to make it appear right away.
+        // Discord's local client can delay registering an initial activity until a follow-up
+        // frame arrives; push a single delayed duplicate on the first non-null activity.
         if (sent && activity != null && !firstActivityPushed) {
             firstActivityPushed = true
             scope.launch {
-                delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
-                if (isWebSocketConnected()) client.setActivity(activity)
+                try {
+                    delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
+                    if (isWebSocketConnected()) {
+                        client.setActivity(activity)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                }
             }
         }
         return sent
@@ -116,37 +114,36 @@ class LocalDiscordWebSocket(
     companion object {
         private const val TAG = "LocalDiscordWebSocket"
         private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
-        /** Rapid follow-up so Discord registers a brand-new activity immediately. */
         private const val FIRST_ACTIVITY_BOOST_DELAY_MS = 700L
     }
 
     override fun isWebSocketConnected(): Boolean =
         client.state.value == RpcConnectionState.READY
 
-    override fun getSessionId(): String? = null // Local RPC has no gateway session.
+    override fun getSessionId(): String? = null
 
-    /** Discord profile delivered with the local RPC READY event (no token needed). */
+    /** Discord user profile delivered during `READY`, if available. */
     val currentUser: RpcUser? get() = client.user.value
 
     override fun close() {
+        firstActivityPushed = false
         client.removeHandler(handler)
         client.close()
         scope.cancel()
     }
 
-    /** Maps Kizzy's gateway presence activity to the local RPC activity schema. */
     private fun mapActivity(src: GatewayActivity): Activity {
         val buttons = src.buttons?.mapIndexedNotNull { index, label ->
             val url = src.metadata?.buttonUrls?.getOrNull(index)
             if (label.isNotBlank() && !url.isNullOrBlank()) {
-                ActivityButton(label = label, url = url)
+                ActivityButton(label = label.trim(), url = url.trim())
             } else {
                 null
             }
         }?.takeIf { it.isNotEmpty() }
 
         return Activity(
-            applicationId = src.applicationId?.toLongOrNull(),
+            applicationId = src.applicationId?.trim()?.toLongOrNull(),
             name = src.name.orEmpty(),
             state = src.state,
             stateUrl = src.stateUrl,
@@ -177,7 +174,7 @@ class LocalDiscordWebSocket(
 
     private fun mapParty(src: GatewayParty): ActivityParty? {
         val size = src.size.toList()
-        if (size.size != 2) return null
+        if (size.size != 2 || size.any { it < 0 }) return null
         return ActivityParty(id = src.id.ifBlank { "kizzy" }, size = size)
     }
 
