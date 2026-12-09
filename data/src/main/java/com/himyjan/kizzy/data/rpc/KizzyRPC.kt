@@ -224,13 +224,16 @@ class KizzyRPC @Inject constructor(
 
     private fun resolvePrefsToken(): String {
         val accountToken = Prefs[Prefs.TOKEN, ""]
+        val gatewayToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
         val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val isOAuth2Method = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2
         return when {
             isOAuth2Method && oauthToken.isNotBlank() -> "Bearer $oauthToken"
             isOAuth2Method -> ""
-            else -> accountToken
+            // Gateway WebView login uses its own raw account token key; fall back to the
+            // legacy account-token key for users who pasted a token manually.
+            else -> gatewayToken.takeIf { it.isNotBlank() } ?: accountToken
         }
     }
 
