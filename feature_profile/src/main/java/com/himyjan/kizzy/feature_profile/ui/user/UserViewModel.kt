@@ -285,17 +285,9 @@ class UserViewModel @Inject constructor(
         scope.launch {
             logger.info("Logging out user")
 
-            // Explicitly consume Result from runCatching via helper calls to satisfy Kotlin 2.x return-value checks.
-            trySwitchRpcType(RpcType.None)
-            listOf(
-                MediaRpcService::class.java,
-                CustomRpcService::class.java,
-                ManualRpcService::class.java,
-                AppDetectionRpcService::class.java,
-                DiscordOAuth2RpcService::class.java,
-            ).forEach { serviceClass ->
-                tryStopService(ctx, serviceClass)
-            }
+            // Stop all RPC services via RpcManager (handles MediaRpc stop action,
+            // instance cleanup, and presence config clearing).
+            rpcManager.stopAllRpcServices()
 
             // Close every transport session too. A local-IPC login leaves Binder
             // sockets cached in MultiRpcManager; if they survive logout, the next
@@ -439,14 +431,6 @@ class UserViewModel @Inject constructor(
     private fun trySwitchRpcType(rpcType: RpcType) {
         runCatching { rpcManager.switchTo(rpcType) }
             .onFailure { ex -> logger.warn("Failed to switch RPC type to $rpcType", ex) }
-    }
-
-    /**
-     * Stops a running RPC service and explicitly handles any failure result.
-     */
-    private fun tryStopService(ctx: Context, serviceClass: Class<out Service>) {
-        runCatching { ctx.stopService(Intent(ctx, serviceClass)) }
-            .onFailure { ex -> logger.warn("Failed to stop service ${serviceClass.simpleName}", ex) }
     }
 
     /**

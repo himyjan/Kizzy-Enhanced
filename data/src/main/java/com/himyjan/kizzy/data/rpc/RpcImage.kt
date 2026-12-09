@@ -358,10 +358,11 @@ sealed class RpcImage {
 
             // Remote http(s) URLs: resolve through the repository
             // (ExternalAssetResolver → Discord v9 external-assets / Cloudflare fallback)
-            // into an mp:external/... asset key. Omit (null) if resolution fails so
-            // Discord never receives a raw https:// URL it cannot render as an asset.
+            // into an mp:external/... asset key. If resolution fails (no auth, endpoint
+            // unreachable, etc.), fall back to the raw URL so at least SOMETHING renders
+            // in Discord instead of omitting the image entirely.
             if (trimmed.isRemoteHttpUrl()) {
-                return kizzyRepository.getImage(trimmed)
+                return kizzyRepository.getImage(trimmed) ?: trimmed
             }
 
             // Only local Android override URIs upload image bytes.
