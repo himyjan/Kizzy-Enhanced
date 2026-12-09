@@ -209,6 +209,17 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedYouTubeVideoId = resolvedVideoId,
         )
 
+        // For SoundCloud and StreetVoice, try to resolve large image from provider artwork if cover art failed.
+        val providerLargeImage = when {
+            MediaServiceResolver.isSoundCloud(pkg) && coverArt == null && showCoverArt -> {
+                metadataResolver.harvestProviderArtworkUrl(metadata, pkg)?.let { RpcImage.ExternalImage(it) }
+            }
+            MediaServiceResolver.isStreetVoice(pkg) && coverArt == null && showCoverArt -> {
+                metadataResolver.harvestProviderArtworkUrl(metadata, pkg)?.let { RpcImage.ExternalImage(it) }
+            }
+            else -> null
+        }
+
         val showChannelIcon = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
@@ -223,9 +234,26 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
+        // Fallback for SoundCloud: if channel avatar wasn't resolved from profile HTML,
+        // try the dedicated SoundCloud resolver which extracts username from track URL.
+        val soundCloudChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isSoundCloud(pkg)) {
+            metadataResolver.getSoundCloudChannelAvatarUrl(metadata, pkg)
+        } else {
+            null
+        }
+
+        // Fallback for StreetVoice: if channel avatar wasn't resolved from profile HTML,
+        // try the dedicated StreetVoice resolver which extracts channel ID from track URL.
+        val streetVoiceChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isStreetVoice(pkg)) {
+            metadataResolver.getStreetVoiceChannelAvatarUrl(metadata, pkg)
+        } else {
+            null
+        }
+
         // Prioritize remote channel avatar > app icon > playback state icon.
+        val channelAvatar = channelAvatarUrl ?: soundCloudChannelUrl ?: streetVoiceChannelUrl
         val smallImageRpc: RpcImage? = when {
-            channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
+            channelAvatar != null -> RpcImage.ExternalImage(channelAvatar)
             showAppIconSmall -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
             else -> null
@@ -233,7 +261,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         // Keep small hover text aligned with whichever small image slot was selected.
         val smallTextRpc: String? = when {
-            channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
+            channelAvatar != null -> title.takeIf { it.isNotBlank() }
             showAppIconSmall -> appName
             showPlaybackIconSmall -> playbackStateLabel(playbackState)
             else -> null
@@ -264,7 +292,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             state = stateLine,
             detailsUrl = detailsUrl,
             stateUrl = artistUrl,
-            largeImage = coverArt,
+            largeImage = coverArt ?: providerLargeImage,
             smallImage = smallImageRpc,
             largeText = largeTextValue,
             smallText = smallTextRpc,
