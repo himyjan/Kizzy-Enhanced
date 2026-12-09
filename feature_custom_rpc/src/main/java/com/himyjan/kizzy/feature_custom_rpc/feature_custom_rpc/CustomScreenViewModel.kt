@@ -17,6 +17,7 @@ import androidx.compose.ui.res.vectorResource
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.himyjan.kizzy.data.rpc.ConsoleGameCatalog
@@ -139,10 +140,15 @@ class CustomScreenViewModel @AssistedInject constructor(
                     // Target ONLY this instance. Without this a clone's edit
                     // restarted the built-in Custom RPC with the clone's config.
                     instanceId?.let { putExtra(Constants.EXTRA_INSTANCE_ID, it) }
+                    Log.d(
+                        "CustomRPC",
+                        "SetFieldsFromConfig: sending ACTION_RESTART_SERVICE for instanceId=$instanceId, config.name=${event.config.name}",
+                    )
                 }
                 try {
                     context.startService(intent)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e("CustomRPC", "Failed to start service for instanceId=$instanceId: ${e.message}")
                     // Ignore background start restrictions if service is already running or restricted
                 }
             }

@@ -131,10 +131,15 @@ open class PresenceSender @Inject constructor(
                     // Always propagate coroutine cancellation immediately.
                     throw e
                 } catch (e: Exception) {
-                    Log.d(
-                        LogTags.APP_DETECTION,
-                        "PresenceSender[$instanceId]: send attempt $attempt/$MAX_SEND_ATTEMPTS failed: ${e.message.orEmpty()}",
-                    )
+                    // Only log the first and last attempt to avoid log spam. Local IPC usually
+                    // connects quickly, and retry attempts are expected during initial connection.
+                    val shouldLog = attempt == 1 || attempt == MAX_SEND_ATTEMPTS
+                    if (shouldLog) {
+                        Log.d(
+                            LogTags.APP_DETECTION,
+                            "PresenceSender[$instanceId]: send attempt $attempt/$MAX_SEND_ATTEMPTS failed: ${e.message.orEmpty()}",
+                        )
+                    }
                     if (attempt < MAX_SEND_ATTEMPTS) {
                         delay(backoffMs.coerceAtMost(MAX_BACKOFF_MS))
                         backoffMs = (backoffMs * 2L).coerceAtMost(MAX_BACKOFF_MS)

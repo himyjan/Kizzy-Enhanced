@@ -275,7 +275,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     // Fall back to this instance's saved config instead of a hardcoded
                     // default when the intent has no RPC extra (e.g. toggling from the
                     // home screen before the editor sent a restart intent).
-                    val config = resolveConfigForTarget(targetId, intent.getStringExtra("RPC"))
+                    val config = resolveConfigForTarget(instanceId, intent.getStringExtra("RPC"))
                     customConfigs[instanceId] = config
                     pacerFor(instanceId).reset()
                     val rpc = multiRpc.customSession(instanceId)
@@ -314,8 +314,12 @@ class CustomRpcService : Service(), RpcTargetHost {
             }
 
             Constants.ACTION_RESTART_SERVICE -> {
-                val config = resolveConfigForTarget(targetId, intent.getStringExtra("RPC"))
-                Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
+                val rawRpcExtra = intent?.getStringExtra("RPC")
+                val config = resolveConfigForTarget(targetId, rawRpcExtra)
+                Log.d(
+                    LogTags.CUSTOM_RPC,
+                    "ACTION_RESTART_SERVICE: rawRpcExtra=${rawRpcExtra?.take(50)}, config.name=${config.name}, config.details=${config.details}, targetId=$targetId",
+                )
                 customConfigs[targetId] = config
                 pacerFor(targetId).reset()
                 val rpc = customRpcs[targetId]
@@ -327,6 +331,8 @@ class CustomRpcService : Service(), RpcTargetHost {
                             sendInstancePresence(targetId, rpc, config, forceRefresh = true)
                         }
                     }
+                } else {
+                    Log.e(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: rpc is null for targetId=$targetId")
                 }
                 startConsoleDetectionIfNeeded()
                 return START_STICKY
