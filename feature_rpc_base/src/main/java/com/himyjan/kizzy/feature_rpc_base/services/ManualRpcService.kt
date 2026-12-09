@@ -391,6 +391,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
 
         if (action == Constants.ACTION_STOP_SERVICE) {
+            // Guard against re-entrant stop: stopAllInstancesOfType() sends ACTION_STOP_SERVICE
+            // again for each active instance, which would cause an infinite loop.
+            if (explicitStop) {
+                return START_NOT_STICKY
+            }
             explicitStop = true
             stopPeriodicRefresh()
             stopAppDetectionCoroutine()
