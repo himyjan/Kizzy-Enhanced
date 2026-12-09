@@ -118,7 +118,9 @@ class UserViewModel @Inject constructor(
             Prefs.prefsState
                 .map { prefMap ->
                     val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
-                        (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+                        (prefMap[Prefs.GATEWAY_USER_TOKEN] as? String).orEmpty().ifBlank {
+                            (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+                        }
                     }
                     val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
                     val cached = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
@@ -305,6 +307,7 @@ class UserViewModel @Inject constructor(
             // and holds tokens for all three RPC app slots, so it must be
             // removed on logout together with the per-slot tokens/session flags.
             Prefs.remove(Prefs.TOKEN)
+            Prefs.remove(Prefs.GATEWAY_USER_TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3)
@@ -377,9 +380,12 @@ class UserViewModel @Inject constructor(
         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
 
         // After logout the old local-IPC client is permanently closed; reuse it
-        // would hang forever. Replace a stale slot-1 session with a fresh one.
+        // would hang forever. Always replace any existing slot-1 session so the
+        // transport is recreated with the local connection method (LocalDiscordWebSocket
+        // with LocalDiscordAppRPC log tag) instead of reusing a stale OAuth2/Gateway
+        // session that would keep logging as OAuth2RPC/GatewayRPC.
         val existing = multiRpc.sessionWithoutBuiltIn("1")
-        if (existing != null && !existing.isRpcRunning()) {
+        if (existing != null) {
             multiRpc.closeSessionGroup("1")
         }
 
@@ -702,8 +708,10 @@ class UserViewModel @Inject constructor(
      */
     fun refresh() {
         val prefMap = Prefs.prefsState.value
-        val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
-            (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+        val token = (prefMap[Prefs.GATEWAY_USER_TOKEN] as? String).orEmpty().ifBlank {
+            (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
+                (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
+            }
         }
         val userId = (prefMap[Prefs.USER_ID] as? String).orEmpty()
         val cachedJson = (prefMap[Prefs.USER_DATA] as? String).orEmpty()
