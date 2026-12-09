@@ -15,7 +15,6 @@ import android.util.Log
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.OAuthSessionManager
-import com.himyjan.kizzy.data.rpc.Timestamps
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.DesiredPresence
 import jakarta.inject.Inject
@@ -27,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,22 +46,40 @@ open class PresenceSender @Inject constructor(
     private val kizzyRPC: KizzyRPC?,
     private val oAuthSession: OAuthSessionManager?,
     private val presenceFlow: Flow<DesiredPresence?>,
-    private val scope: CoroutineScope =
-        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    parentScope: CoroutineScope? = null,
 ) {
 
+    // Own a dedicated SupervisorJob child so stopping this sender never cancels an external
+    // caller/DI scope, while still respecting cancellation from an optional parent scope.
+    private val baseScope: CoroutineScope = parentScope
+        ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ownsBaseScope: Boolean = parentScope == null
+
+    private val lifecycleMutex = Mutex()
     private val sendMutex = Mutex()
-    private var dispatchJob: Job? = null
+    private var workerJob: Job? = null
 
     /**
      * Starts collecting [presenceFlow] and dispatching presence updates or clears.
-     * Cancels any prior collection loop if called again.
+     * Cancels any prior collection loop cleanly if called again.
      */
     open fun start() {
-        dispatchJob?.cancel()
-        dispatchJob = scope.launch {
-            presenceFlow.collect { desired ->
-                sendOrClear(desired)
+        baseScope.launch {
+            lifecycleMutex.withLock {
+                workerJob?.cancel()
+                workerJob = launch {
+                    presenceFlow
+                        .catch { e ->
+                            if (e is CancellationException) throw e
+                            Log.w(
+                                LogTags.APP_DETECTION,
+                                "PresenceSender[$instanceId]: presenceFlow error: ${e.message.orEmpty()}",
+                            )
+                        }
+                        .collect { desired ->
+                            sendOrClear(desired)
+                        }
+                }
             }
         }
     }
@@ -76,7 +94,18 @@ open class PresenceSender @Inject constructor(
                 return
             }
 
-            val token = oAuthSession?.ensureValidToken()
+            val token = try {
+                oAuthSession?.ensureValidToken()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(
+                    LogTags.APP_DETECTION,
+                    "PresenceSender[$instanceId]: token validation failed: ${e.message.orEmpty()}",
+                )
+                null
+            }
+
             if (token.isNullOrBlank()) {
                 Log.d(
                     LogTags.APP_DETECTION,
@@ -99,6 +128,7 @@ open class PresenceSender @Inject constructor(
                     )
                     return
                 } catch (e: CancellationException) {
+                    // Always propagate coroutine cancellation immediately.
                     throw e
                 } catch (e: Exception) {
                     Log.d(
@@ -109,9 +139,12 @@ open class PresenceSender @Inject constructor(
                         delay(backoffMs.coerceAtMost(MAX_BACKOFF_MS))
                         backoffMs = (backoffMs * 2L).coerceAtMost(MAX_BACKOFF_MS)
                         try {
-                            oAuthSession.ensureValidToken()
+                            oAuthSession?.ensureValidToken()
+                        } catch (refreshCancel: CancellationException) {
+                            throw refreshCancel
                         } catch (_: Exception) {
-                            // Ignore token refresh failures on retry backoff
+                            // Ignore transient token refresh failure during retry backoff;
+                            // next send attempt will re-check token state.
                         }
                     }
                 }
@@ -137,11 +170,13 @@ open class PresenceSender @Inject constructor(
         }
     }
 
-    /** Stops the dispatch loop and releases coroutine resources. */
+    /** Stops the dispatch loop and releases owned coroutine resources. */
     open fun stop() {
-        dispatchJob?.cancel()
-        dispatchJob = null
-        scope.cancel()
+        workerJob?.cancel()
+        workerJob = null
+        if (ownsBaseScope) {
+            baseScope.cancel()
+        }
     }
 
     private fun toCommonRpc(desired: DesiredPresence): CommonRpc = CommonRpc(

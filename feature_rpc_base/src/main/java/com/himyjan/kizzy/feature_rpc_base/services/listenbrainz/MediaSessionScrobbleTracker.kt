@@ -4,35 +4,32 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.SystemClock
+import java.util.UUID
+import jakarta.inject.Inject
+import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.util.UUID
-import jakarta.inject.Inject
-import jakarta.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.slf4j.LoggerFactory
+
+private const val MIN_SCROBBABLE_DURATION_MS = 30_000L
+private const val TICKER_INTERVAL_MS = 2_000L
 
 /**
  * Tracks MediaSession playback state and drives ListenBrainz scrobbling.
  *
  * Responsibilities:
- * - Sends [ListenType.PLAYING_NOW] when playback starts (temporary state, no listened_at).
- * - Tracks accumulated active listening time across play/pause/seek.
- * - Fires a permanent [ListenType.SINGLE] scrobble once active listening reaches
- *   the lesser of half the track duration or 4 minutes (240,000 ms).
- * - Queues failed single scrobbles into [ScrobbleRetryQueue] with exponential backoff
- *   (capped at 15 minutes).
- * - Never queues "playing_now" updates (they are ephemeral state).
- *
- * A 2-second ticker runs while [isPlaying] == true so threshold crossing is detected
- * promptly even if the media player does not emit frequent callbacks.
- *
- * @param scrobbleClient Submits listens to ListenBrainz.
- * @param retryQueue Persistent retry queue for failed single scrobbles.
- * @param tokenProvider Supplies the current ListenBrainz user token (suspend function).
- * @param appScope Long-lived coroutine scope for background scrobble/flush work.
- * @param clientVersion App version string sent in submission_client_version (optional).
+ * - Sends [ListenType.PLAYING_NOW] when playback starts (ephemeral; never queued).
+ * - Accumulates active listening time across play, pause, seek, and track updates.
+ * - Submits a permanent [ListenType.SINGLE] scrobble once active listening reaches
+ *   `min(duration / 2, 4 minutes)`.
+ * - Enqueues failed [ListenType.SINGLE] submissions into [ScrobbleRetryQueue] for
+ *   exponential backoff retries.
  */
 @Singleton
 class MediaSessionScrobbleTracker @Inject constructor(
@@ -43,69 +40,98 @@ class MediaSessionScrobbleTracker @Inject constructor(
     private val clientVersion: String? = null,
 ) {
 
+    private val logger = LoggerFactory.getLogger("MediaSessionScrobbleTracker")
+
+    // Protects activeTrack and tickerJob across MediaController callbacks and coroutines.
+    private val stateMutex = Mutex()
     private var activeTrack: TrackSessionState? = null
     private var tickerJob: Job? = null
 
     /**
-     * Called when MediaSession metadata changes (new track loaded).
+     * Handles metadata updates for a media session (new or updated track).
      */
     fun onMediaChanged(
         packageName: String,
         metadata: MediaMetadata?,
         playbackState: PlaybackState?,
     ) {
-        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-            ?: return
-        val md = metadata ?: return
-        val title = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return
-        val album = md.getString(MediaMetadata.METADATA_KEY_ALBUM)
-        val durationMs = md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
+        val cleanPkg = packageName.trim()
+        if (cleanPkg.isEmpty() || metadata == null) return
 
-        // Skip very short clips (under 30s) when duration is known.
-        if (durationMs in 1L until 30_000L) {
-            stopTicker()
-            activeTrack = null
-            return
-        }
+        val artist = (
+            metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+            )?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE)
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM)
+            ?.trim()?.takeIf { it.isNotEmpty() }
+        val durationMs = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
 
-        val sessionKey = "$packageName|$artist|$title|$durationMs"
-        val isPlaying = playbackState?.state == PlaybackState.STATE_PLAYING
-        val nowElapsed = SystemClock.elapsedRealtime()
-        val nowEpochSec = System.currentTimeMillis() / 1_000L
-
-        val current = activeTrack
-        if (current == null || current.sessionKey != sessionKey) {
-            activeTrack = TrackSessionState(
-                sessionKey = sessionKey,
-                artist = artist,
-                title = title,
-                album = album,
-                mediaPlayer = packageName,
-                durationMs = durationMs,
-                startedAtEpochSeconds = nowEpochSec,
-                accumulatedListenedMs = 0L,
-                lastTickElapsedMs = if (isPlaying) nowElapsed else null,
-                isPlaying = isPlaying,
-                playingNowSent = false,
-                scrobbled = false,
-            )
-            if (isPlaying) {
-                maybeSendPlayingNow()
-                startTicker()
-            } else {
-                stopTicker()
+        // Skip short clips under 30s when duration is known.
+        if (durationMs in 1L until MIN_SCROBBABLE_DURATION_MS) {
+            appScope.launch {
+                stateMutex.withLock {
+                    stopTickerLocked()
+                    activeTrack = null
+                }
             }
             return
         }
 
-        onPlaybackStateChanged(packageName, playbackState)
+        val sessionKey = "$cleanPkg|$artist|$title|$durationMs"
+        val isPlaying = playbackState?.state == PlaybackState.STATE_PLAYING
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val nowEpochSec = System.currentTimeMillis() / 1_000L
+
+        appScope.launch {
+            stateMutex.withLock {
+                val current = activeTrack
+                if (current == null || current.sessionKey != sessionKey) {
+                    activeTrack = TrackSessionState(
+                        sessionKey = sessionKey,
+                        artist = artist,
+                        title = title,
+                        album = album,
+                        mediaPlayer = cleanPkg,
+                        durationMs = durationMs,
+                        startedAtEpochSeconds = nowEpochSec,
+                        accumulatedListenedMs = 0L,
+                        lastTickElapsedMs = if (isPlaying) nowElapsed else null,
+                        isPlaying = isPlaying,
+                        playingNowSent = false,
+                        scrobbled = false,
+                    )
+                    if (isPlaying) {
+                        maybeSendPlayingNowLocked()
+                        startTickerLocked()
+                    } else {
+                        stopTickerLocked()
+                    }
+                    return@withLock
+                }
+
+                onPlaybackStateChangedLocked(cleanPkg, playbackState)
+            }
+        }
     }
 
     /**
-     * Called when MediaSession playback state changes (play/pause/seek/stop).
+     * Handles playback state changes (play, pause, stop, buffering, seek).
      */
     fun onPlaybackStateChanged(
+        packageName: String,
+        playbackState: PlaybackState?,
+    ) {
+        val cleanPkg = packageName.trim()
+        appScope.launch {
+            stateMutex.withLock {
+                onPlaybackStateChangedLocked(cleanPkg, playbackState)
+            }
+        }
+    }
+
+    private fun onPlaybackStateChangedLocked(
         packageName: String,
         playbackState: PlaybackState?,
     ) {
@@ -120,27 +146,35 @@ class MediaSessionScrobbleTracker @Inject constructor(
         }
 
         activeTrack = track.copy(
-            mediaPlayer = packageName,
+            mediaPlayer = packageName.ifEmpty { track.mediaPlayer },
             accumulatedListenedMs = updatedElapsed,
             lastTickElapsedMs = if (nowPlaying) nowElapsed else null,
             isPlaying = nowPlaying,
         )
 
         if (nowPlaying) {
-            maybeSendPlayingNow()
-            evaluateThresholdAndScrobble()
-            startTicker()
+            maybeSendPlayingNowLocked()
+            evaluateThresholdAndScrobbleLocked()
+            startTickerLocked()
         } else {
-            stopTicker()
+            stopTickerLocked()
         }
     }
 
     /**
-     * Drains the retry queue. Call on app launch or when network connectivity returns.
+     * Drains any queued scrobbles whose retry backoff has elapsed.
      */
     suspend fun flushPendingRetries() {
-        val token = tokenProvider()?.trim().orEmpty()
+        val token = try {
+            tokenProvider()?.trim().orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warn("Failed to resolve token before flushing retry queue: ${e.message}")
+            return
+        }
         if (token.isEmpty()) return
+
         retryQueue.drainDue { item ->
             val result = scrobbleClient.submitSingleListen(
                 token = token,
@@ -156,27 +190,52 @@ class MediaSessionScrobbleTracker @Inject constructor(
         }
     }
 
-    private fun maybeSendPlayingNow() {
+    private fun maybeSendPlayingNowLocked() {
         val track = activeTrack ?: return
         if (track.playingNowSent) return
+        val expectedSessionKey = track.sessionKey
+
+        // Optimistically mark in-flight/sent for this session so rapid ticks don't duplicate.
         activeTrack = track.copy(playingNowSent = true)
 
         appScope.launch {
-            val token = tokenProvider()?.trim().orEmpty()
-            if (token.isEmpty()) return@launch
-            scrobbleClient.submitPlayingNow(
-                token = token,
-                artistName = track.artist,
-                trackName = track.title,
-                releaseName = track.album,
-                mediaPlayer = track.mediaPlayer,
-                durationMs = track.durationMs,
-                clientVersion = clientVersion,
-            )
+            try {
+                val token = tokenProvider()?.trim().orEmpty()
+                if (token.isEmpty()) {
+                    resetPlayingNowFlagIfSameSession(expectedSessionKey)
+                    return@launch
+                }
+                val result = scrobbleClient.submitPlayingNow(
+                    token = token,
+                    artistName = track.artist,
+                    trackName = track.title,
+                    releaseName = track.album,
+                    mediaPlayer = track.mediaPlayer,
+                    durationMs = track.durationMs,
+                    clientVersion = clientVersion,
+                )
+                if (result !is SubmitListenResult.Success) {
+                    resetPlayingNowFlagIfSameSession(expectedSessionKey)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.warn("Failed to send playing_now update: ${e.message}")
+                resetPlayingNowFlagIfSameSession(expectedSessionKey)
+            }
         }
     }
 
-    private fun evaluateThresholdAndScrobble() {
+    private suspend fun resetPlayingNowFlagIfSameSession(sessionKey: String) {
+        stateMutex.withLock {
+            val current = activeTrack
+            if (current != null && current.sessionKey == sessionKey) {
+                activeTrack = current.copy(playingNowSent = false)
+            }
+        }
+    }
+
+    private fun evaluateThresholdAndScrobbleLocked() {
         val track = activeTrack ?: return
         if (track.scrobbled) return
 
@@ -207,65 +266,83 @@ class MediaSessionScrobbleTracker @Inject constructor(
         )
 
         appScope.launch {
-            val token = tokenProvider()?.trim().orEmpty()
-            if (token.isEmpty()) {
-                retryQueue.enqueue(pendingItem)
-                return@launch
-            }
+            try {
+                val token = tokenProvider()?.trim().orEmpty()
+                if (token.isEmpty()) {
+                    retryQueue.enqueue(pendingItem)
+                    return@launch
+                }
 
-            val result = scrobbleClient.submitSingleListen(
-                token = token,
-                listenedAtEpochSeconds = pendingItem.listenedAtEpochSeconds,
-                artistName = pendingItem.artistName,
-                trackName = pendingItem.trackName,
-                releaseName = pendingItem.releaseName,
-                mediaPlayer = pendingItem.mediaPlayer,
-                durationMs = pendingItem.durationMs,
-                clientVersion = clientVersion,
-            )
+                val result = scrobbleClient.submitSingleListen(
+                    token = token,
+                    listenedAtEpochSeconds = pendingItem.listenedAtEpochSeconds,
+                    artistName = pendingItem.artistName,
+                    trackName = pendingItem.trackName,
+                    releaseName = pendingItem.releaseName,
+                    mediaPlayer = pendingItem.mediaPlayer,
+                    durationMs = pendingItem.durationMs,
+                    clientVersion = clientVersion,
+                )
 
-            if (result !is SubmitListenResult.Success) {
-                retryQueue.enqueue(pendingItem)
-            } else {
-                // Drain any other pending items now that we have a valid token.
-                retryQueue.drainDue { queued ->
-                    scrobbleClient.submitSingleListen(
-                        token = token,
-                        listenedAtEpochSeconds = queued.listenedAtEpochSeconds,
-                        artistName = queued.artistName,
-                        trackName = queued.trackName,
-                        releaseName = queued.releaseName,
-                        mediaPlayer = queued.mediaPlayer,
-                        durationMs = queued.durationMs,
-                        clientVersion = clientVersion,
-                    ) is SubmitListenResult.Success
+                if (result !is SubmitListenResult.Success) {
+                    retryQueue.enqueue(pendingItem)
+                } else {
+                    retryQueue.drainDue { queued ->
+                        scrobbleClient.submitSingleListen(
+                            token = token,
+                            listenedAtEpochSeconds = queued.listenedAtEpochSeconds,
+                            artistName = queued.artistName,
+                            trackName = queued.trackName,
+                            releaseName = queued.releaseName,
+                            mediaPlayer = queued.mediaPlayer,
+                            durationMs = queued.durationMs,
+                            clientVersion = clientVersion,
+                        ) is SubmitListenResult.Success
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.warn("Scrobble submission failed; queueing item ${pendingItem.id}: ${e.message}")
+                try {
+                    retryQueue.enqueue(pendingItem)
+                } catch (enqueueCancel: CancellationException) {
+                    throw enqueueCancel
+                } catch (enqueueErr: Exception) {
+                    logger.error("Failed to enqueue pending scrobble ${pendingItem.id}: ${enqueueErr.message}")
                 }
             }
         }
     }
 
-    private fun startTicker() {
+    private fun startTickerLocked() {
         if (tickerJob?.isActive == true) return
         tickerJob = appScope.launch {
             while (isActive) {
-                delay(2_000L)
-                evaluateThresholdAndScrobble()
+                delay(TICKER_INTERVAL_MS)
+                stateMutex.withLock {
+                    if (activeTrack?.isPlaying == true) {
+                        evaluateThresholdAndScrobbleLocked()
+                    } else {
+                        stopTickerLocked()
+                    }
+                }
             }
         }
     }
 
-    private fun stopTicker() {
+    private fun stopTickerLocked() {
         tickerJob?.cancel()
         tickerJob = null
     }
 }
 
 /**
- * Convenience extension to register the scrobble tracker as a MediaController callback.
+ * Registers [tracker] on a [MediaController] and seeds initial metadata/playback state.
  *
- * @param packageName Calling app's package name (used as mediaPlayer identifier).
- * @param tracker The scrobble tracker instance.
- * @return The registered callback (keep a reference to unregister later).
+ * @param packageName Calling media app package name.
+ * @param tracker Scrobble tracker instance.
+ * @return The registered [MediaController.Callback] so callers can unregister it later.
  */
 fun MediaController.registerScrobbleCallback(
     packageName: String,

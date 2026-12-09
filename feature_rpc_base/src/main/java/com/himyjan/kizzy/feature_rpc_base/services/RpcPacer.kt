@@ -1,43 +1,65 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Coordinates RPC dispatch pacing:
- * - At least [minIntervalMs] (500 ms) between actual sends when changed or forced.
- * - At most [maxIdleIntervalMs] (14,500 ms) between sends when unchanged.
+ * Coordinates RPC dispatch pacing across concurrent callers:
+ * - Enforces at least [minIntervalMs] (default 500 ms) between sends when changed or forced.
+ * - Skips redundant sends when unchanged until [maxIdleIntervalMs] (default 14,500 ms) elapses.
  */
 class RpcPacer(
     private val minIntervalMs: Long = 500L,
     private val maxIdleIntervalMs: Long = 14_500L,
 ) {
+
+    private val stateLock = Any()
+    private val sendMutex = Mutex()
     private var lastSentAtMs: Long = 0L
 
+    /** Resets pacing state so the next send is treated as an initial send. */
     fun reset() {
-        lastSentAtMs = 0L
+        synchronized(stateLock) {
+            lastSentAtMs = 0L
+        }
     }
 
+    /**
+     * Acquires permission to send an RPC payload, sleeping [minIntervalMs] if needed.
+     * Returns `false` if the payload is unchanged and within [maxIdleIntervalMs].
+     */
     suspend fun acquireSendSlot(
         hasMeaningfulChange: Boolean,
         forceRefresh: Boolean = false,
-    ): Boolean {
+    ): Boolean = sendMutex.withLock {
+        val safeMinIntervalMs = minIntervalMs.coerceAtLeast(0L)
+        val safeMaxIdleIntervalMs = maxIdleIntervalMs.coerceAtLeast(safeMinIntervalMs)
+
         val now = System.currentTimeMillis()
-        val elapsed = now - lastSentAtMs
+        val lastSent = synchronized(stateLock) { lastSentAtMs }
+        // Clamp elapsed to >= 0 so system clock adjustments never produce negative/huge waits.
+        val elapsed = (now - lastSent).coerceAtLeast(0L)
 
         if (
-            lastSentAtMs > 0L &&
+            lastSent > 0L &&
             !forceRefresh &&
             !hasMeaningfulChange &&
-            elapsed < maxIdleIntervalMs
+            elapsed < safeMaxIdleIntervalMs
         ) {
-            return false
+            return@withLock false
         }
 
-        if (lastSentAtMs > 0L && elapsed < minIntervalMs) {
-            delay(minIntervalMs - elapsed)
+        if (lastSent > 0L && elapsed < safeMinIntervalMs) {
+            val waitMs = (safeMinIntervalMs - elapsed).coerceAtLeast(0L)
+            if (waitMs > 0L) {
+                delay(waitMs)
+            }
         }
 
-        lastSentAtMs = System.currentTimeMillis()
-        return true
+        synchronized(stateLock) {
+            lastSentAtMs = System.currentTimeMillis()
+        }
+        return@withLock true
     }
 }

@@ -8,22 +8,26 @@ import android.os.Build
 import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Dynamically detects AI/LLM applications and games on the device without hardcoded package lists.
+ * Dynamically identifies AI/LLM applications and games from installed package metadata
+ * without maintaining hardcoded package lists. Thread-safe across background polling threads.
  */
 class DynamicActivityDetectionEngine @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
 ) {
 
     private val packageManager: PackageManager = context.packageManager
-    private val labelCache = HashMap<String, String>()
 
-    /** Semantic keywords found in AI app names, developer names, or descriptions. */
+    // ConcurrentHashMap prevents ConcurrentModificationException when background detection
+    // coroutines read/evict app labels concurrently.
+    private val labelCache = ConcurrentHashMap<String, String>()
+
     private val aiSemanticKeywords = listOf(
         "ai", "gpt", "chat", "bot", "gemini", "claude", "llm", "copilot",
         "perplexity", "deepseek", "llama", "ollama", "assistant", "intelligence",
-        "openai", "x.ai", "bard"
+        "openai", "x.ai", "bard",
     )
 
     private fun getCachedLabel(packageName: String, appInfo: ApplicationInfo): String {
@@ -35,19 +39,19 @@ class DynamicActivityDetectionEngine @Inject constructor(
     }
 
     fun identifyAiApp(packageName: String): DetectedAiApp? {
+        if (packageName.isBlank()) return null
         return try {
             val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
             val appLabel = getCachedLabel(packageName, appInfo)
-            val appLabelLower = appLabel.lowercase()
-
-            // Require semantic AI match so non-AI productivity or undefined-category apps are not misclassified.
-            val isSemanticMatch = aiSemanticKeywords.any { appLabelLower.contains(it) }
+            val isSemanticMatch = aiSemanticKeywords.any { keyword ->
+                appLabel.contains(keyword, ignoreCase = true)
+            }
 
             if (isSemanticMatch) {
                 DetectedAiApp(
                     displayName = appLabel,
                     packageName = packageName,
-                    iconUrl = "https://faviconkit.com/${packageName}/144"
+                    iconUrl = "https://faviconkit.com/$packageName/144",
                 )
             } else {
                 null
@@ -55,25 +59,32 @@ class DynamicActivityDetectionEngine @Inject constructor(
         } catch (_: PackageManager.NameNotFoundException) {
             labelCache.remove(packageName)
             null
+        } catch (_: Exception) {
+            null
         }
     }
 
     fun getActiveAssistantPackage(): String? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                val roleManager = context.getSystemService(Context.ROLE_SERVICE) as RoleManager
-                if (roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
+                if (roleManager?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true) {
                     Settings.Secure.getString(context.contentResolver, "assistant")
-                        ?.let { it.split("/").firstOrNull() }
+                        ?.split("/")
+                        ?.firstOrNull()
+                        ?.takeIf { it.isNotBlank() }
                 } else {
                     null
                 }
-            } catch (_: Exception) {
-                null
+            } else {
+                @Suppress("DEPRECATION")
+                Settings.Secure.getString(context.contentResolver, "assistant")
+                    ?.split("/")
+                    ?.firstOrNull()
+                    ?.takeIf { it.isNotBlank() }
             }
-        } else {
-            Settings.Secure.getString(context.contentResolver, "assistant")
-                ?.let { it.split("/").firstOrNull() }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -83,24 +94,25 @@ class DynamicActivityDetectionEngine @Inject constructor(
     }
 
     fun identifyGame(packageName: String): DetectedGameApp? {
+        if (packageName.isBlank()) return null
         return try {
             val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
             val appLabel = getCachedLabel(packageName, appInfo)
 
             val isGameCategory = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 appInfo.category == ApplicationInfo.CATEGORY_GAME
-            } else false
+            } else {
+                false
+            }
 
             @Suppress("DEPRECATION")
-            val isGameFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
-            } else false
+            val isGameFlag = (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
 
             if (isGameCategory || isGameFlag) {
                 DetectedGameApp(
                     displayName = appLabel,
                     packageName = packageName,
-                    iconUrl = "https://faviconkit.com/${packageName}/144"
+                    iconUrl = "https://faviconkit.com/$packageName/144",
                 )
             } else {
                 null
@@ -108,22 +120,22 @@ class DynamicActivityDetectionEngine @Inject constructor(
         } catch (_: PackageManager.NameNotFoundException) {
             labelCache.remove(packageName)
             null
+        } catch (_: Exception) {
+            null
         }
     }
 
-    fun isCurrentAppAGame(packageName: String): Boolean {
-        return identifyGame(packageName) != null
-    }
+    fun isCurrentAppAGame(packageName: String): Boolean = identifyGame(packageName) != null
 }
 
 data class DetectedAiApp(
     val displayName: String,
     val packageName: String,
-    val iconUrl: String
+    val iconUrl: String,
 )
 
 data class DetectedGameApp(
     val displayName: String,
     val packageName: String,
-    val iconUrl: String
+    val iconUrl: String,
 )

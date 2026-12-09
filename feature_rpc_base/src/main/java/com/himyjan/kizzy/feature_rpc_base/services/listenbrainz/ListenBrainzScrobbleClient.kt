@@ -1,5 +1,8 @@
 package com.himyjan.kizzy.feature_rpc_base.services.listenbrainz
 
+import jakarta.inject.Inject
+import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -8,23 +11,16 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import jakarta.inject.Inject
-import jakarta.inject.Singleton
 
 private const val SUBMIT_LISTENS_URL = "https://api.listenbrainz.org/1/submit-listens"
 private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
 /**
- * Submits listens to ListenBrainz via POST /1/submit-listens.
+ * Submits listens to ListenBrainz via `POST /1/submit-listens`.
  *
- * Every request sends [Authorization: Token <user_token>] over HTTPS and a
- * descriptive [User-Agent] header so MetaBrainz does not block the app as
- * scraper traffic. Rate-limit responses (429) are inspected for
- * [X-RateLimit-Reset-In] / [Retry-After] so callers can back off cleanly.
- *
- * @property okHttpClient HTTP client for network I/O.
- * @property json Kotlinx serialization instance for JSON encoding.
- * @property userAgent Descriptive User-Agent string sent with every request.
+ * Sends `Authorization: Token <user_token>` and a descriptive `User-Agent` header.
+ * Inspects `Retry-After` and `X-RateLimit-Reset-In` on HTTP 429 responses so callers
+ * can back off appropriately.
  */
 @Singleton
 class ListenBrainzScrobbleClient @Inject constructor(
@@ -34,15 +30,7 @@ class ListenBrainzScrobbleClient @Inject constructor(
 ) {
 
     /**
-     * Submit a "playing now" update (temporary state, no [listenedAtSeconds]).
-     *
-     * @param token ListenBrainz user token.
-     * @param artistName Artist name.
-     * @param trackName Track name.
-     * @param releaseName Album/release name (optional).
-     * @param mediaPlayer Media player package name (optional).
-     * @param durationMs Track duration in milliseconds (optional).
-     * @param clientVersion App version string (optional).
+     * Submits a temporary "playing now" update (`listened_at` omitted).
      */
     suspend fun submitPlayingNow(
         token: String,
@@ -53,16 +41,25 @@ class ListenBrainzScrobbleClient @Inject constructor(
         durationMs: Long? = null,
         clientVersion: String? = null,
     ): SubmitListenResult {
+        val cleanArtist = artistName.trim()
+        val cleanTrack = trackName.trim()
+        if (cleanArtist.isEmpty() || cleanTrack.isEmpty()) {
+            return SubmitListenResult.Error(
+                code = null,
+                message = "Artist name and track name must not be blank",
+            )
+        }
+
         val item = ListenPayloadItem(
             listenedAtSeconds = null,
             trackMetadata = ListenTrackMetadata(
-                artistName = artistName.trim(),
-                trackName = trackName.trim(),
+                artistName = cleanArtist,
+                trackName = cleanTrack,
                 releaseName = releaseName?.trim()?.ifEmpty { null },
                 additionalInfo = ListenAdditionalInfo(
                     mediaPlayer = mediaPlayer?.trim()?.ifEmpty { null },
-                    submissionClientVersion = clientVersion,
-                    durationMs = durationMs?.takeIf { it > 0 },
+                    submissionClientVersion = clientVersion?.trim()?.ifEmpty { null },
+                    durationMs = durationMs?.takeIf { it > 0L },
                 ),
             ),
         )
@@ -76,16 +73,7 @@ class ListenBrainzScrobbleClient @Inject constructor(
     }
 
     /**
-     * Submit a permanent "single" scrobble (requires [listenedAtEpochSeconds]).
-     *
-     * @param token ListenBrainz user token.
-     * @param listenedAtEpochSeconds Unix epoch seconds when the track started.
-     * @param artistName Artist name.
-     * @param trackName Track name.
-     * @param releaseName Album/release name (optional).
-     * @param mediaPlayer Media player package name (optional).
-     * @param durationMs Track duration in milliseconds (optional).
-     * @param clientVersion App version string (optional).
+     * Submits a permanent "single" scrobble with [listenedAtEpochSeconds].
      */
     suspend fun submitSingleListen(
         token: String,
@@ -97,16 +85,31 @@ class ListenBrainzScrobbleClient @Inject constructor(
         durationMs: Long? = null,
         clientVersion: String? = null,
     ): SubmitListenResult {
+        val cleanArtist = artistName.trim()
+        val cleanTrack = trackName.trim()
+        if (cleanArtist.isEmpty() || cleanTrack.isEmpty()) {
+            return SubmitListenResult.Error(
+                code = null,
+                message = "Artist name and track name must not be blank",
+            )
+        }
+        if (listenedAtEpochSeconds <= 0L) {
+            return SubmitListenResult.Error(
+                code = null,
+                message = "listenedAtEpochSeconds must be positive",
+            )
+        }
+
         val item = ListenPayloadItem(
             listenedAtSeconds = listenedAtEpochSeconds,
             trackMetadata = ListenTrackMetadata(
-                artistName = artistName.trim(),
-                trackName = trackName.trim(),
+                artistName = cleanArtist,
+                trackName = cleanTrack,
                 releaseName = releaseName?.trim()?.ifEmpty { null },
                 additionalInfo = ListenAdditionalInfo(
                     mediaPlayer = mediaPlayer?.trim()?.ifEmpty { null },
-                    submissionClientVersion = clientVersion,
-                    durationMs = durationMs?.takeIf { it > 0 },
+                    submissionClientVersion = clientVersion?.trim()?.ifEmpty { null },
+                    durationMs = durationMs?.takeIf { it > 0L },
                 ),
             ),
         )
@@ -117,6 +120,17 @@ class ListenBrainzScrobbleClient @Inject constructor(
                 payload = listOf(item),
             ),
         )
+    }
+
+    private fun parseRetryAfterSeconds(rawHeader: String?): Long? {
+        val trimmed = rawHeader?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        trimmed.toLongOrNull()?.let { return it.coerceAtLeast(0L) }
+        trimmed.toDoubleOrNull()?.let { seconds ->
+            if (seconds.isFinite() && seconds >= 0.0) {
+                return kotlin.math.ceil(seconds).toLong()
+            }
+        }
+        return null
     }
 
     private suspend fun postListens(
@@ -136,18 +150,20 @@ class ListenBrainzScrobbleClient @Inject constructor(
             .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
-        runCatching {
+        try {
             okHttpClient.newCall(request).execute().use { response ->
                 when (response.code) {
                     200 -> SubmitListenResult.Success
                     401 -> SubmitListenResult.Unauthorized(
                         response.body.string().ifBlank { null } ?: "Unauthorized ListenBrainz token",
                     )
+
                     429 -> {
-                        val retrySeconds = response.header("Retry-After")?.toLongOrNull()
-                            ?: response.header("X-RateLimit-Reset-In")?.toLongOrNull()
+                        val retrySeconds = parseRetryAfterSeconds(response.header("Retry-After"))
+                            ?: parseRetryAfterSeconds(response.header("X-RateLimit-Reset-In"))
                         SubmitListenResult.RateLimited(retrySeconds)
                     }
+
                     else -> SubmitListenResult.Error(
                         code = response.code,
                         message = response.body.string().ifBlank { null }
@@ -155,7 +171,9 @@ class ListenBrainzScrobbleClient @Inject constructor(
                     )
                 }
             }
-        }.getOrElse { throwable ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (throwable: Exception) {
             SubmitListenResult.Error(
                 code = null,
                 message = throwable.message ?: "Network error submitting listen",

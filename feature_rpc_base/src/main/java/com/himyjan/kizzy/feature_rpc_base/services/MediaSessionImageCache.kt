@@ -2,74 +2,47 @@ package com.himyjan.kizzy.feature_rpc_base.services
 
 import android.content.ComponentCallbacks2
 import com.himyjan.kizzy.resources.Trimable
+import java.util.LinkedHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.LinkedHashMap
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Caches resolved small-image and channel/artist URLs per active media track/session.
+ * Thread-safe, LRU, TTL-aware single-flight cache for resolved small-image keys
+ * and channel/artist URLs keyed by `(packageName, title, artist, album)`.
  *
- * Entries are keyed by a normalized `(packageName, title, artist, album)` session key,
- * expire after [ttlMs], are evicted LRU-style once [maxEntries] is reached, and
- * concurrent lookups for the same key share a single in-flight [loader] (single-flight
- * deduplication) so repeated `updatePresenceLocked` ticks for the same track do not
- * re-run network/image resolution every 1–2 seconds.
+ * Prevents repeated network/avatar resolution on every presence/timeline tick while
+ * ensuring transient failures (null image keys) expire quickly so retries can succeed.
  */
 class MediaSessionImageCache(
     private val maxEntries: Int = 64,
     private val ttlMs: Long = 10L * 60L * 1_000L,
-    /**
-     * A failed small-image lookup (e.g. a transient avatar resolution error) must
-     * not hide the channel icon for the full positive TTL. Misses expire quickly
-     * so the next presence tick can retry and show the icon once it resolves.
-     */
     private val negativeTtlMs: Long = 15L * 1_000L,
 ) : Trimable {
 
     companion object {
-        /** Registry of all live cache instances so [App] can trim them all at once. */
+        // Tracks live cache instances weakly/explicitly via AtomicReference flags so
+        // global memory trim events can clean up without retaining stale references.
         private val instances = ConcurrentHashMap<MediaSessionImageCache, AtomicReference<Boolean>>()
 
-        /** Register an instance so [trimAll] can reach it. */
         fun register(instance: MediaSessionImageCache) {
             instances[instance] = AtomicReference(true)
         }
 
-        /** Unregister when the instance is no longer needed (e.g. service destroyed). */
         fun unregister(instance: MediaSessionImageCache) {
-            instances.remove(instance)
+            instances.remove(instance)?.set(false)
         }
 
-        /** Trim every registered cache instance according to [level]. */
         fun trimAll(level: Int) {
-            instances.keys.forEach { it.onTrimMemory(level) }
-        }
-    }
-
-    /**
-     * Trim this cache according to system memory level [level].
-     *
-     * Android 18 (API 38) calls [android.content.ComponentCallbacks2.onTrimMemory] when the
-     * app enters background or the system is under memory pressure. On
-     * `TRIM_MEMORY_BACKGROUND`, `TRIM_MEMORY_UI_HIDDEN`, `TRIM_MEMORY_RUNNING_CRITICAL`,
-     * or `TRIM_MEMORY_COMPLETE`, clear the entire cache so decoded cover art / avatar
-     * bitmaps are not retained while the process runs as a background foreground service
-     * under a cgroup v2 memory limit.
-     */
-    override fun onTrimMemory(level: Int) {
-        if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
-            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
-            clear()
-        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            // Running low: evict expired entries only, keep hot entries for quick resume.
-            pruneExpiredLocked(System.currentTimeMillis())
+            instances.forEach { (cache, active) ->
+                if (active.get()) {
+                    cache.onTrimMemory(level)
+                }
+            }
         }
     }
 
@@ -79,7 +52,6 @@ class MediaSessionImageCache(
         val resolvedAtMs: Long,
     )
 
-    /** Normalized key built from the active media session fields. */
     data class SessionKey(
         val packageName: String,
         val title: String,
@@ -88,26 +60,35 @@ class MediaSessionImageCache(
     )
 
     private val lock = Any()
-
-    /** Tracks active in-flight lookups per key so concurrent callers share one job. */
     private val inFlight = HashMap<SessionKey, Deferred<CachedMediaVisuals>>()
 
-    /** Access-ordered LRU cache bounded to [maxEntries]. */
+    // Access-ordered LRU cache bounded by `maxEntries`.
     private val cache = object : LinkedHashMap<SessionKey, CachedMediaVisuals>(
-        maxEntries,
+        maxEntries.coerceAtLeast(1),
         0.75f,
         true,
     ) {
         override fun removeEldestEntry(
             eldest: MutableMap.MutableEntry<SessionKey, CachedMediaVisuals>?,
-        ): Boolean = size > maxEntries
+        ): Boolean = size > maxEntries.coerceAtLeast(1)
     }
 
-    /**
-     * Builds a normalized [SessionKey] from the active media session fields.
-     * Returns the same instance for the same `(packageName, title, artist, album)` so
-     * cache lookups/insertions line up across track ticks.
-     */
+    override fun onTrimMemory(level: Int) {
+        @Suppress("DEPRECATION")
+        val shouldClearAll = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+
+        if (shouldClearAll) {
+            clear()
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            synchronized(lock) {
+                pruneExpiredLocked(System.currentTimeMillis())
+            }
+        }
+    }
+
     fun keyFor(
         packageName: String?,
         title: String?,
@@ -120,13 +101,11 @@ class MediaSessionImageCache(
         album = album?.trim().orEmpty(),
     )
 
-    /** A null image result uses the short negative TTL; real URLs use [ttlMs]. */
     private fun isExpired(entry: CachedMediaVisuals, nowMs: Long): Boolean {
-        val ttl = if (entry.smallImageKey.isNullOrBlank()) negativeTtlMs else ttlMs
-        return nowMs - entry.resolvedAtMs > ttl
+        val effectiveTtl = if (entry.smallImageKey.isNullOrBlank()) negativeTtlMs else ttlMs
+        return (nowMs - entry.resolvedAtMs) > effectiveTtl
     }
 
-    /** Returns non-expired cached visuals for [key], or `null` on miss/expiration. */
     fun get(key: SessionKey, nowMs: Long = System.currentTimeMillis()): CachedMediaVisuals? {
         synchronized(lock) {
             val entry = cache[key] ?: return null
@@ -138,7 +117,6 @@ class MediaSessionImageCache(
         }
     }
 
-    /** Stores resolved visuals for [key], evicting expired or oldest entries as needed. */
     fun put(
         key: SessionKey,
         smallImageKey: String?,
@@ -155,7 +133,6 @@ class MediaSessionImageCache(
         }
     }
 
-    /** Clears cached entries and cancels any active single-flight lookups. */
     fun clear() {
         synchronized(lock) {
             cache.clear()
@@ -165,12 +142,8 @@ class MediaSessionImageCache(
     }
 
     /**
-     * Returns cached visuals when available; if another caller is already resolving [key],
-     * awaits that shared in-flight job instead of running [loader] twice.
-     *
-     * [CancellationException] propagates to callers and never pollutes the cache. Other
-     * [Throwable] failures are completed exceptionally on the shared deferred so awaiters
-     * observe them, then the in-flight entry is removed so a later retry can run [loader].
+     * Returns a cached entry if fresh, joins an active in-flight lookup for the same [key],
+     * or runs [loader] on [Dispatchers.IO] as the single-flight owner.
      */
     suspend fun getOrResolve(
         key: SessionKey,
@@ -179,61 +152,55 @@ class MediaSessionImageCache(
     ): CachedMediaVisuals {
         get(key, nowMs)?.let { return it }
 
-        val sharedJob: Deferred<CachedMediaVisuals>
+        val sharedDeferred: CompletableDeferred<CachedMediaVisuals>
         val isOwner: Boolean
 
         synchronized(lock) {
-            // Re-check cache inside the lock in case another coroutine just populated it.
-            val existingCached = cache[key]
-            if (existingCached != null && !isExpired(existingCached, nowMs)) {
-                return existingCached
+            val cached = cache[key]
+            if (cached != null && !isExpired(cached, nowMs)) {
+                return cached
             }
 
-            val existingFlight = inFlight[key]
-            if (existingFlight != null && existingFlight.isActive) {
-                sharedJob = existingFlight
+            val activeFlight = inFlight[key]
+            if (activeFlight != null && activeFlight.isActive) {
+                @Suppress("UNCHECKED_CAST")
+                sharedDeferred = activeFlight as CompletableDeferred<CachedMediaVisuals>
                 isOwner = false
             } else {
                 val created = CompletableDeferred<CachedMediaVisuals>()
                 inFlight[key] = created
-                sharedJob = created
+                sharedDeferred = created
                 isOwner = true
             }
         }
 
         if (!isOwner) {
-            // Await the owner's in-flight resolution. If this caller is cancelled,
-            // await() throws CancellationException without touching the cache.
-            return sharedJob.await()
+            // Await owner completion; if this caller is cancelled, rethrow CancellationException
+            // without cancelling the shared lookup for other active callers.
+            return sharedDeferred.await()
         }
 
-        val ownerDeferred = sharedJob as CompletableDeferred<CachedMediaVisuals>
         return try {
-            val (resolvedImage, resolvedChannelUrl) = withContext(Dispatchers.IO) {
+            val (imageKey, channelUrl) = withContext(Dispatchers.IO) {
                 loader()
             }
-            // Use the same injected clock for storage and lookups so TTL tests and
-            // production share one time base (production nowMs = System.currentTimeMillis()).
-            val completedAt = nowMs
             val entry = CachedMediaVisuals(
-                smallImageKey = resolvedImage,
-                smallImageChannelUrl = resolvedChannelUrl,
-                resolvedAtMs = completedAt,
+                smallImageKey = imageKey,
+                smallImageChannelUrl = channelUrl,
+                resolvedAtMs = nowMs,
             )
-            put(key, entry.smallImageKey, entry.smallImageChannelUrl, completedAt)
-            ownerDeferred.complete(entry)
+            put(key, entry.smallImageKey, entry.smallImageChannelUrl, nowMs)
+            sharedDeferred.complete(entry)
             entry
         } catch (e: CancellationException) {
-            ownerDeferred.cancel(e)
+            sharedDeferred.cancel(e)
             throw e
         } catch (t: Throwable) {
-            ownerDeferred.completeExceptionally(t)
+            sharedDeferred.completeExceptionally(t)
             throw t
         } finally {
             synchronized(lock) {
-                // Only remove the in-flight entry if it is still ours; a newer lookup
-                // may have superseded this key while we were resolving.
-                if (inFlight[key] === ownerDeferred) {
+                if (inFlight[key] === sharedDeferred) {
                     inFlight.remove(key)
                 }
             }
@@ -243,8 +210,8 @@ class MediaSessionImageCache(
     private fun pruneExpiredLocked(nowMs: Long) {
         val iterator = cache.entries.iterator()
         while (iterator.hasNext()) {
-            val item = iterator.next()
-            if (isExpired(item.value, nowMs)) {
+            val entry = iterator.next()
+            if (isExpired(entry.value, nowMs)) {
                 iterator.remove()
             }
         }

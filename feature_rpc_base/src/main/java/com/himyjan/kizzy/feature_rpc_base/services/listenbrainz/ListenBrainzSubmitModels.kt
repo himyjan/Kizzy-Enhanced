@@ -19,7 +19,7 @@ enum class ListenType {
 }
 
 /**
- * Request body for POST /1/submit-listens.
+ * Request body for `POST /1/submit-listens`.
  *
  * @property listenType Either [ListenType.PLAYING_NOW] or [ListenType.SINGLE].
  * @property payload One or more listen items (typically one per request).
@@ -28,6 +28,7 @@ enum class ListenType {
 data class SubmitListensRequest(
     @SerialName("listen_type")
     val listenType: ListenType,
+    @SerialName("payload")
     val payload: List<ListenPayloadItem>,
 )
 
@@ -93,7 +94,7 @@ sealed interface SubmitListenResult {
     /** The listen(s) were accepted by ListenBrainz. */
     data object Success : SubmitListenResult
 
-    /** The request was rate-limited. [retryAfterSeconds] is the suggested wait time. */
+    /** The request was rate-limited. [retryAfterSeconds] is the suggested wait time in seconds. */
     data class RateLimited(val retryAfterSeconds: Long?) : SubmitListenResult
 
     /** The user token is invalid or missing. */

@@ -13,6 +13,7 @@ package com.himyjan.kizzy.data.rpc
 
 import android.media.session.PlaybackState
 import com.himyjan.kizzy.data.utils.isValidDiscordExternalAssetKey
+import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
@@ -202,7 +203,7 @@ class KizzyRPC @Inject constructor(
                 os = spoofOs,
                 operatingSystem = if (spoofOs.equals("Android", ignoreCase = true)) "android" else "windows",
                 systemVersion = if (spoofOs.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-                browser = spoofBrowser,
+                browser = browserOrDefault(spoofBrowser),
                 device = pinnedApplicationId?.takeIf { it.isNotBlank() }
                     ?: applicationId?.takeIf { it.isNotBlank() }
                     ?: spoofDevice,
@@ -221,6 +222,8 @@ class KizzyRPC @Inject constructor(
             }
         }
     }
+
+    private fun browserOrDefault(browser: String): String = browser
 
     private fun resolvePrefsToken(): String {
         val accountToken = Prefs[Prefs.TOKEN, ""]
@@ -243,6 +246,8 @@ class KizzyRPC @Inject constructor(
             val canStart = reapplyCooldownMutex.withLock {
                 val now = System.currentTimeMillis()
                 when {
+                    // Only skip immediate echoes within a short window so genuine SESSIONS_REPLACE
+                    // drops are not suppressed for 15 seconds.
                     now - lastSuccessfulSendTimeMs < RECENT_SEND_THRESHOLD_MS -> {
                         logger.d(logTag, "Skipping presence re-apply: sent ${now - lastSuccessfulSendTimeMs}ms ago")
                         false
@@ -268,8 +273,10 @@ class KizzyRPC @Inject constructor(
 
                 attemptedSend = true
                 try {
-                    val latest = presenceSendMutex.withLock { lastPresence ?: cached }
-                    val sent = discordWebSocket.sendActivity(latest)
+                    val sent = presenceSendMutex.withLock {
+                        val latest = lastPresence ?: cached
+                        discordWebSocket.sendActivity(latest)
+                    }
                     if (sent) {
                         lastSuccessfulSendTimeMs = System.currentTimeMillis()
                         logger.d(logTag, "Presence re-applied (attempt $attempt)")
@@ -365,6 +372,7 @@ class KizzyRPC @Inject constructor(
             }
             lastPresence = null
             lastPresenceHash = -1
+            lastPresenceTimeMs = 0L
             lastPresenceStartOffset = null
             lastPresenceEndOffset = null
             lastResolvedLargeImage = null
@@ -454,7 +462,7 @@ class KizzyRPC @Inject constructor(
     fun setApplicationId(applicationId: String?): KizzyRPC = apply {
         this.applicationIdNumber = pinnedApplicationId?.takeIf { it.isNotEmpty() }
             ?: applicationId?.takeIf { it.isNotEmpty() }
-                ?: ""
+            ?: ""
     }
 
     fun setStreamUrl(url: String?): KizzyRPC = apply { this.url = url }
@@ -598,7 +606,8 @@ class KizzyRPC @Inject constructor(
         if (!discordWebSocket.isWebSocketConnected()) {
             discordWebSocket.connect()
             if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                delay(POST_CONNECT_DELAY_MS)
+                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
+                if (warmupMs > 0L) delay(warmupMs)
             }
         }
 
@@ -658,11 +667,7 @@ class KizzyRPC @Inject constructor(
                 logger.d(logTag, "WebSocket connected after waiting")
                 // Local IPC is READY immediately after the Binder handshake; the 2s
                 // Gateway settle delay only wastes time there.
-                val warmupMs = if (discordWebSocket is com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket) {
-                    0L
-                } else {
-                    POST_CONNECT_DELAY_MS
-                }
+                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
                 if (warmupMs > 0L) delay(warmupMs)
             }
 
@@ -796,8 +801,12 @@ class KizzyRPC @Inject constructor(
 
         presenceSendMutex.withLock {
             val sent = discordWebSocket.sendActivity(builtPresence)
+            val sendTimestampMs = System.currentTimeMillis()
             if (sent) {
-                lastSuccessfulSendTimeMs = System.currentTimeMillis()
+                lastSuccessfulSendTimeMs = sendTimestampMs
+                // Advance rate-limit timestamp only when a send actually succeeded so failed/queued
+                // attempts do not block subsequent retries for 4 seconds.
+                lastPresenceTimeMs = sendTimestampMs
             } else {
                 logger.w(logTag, "Presence not sent (socket not ready); will re-apply on reconnect")
             }
@@ -805,7 +814,6 @@ class KizzyRPC @Inject constructor(
             presence = builtPresence
             lastPresence = builtPresence
             lastPresenceHash = hash
-            lastPresenceTimeMs = System.currentTimeMillis()
             lastPresenceStartOffset = resolvedStartOffset
             lastPresenceEndOffset = resolvedEndOffset
             lastResolvedLargeImage = finalLargeImageWithDefault
@@ -871,7 +879,9 @@ class KizzyRPC @Inject constructor(
         private const val POST_CONNECT_DELAY_MS = 2_000L
         private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
         private const val REAPPLY_COOLDOWN_MS = 1_000L
-        private const val RECENT_SEND_THRESHOLD_MS = 15_000L
+        // Short echo guard (750ms) to absorb immediate gateway echoes without suppressing
+        // recovery if SESSIONS_REPLACE drops a presence after a send.
+        private const val RECENT_SEND_THRESHOLD_MS = 750L
         private const val CONNECT_WAIT_TIMEOUT_MS = 15_000L
         private const val MAX_RPC_TEXT_LENGTH = 128
         private const val MAX_BUTTON_LABEL_LENGTH = 32
@@ -934,4 +944,4 @@ class KizzyRPC @Inject constructor(
             return clean.ifEmpty { null }
         }
     }
-}    
+}
