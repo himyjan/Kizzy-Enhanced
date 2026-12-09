@@ -437,6 +437,10 @@ class ManualRpcService : Service(), RpcTargetHost {
                 manualCloneInstanceIds.add(instanceId)
                 val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
                 multiRpc.addInstance("3", instanceId, oauthIndex)
+                // addInstance() is what actually creates/registers the isolated session.
+                // Resolving customSession() before that (at the top of onStartCommand)
+                // returned null, so every following updateRPC() was a silent no-op.
+                kizzyRPC = multiRpc.customSession(instanceId) ?: kizzyRPC
                 if (instanceId != RPC_INSTANCE_MANUAL) {
                     CloneNotificationHelper.show(
                         context = this@ManualRpcService,

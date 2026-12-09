@@ -397,6 +397,11 @@ class MultiRpcManager @Inject constructor(
         scheduleSocketConnect(candidate.socket, instanceId)
     }
 
+    /** Registers a cloned App Detection instance so its service can resolve the session. */
+    fun addAppDetectionInstance(instanceId: String, oauthIndex: Int) {
+        addInstance(SLOT_APP_DETECTION, instanceId, oauthIndex)
+    }
+
     /** Removes and closes a single instance from [slotId] and [customSessions]. */
     fun removeInstance(slotId: String, instanceId: String) {
         val toClose = synchronized(lock) {
@@ -478,7 +483,15 @@ class MultiRpcManager @Inject constructor(
         pinIdentity: Boolean = false,
     ): BuiltSession {
         val resolvedAppId = synchronized(lock) {
-            val appId = explicitAppId?.takeIf { it.isNotBlank() } ?: assignAppIdLocked(instanceId)
+            // In remote (OAuth2/Gateway) modes the application ID MUST be the client
+            // ID that issued this session's token. Discord silently drops activities
+            // whose application_id doesn't match the authenticated client. The old
+            // round-robin from appIdPool() only worked for the first instance (Media),
+            // which is why Manual, Custom and App Detection never appeared.
+            // Local IPC still needs distinct IDs so multiple cards can coexist.
+            val appId = explicitAppId?.takeIf { it.isNotBlank() }
+                ?: credential.appId.takeIf { it.isNotBlank() && !isLocalMode() }
+                ?: assignAppIdLocked(instanceId)
             appIdAssignments[instanceId] = appId
             appId
         }
@@ -610,11 +623,20 @@ class MultiRpcManager @Inject constructor(
 
         // Fallback to main token (OAuth2 / legacy) for non-local modes.
         val token = mainToken()
-        return OAuthAppCredential(
+        val fallback = OAuthAppCredential(
             index = 1,
             token = token,
             appId = DEFAULT_OAUTH_APP_ID_1,
         ).takeIf { it.token.isNotBlank() }
+        if (fallback == null) {
+            android.util.Log.w(
+                "Kizzy.RpcManager",
+                "No credential: method=${Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]}, " +
+                    "local=${isLocalMode()}, configuredApps=${Prefs.getConfiguredOAuthApps().size}, " +
+                    "mainTokenPresent=${token.isNotBlank()}",
+            )
+        }
+        return fallback
     }
 
     private fun resolveLocalAppId(): String = appIdPool().firstOrNull() ?: ""
