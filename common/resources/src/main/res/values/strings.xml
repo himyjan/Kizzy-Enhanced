@@ -241,6 +241,8 @@
     <string name="rpc_default_cover_art_large_desc">Fallback image URL for large cover art when none is provided.</string>
     <string name="rpc_default_cover_art_small">Default Small Cover Art</string>
     <string name="rpc_default_cover_art_small_desc">Fallback image URL for small cover art when none is provided.</string>
+    <string name="default_cover_art_uploaded">Default cover art uploaded successfully.</string>
+    <string name="default_cover_art_upload_failed">Failed to upload default cover art.</string>
     <string name="use_low_res_icon">Use Low Resolution Images</string>
     <string name="use_low_res_icon_desc">Use lower-resolution icons to reduce memory usage and prevent crashes. Also applies to detected apps.</string>
     <string name="delete_saved_icon_urls">Delete Saved Icon Links</string>
