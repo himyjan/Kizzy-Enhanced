@@ -136,6 +136,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+// Distribution builds (Play) can't sideload APKs; link to their listing instead.
+private const val PLAY_STORE_APP_URL = "https://play.google.com/store/apps/details?id=com.himyjan.kizzy.play"
+private const val GITHUB_RELEASES_URL = "https://github.com/himyjan/Kizzy-Enhanced/releases"
+
 // Walks wrapped Context instances to locate the hosting Activity for installer intents.
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -157,6 +161,8 @@ fun Home(
     onStartDeltaUpdate: (Release, Activity?) -> Unit = { _, _ -> },
     onInstallApk: (File, Activity?) -> Unit = { _, _ -> },
     onDismissOtaState: () -> Unit = {},
+    /** True for distributions that must upgrade via store/release links instead of APK install. */
+    useStoreUpgradeLinks: Boolean = false,
     showBadge: Boolean,
     user: User?,
     navigateToProfile: () -> Unit,
@@ -716,7 +722,11 @@ fun Home(
                             newVersionPublishDate = publishedAt ?: "",
                             newVersionSize = assets?.getOrNull(0)?.size ?: 0,
                             newVersionLog = body ?: "",
-                            apkUrl = assets?.getOrNull(0)?.browserDownloadUrl,
+                            // Never hand an APK URL to the dialog in a store build: it would
+                            // start a DownloadManager notification that can't be installed.
+                            apkUrl = if (useStoreUpgradeLinks) null else assets?.getOrNull(0)?.browserDownloadUrl,
+                            playStoreUrl = if (useStoreUpgradeLinks) PLAY_STORE_APP_URL else null,
+                            releasePageUrl = if (useStoreUpgradeLinks) GITHUB_RELEASES_URL else null,
                             onDismissRequest = { showUpdateDialog = false },
                         )
                     }

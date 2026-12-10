@@ -29,6 +29,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -160,6 +161,9 @@ fun WavyProgressIndicator(
     }
 }
 
+/** Fallback release page when a distribution build doesn't supply one explicitly. */
+private const val GITHUB_RELEASES_URL = "https://github.com/himyjan/Kizzy-Enhanced/releases"
+
 @Composable
 fun UpdateDialog(
     modifier: Modifier = Modifier,
@@ -167,9 +171,18 @@ fun UpdateDialog(
     newVersionSize: Long,
     newVersionLog: String,
     apkUrl: String? = null,
+    /** Non-null for builds that can't sideload (e.g. Play flavor). */
+    playStoreUrl: String? = null,
+    /** Release page shown next to the Play Store link for those builds. */
+    releasePageUrl: String? = null,
     onDismissRequest: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     var showDownloadDialog by remember { mutableStateOf(false) }
+
+    fun openUpgradePage(url: String) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
 
     if (showDownloadDialog && apkUrl != null) {
         DownloadProgressDialog(
@@ -211,8 +224,28 @@ fun UpdateDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (apkUrl != null) showDownloadDialog = true }) {
-                Text(text = stringResource(R.string.update))
+            if (playStoreUrl != null) {
+                // Distribution builds can't install the downloaded APK. Offer both upgrade
+                // paths instead of starting a download whose notification keeps appearing
+                // and disappearing (it can never complete with an install).
+                Row {
+                    TextButton(onClick = {
+                        openUpgradePage(releasePageUrl ?: GITHUB_RELEASES_URL)
+                        onDismissRequest()
+                    }) {
+                        Text(text = stringResource(R.string.update_view_github_release))
+                    }
+                    TextButton(onClick = {
+                        openUpgradePage(playStoreUrl)
+                        onDismissRequest()
+                    }) {
+                        Text(text = stringResource(R.string.update_open_play_store))
+                    }
+                }
+            } else {
+                TextButton(onClick = { if (apkUrl != null) showDownloadDialog = true }) {
+                    Text(text = stringResource(R.string.update))
+                }
             }
         },
         dismissButton = {

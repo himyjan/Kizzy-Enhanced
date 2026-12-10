@@ -303,7 +303,11 @@ internal fun Kizzy(
                     // every navigation back to Home — users tap "Check for
                     // Update" manually.
                     LaunchedEffect(release, Prefs[Prefs.AUTO_CHECK_UPDATE, true]) {
-                        if (Prefs[Prefs.AUTO_CHECK_UPDATE, true]
+                        // Play builds can't install sideloaded APKs. Starting the OTA download
+                        // there only produces a DownloadManager notification that repeatedly
+                        // appears and disappears; the release dialog now offers store links.
+                        if (BuildConfig.ENABLE_DIRECT_APK_INSTALL
+                            && Prefs[Prefs.AUTO_CHECK_UPDATE, true]
                             && release != null
                             && release.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion()))
                         {
@@ -324,6 +328,7 @@ internal fun Kizzy(
                         onDismissOtaState = {
                             viewModel.dismissUpdateState()
                         },
+                        useStoreUpgradeLinks = !BuildConfig.ENABLE_DIRECT_APK_INSTALL,
                         onInstallApk = { apkFile, activity ->
                             // Play Store variant must not call direct APK install.
                             // GitHub variant can install directly; Play variant should
