@@ -360,23 +360,13 @@ sealed class RpcImage {
                 return trimmed
             }
 
-            // Discord CDN URLs are converted to mp:attachments/ asset keys that
-            // Discord's local IPC accepts. Raw https://cdn.discordapp.com/ URLs
-            // are not valid asset keys for the local binder. Query parameters
-            // (ex=..., is=..., hm=...) are stripped as Discord doesn't need them
-            // in asset keys.
-            if (trimmed.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true)) {
-                return "mp:attachments/${trimmed.removePrefix("https://cdn.discordapp.com/attachments/").split("?").first()}"
-            }
-            if (trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)) {
-                return "mp:attachments/${trimmed.removePrefix("https://media.discordapp.net/").split("?").first()}"
-            }
-
             // Remote http(s) URLs: resolve through the repository
             // (ExternalAssetResolver → Discord v9 external-assets / Cloudflare fallback)
-            // into an mp:external/... asset key. If resolution fails (no auth, endpoint
-            // unreachable, etc.), fall back to the raw URL so at least SOMETHING renders
-            // in Discord instead of omitting the image entirely.
+            // into an mp:external/... asset key. Discord CDN attachment URLs are resolved
+            // the same way — their signature query params are preserved by ExternalAssetResolver
+            // so Discord's CDN can serve the image, and the result is an mp:external/ key that
+            // Discord's local IPC can render in Rich Presence. If resolution fails, fall back to
+            // the raw URL so at least SOMETHING renders instead of omitting the image entirely.
             if (trimmed.isRemoteHttpUrl()) {
                 return kizzyRepository.getImage(trimmed) ?: trimmed
             }

@@ -107,7 +107,7 @@ class ExternalAssetResolverTest {
     }
 
     @Test
-    fun `Discord CDN URLs skip external-assets and return null`() = runTest {
+    fun `Discord CDN URLs resolve to mp external keys via direct Discord or Cloudflare`() = runTest {
         val discordCalls = AtomicInteger(0)
         val cloudflareCalls = AtomicInteger(0)
 
@@ -133,13 +133,15 @@ class ExternalAssetResolverTest {
             logger = NoOpLogger,
         )
 
+        // Discord CDN URLs carry signature query params (ex=...) that must be preserved so
+        // Discord's CDN can serve the image. They are resolved to mp:external/ keys, not skipped.
         val cdnKey = resolver.resolve(
             imageUrl = "https://cdn.discordapp.com/attachments/123/456/file.png?ex=abc",
             credentials = listOf(credential()),
         )
-        assertNull(cdnKey)
-        assertEquals(0, discordCalls.get())
-        assertEquals(0, cloudflareCalls.get())
+        assertEquals("mp:external/unexpected", cdnKey)
+        assertEquals(1, discordCalls.get()) // Discord resolved it directly
+        assertEquals(0, cloudflareCalls.get()) // No Cloudflare fallback needed
 
         client.close()
     }
