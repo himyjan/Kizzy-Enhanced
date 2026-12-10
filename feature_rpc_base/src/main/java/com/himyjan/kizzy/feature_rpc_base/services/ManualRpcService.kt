@@ -106,6 +106,20 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var lastNotificationUpdateMs: Long = 0L
     private var lastNotificationSignature: String? = null
     private var currentInstanceId: String = RPC_INSTANCE_MANUAL
+
+    /**
+     * Reads a Manual RPC setting for the instance currently being applied.
+     *
+     * The editor writes every MANUAL_RPC_* value through Prefs.scopedKey(key, instanceId):
+     * built-ins keep the plain key while clones get a per-instance key. Reading through the
+     * same scoping here is what makes a clone's overrides actually take effect. Always use
+     * these helpers instead of Prefs[...] for per-instance Manual RPC settings.
+     */
+    private fun manualPref(key: String, default: String): String =
+        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+
+    private fun manualPref(key: String, default: Boolean): Boolean =
+        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
     private val manualCloneInstanceIds = mutableSetOf<String>()
     private var explicitStop = false
 
@@ -659,23 +673,24 @@ class ManualRpcService : Service(), RpcTargetHost {
             return
         }
 
-        val currentActivityType = Prefs[Prefs.MANUAL_RPC_ACTIVITY_TYPE, ""]
-        val currentStatus = Prefs[Prefs.MANUAL_RPC_STATUS, "online"]
-        val currentLargeImageStr = Prefs[Prefs.MANUAL_RPC_LARGE_IMAGE, ""]
-        val currentSmallImageStr = Prefs[Prefs.MANUAL_RPC_SMALL_IMAGE, ""]
-        val currentLargeTextStr = Prefs[Prefs.MANUAL_RPC_LARGE_TEXT, ""]
-        val currentSmallTextStr = Prefs[Prefs.MANUAL_RPC_SMALL_TEXT, ""]
-        val currentStreamUrl = Prefs[Prefs.MANUAL_RPC_STREAM_URL, ""]
-        val currentPartyCurrentSize = Prefs[Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, ""]
-        val currentPartyMaxSize = Prefs[Prefs.MANUAL_RPC_PARTY_MAX_SIZE, ""]
-        val currentTemplateName = Prefs[Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME]
-        val currentTemplateDetails = Prefs[Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE]
-        val currentTemplateState = Prefs[Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST]
-        val currentUseAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
-        val currentUseMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
+        val currentActivityType = manualPref(Prefs.MANUAL_RPC_ACTIVITY_TYPE, "")
+        val currentStatus = manualPref(Prefs.MANUAL_RPC_STATUS, "online")
+        val currentLargeImageStr = manualPref(Prefs.MANUAL_RPC_LARGE_IMAGE, "")
+        val currentSmallImageStr = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "")
+        val currentLargeTextStr = manualPref(Prefs.MANUAL_RPC_LARGE_TEXT, "")
+        val currentSmallTextStr = manualPref(Prefs.MANUAL_RPC_SMALL_TEXT, "")
+        val currentStreamUrl = manualPref(Prefs.MANUAL_RPC_STREAM_URL, "")
+        // Party is a per-instance override (see manualPref), so clones get their own values.
+        val currentPartyCurrentSize = manualPref(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, "")
+        val currentPartyMaxSize = manualPref(Prefs.MANUAL_RPC_PARTY_MAX_SIZE, "")
+        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME)
+        val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE)
+        val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST)
+        val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
+        val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
 
         if (richMediaInfo != null &&
-            Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, RPC_INSTANCE_MANUAL), false] &&
+            manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false) &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
                 richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
@@ -731,8 +746,8 @@ class ManualRpcService : Service(), RpcTargetHost {
                 richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING &&
                 richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
 
-            if (Prefs[Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false]) {
-                val titleSource = Prefs[Prefs.MANUAL_RPC_TITLE_SOURCE, "title"]
+            if (manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false)) {
+                val titleSource = manualPref(Prefs.MANUAL_RPC_TITLE_SOURCE, "title")
                 finalName = if (titleSource == "artist") richMediaInfo.artist else richMediaInfo.title
                 finalDetails = resolveTemplateValue(
                     processor.process(currentTemplateDetails),
@@ -758,10 +773,10 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
-            val showCoverArt = Prefs[Prefs.MANUAL_RPC_SHOW_COVER_ART, true] && !hideCoverArt
-            val showAppIcon = Prefs[Prefs.MANUAL_RPC_SHOW_APP_ICON, false] && !hideCoverArt
-            val showChannelIcon = Prefs[Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false] && !hideCoverArt
-            val showPlaybackState = Prefs[Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true]
+            val showCoverArt = manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true) && !hideCoverArt
+            val showAppIcon = manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false) && !hideCoverArt
+            val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt
+            val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true)
 
             finalLargeImage = when {
                 showCoverArt -> richMediaInfo.coverArt ?: richMediaInfo.appIcon
@@ -773,7 +788,12 @@ class ManualRpcService : Service(), RpcTargetHost {
                 showChannelIcon -> {
                     val channelAvatar = resolveChannelAvatar(richMediaInfo) ?: richMediaInfo.smallImage
                     if (channelAvatar != null) {
-                        finalSmallImageChannelUrl = richMediaInfo.channelUrl
+                        // The small image is the channel avatar, so make its click target the
+                        // channel page (a direct link), not the avatar asset URL. Fall back to
+                        // the artist page and then the cached channel URL when needed.
+                        finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { it.isNotBlank() }
+                            ?: richMediaInfo.artistUrl?.takeIf { it.isNotBlank() }
+                            ?: richMediaInfo.smallImageChannelUrl
                     }
                     channelAvatar
                 }
@@ -872,13 +892,13 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalSmallImage = currentSmallImageStr.toRpcImage()
         }
 
-        val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
-        val button1Text = Prefs[Prefs.MANUAL_RPC_BUTTON1_TEXT, ""]
-        val button1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""]
-        val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
-        val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
-        val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
-        val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
+        val useButtons = manualPref(Prefs.MANUAL_RPC_USE_BUTTONS, false)
+        val button1Text = manualPref(Prefs.MANUAL_RPC_BUTTON1_TEXT, "")
+        val button1Url = manualPref(Prefs.MANUAL_RPC_BUTTON1_URL, "")
+        val button2Text = manualPref(Prefs.MANUAL_RPC_BUTTON2_TEXT, "")
+        val button2Url = manualPref(Prefs.MANUAL_RPC_BUTTON2_URL, "")
+        val useCustomAppId = manualPref(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false)
+        val customAppId = manualPref(Prefs.MANUAL_RPC_APPLICATION_ID, "")
 
         val presenceKey = listOf(
             finalName,
@@ -1008,7 +1028,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         kizzyRPC?.updateRPC(
             commonRpc = commonRpc,
-            enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true],
+            enableTimestamps = manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true),
             status = resolvedStatus,
             forceRefresh = forceRefresh || hasMeaningfulChange,
             priority = 1,
@@ -1088,8 +1108,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         mediaSessions: List<MediaController>?,
         isEvent: Boolean = true,
     ) {
-        val mediaEnabled = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]
-        val appsEnabled = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]
+        val mediaEnabled = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)
+        val appsEnabled = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc)
         useMediaRpc = mediaEnabled
         useAppsRpc = appsEnabled
 
@@ -1134,14 +1154,14 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private inner class MediaControllerCallback : MediaController.Callback() {
         private fun handleMediaUpdate() {
-            if (!Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) return
+            if (!manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) return
 
             launchPresenceUpdate {
                 delay(METADATA_CALLBACK_DEBOUNCE)
                 val richMediaData = withContext(Dispatchers.IO) {
                     getCurrentPlayingMediaAll.invoke()
                 }
-                if (richMediaData.appName != null && Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) {
+                if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
                     val freshController = try {
                         mediaSessionManager
                             .getActiveSessions(ComponentName(this@ManualRpcService, NotificationListener::class.java))
@@ -1154,7 +1174,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                         rawMediaMetadata = freshController?.metadata,
                         forceRefresh = true,
                     )
-                } else if (Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]) {
+                } else if (manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc)) {
                     startAppDetectionCoroutine()
                 } else {
                     updatePresenceLocked(appInfo = null, richMediaInfo = null, rawMediaMetadata = null, forceRefresh = true)
@@ -1179,7 +1199,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             isMediaSessionActive = false
 
             launchPresenceUpdate {
-                if (Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]) {
+                if (manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc)) {
                     startAppDetectionCoroutine()
                 } else {
                     updatePresenceLocked(appInfo = null, richMediaInfo = null, rawMediaMetadata = null, forceRefresh = true)
@@ -1189,12 +1209,12 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private fun resolveTimestamps(contextTimestamps: Duration?): Duration? {
-        if (!Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) return null
+        if (!manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true)) return null
         val sanitizedContext = contextTimestamps?.coerceAtLeast(Duration.ZERO)
-        return when (Prefs[Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default"]) {
+        return when (manualPref(Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default")) {
             "current" -> sanitizedContext
             "custom" -> {
-                Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""]
+                manualPref(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, "")
                     .toLongOrNull()
                     ?.milliseconds
                     ?.coerceAtLeast(Duration.ZERO)
