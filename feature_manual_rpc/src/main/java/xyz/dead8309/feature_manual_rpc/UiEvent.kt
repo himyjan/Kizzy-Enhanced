@@ -83,6 +83,8 @@ sealed interface UiEvent {
     data object TriggerTimestampModeDropDownMenu : UiEvent
     data class SetCustomTimestampStart(val value: String) : UiEvent
     data class SetCustomTimestampEnd(val value: String) : UiEvent
+    data object TriggerStartDateTimePickerDialog : UiEvent
+    data object TriggerStopDateTimePickerDialog : UiEvent
     data class ToggleShowSongAsTitle(val enabled: Boolean) : UiEvent
     data class ToggleShowAppNameInDetails(val enabled: Boolean) : UiEvent
     data class ToggleShowChannelIcon(val enabled: Boolean) : UiEvent

@@ -72,6 +72,7 @@ import com.himyjan.kizzy.ui.theme.KizzyTheme
 import java.io.File
 import kotlinx.coroutines.launch
 import xyz.dead8309.feature_manual_rpc.components.ImagePicker
+import com.himyjan.kizzy.feature_custom_rpc.components.DateTimePickerDialog
 
 
 /*
@@ -472,6 +473,26 @@ fun ManualRpcScreen(
                             RpcField(
                                 value = state.customTimestampStart,
                                 label = R.string.start_timestamp_ms,
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_edit_calendar),
+                                        contentDescription = null,
+                                        modifier = Modifier.clickable {
+                                            onEvent(UiEvent.TriggerStartDateTimePickerDialog)
+                                        })
+                                },
+                                content = {
+                                    if (state.showStartDateTimePickerDialog) {
+                                        DateTimePickerDialog(
+                                            selectedDate = state.customTimestampStart.toLongOrNull(),
+                                            onDismiss = { onEvent(UiEvent.TriggerStartDateTimePickerDialog) }
+                                        ) {
+                                            onEvent(
+                                                UiEvent.SetCustomTimestampStart(it.toString())
+                                            )
+                                        }
+                                    }
+                                },
                                 onValueChange = { onEvent(UiEvent.SetCustomTimestampStart(it)) }
                             )
                         }
@@ -480,6 +501,26 @@ fun ManualRpcScreen(
                             RpcField(
                                 value = state.customTimestampEnd,
                                 label = R.string.end_timestamp_ms,
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_edit_calendar),
+                                        contentDescription = null,
+                                        modifier = Modifier.clickable {
+                                            onEvent(UiEvent.TriggerStopDateTimePickerDialog)
+                                        })
+                                },
+                                content = {
+                                    if (state.showStopDateTimePickerDialog) {
+                                        DateTimePickerDialog(
+                                            selectedDate = state.customTimestampEnd.toLongOrNull(),
+                                            onDismiss = { onEvent(UiEvent.TriggerStopDateTimePickerDialog) }
+                                        ) {
+                                            onEvent(
+                                                UiEvent.SetCustomTimestampEnd(it.toString())
+                                            )
+                                        }
+                                    }
+                                },
                                 onValueChange = { onEvent(UiEvent.SetCustomTimestampEnd(it)) }
                             )
                         }
