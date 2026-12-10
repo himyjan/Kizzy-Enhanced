@@ -34,8 +34,20 @@ data class RpcConfig(
     val stateUrl: String = "",
     @SerialName("applicationId")
     val applicationId: String = "",
+    /**
+     * Whether [applicationId] should be sent instead of this instance's OAuth2 app.
+     * Stored in the config (not a shared preference) so every clone can override it.
+     */
+    @SerialName("useCustomAppId")
+    val useCustomAppId: Boolean = false,
     @SerialName("parentApplicationId")
     val parentApplicationId: String = "",
+    /**
+     * Whether timestamps are sent for this config. Part of the config so the editor's
+     * toggle persists per instance (including clones) instead of using a shared pref.
+     */
+    @SerialName("enableTimestamps")
+    val enableTimestamps: Boolean = true,
     @SerialName("timestampsStart")
     val timestampsStart: String = "",
     @SerialName("timestampsStop")
