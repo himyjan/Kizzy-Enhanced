@@ -2075,7 +2075,7 @@ class MetadataResolver @Inject constructor(
                         segmentIndex = 0,
                         prefix = "https://soundcloud.com/",
                     )
-                }
+                } ?: buildDirectSoundCloudProfileUrl(metadata)
             }
 
             "spotify" in pkg || sourceUrl?.contains("spotify.com", ignoreCase = true) == true ->
@@ -2104,6 +2104,10 @@ class MetadataResolver @Inject constructor(
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl)
+                    ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
+                        streetVoiceArtistUrl(foundTrackUrl)
+                    }
+                    ?: buildDirectStreetVoiceProfileUrl(metadata)
 
             "tidal" in pkg || sourceUrl?.contains("tidal.com", ignoreCase = true) == true ->
                 extractSlugAfterKey(sourceUrl, "tidal.com", "artist", "https://tidal.com/artist/")
@@ -2287,6 +2291,22 @@ class MetadataResolver @Inject constructor(
             lower.contains("&keyword=") ||
             lower.contains("?search=") ||
             lower.contains("&search=")
+    }
+
+    private fun buildDirectSoundCloudProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null
+        val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name())
+        return "https://soundcloud.com/$encodedArtist"
+    }
+
+    private fun buildDirectStreetVoiceProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null
+        val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name())
+        return "https://streetvoice.com/$encodedArtist"
     }
 
     private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
