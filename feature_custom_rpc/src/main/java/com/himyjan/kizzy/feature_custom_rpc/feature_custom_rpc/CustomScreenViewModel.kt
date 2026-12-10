@@ -78,6 +78,24 @@ class CustomScreenViewModel @AssistedInject constructor(
             }
         }
 
+        // One-time migration: the custom app-ID override used to live in a shared plain
+        // preference. Fold it into the per-instance config so the service can read it from
+        // the same place as every other override (and clones stay isolated going forward).
+        if (Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]) {
+            val legacyAppId = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""]
+            if (legacyAppId.isNotBlank()) {
+                val current = _uiState.value.rpcConfig
+                if (!current.useCustomAppId || current.applicationId.isBlank()) {
+                    val migrated = current.copy(
+                        useCustomAppId = true,
+                        applicationId = legacyAppId,
+                    )
+                    _uiState.update { it.copy(rpcConfig = migrated) }
+                    Prefs[configKey] = Json.encodeToString(migrated)
+                }
+            }
+        }
+
         // Load console games so the game list shows in Custom RPC tab
         viewModelScope.launch {
             getGamesUseCase().collect { result ->
