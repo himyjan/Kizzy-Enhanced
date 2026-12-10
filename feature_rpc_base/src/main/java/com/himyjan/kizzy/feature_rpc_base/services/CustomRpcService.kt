@@ -444,20 +444,21 @@ class CustomRpcService : Service(), RpcTargetHost {
         val timestampsChanged = previousConfig != null &&
             (baseData.timestampsStart != previousConfig.timestampsStart ||
                 baseData.timestampsStop != previousConfig.timestampsStop)
-        val preservedStart = if (
-            !forceRefresh &&
-            !timestampsChanged &&
-            previousConfig != null &&
-            baseData.name == previousConfig.name &&
-            baseData.details == previousConfig.details &&
-            baseData.state == previousConfig.state &&
-            previousConfig.timestampsStart.isNotBlank()
-        ) {
-            previousConfig.timestampsStart
-        } else {
-            baseData.timestampsStart
-        }
-        val data = baseData.copy(timestampsStart = preservedStart)
+        // When freezeTimeline is active on the last-sent config, keep the timestamps
+        // fixed so the Discord timeline does not keep moving on refreshes.
+        val freezePrevious = previousConfig != null && previousConfig.freezeTimeline
+        val sameIdentity = baseData.name == previousConfig?.name &&
+            baseData.details == previousConfig?.details &&
+            baseData.state == previousConfig?.state
+        val preserveStart = !forceRefresh && previousConfig != null &&
+            previousConfig.timestampsStart.isNotBlank() &&
+            (freezePrevious || (!timestampsChanged && sameIdentity))
+        val preserveStop = !forceRefresh && previousConfig != null &&
+            previousConfig.timestampsStop.isNotBlank() &&
+            (freezePrevious || (!timestampsChanged && sameIdentity))
+        val preservedStart = if (preserveStart) previousConfig.timestampsStart else baseData.timestampsStart
+        val preservedStop = if (preserveStop) previousConfig.timestampsStop else baseData.timestampsStop
+        val data = baseData.copy(timestampsStart = preservedStart, timestampsStop = preservedStop)
         val hasMeaningfulChange = data != previousConfig
 
         if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
