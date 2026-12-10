@@ -242,6 +242,15 @@ fun UpdateDialog(
                         Text(text = stringResource(R.string.update_open_play_store))
                     }
                 }
+            } else if (releasePageUrl != null) {
+                // GitHub builds can sideload via the verified OTA path
+                // (downloadAndPrepareUpdate). The dialog only links to the release page.
+                TextButton(onClick = {
+                    openUpgradePage(releasePageUrl)
+                    onDismissRequest()
+                }) {
+                    Text(text = stringResource(R.string.update_view_github_release))
+                }
             } else {
                 TextButton(onClick = { if (apkUrl != null) showDownloadDialog = true }) {
                     Text(text = stringResource(R.string.update))

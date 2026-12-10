@@ -55,7 +55,7 @@ import com.himyjan.kizzy.preference.Prefs
 import kotlin.Result
 import kotlin.time.Duration.Companion.seconds
 
-private const val UPDATE_CHECK_COOLDOWN_MS: Long = 60 * 60 * 1000 // 60 minutes (1 hour)
+private val UPDATE_CHECK_COOLDOWN_MS: Long = 6L * 60 * 60 * 1000 // 6 hours — prevents the update badge from reappearing on every cold open after a successful install
 private const val DEFAULT_BUFFER_SIZE: Int = 8192
 
 /**
@@ -151,7 +151,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         force: Boolean,
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         // Cooldown guard: skip network fetch if checked recently (unless forced).
-        val lastCheck = Prefs.getLastUpdateCheckMillis()
+        // Uses LAST_OTA_CHECK_MILLIS (separate from LAST_UPDATE_CHECK_MILLIS used by
+        // KizzyRepositoryImpl) so the settings-screen release check doesn't poison the
+        // OTA cooldown with a cached GitHub Release that has empty APK data.
+        val lastCheck = Prefs.getLastOtaCheckMillis()
         val now = System.currentTimeMillis()
         if (!force && lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
             val cached = Prefs.getSavedLatestRelease()
@@ -189,7 +192,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     latestVersionName = manifest.versionName,
                 ).also {
                     // Record successful check time.
-                    Prefs.saveLastUpdateCheckMillis(System.currentTimeMillis())
+                    Prefs.saveLastOtaCheckMillis(System.currentTimeMillis())
                 }
             } else {
                 val matchedAbi = resolveMatchingAbi(supportedAbis, manifest.apks)
@@ -216,7 +219,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     fullApk = fullApk,
                 ).also {
                     // Record successful check time.
-                    Prefs.saveLastUpdateCheckMillis(System.currentTimeMillis())
+                    Prefs.saveLastOtaCheckMillis(System.currentTimeMillis())
                 }
             }
         } catch (e: CancellationException) {
@@ -250,13 +253,70 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             return@flow
         }
 
-        // Attempt per-ABI delta patching first when a matching patch is available.
+        // 1. Try entry-level (archive-aware) delta bundle first — smallest download,
+        //    patches only changed entries, lower peak memory than full-archive binary diff.
+        val entryDelta = fullApk.entryDelta
+        if (entryDelta != null) {
+            val installedApk = File(context.applicationInfo.sourceDir)
+            if (installedApk.isFile) {
+                emit(
+                    UpdateDownloadState.Progress(
+                        stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE,
+                        bytesRead = 0L,
+                        totalBytes = entryDelta.size,
+                    )
+                )
+                val patchedApk = try {
+                    applyEntryDeltaBundle(
+                        baseApk = installedApk,
+                        bundleInfo = entryDelta,
+                        onProgress = {},
+                    )
+                } catch (e: Exception) {
+                    logger.w(TAG, "Entry delta patching failed: ${e.message}")
+                    null
+                }
+                if (patchedApk != null) {
+                    val stagedResult = stageApkForInstallAndPrune(
+                        preparedApk = patchedApk,
+                        targetVersionCode = manifest.versionCode,
+                        abi = matchedAbi,
+                        expectedSha256 = entryDelta.targetApkSha256,
+                    )
+                    if (stagedResult.isSuccess) {
+                        val stagedFile = stagedResult.getOrThrow()
+                        logger.d(TAG, "Update applied via entry_delta bundle")
+                        emit(
+                            UpdateDownloadState.ReadyToInstall(
+                                apkAbsolutePath = stagedFile.absolutePath,
+                                usedDelta = true,
+                                versionCode = manifest.versionCode,
+                                versionName = manifest.versionName,
+                            )
+                        )
+                        return@flow
+                    }
+                }
+                // Entry delta failed; fall through to .hdiff below.
+            }
+        }
+
+        // 2. Try per-ABI .hdiff binary diff second — handles structural changes better
+        //    at the cost of a larger download and more CPU/memory.
         if (delta != null) {
+            emit(
+                UpdateDownloadState.Progress(
+                    stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA,
+                    bytesRead = 0L,
+                    totalBytes = delta.size,
+                )
+            )
             val deltaSucceeded = tryApplyDelta(
                 delta = delta,
                 targetApkFile = targetApkFile,
             )
             if (deltaSucceeded) {
+                logger.d(TAG, "Update applied via .hdiff delta")
                 emit(
                     UpdateDownloadState.ReadyToInstall(
                         apkAbsolutePath = targetApkFile.absolutePath,
@@ -269,45 +329,15 @@ class GitHubReleaseUpdateRepository @Inject constructor(
             }
         }
 
-        // Try entry-level (archive-aware) delta bundle before full-APK fallback.
-        val entryDelta = fullApk.entryDelta
-        if (entryDelta != null) {
-            val installedApk = File(context.applicationInfo.sourceDir)
-            if (installedApk.isFile) {
-                val patchedApk = try {
-                    applyEntryDeltaBundle(
-                        baseApk = installedApk,
-                        bundleInfo = entryDelta,
-                        onProgress = {},
-                    )
-                } catch (e: Exception) {
-                    null
-                }
-                if (patchedApk != null) {
-                    val stagedResult = stageApkForInstallAndPrune(
-                        preparedApk = patchedApk,
-                        targetVersionCode = manifest.versionCode,
-                        abi = matchedAbi,
-                        expectedSha256 = entryDelta.targetApkSha256,
-                    )
-                    if (stagedResult.isSuccess) {
-                        val stagedFile = stagedResult.getOrThrow()
-                        emit(
-                            UpdateDownloadState.ReadyToInstall(
-                                apkAbsolutePath = stagedFile.absolutePath,
-                                usedDelta = true,
-                                versionCode = manifest.versionCode,
-                                versionName = manifest.versionName,
-                            )
-                        )
-                        return@flow
-                    }
-                }
-                // Entry delta failed; fall through to full-APK download below.
-            }
-        }
-
-        // Fallback to downloading and verifying the full APK when delta is absent or fails.
+        // 3. Fallback to downloading and verifying the full APK when both deltas are
+        //    absent or fail — guaranteed to work but largest download.
+        emit(
+            UpdateDownloadState.Progress(
+                stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK,
+                bytesRead = 0L,
+                totalBytes = fullApk.size,
+            )
+        )
         val tempApkFile = File(stagingDir, "${targetApkFile.name}.download.tmp")
         try {
             downloader.download(
@@ -328,6 +358,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
 
             promoteTempFile(tempApkFile, targetApkFile)
 
+            logger.d(TAG, "Update applied via full_apk download")
             emit(
                 UpdateDownloadState.ReadyToInstall(
                     apkAbsolutePath = targetApkFile.absolutePath,
@@ -827,7 +858,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         minAgeMs: Long,
     ): UpdateCacheCleanupSummary = withContext(Dispatchers.IO) {
         val effectiveGraceMs = when (mode) {
-            UpdateCacheCleanupMode.STARTUP_STALE -> minAgeMs.coerceAtLeast(0L)
+            // Startup: preserve recently staged APKs (e.g. downloaded before a process
+            // restart) so the user doesn't have to re-download after every crash/update.
+            // minAgeMs defaults to 0L in the interface, so coerce up to the 5-minute grace.
+            UpdateCacheCleanupMode.STARTUP_STALE -> minAgeMs.coerceAtLeast(DEFAULT_STALE_CACHE_GRACE_MS)
             UpdateCacheCleanupMode.POST_STAGE,
             UpdateCacheCleanupMode.POST_INSTALL -> 0L
         }

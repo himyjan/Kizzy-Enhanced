@@ -722,11 +722,14 @@ fun Home(
                             newVersionPublishDate = publishedAt ?: "",
                             newVersionSize = assets?.getOrNull(0)?.size ?: 0,
                             newVersionLog = body ?: "",
-                            // Never hand an APK URL to the dialog in a store build: it would
-                            // start a DownloadManager notification that can't be installed.
-                            apkUrl = if (useStoreUpgradeLinks) null else assets?.getOrNull(0)?.browserDownloadUrl,
+                            // Never hand an APK URL to the dialog: the DownloadManager install
+                            // path is broken (downloads to Downloads/, installs from cacheDir
+                            // which was never written). The verified OTA path
+                            // (downloadAndPrepareUpdate) handles download + install for
+                            // GitHub builds. For Play builds, playStoreUrl opens the store.
+                            apkUrl = null,
                             playStoreUrl = if (useStoreUpgradeLinks) PLAY_STORE_APP_URL else null,
-                            releasePageUrl = if (useStoreUpgradeLinks) GITHUB_RELEASES_URL else null,
+                            releasePageUrl = GITHUB_RELEASES_URL,
                             onDismissRequest = { showUpdateDialog = false },
                         )
                     }
