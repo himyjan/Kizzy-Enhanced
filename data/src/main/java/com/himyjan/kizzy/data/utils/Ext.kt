@@ -308,6 +308,18 @@ private fun Bitmap.padToSquare(bitmap: Bitmap): Bitmap {
     return square
 }
 
+/** Strips query parameters from an [url] so that CDN-specific processing parameters
+ * (like Alibaba Cloud OSS x-oss-process) are removed before the URL is sent to
+ * Discord's external assets API. Discord fetches the URL itself, so these parameters
+ * are not needed and can cause resized/processed images instead of full-resolution
+ * originals. YouTube/Google thumbnail URLs keep their =s0 parameter which requests
+ * original resolution. */
+fun stripQueryParams(url: String?): String? {
+    val trimmed = url?.trim() ?: return null
+    val idx = trimmed.indexOf('?')
+    return if (idx >= 0) trimmed.substring(0, idx) else trimmed
+}
+
 /** Queries [ApplicationInfo] with metadata flags for [packageName]. */
 fun Context.getAppInfo(packageName: String): ApplicationInfo {
     return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {

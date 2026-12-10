@@ -94,51 +94,51 @@ class ExternalAssetResolver(
         val trimmedUrl = imageUrl.trim()
         if (trimmedUrl.isEmpty()) return null
 
-        logger.d("ExternalAssetResolver", "resolve: url=$trimmedUrl credentials=${credentials.size}")
+        // Normalize URL for maximum resolution: decode %3D -> =, strip CDN processing
+        // queries (while preserving Discord CDN signature params), normalize Google
+        // size tokens (=s48 -> =s0), upgrade YouTube thumbnails to maxresdefault.
+        val networkUrl = trimmedUrl.toMaxResolutionUrl()
 
-        if (trimmedUrl.startsWith("mp:external/", ignoreCase = true) ||
-            trimmedUrl.startsWith("mp:attachments/", ignoreCase = true)
+        logger.d("ExternalAssetResolver", "resolve: url=$trimmedUrl -> $networkUrl credentials=${credentials.size}")
+
+        // Already-resolved Discord asset keys need no network call.
+        if (networkUrl.startsWith("mp:external/", ignoreCase = true) ||
+            networkUrl.startsWith("mp:attachments/", ignoreCase = true)
         ) {
-            return trimmedUrl
+            return networkUrl
         }
 
-        if (trimmedUrl.contains("cdn.discordapp.com", ignoreCase = true) ||
-            trimmedUrl.contains("media.discordapp.net", ignoreCase = true)
-        ) {
-            return null
-        }
-
+        // Negative cache: return null for recently-failed URLs without hitting the network.
         val currentTime = nowMs()
-
-        failedUrls[trimmedUrl]?.let { entry ->
+        failedUrls[networkUrl]?.let { entry ->
             if (currentTime < entry.expiresAtMs) {
-                logger.d("ExternalAssetResolver", "Negative cache hit for url=$trimmedUrl")
+                logger.d("ExternalAssetResolver", "Negative cache hit for url=$networkUrl")
                 return null
             } else {
-                failedUrls.remove(trimmedUrl, entry)
+                failedUrls.remove(networkUrl, entry)
             }
         }
 
-        inFlight[trimmedUrl]?.let { return it.await() }
+        inFlight[networkUrl]?.let { return it.await() }
 
         val deferred = CompletableDeferred<String?>()
-        val existing = inFlight.putIfAbsent(trimmedUrl, deferred)
+        val existing = inFlight.putIfAbsent(networkUrl, deferred)
         if (existing != null) {
             return existing.await()
         }
 
         return try {
             val resolved = resolveAcrossCredentials(
-                imageUrl = trimmedUrl,
+                imageUrl = networkUrl,
                 credentials = credentials,
             )?.trim()?.takeIf { it.isNotEmpty() }
 
             if (resolved == null) {
-                failedUrls[trimmedUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
+                failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
                 deferred.complete(null)
                 null
             } else {
-                failedUrls.remove(trimmedUrl)
+                failedUrls.remove(networkUrl)
                 deferred.complete(resolved)
                 resolved
             }
@@ -146,12 +146,12 @@ class ExternalAssetResolver(
             deferred.cancel(e)
             throw e
         } catch (e: Exception) {
-            logger.w("ExternalAssetResolver", "Unexpected resolution error for url=$trimmedUrl: ${e.message}")
-            failedUrls[trimmedUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
+            logger.w("ExternalAssetResolver", "Unexpected resolution error for url=$networkUrl: ${e.message}")
+            failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
             deferred.complete(null)
             null
         } finally {
-            inFlight.remove(trimmedUrl, deferred)
+            inFlight.remove(networkUrl, deferred)
         }
     }
 
