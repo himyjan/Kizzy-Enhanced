@@ -360,11 +360,14 @@ sealed class RpcImage {
                 return trimmed
             }
 
-            // Discord CDN URLs are directly usable by Discord; pass through without resolution.
-            if (trimmed.startsWith("https://cdn.discordapp.com/", ignoreCase = true) ||
-                trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)
-            ) {
-                return trimmed
+            // Discord CDN URLs are converted to mp:attachments/ asset keys that
+            // Discord's local IPC accepts. Raw https://cdn.discordapp.com/ URLs
+            // are not valid asset keys for the local binder.
+            if (trimmed.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true)) {
+                return "mp:attachments/${trimmed.removePrefix("https://cdn.discordapp.com/attachments/")}"
+            }
+            if (trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)) {
+                return "mp:attachments/${trimmed.removePrefix("https://media.discordapp.net/")}"
             }
 
             // Remote http(s) URLs: resolve through the repository
