@@ -249,6 +249,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
             metadata = metadata,
             pkg = pkg,
             title = title,
+            artist = author,
+            album = album,
             resolvedYouTubeVideoId = resolvedVideoId,
         )
 
@@ -460,6 +462,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
         metadata: MediaMetadata,
         pkg: String,
         title: String,
+        artist: String,
+        album: String?,
         resolvedYouTubeVideoId: String?,
     ): RpcImage? {
         if (!showCoverArt) {
@@ -467,12 +471,41 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null
         }
 
-        // Key excludes playback position/timestamps so an unchanged song reuses the result
-        // (including a negative result) instead of re-reading metadata every presence tick.
-        val cacheKey = "$pkg|$title|$resolvedYouTubeVideoId"
+        // Pull artwork directly from the active session first: the notification/session
+        // bitmap and MediaMetadata art match the exact release playing, whereas remote
+        // search frequently mismatches remixes, live versions, singles, and regional
+        // releases. Only when no usable local bitmap exists do we fall back to search.
+        val localBitmap = metadataResolver.getLocalCoverArt(
+            metadata = metadata,
+            packageName = pkg,
+            title = title,
+            artist = artist,
+        )
+        val hasLocalArt = localBitmap != null
+
+        // Include artist, album, and local-art presence in the cache key so distinct
+        // releases sharing a title never collide, and a newly available local bitmap
+        // invalidates a previously cached remote result.
+        val cacheKey = "$pkg|$title|$artist|${album.orEmpty()}|$resolvedYouTubeVideoId|local=$hasLocalArt"
         peekArtCache(coverArtCache, cacheKey)?.let { return it.value }
 
-        // Pass resolvedVideoId so YouTube / Morphe thumbnails resolve immediately when available.
+        // 1. Prefer the exact local notification/session artwork. BitmapImage scales,
+        //    deduplicates, uploads once per track, and caches in RpcImage.resolveImage().
+        if (localBitmap != null) {
+            logger.v("MediaImage", "'$title': using local notification/session cover art for $pkg")
+            val localImage = RpcImage.BitmapImage(
+                context = context,
+                bitmap = localBitmap,
+                packageName = pkg,
+                title = title,
+                isSmallImage = false,
+            )
+            putArtCache(coverArtCache, cacheKey, localImage)
+            return localImage
+        }
+
+        // 2. Fall back to a remote/search-resolved URL or YouTube thumbnail only when no
+        //    usable local bitmap exists.
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(
             metadata = metadata,
             packageName = pkg,
@@ -482,11 +515,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
-            logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
+            logger.v("MediaImage", "'$title': using fallback remote cover URL $remoteCoverUrl for $pkg")
         } else {
             logger.v(
                 "MediaImage",
-                "'$title': no notification or YouTube remote cover URL for $pkg; omitting large image",
+                "'$title': no local, notification, or YouTube cover art for $pkg; omitting large image",
             )
         }
         putArtCache(coverArtCache, cacheKey, remoteCover)

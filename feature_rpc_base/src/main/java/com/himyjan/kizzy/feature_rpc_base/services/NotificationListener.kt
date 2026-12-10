@@ -2,6 +2,9 @@ package com.himyjan.kizzy.feature_rpc_base.services
 
 import android.app.Notification
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import android.media.session.MediaSession
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +14,7 @@ import android.util.Log
 import com.himyjan.kizzy.data.rpc.ActiveGameTracker
 import com.himyjan.kizzy.data.rpc.ConsoleAppRegistry
 import com.himyjan.kizzy.data.rpc.ConsoleNotificationParser
+import com.himyjan.kizzy.data.rpc.NotificationCoverArtStore
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.preference.Prefs
@@ -38,6 +42,9 @@ class NotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
         Log.d(LogTags.NOTIFICATION_LISTENER, "Listener disconnected")
         stopWatchdog()
+        // Without the listener we can't trust cached notification art; clear it so a
+        // later reconnect never reuses a stale bitmap from a previous session.
+        NotificationCoverArtStore.clear()
     }
 
     private fun startWatchdog() {
@@ -89,8 +96,14 @@ class NotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
         val packageName = sbn?.packageName ?: return
+        val notification = sbn.notification ?: return
+        val extras = notification.extras ?: return
+
+        // Capture media art independently of console tracking so cover art can be sourced
+        // directly from the notification before any remote/search lookup.
+        captureMediaNotificationArt(sbn)
+
         if (!ConsoleAppRegistry.isKnown(packageName, includeSpoofed = true)) return
-        val extras = sbn.notification?.extras ?: return
         val title = ConsoleNotificationParser.pickTitle(
             title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
             text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
@@ -103,7 +116,55 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         super.onNotificationRemoved(sbn)
-        sbn?.packageName?.let { ActiveGameTracker.clearIfPackage(it) }
+        sbn?.packageName?.let { pkg ->
+            ActiveGameTracker.clearIfPackage(pkg)
+            // Drop stale art when the media notification goes away so the next track
+            // never inherits the previous track's bitmap.
+            NotificationCoverArtStore.clearPackage(pkg)
+        }
+    }
+
+    /**
+     * Extracts usable cover art from a media notification (EXTRA_PICTURE / EXTRA_LARGE_ICON)
+     * and stores it keyed by (package, title, artist). Runs on the listener's main thread,
+     * so work is limited to reading bitmap references — no encoding or disk IO here.
+     */
+    private fun captureMediaNotificationArt(sbn: StatusBarNotification) {
+        val notification = sbn.notification
+        val extras = notification.extras
+
+        val hasMediaSession = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelable(Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java) != null
+        } else {
+            @Suppress("DEPRECATION")
+            extras.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION) != null
+        }
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+        // Only treat it as a media notification when a session token or a track title exists.
+        if (!hasMediaSession && title.isNullOrEmpty()) return
+
+        val picture: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelable(Notification.EXTRA_PICTURE, Bitmap::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            extras.getParcelable(Notification.EXTRA_PICTURE)
+        }
+        val largeIcon: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            (notification.getLargeIcon()?.loadDrawable(this) as? BitmapDrawable)?.bitmap
+        } else {
+            @Suppress("DEPRECATION")
+            notification.largeIcon
+        }
+        val artist = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
+
+        // Prefer the high-resolution picture, then the large icon. Store ignores tiny icons.
+        listOfNotNull(picture, largeIcon).firstOrNull { bitmap ->
+            !bitmap.isRecycled &&
+                bitmap.width >= NotificationCoverArtStore.MIN_COVER_ART_SIZE_PX &&
+                bitmap.height >= NotificationCoverArtStore.MIN_COVER_ART_SIZE_PX
+        }?.let { bitmap ->
+            NotificationCoverArtStore.put(sbn.packageName, title, artist, bitmap)
+        }
     }
 
     override fun onDestroy() {
