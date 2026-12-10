@@ -16,6 +16,8 @@ import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import java.util.Locale
 
+import com.himyjan.kizzy.data.get_current_data.media.MediaMetadataReader
+
 /**
  * Supported placeholder tokens for dynamic RPC text templates.
  */
@@ -64,22 +66,22 @@ class TemplateProcessor(
 
         if (metadata != null && appName != null && !mediaPlayerPackageName.isNullOrEmpty()) {
             result = result
-                .replace(TemplateKeys.MEDIA_TITLE, metadata.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty())
-                .replace(TemplateKeys.MEDIA_ARTIST, metadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
-                .replace(TemplateKeys.MEDIA_AUTHOR, metadata.getString(MediaMetadata.METADATA_KEY_AUTHOR).orEmpty())
-                .replace(TemplateKeys.MEDIA_ALBUM, metadata.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
+                .replace(TemplateKeys.MEDIA_TITLE, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_TITLE).orEmpty())
+                .replace(TemplateKeys.MEDIA_ARTIST, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
+                .replace(TemplateKeys.MEDIA_AUTHOR, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_AUTHOR).orEmpty())
+                .replace(TemplateKeys.MEDIA_ALBUM, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
                 .replace(
                     TemplateKeys.MEDIA_ALBUM_ARTIST,
-                    metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
+                    MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
                 )
-                .replace(TemplateKeys.MEDIA_WRITER, metadata.getString(MediaMetadata.METADATA_KEY_WRITER).orEmpty())
+                .replace(TemplateKeys.MEDIA_WRITER, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_WRITER).orEmpty())
                 .replace(
                     TemplateKeys.MEDIA_COMPOSER,
-                    metadata.getString(MediaMetadata.METADATA_KEY_COMPOSER).orEmpty(),
+                    MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_COMPOSER).orEmpty(),
                 )
                 .replace(
                     TemplateKeys.MEDIA_DURATION,
-                    formatDuration(metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)),
+                    formatDuration(safeGetDuration(metadata)),
                 )
                 .replace(TemplateKeys.APP_NAME, appName)
         } else if (detectedAppInfo != null) {
@@ -116,6 +118,14 @@ class TemplateProcessor(
         result = result.replace(Regex("""\{\{[^}]*\}\}"""), "")
 
         return result
+    }
+
+    private fun safeGetDuration(metadata: MediaMetadata): Long {
+        return try {
+            metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        } catch (_: Exception) {
+            MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        }
     }
 
     private fun formatDuration(durationMs: Long): String {
