@@ -622,6 +622,7 @@ private fun RpcTextFieldsColumn(
             }
         }
 
+        var freezeTimeline = uiState.rpcConfig.freezeTimeline
         if (selectedTab == 0) {
             with(uiState.rpcConfig) {
                 item {
@@ -778,6 +779,21 @@ private fun RpcTextFieldsColumn(
                         }) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(timestampsStop = it)))
                     }
+                }
+
+                item {
+                    SwitchBar(
+                        title = stringResource(R.string.freeze_timeline),
+                        isChecked = freezeTimeline,
+                        onClick = {
+                            freezeTimeline = !freezeTimeline
+                            onEvent(
+                                UiEvent.SetFieldsFromConfig(
+                                    uiState.rpcConfig.copy(freezeTimeline = freezeTimeline)
+                                )
+                            )
+                        },
+                    )
                 }
 
                 item {

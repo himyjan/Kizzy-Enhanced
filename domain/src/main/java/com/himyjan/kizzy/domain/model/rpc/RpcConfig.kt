@@ -97,4 +97,8 @@ data class RpcConfig(
     val paused: Boolean = false,
     @SerialName("pausedPositionMs")
     val pausedPositionMs: Long? = null,
+    // When true, timestamps (start/stop) stay fixed instead of being refreshed
+    // on each presence send, so the Discord timeline does not keep moving.
+    @SerialName("freezeTimeline")
+    val freezeTimeline: Boolean = false,
 )

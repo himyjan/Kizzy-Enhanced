@@ -193,6 +193,8 @@
     <string name="timestamp_mode_default">Media / App (default)</string>
     <string name="timestamp_mode_current">Same as current time of day</string>
     <string name="timestamp_mode_custom">Custom</string>
+    <string name="freeze_timeline">Freeze Timeline</string>
+    <string name="freeze_timeline_desc">Keep timestamps fixed instead of updating live</string>
     <string name="time_elapsed">%1$s elapsed</string>
     <string name="time_left">%1$s left</string>
 
