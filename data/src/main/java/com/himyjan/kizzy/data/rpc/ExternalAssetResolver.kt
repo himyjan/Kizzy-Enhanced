@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.data.rpc
 
+import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
+import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
@@ -15,10 +17,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import com.himyjan.kizzy.domain.interfaces.Logger
-import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -26,23 +25,17 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/**
- * Request body for Discord's `external-assets` endpoint: a list of public image URLs
- * Discord resolves into `mp:external/<id>` asset keys.
- */
 @Serializable
 private data class DiscordExternalAssetRequest(
     val urls: List<String>,
 )
 
-/** Single item in Discord's `external-assets` response array. */
 @Serializable
 private data class DiscordExternalAssetItem(
     @SerialName("external_asset_path")
     val externalAssetPath: String? = null,
 )
 
-/** Worker response shape `{"id":"mp:external/..."}`. */
 @Serializable
 private data class DiscordExternalAssetIdResponse(
     @SerialName("id")
@@ -50,95 +43,50 @@ private data class DiscordExternalAssetIdResponse(
 )
 
 /**
- * One authenticated Discord credential eligible to call
- * `POST /api/v9/applications/{app_id}/external-assets`.
- *
- * Each entry is tried in order; a 429 records a per-[applicationId] cooldown so the next
- * call skips that credential and rotates to the next already-authenticated one instead of
- * blocking on a timeout or falling straight to Cloudflare.
+ * Authenticated `(applicationId, authToken)` pair used to call
+ * `POST https://discord.com/api/v9/applications/{applicationId}/external-assets`.
  */
 data class DiscordAssetCredential(
     val applicationId: String,
     val authToken: String,
 )
 
-/** Cached record of a URL that failed resolution on every credential and Cloudflare. */
 private data class NegativeCacheEntry(
     val expiresAtMs: Long,
 )
 
 /**
- * Resolves external image URLs (YouTube thumbnails, Play Store icons, etc.) to Discord
- * asset keys (`mp:external/...`).
+ * Resolves external image URLs into Discord `mp:external/...` asset keys for Rich Presence.
  *
- * Resolution strategy (direct-first with Cloudflare fallback):
- * 1. Short-circuit already-resolved Discord asset keys (`mp:external/...`,
- *    `mp:attachments/...`) and Discord CDN URLs (`cdn.discordapp.com`,
- *    `media.discordapp.net`) — these are directly usable and skip the endpoint entirely.
- * 2. Priority: `POST https://discord.com/api/v9/applications/{app_id}/external-assets`
- *    tried across the supplied [DiscordAssetCredential] pool in order. Each credential is
- *    already authenticated for its own `application_id`. On HTTP 429, a per-`applicationId`
- *    cooldown is recorded (from `Retry-After`, clamped to
- *    [defaultRateLimitBackoffMs]..[maxRateLimitBackoffMs]) so the next call skips that
- *    credential and rotates to the next one instead of blocking. Only once every eligible
- *    credential is exhausted (cooldown, missing auth, or non-2xx/empty) does resolution
- *    fall back to Cloudflare.
- * 3. Fallback: the Cloudflare Worker endpoint configured via [cloudflareImageEndpoint]
- *    (`GET <endpoint>?url=<imageUrl>`), returning plain-text `mp:external/...` or JSON
- *    containing `external_asset_path`.
- *
- * Presence-update latency protection:
- * - [requestTimeoutMs] bounds every network call so a slow or blackholed host never
- *   stalls a presence tick.
- * - Single-flight coalescing: concurrent [resolve] calls for the same URL share one
- *   in-flight [Deferred], avoiding duplicate network calls during a presence burst.
- * - Negative cache: URLs failing on every credential and Cloudflare are cached for
- *   [failureCacheTtlMs] so repeated presence ticks don't keep re-hitting dead URLs.
- *   [clearNegativeCache] resets it (e.g., on user-requested refresh).
- * - [CancellationException] is always rethrown; never swallowed or converted to failure.
- *
- * When all endpoints fail, [resolve] returns `null` so the caller cleanly omits
- * `largeImage`/`smallImage` instead of pushing an invalid key that Discord renders
- * as `[?]`.
- *
- * Note: the injected [HttpClient] must have [HttpTimeout] installed for the per-request
- * `timeout { ... }` blocks to take effect (see [AppModule]).
+ * Resolution flow:
+ * 1. Return already-resolved `mp:external/...` or `mp:attachments/...` keys directly.
+ * 2. Return Discord CDN URLs (`cdn.discordapp.com`, `media.discordapp.net`) directly.
+ * 3. Apply negative caching and single-flight coalescing per URL.
+ * 4. Call `POST https://discord.com/api/v9/applications/{applicationId}/external-assets` across all
+ *    valid `(applicationId, authToken)` credentials before falling back to Cloudflare.
+ * 5. Record per-`applicationId` cooldowns on HTTP 429 and rotate to remaining credentials or Cloudflare.
  */
 class ExternalAssetResolver(
     private val httpClient: HttpClient,
     private val json: Json,
     private val cloudflareImageEndpoint: String,
     private val logger: Logger,
-    private val requestTimeoutMs: Long = 2_500L,
+    private val requestTimeoutMs: Long = 3_500L,
     private val defaultRateLimitBackoffMs: Long = 15_000L,
     private val maxRateLimitBackoffMs: Long = 60_000L,
     private val failureCacheTtlMs: Long = 45_000L,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
 
-    /** Per-applicationId epoch-ms until which direct Discord calls are skipped due to a previous HTTP 429. */
+    // Per-applicationId cooldown timestamps (epoch ms) after HTTP 429 responses.
     private val discordBlockedUntilByAppId = ConcurrentHashMap<String, Long>()
 
-    /** URLs that failed on every credential and Cloudflare, keyed by URL, with negative-cache expiry. */
+    // URLs that failed across every credential and Cloudflare until TTL expires.
     private val failedUrls = ConcurrentHashMap<String, NegativeCacheEntry>()
 
-    /** In-flight lookups keyed by URL, used for single-flight coalescing. */
+    // Coalesces concurrent lookups for the same URL into one network call.
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
-    /**
-     * Resolves [imageUrl] to a Discord asset key.
-     *
-     * @param credentials Already-authenticated (applicationId, authToken) candidates tried
-     *   in priority order. The first usable non-cooldown credential is used for direct
-     *   Discord; on 429 its applicationId is cooled down and the next credential is tried.
-     *   When blank or all credentials are unavailable/in cooldown, only Cloudflare
-     *   (if configured) is attempted.
-     *
-     * @return a non-blank asset key such as `mp:external/<id>` on success, or `null` when
-     *   [imageUrl] is blank, neither endpoint is available/configured, or all fail.
-     *
-     * @throws CancellationException if the coroutine is cancelled (propagated, never swallowed).
-     */
     suspend fun resolve(
         imageUrl: String,
         credentials: List<DiscordAssetCredential>,
@@ -146,33 +94,31 @@ class ExternalAssetResolver(
         val trimmedUrl = imageUrl.trim()
         if (trimmedUrl.isEmpty()) return null
 
-        logger.d("ExternalAssetResolver", "resolve: url=$trimmedUrl credentialCount=${credentials.size}")
+        logger.d("ExternalAssetResolver", "resolve: url=$trimmedUrl credentials=${credentials.size}")
 
-        // Short-circuit: already-resolved Discord asset keys need no resolution.
         if (trimmedUrl.startsWith("mp:external/", ignoreCase = true) ||
-            trimmedUrl.startsWith("mp:attachments/", ignoreCase = true)) {
+            trimmedUrl.startsWith("mp:attachments/", ignoreCase = true)
+        ) {
             return trimmedUrl
         }
 
-        // Short-circuit: URLs already hosted on Discord's CDN are directly usable by
-        // Discord; skip the external-assets endpoint entirely to avoid wasted calls.
         if (trimmedUrl.contains("cdn.discordapp.com", ignoreCase = true) ||
-            trimmedUrl.contains("media.discordapp.net", ignoreCase = true)) {
-            return null
+            trimmedUrl.contains("media.discordapp.net", ignoreCase = true)
+        ) {
+            return trimmedUrl
         }
 
         val currentTime = nowMs()
 
-        // Negative-cache hit: return null immediately, no network calls, while inside TTL.
         failedUrls[trimmedUrl]?.let { entry ->
             if (currentTime < entry.expiresAtMs) {
+                logger.d("ExternalAssetResolver", "Negative cache hit for url=$trimmedUrl")
                 return null
             } else {
                 failedUrls.remove(trimmedUrl, entry)
             }
         }
 
-        // Single-flight: if another coroutine is already resolving this URL, share its result.
         inFlight[trimmedUrl]?.let { return it.await() }
 
         val deferred = CompletableDeferred<String?>()
@@ -185,23 +131,22 @@ class ExternalAssetResolver(
             val resolved = resolveAcrossCredentials(
                 imageUrl = trimmedUrl,
                 credentials = credentials,
-            )
-            if (resolved.isNullOrBlank()) {
-                // Cache the failure so subsequent presence ticks skip re-resolution until TTL expires.
+            )?.trim()?.takeIf { it.isNotEmpty() }
+
+            if (resolved == null) {
                 failedUrls[trimmedUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
                 deferred.complete(null)
                 null
             } else {
                 failedUrls.remove(trimmedUrl)
-                val clean = resolved.trim()
-                deferred.complete(clean)
-                clean
+                deferred.complete(resolved)
+                resolved
             }
         } catch (e: CancellationException) {
             deferred.cancel(e)
             throw e
-        } catch (_: Exception) {
-            // Unexpected failure: treat like a resolution failure and negative-cache the URL.
+        } catch (e: Exception) {
+            logger.w("ExternalAssetResolver", "Unexpected resolution error for url=$trimmedUrl: ${e.message}")
             failedUrls[trimmedUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
             deferred.complete(null)
             null
@@ -210,77 +155,72 @@ class ExternalAssetResolver(
         }
     }
 
-    /** Clears the negative cache and all per-appId 429 cooldowns. Exposed for tests and user-initiated refresh. */
     fun clearNegativeCache() {
         failedUrls.clear()
         discordBlockedUntilByAppId.clear()
     }
 
-    /**
-     * Tries direct Discord across the credential pool in order, skipping credentials whose
-     * applicationId is currently in a 429 cooldown window. Returns the first non-blank asset
-     * path, or null so the caller falls through to Cloudflare.
-     *
-     * An empty authToken is allowed — Discord will respond 401/403, and resolution will
-     * rotate to the next credential or fall back to Cloudflare.
-     */
     private suspend fun resolveAcrossCredentials(
         imageUrl: String,
         credentials: List<DiscordAssetCredential>,
     ): String? {
-        val seenAppIds = HashSet<String>(credentials.size)
+        val seenPairs = HashSet<String>(credentials.size)
+        var attemptedDirectDiscord = false
 
         for (cred in credentials) {
             val appId = cred.applicationId.trim()
-            val token = cred.authToken.trim()
-            // An empty appId is allowed: OAuth2 users may have a token but no explicit
-            // application ID. Discord returns 404 for the empty path, after which we
-            // rotate to the next credential / Cloudflare (see tryResolveDirectDiscord).
-            if (!seenAppIds.add(appId)) continue
+            val token = normalizeToken(cred.authToken)
 
-            val blockedUntil = discordBlockedUntilByAppId[appId] ?: 0L
-            if (nowMs() < blockedUntil) {
-                logger.d("ExternalAssetResolver", "Skipping appId $appId: in 429 cooldown until $blockedUntil ms")
+            if (appId.isEmpty() || token.isEmpty()) {
+                logger.d(
+                    "ExternalAssetResolver",
+                    "Skipping incomplete credential: appIdBlank=${appId.isEmpty()} tokenBlank=${token.isEmpty()}",
+                )
                 continue
             }
 
+            if (!seenPairs.add("$appId|$token")) continue
+
+            val blockedUntil = discordBlockedUntilByAppId[appId] ?: 0L
+            if (nowMs() < blockedUntil) {
+                logger.d("ExternalAssetResolver", "Skipping appId=$appId: in 429 cooldown until $blockedUntil")
+                continue
+            }
+
+            attemptedDirectDiscord = true
             logger.d("ExternalAssetResolver", "Trying direct Discord external-assets for appId=$appId url=$imageUrl")
-            val assetPath = tryResolveDirectDiscord(
+
+            val assetKey = tryResolveDirectDiscord(
                 imageUrl = imageUrl,
                 applicationId = appId,
                 authToken = token,
             )
-            if (!assetPath.isNullOrBlank()) {
-                logger.d("ExternalAssetResolver", "Direct Discord resolved asset key: $assetPath for url=$imageUrl")
-                return assetPath
+            if (!assetKey.isNullOrBlank()) {
+                logger.d("ExternalAssetResolver", "Direct Discord resolved key=$assetKey for url=$imageUrl")
+                return assetKey
             }
         }
 
-        // All eligible credentials exhausted (cooldown, missing auth, or non-2xx/empty).
-        logger.d("ExternalAssetResolver", "All Discord credentials exhausted (count=${credentials.size}) for url=$imageUrl; falling back to Cloudflare Worker")
+        if (!attemptedDirectDiscord) {
+            logger.d(
+                "ExternalAssetResolver",
+                "No valid direct Discord credentials (count=${credentials.size}) for url=$imageUrl; falling back to Cloudflare",
+            )
+        } else {
+            logger.d(
+                "ExternalAssetResolver",
+                "All direct Discord credentials failed or cooling down for url=$imageUrl; falling back to Cloudflare",
+            )
+        }
+
         return tryResolveViaCloudflare(imageUrl)
     }
 
-    /**
-     * Calls Discord `POST /api/v9/applications/{app_id}/external-assets` with the image URL
-     * and Authorization header. On HTTP 429, records a per-[applicationId] cooldown so
-     * subsequent calls skip that credential and rotate to the next one.
-     *
-     * Triggers rotation (returns null) on:
-     * - network/DNS/TLS/timeout exceptions,
-     * - non-success status codes (401, 403, 429, 5xx, ...),
-     * - empty/unparseable body or blank `external_asset_path`.
-     */
     private suspend fun tryResolveDirectDiscord(
         imageUrl: String,
         applicationId: String,
         authToken: String,
     ): String? {
-        // applicationId may be empty if user has OAuth2 token but no explicit app ID.
-        // authToken is required - Discord will respond 401/403 if invalid, and resolution
-        // will rotate to the next credential or fall back to Cloudflare.
-        if (authToken.isEmpty()) return null
-
         return try {
             val response = httpClient.post(
                 "https://discord.com/api/v9/applications/$applicationId/external-assets",
@@ -299,55 +239,57 @@ class ExternalAssetResolver(
                         ?: defaultRateLimitBackoffMs
                     val clampedBackoff = retryAfterMs.coerceIn(1_000L, maxRateLimitBackoffMs)
                     discordBlockedUntilByAppId[applicationId] = nowMs() + clampedBackoff
-                    logger.d("ExternalAssetResolver", "Discord 429 for appId=$applicationId; cooling down for $clampedBackoff ms, will rotate to next credential")
+                    logger.w(
+                        "ExternalAssetResolver",
+                        "Direct Discord 429 on appId=$applicationId; backing off for ${clampedBackoff}ms",
+                    )
                     null
                 }
 
                 !response.status.isSuccess() -> {
-                    // Surface the status and a short body so a wrong OAuth2 token/appId is
-                    // diagnosable instead of silently falling through to Cloudflare.
                     val errorBody = runCatching { response.bodyAsText() }.getOrDefault("").take(300)
-                    logger.d("ExternalAssetResolver", "Discord external-assets failed: status=${response.status} appId=$applicationId body='$errorBody' for url=$imageUrl")
+                    logger.w(
+                        "ExternalAssetResolver",
+                        "Direct Discord failed: status=${response.status.value} appId=$applicationId body='$errorBody'",
+                    )
                     null
                 }
 
                 else -> {
                     val items = runCatching {
                         response.body<List<DiscordExternalAssetItem>>()
-                    }.getOrNull() ?: return null
-
-                    // Discord returns `external/<id>/<url>` while the worker returns
-                    // `mp:external/<id>/<url>`. Normalize both to the canonical mp: form
-                    // and keep the URL suffix — Discord's media proxy needs it.
-                    val rawPath = items.firstOrNull()?.externalAssetPath?.trim()
-                    val key = normalizeDiscordExternalAssetKey(rawPath)
-                    if (key == null) {
-                        logger.d("ExternalAssetResolver", "Discord external-assets returned invalid/empty asset path for url=$imageUrl: '$rawPath'")
-                    } else {
-                        logger.d("ExternalAssetResolver", "Discord external-assets resolved asset key: $key for url=$imageUrl")
+                    }.getOrNull() ?: run {
+                        logger.w("ExternalAssetResolver", "Failed to decode Discord external-assets body for appId=$applicationId")
+                        return null
                     }
-                    key
+
+                    val rawPath = items.firstOrNull()?.externalAssetPath?.trim()
+                    val normalizedKey = normalizeDiscordExternalAssetKey(rawPath)
+                    if (normalizedKey == null) {
+                        logger.w(
+                            "ExternalAssetResolver",
+                            "Direct Discord returned invalid external_asset_path='$rawPath' for url=$imageUrl",
+                        )
+                    }
+                    normalizedKey
                 }
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // Connection failure, DNS/TLS error, or timeout: rotate to next credential / Cloudflare.
+        } catch (e: Exception) {
+            logger.w(
+                "ExternalAssetResolver",
+                "Direct Discord request error for appId=$applicationId: ${e::class.simpleName}: ${e.message}",
+            )
             null
         }
     }
 
-    /**
-     * Calls the Cloudflare Worker image endpoint with `?url=<imageUrl>`.
-     *
-     * Accepts:
-     * - plain-text `mp:external/...` response, or
-     * - JSON body with `external_asset_path` (single object or a list).
-     *
-     * Returns null on missing/blank endpoint, non-success status, empty body, or blank path.
-     */
     private suspend fun tryResolveViaCloudflare(imageUrl: String): String? {
-        if (cloudflareImageEndpoint.isBlank()) return null
+        if (cloudflareImageEndpoint.isBlank()) {
+            logger.d("ExternalAssetResolver", "Cloudflare Worker endpoint is blank; skipping fallback for url=$imageUrl")
+            return null
+        }
 
         return try {
             val response = httpClient.get(cloudflareImageEndpoint) {
@@ -357,12 +299,14 @@ class ExternalAssetResolver(
                 parameter("url", imageUrl)
             }
             if (!response.status.isSuccess()) {
-                logger.d("ExternalAssetResolver", "Cloudflare Worker failed: status=${response.status} endpoint=$cloudflareImageEndpoint for url=$imageUrl")
+                logger.w(
+                    "ExternalAssetResolver",
+                    "Cloudflare Worker failed: status=${response.status.value} url=$imageUrl",
+                )
                 return null
             }
 
             val rawBody = response.bodyAsText().trim()
-            logger.d("ExternalAssetResolver", "Cloudflare Worker raw body for url=$imageUrl: '${rawBody.take(500)}' (len=${rawBody.length})")
             if (rawBody.isEmpty()) return null
 
             val parsedPath = runCatching {
@@ -380,27 +324,34 @@ class ExternalAssetResolver(
                 }
             }.getOrNull()?.trim()
 
-            // The worker returns `{"id":"mp:external/<id>/<source-url>"}`. The URL suffix
-            // is part of Discord's canonical external-asset key, so validate the asset ID
-            // and preserve the suffix rather than rejecting keys containing "https/".
-            val key = normalizeDiscordExternalAssetKey(parsedPath)
-            if (key == null) {
-                logger.d("ExternalAssetResolver", "Cloudflare Worker returned invalid/empty asset key: '$parsedPath' for url=$imageUrl — rejecting")
-                return null
+            val normalizedKey = normalizeDiscordExternalAssetKey(parsedPath)
+            if (normalizedKey == null) {
+                logger.w(
+                    "ExternalAssetResolver",
+                    "Cloudflare Worker returned invalid asset path='$parsedPath' for url=$imageUrl",
+                )
+            } else {
+                logger.d("ExternalAssetResolver", "Cloudflare Worker resolved key=$normalizedKey for url=$imageUrl")
             }
-            logger.d("ExternalAssetResolver", "Cloudflare Worker resolved asset key: $key for url=$imageUrl")
-            key
+            normalizedKey
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logger.w("ExternalAssetResolver", "Cloudflare Worker error for url=$imageUrl: ${e::class.simpleName}: ${e.message}")
             null
         }
     }
 
-    /**
-     * Parses Discord's `Retry-After` header. Discord sends seconds (e.g. `"5"` or `"1.5"`);
-     * returns null when absent or unparsable so the caller applies the default backoff.
-     */
+    private fun normalizeToken(raw: String): String {
+        val cleaned = raw.trim().removeSurrounding("\"")
+        if (cleaned.isEmpty()) return ""
+        return if (cleaned.startsWith("Bearer ", ignoreCase = true)) {
+            cleaned.substringAfter(" ").trim()
+        } else {
+            cleaned
+        }
+    }
+
     private fun parseRetryAfterMs(headerValue: String?): Long? {
         val raw = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         raw.toDoubleOrNull()?.let { seconds ->
