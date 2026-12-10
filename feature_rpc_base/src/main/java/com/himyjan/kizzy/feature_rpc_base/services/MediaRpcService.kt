@@ -246,6 +246,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentName: String? = null
     private var lastSentDetails: String? = null
     private var lastSentState: String? = null
+    /** Last rendered lyric line included in a sent presence, used to debounce {{lyrics}} template updates. */
+    private var lastSentLyricLine: String? = null
     private var lastSentStartOffset: Duration? = null
     private var lastSentStopOffset: Duration? = null
     private var lastSentLargeImageUrl: String? = null
@@ -1177,6 +1179,16 @@ class MediaRpcService : Service(), RpcTargetHost {
             val currentName = playingMedia.name.takeIf { it.isNotBlank() }
             val currentDetails = playingMedia.details
             val currentState = playingMedia.state
+            // Current lyric line that will be appended to details when Show Lyrics is on.
+            // Used only for change detection so presence re-sends when the lyric line changes.
+            val currentLyricLine = if (readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_SHOW_LYRICS, false)) {
+                LiveLyricsHolder.state.value.lyricLine
+                    ?.lineSequence()
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?.joinToString(" · ")
+                    ?.takeIf { it.isNotEmpty() }
+            } else null
             val currentLargeImageUrl = if (showCoverArt) {
                 playingMedia.largeImage?.let {
                     (it as? RpcImage.BitmapImage)?.title ?: it.toString()
@@ -1212,6 +1224,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
+                currentLyricLine != lastSentLyricLine ||
                 currentLargeImageUrl != lastSentLargeImageUrl ||
                 currentSmallImageUrl != lastSentSmallImageUrl
 
@@ -1297,6 +1310,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentName = currentName
             lastSentDetails = currentDetails
             lastSentState = currentState
+            lastSentLyricLine = currentLyricLine
             lastSentStartOffset = effectiveStartOffset
             lastSentStopOffset = effectiveEndOffset
             lastSentLargeImageUrl = currentLargeImageUrl
@@ -1418,10 +1432,10 @@ class MediaRpcService : Service(), RpcTargetHost {
             .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
-        // When {{lyrics}} is enabled, append the current lyric line to details so it
-        // appears in the presence. Falls back to showing nothing when no lyrics are
-        // available; never leaks literal "{{lyrics}}" to Discord.
-        val resolvedLyric = if (showLyrics) {
+        // When Show Lyrics is enabled and a lyric line is available, append it to details.
+        // Falls back to the plain song title when no lyrics exist or the switch is off.
+        // Never leaks literal "{{lyrics}}" into Discord presence.
+        val resolvedLyricLine = if (showLyrics) {
             LiveLyricsHolder.state.value.lyricLine
                 ?.lineSequence()
                 ?.map { it.trim() }
@@ -1429,8 +1443,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 ?.joinToString(" · ")
                 ?.takeIf { it.isNotEmpty() }
         } else null
-        val rpcDetailsWithLyrics = if (resolvedLyric != null && resolvedLyric.isNotEmpty()) {
-            "$rpcSongTitle · $resolvedLyric"
+        val rpcDetails = if (resolvedLyricLine != null && resolvedLyricLine.isNotEmpty()) {
+            "$rpcSongTitle · $resolvedLyricLine"
         } else {
             rpcSongTitle
         }
@@ -1484,7 +1498,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = rpcActivityName,
             type = resolveActivityType(playingMedia, instanceId),
-            details = rpcSongTitle,
+            details = rpcDetails,
             state = rpcArtistName,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
@@ -1962,6 +1976,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastSentName = null
         lastSentDetails = null
         lastSentState = null
+        lastSentLyricLine = null
         lastSentStartOffset = null
         lastSentStopOffset = null
         lastSentLargeImageUrl = null

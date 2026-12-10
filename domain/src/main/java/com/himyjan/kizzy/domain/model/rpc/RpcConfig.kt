@@ -113,4 +113,9 @@ data class RpcConfig(
     // on each presence send, so the Discord timeline does not keep moving.
     @SerialName("freezeTimeline")
     val freezeTimeline: Boolean = false,
+    // When true, the current lyric line is appended to presence details (Media RPC)
+    // or substituted for {{lyrics}} in templates (Manual RPC). Stored per instance so
+    // clones keep their own lyrics setting instead of sharing a preference key.
+    @SerialName("showLyrics")
+    val showLyrics: Boolean = false,
 )

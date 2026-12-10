@@ -88,6 +88,7 @@ sealed interface UiEvent {
     data class ToggleShowSongAsTitle(val enabled: Boolean) : UiEvent
     data class ToggleShowAppNameInDetails(val enabled: Boolean) : UiEvent
     data class ToggleShowChannelIcon(val enabled: Boolean) : UiEvent
+    data class ToggleShowLyrics(val enabled: Boolean) : UiEvent
     data class SetTitleSource(val value: String) : UiEvent
     data object TriggerTitleSourceDropDown : UiEvent
 

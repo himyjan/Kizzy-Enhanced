@@ -401,6 +401,18 @@ fun ManualRpcScreen(
 
                 item {
                     PreferenceSwitch(
+                        title = stringResource(R.string.show_lyrics),
+                        description = stringResource(R.string.show_lyrics_desc),
+                        isChecked = state.showLyrics,
+                        onClick = {
+                            onEvent(UiEvent.ToggleShowLyrics(!state.showLyrics))
+                        },
+                        icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                    )
+                }
+
+                item {
+                    PreferenceSwitch(
                         title = stringResource(R.string.media_rpc_use_apps_rpc),
                         description = stringResource(R.string.media_rpc_use_apps_rpc_desc),
                         icon = ImageVector.vectorResource(R.drawable.ic_gamepad),

@@ -103,6 +103,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
             showSongAsTitle = Prefs[key(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE), false],
             showAppNameInDetails = Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS), false],
             showChannelIcon = Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON), false],
+            showLyrics = Prefs[key(Prefs.MANUAL_RPC_SHOW_LYRICS), false],
             titleSource = Prefs[key(Prefs.MANUAL_RPC_TITLE_SOURCE), "title"],
 
             // Advanced settings
@@ -399,6 +400,12 @@ class ManualRpcViewmodel @AssistedInject constructor(
             is UiEvent.ToggleShowChannelIcon -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON)] = event.enabled
                 _uiState.update { it.copy(showChannelIcon = event.enabled) }
+                restartServiceIfRunning()
+            }
+
+            is UiEvent.ToggleShowLyrics -> {
+                Prefs[key(Prefs.MANUAL_RPC_SHOW_LYRICS)] = event.enabled
+                _uiState.update { it.copy(showLyrics = event.enabled) }
                 restartServiceIfRunning()
             }
 

@@ -171,6 +171,7 @@ fun RpcSettings(
     var useButtonConfigs by remember { mutableStateOf(Prefs[Prefs.USE_RPC_BUTTONS, false]) }
     var useYoutubeButton by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_MEDIA_BUTTON, false]) }
     var linkToArtistChannel by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_ARTIST_LINK, false]) }
+    var showMediaLyrics by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_SHOW_LYRICS, false]) }
     var showButtonsConfigDialog by remember { mutableStateOf(false) }
     var rpcButtons by remember {
         mutableStateOf(
@@ -586,6 +587,17 @@ fun RpcSettings(
                 ) {
                     linkToArtistChannel = !linkToArtistChannel
                     Prefs[Prefs.MEDIA_RPC_ARTIST_LINK] = linkToArtistChannel
+                }
+            }
+            item(key = "show_media_lyrics") {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.show_lyrics),
+                    description = stringResource(id = R.string.show_lyrics_desc),
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                    isChecked = showMediaLyrics,
+                ) {
+                    showMediaLyrics = !showMediaLyrics
+                    Prefs[Prefs.MEDIA_RPC_SHOW_LYRICS] = showMediaLyrics
                 }
             }
             item(key = "rpc_buttons") {
