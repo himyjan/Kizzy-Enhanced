@@ -116,9 +116,10 @@ class KizzyRPC @Inject constructor(
     private val pinnedToken: String? = null,
     private val pinnedApplicationId: String? = null,
     private val instanceId: String? = null,
+    private val connectionMethod: String? = null,
 ) {
 
-    private val logTag = if (!instanceId.isNullOrBlank()) "KizzyRPC[$instanceId]" else "KizzyRPC"
+    private val logTag = socketLogTag(instanceId ?: "", connectionMethod)
 
     private val rpcScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val presenceSendMutex = Mutex()

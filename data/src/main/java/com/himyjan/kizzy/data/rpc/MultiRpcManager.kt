@@ -497,6 +497,7 @@ class MultiRpcManager @Inject constructor(
         }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
         val socket = createSocket(credential, instanceId, resolvedAppId)
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val rpc = KizzyRPC(
             token = formattedToken,
             kizzyRepository = kizzyRepository,
@@ -506,6 +507,7 @@ class MultiRpcManager @Inject constructor(
             pinnedToken = if (pinIdentity) formattedToken else null,
             pinnedApplicationId = if (pinIdentity) resolvedAppId.takeIf { it.isNotBlank() } else null,
             instanceId = instanceId,
+            connectionMethod = connectionMethod,
         )
         return BuiltSession(rpc = rpc, socket = socket)
     }
