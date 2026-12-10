@@ -149,6 +149,7 @@ object GatewayModule {
         kizzyRepository = kizzyRepository,
         discordWebSocket = discordWebSocket,
         logger = logger,
+        connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2],
     )
 
     @Provides
