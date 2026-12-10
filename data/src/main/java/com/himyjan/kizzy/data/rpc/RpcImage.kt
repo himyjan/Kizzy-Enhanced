@@ -288,7 +288,18 @@ sealed class RpcImage {
 
             recordUploadResult(stableKey, result)
             putBounded(stableUploadCache, stableKey, result)
-            return result
+            // Discord's local IPC (LocalDiscordWebSocket) expects mp:/ image references,
+            // not raw https://cdn.discordapp.com/ URLs. Convert the upload result so the
+            // presence SET_ACTIVITY payload uses mp:/ that Discord's local binder accepts.
+            return result?.let { url ->
+                when {
+                    url.startsWith("https://cdn.discordapp.com/attachments/") ->
+                        "mp:/${url.removePrefix("https://cdn.discordapp.com/attachments/")}"
+                    url.startsWith("https://media.discordapp.net/") ->
+                        "mp:/${url.removePrefix("https://media.discordapp.net/")}"
+                    else -> url
+                }
+            }
         }
     }
 
