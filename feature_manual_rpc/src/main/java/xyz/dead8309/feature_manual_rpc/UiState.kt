@@ -95,6 +95,7 @@ data class UiState(
     val showSongAsTitle: Boolean = false,
     val showAppNameInDetails: Boolean = false,
     val showChannelIcon: Boolean = false,
+    val showLyrics: Boolean = false,
     val titleSource: String = "title", // "title" = song name, "artist" = artist name
     val titleSourceExpanded: Boolean = false,
 
