@@ -13,7 +13,6 @@
 package com.himyjan.kizzy.data.utils
 
 import androidx.core.graphics.scale
-
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -37,6 +36,11 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.io.FileOutputStream
 
@@ -78,16 +82,9 @@ suspend fun HttpResponse.toImageURL(): String? {
 /**
  * Extracts a Discord-usable asset key from a successful Kizzy worker response.
  *
- * The worker has two relevant response shapes:
- *  - `/image`   -> `{"external_asset_path":"<id>"}` (an `mp:external/...` key)
- *  - `/upload`  -> `{"id":"mp:attachments/<channel>/<attachment>/<file>?<signature>"}`
- *
- * Both are valid Discord activity asset references, so the response is parsed once
- * and then normalized by [toDiscordAssetKey]. Previously this function collapsed an
- * `mp:attachments/...` key into `mp:external/attachments` and discarded it as
- * invalid, which made every cover-art upload look like a failure. That caused the
- * bitmap to be re-uploaded on every presence tick and left Discord falling back to
- * a wrong/placeholder image.
+ * Supported shapes:
+ * - `/image`  -> `{"external_asset_path":"mp:external/..."}` or `external/...`
+ * - `/upload` -> `{"id":"mp:attachments/<channel>/<attachment>/<file>?<signature>"}`
  */
 suspend fun HttpResponse.toExternalAsset(): String? = try {
     if (status != HttpStatusCode.OK) null else toDiscordAssetKey(extractWorkerAssetValue())
@@ -98,48 +95,46 @@ suspend fun HttpResponse.toExternalAsset(): String? = try {
 }
 
 /**
- * Converts a raw asset value returned by the Kizzy worker into a valid Discord
- * activity asset key.
- *
- * Supported inputs:
- *  - `mp:attachments/<channel>/<attachment>/<file>?<signature>` — converted to the
- *    equivalent public `https://cdn.discordapp.com/attachments/...` URL. An `mp:`
- *    attachment reference is for messages and is not reliably rendered in a
- *    presence activity; a direct https URL always is. The signed query string is
- *    preserved because it authenticates the CDN object.
- *  - `mp:external/<id>` / `external/<id>` — reduced to the asset id.
- *  - A bare asset id — wrapped as `mp:external/<id>`.
- *  - Raw URLs are rejected because Discord only accepts `mp:` keys or a direct
- *    `https://` URL, and the presence layer validates those separately.
+ * Normalizes a raw worker or external asset value into a Discord-compatible asset reference:
+ * - `mp:attachments/...` -> public `https://cdn.discordapp.com/attachments/...` URL with query intact
+ * - `mp:external/...` / `external/...` -> canonical `mp:external/...` key
+ * - Bare valid asset id -> `mp:external/<id>`
  */
 fun toDiscordAssetKey(raw: String?): String? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
+    val collapsed = collapseAccidentalMpSlash(value)
     return when {
-        value.startsWith("mp:attachments/", ignoreCase = true) ->
-            value.toPublicAttachmentUrl()
+        collapsed.startsWith("mp:attachments/", ignoreCase = true) ->
+            collapsed.toPublicAttachmentUrl()
 
-        value.startsWith("mp:external/", ignoreCase = true) ->
-            normalizeExternalAsset(value).takeIf(::isValidDiscordAssetKey)
+        collapsed.startsWith("mp:external/", ignoreCase = true) ->
+            normalizeDiscordExternalAssetKey(collapsed)
 
-        value.startsWith("attachments/", ignoreCase = true) ->
-            "mp:$value".toPublicAttachmentUrl()
+        collapsed.startsWith("attachments/", ignoreCase = true) ->
+            "mp:$collapsed".toPublicAttachmentUrl()
 
-        value.startsWith("external/", ignoreCase = true) ->
-            normalizeExternalAsset("mp:$value").takeIf(::isValidDiscordAssetKey)
+        collapsed.startsWith("external/", ignoreCase = true) ->
+            normalizeDiscordExternalAssetKey("mp:$collapsed")
 
-        isValidDiscordAssetKey("mp:external/$value") -> "mp:external/$value"
+        isValidDiscordExternalAssetId(collapsed) -> "mp:external/$collapsed"
 
         else -> null
     }
 }
 
 /**
+ * Collapses accidental `mp:/...` inputs into `mp:...` while leaving `mp:external/...`
+ * and `mp:attachments/...` untouched.
+ */
+private fun collapseAccidentalMpSlash(raw: String): String {
+    if (!raw.startsWith("mp:/", ignoreCase = true)) return raw
+    return "mp:" + raw.substring(4).trimStart('/')
+}
+
+/**
  * Converts an `mp:attachments/<channel>/<attachment>/<file>?<signature>` key into
- * the public https CDN URL that Discord fetches for an activity asset.
- *
- * Manual/gallery image uploads and locally decoded Bitmaps both end up here.
- * Keeping the signed query parameters is required — they authorize the CDN object.
+ * the public `https://cdn.discordapp.com/attachments/...` URL while preserving query params.
  */
 fun String.toPublicAttachmentUrl(): String? {
     if (!startsWith("mp:attachments/", ignoreCase = true)) return null
@@ -149,10 +144,7 @@ fun String.toPublicAttachmentUrl(): String? {
 }
 
 /**
- * Discord attachment assets use the form
- * `mp:attachments/<channel-id>/<attachment-id>/<filename>` optionally followed by
- * signed CDN query parameters (`?ex=...&is=...&hm=...`). Only the path portion is
- * validated so the signature survives normalization.
+ * Validates `mp:attachments/<channel-id>/<attachment-id>/<filename>` (ignoring signed query params).
  */
 fun isValidAttachmentAssetKey(key: String?): Boolean {
     if (key == null || !key.startsWith("mp:attachments/", ignoreCase = true)) return false
@@ -160,53 +152,41 @@ fun isValidAttachmentAssetKey(key: String?): Boolean {
     val segments = path.split('/').filter { it.isNotEmpty() }
     if (segments.size < 3) return false
     return segments[0].all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
-        segments[1].all { it.isLetterOrDigit() || it == '-' || it == '_' }
+            segments[1].all { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
 
 /**
- * Discord accepts `mp:external/<asset-id>` for external assets. Some upstream
- * responses append the original URL to that path (e.g. `external/<id>/https/...`),
- * which makes Discord reject the whole activity payload. Keep just the asset ID.
+ * Normalizes a Discord asset path into short `mp:external/<asset-id>` form when only the ID is needed.
  */
 fun normalizeExternalAsset(path: String): String {
-    val withoutPrefix = path.removePrefix("mp:").removePrefix("external/")
+    val collapsed = collapseAccidentalMpSlash(path.trim())
+    val withoutPrefix = collapsed.removePrefix("mp:").removePrefix("external/")
     val assetId = withoutPrefix.substringBefore("/")
     return if (assetId.isBlank()) path else "mp:external/$assetId"
 }
 
-/** Returns true if [key] looks like a valid Discord external asset key (`mp:external/<id>`). */
+/** Returns true if [key] is a valid short external asset key (`mp:external/<id>`). */
 fun isValidDiscordAssetKey(key: String?): Boolean {
     val id = key?.removePrefix("mp:external/") ?: return false
     return isValidDiscordExternalAssetId(id)
 }
 
-/**
- * Reserved words that are never real Discord asset IDs. The worker/Discord append the
- * source URL after the ID (`mp:external/<id>/https/...`), so an ID of `https` means the
- * response was malformed rather than a resolved asset.
- */
 private val invalidDiscordAssetIds = setOf(
     "attachments", "external", "null", "undefined", "error", "http", "https", "www",
 )
 
 private fun isValidDiscordExternalAssetId(id: String): Boolean =
     id.length >= 4 &&
-        id.all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
-        id.lowercase() !in invalidDiscordAssetIds
+            id.all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
+            id.lowercase() !in invalidDiscordAssetIds
 
 /**
- * Returns true if [key] is a Discord external activity asset key.
- *
- * Discord's `POST /applications/{id}/external-assets` response and the Kizzy `/image`
- * worker both return the canonical form `mp:external/<asset-id>/<source-url>`, e.g.
- * `mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/.../hqdefault.jpg`.
- * The URL suffix is part of the key — Discord's media proxy needs it to fetch the
- * image — so it must be preserved rather than treated as malformed. The short form
- * `mp:external/<id>` and the `external/<id>` response variant are also accepted.
+ * Returns true if [key] is a valid Discord external asset key (`mp:external/<id>` or
+ * `mp:external/<id>/<url-suffix>`, or `external/<id>`).
  */
 fun isValidDiscordExternalAssetKey(key: String?): Boolean {
     if (key == null) return false
-    val value = key.trim()
+    val value = collapseAccidentalMpSlash(key.trim())
     val afterPrefix = when {
         value.startsWith("mp:external/", ignoreCase = true) -> value.substringAfter("external/")
         value.startsWith("external/", ignoreCase = true) -> value.substringAfter("external/")
@@ -216,28 +196,26 @@ fun isValidDiscordExternalAssetKey(key: String?): Boolean {
 }
 
 /**
- * Normalizes a Discord external asset key from either upstream shape into the canonical
- * `mp:external/<id>/<url>` form Discord accepts. Returns null for raw URLs, attachment
- * keys, or malformed values so callers never push an invalid key to Discord.
+ * Normalizes a Discord external asset key from `mp:external/...`, `external/...`, or
+ * accidental `mp:/external/...` into canonical `mp:external/...` form for RPC.
  */
 fun normalizeDiscordExternalAssetKey(raw: String?): String? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
+    val collapsed = collapseAccidentalMpSlash(value)
     val normalized = when {
-        value.startsWith("mp:external/", ignoreCase = true) -> value
-        value.startsWith("external/", ignoreCase = true) -> "mp:$value"
+        collapsed.startsWith("mp:external/", ignoreCase = true) -> {
+            val suffix = collapsed.substring(12)
+            if (suffix.isEmpty()) return null
+            "mp:external/$suffix"
+        }
+        collapsed.startsWith("external/", ignoreCase = true) ->
+            "mp:$collapsed"
         else -> return null
     }
     return normalized.takeIf(::isValidDiscordExternalAssetKey)
 }
 
-/**
- * Parses the JSON/text body returned by the Kizzy worker into the raw asset value.
- *
- * All parser branches are attempted defensively because the worker has used several
- * shapes over time (`external_asset_path`, `data[]`, `id`, or a bare id). Returning
- * the first non-blank value keeps backward compatibility.
- */
 private suspend fun HttpResponse.extractWorkerAssetValue(): String? {
     val raw = bodyAsText().trim()
     if (raw.isEmpty()) return null
@@ -252,35 +230,31 @@ private suspend fun HttpResponse.extractWorkerAssetValue(): String? {
                 .data.firstOrNull()?.externalAssetPath
 
         else -> {
-            // Try ExternalAsset format first (externalAssetPath field).
-            val assetPath = extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
-            assetPath.takeIf { it.isNotBlank() }
-                // Fall back to the legacy/current ApiResponse { id: "..." } format.
-                ?: extJson.decodeFromString<ApiResponse>(raw).id
-                    .takeIf { it.isNotBlank() }
-                // Try common alternative field names the worker might return.
+            val assetPath = runCatching {
+                extJson.decodeFromString<ExternalAsset>(raw).externalAssetPath
+            }.getOrNull()
+
+            assetPath.takeIf { !it.isNullOrBlank() }
                 ?: runCatching {
-                    extJson.decodeFromString<Map<String, Any>>(raw)
-                        .values
-                        .firstOrNull { it is String && it.isNotBlank() } as? String
+                    extJson.decodeFromString<ApiResponse>(raw).id
+                }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: runCatching {
+                    val element: JsonElement = extJson.parseToJsonElement(raw)
+                    val obj: JsonObject = element.jsonObject
+                    obj.values.firstNotNullOfOrNull { value ->
+                        (value as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                    }
                 }.getOrNull()
         }
     }?.trim()?.takeIf { it.isNotEmpty() }
 }
 
-/**
- * Extracts the uploaded attachment key from a successful Kizzy `/upload` response.
- *
- * The worker returns `{"id":"mp:attachments/..."}`; see [toDiscordAssetKey] for why
- * that key must be preserved instead of being reshaped into `mp:external/...`.
- */
+/** Extracts an attachment/external asset key from a worker response. */
 suspend fun HttpResponse.toAttachmentAsset(): String? =
     toExternalAsset()
 
 /**
  * Converts a [Bitmap] to a file under `filesDir/<outputPathFolder>`.
- *
- * Returns `null` if the bitmap is `null` or compression fails.
  */
 fun Bitmap?.toFile(
     context: Context,
@@ -304,9 +278,7 @@ fun Bitmap?.toFile(
     }
 }
 
-/**
- * Scales the bitmap down so its largest side is at most [maxDimension].
- */
+/** Scales the bitmap down so its largest side is at most [maxDimension]. */
 fun Bitmap.scaleToMaxDimension(maxDimension: Int): Bitmap {
     if (maxDimension <= 0) return this
     val largest = maxOf(width, height)
@@ -322,7 +294,7 @@ fun Context.getAppInfo(packageName: String): ApplicationInfo {
     return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
         this.packageManager.getApplicationInfo(
             packageName,
-            PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong())
+            PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
         )
     } else {
         @Suppress("DEPRECATION")
@@ -356,10 +328,10 @@ fun String.toRpcImage(): RpcImage? {
     val trimmed = this.trim()
     return when {
         trimmed.isEmpty() -> null
-        trimmed.startsWith("attachments") ||
-                trimmed.startsWith("external") ||
-                trimmed.startsWith("mp:") ||
-                trimmed.startsWith("app-assets/") -> RpcImage.DiscordImage(trimmed)
+        trimmed.startsWith("attachments", ignoreCase = true) ||
+                trimmed.startsWith("external", ignoreCase = true) ||
+                trimmed.startsWith("mp:", ignoreCase = true) ||
+                trimmed.startsWith("app-assets/", ignoreCase = true) -> RpcImage.DiscordImage(trimmed)
         else -> RpcImage.ExternalImage(trimmed)
     }
 }
@@ -397,9 +369,6 @@ private fun getFileExtension(context: Context, uri: Uri): String? {
 
 /** Copies content from [uri] into a temporary file inside [Context.getCacheDir]. */
 fun Context.uriToFile(uri: Uri): File? {
-    // Clean up stale temp images from previous process deaths so cacheDir doesn't grow
-    // unbounded. PhotoPicker URI permissions are temporary — bytes must be copied now,
-    // not held onto the raw content:// URI for later background uploads.
     cleanupStaleTempImageFiles()
     val file = File(cacheDir, getFileName(uri))
     return runCatching {
@@ -416,13 +385,6 @@ fun Context.uriToFile(uri: Uri): File? {
     }
 }
 
-/**
- * Removes leftover `temp_file.*` images from [Context.cacheDir] that survived process death.
- *
- * PhotoPicker grant permissions expire when the process dies. If the app is killed after
- * `uriToFile()` copied bytes but before the upload completed and `deleteQuietly()` ran,
- * the temp file stays in cacheDir forever. This sweeps files older than [MAX_TEMP_FILE_AGE_MS].
- */
 private fun Context.cleanupStaleTempImageFiles() {
     val maxAgeMs = System.currentTimeMillis() - MAX_TEMP_FILE_AGE_MS
     cacheDir.listFiles()?.forEach { file ->
@@ -432,7 +394,6 @@ private fun Context.cleanupStaleTempImageFiles() {
     }
 }
 
-/** Max age for temp image files before they're considered stale and deletable (24 hours). */
 private const val MAX_TEMP_FILE_AGE_MS = 24L * 60 * 60 * 1000
 
 /** Writes [content] to a temporary file and launches a share sheet for it. */
@@ -446,14 +407,7 @@ fun Context.shareAsFile(content: String?, fileName: String) {
     shareFile(tempFile)
 }
 
-/** Launches a chooser share intent for [file] via [FileProvider]. */
-/**
- * Shares a file via ACTION_SEND through FileProvider.
- *
- * Android 18 (API 38): the system no longer auto-grants URI read permission on
- * ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_IMAGE_CAPTURE. We explicitly add
- * [Intent.FLAG_GRANT_READ_URI_PERMISSION] so the receiving app can open the content:// URI.
- */
+/** Shares a file via ACTION_SEND through FileProvider. */
 fun Context.shareFile(file: File?) {
     if (file == null || !file.exists()) return
     val _ = runCatching {
