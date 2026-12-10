@@ -104,15 +104,18 @@ fun DateTimePickerDialog(
         TimePickerDialog(
             onTimeSelected = { hour, minutes ->
                 showTimePickerDialog = false
-                datePickerState.selectedDateMillis?.let {
-                    onDateTimeSelected(
-                        getDateTimeInMillis(
-                            it,
-                            hour,
-                            minutes
-                        )
+                // When no date has been selected (empty field), fall back to now so the
+                // chosen time still gets written back to the text field instead of being
+                // silently dropped.
+                val baseDateMillis = datePickerState.selectedDateMillis
+                    ?: System.currentTimeMillis()
+                onDateTimeSelected(
+                    getDateTimeInMillis(
+                        baseDateMillis,
+                        hour,
+                        minutes
                     )
-                }
+                )
             },
             onDismiss = {
                 showTimePickerDialog = false
