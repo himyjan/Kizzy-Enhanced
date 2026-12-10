@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Cover art policy:
  * - Forward public `http(s)://` URLs directly without uploading binary art.
  * - For YouTube / YouTube Music / Morphe sessions lacking an explicit metadata artwork URL,
- *   use the resolved video ID's public `https://i.ytimg.com/vi/<id>/hqdefault.jpg` thumbnail.
+ *   use the resolved video ID's public `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` thumbnail.
  */
 class MediaSessionPayloadBuilder @Inject constructor(
     private val metadataResolver: MetadataResolver,
@@ -511,7 +511,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             packageName = pkg,
             resolvedVideoId = resolvedYouTubeVideoId,
         ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
-            ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+            ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {

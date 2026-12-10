@@ -360,7 +360,7 @@ class MetadataResolver @Inject constructor(
             val videoId = resolvedVideoId?.takeIf(YouTubeResolver::isValidVideoId)
                 ?: findVideoIdInMetadata(metadata)
             if (videoId != null) {
-                return "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+                return "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg"
             }
         }
         return null

@@ -181,7 +181,7 @@ class ExternalAssetResolverTest {
 
         // 1. First URL: Discord returns 429 with Retry-After: 10s -> fallback to Cloudflare.
         val firstKey = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
             credentials = creds,
         )
         assertEquals("mp:external/from_cloudflare", firstKey)
@@ -191,7 +191,7 @@ class ExternalAssetResolverTest {
         // 2. Advance 5s (still inside the 10s cooldown): skips Discord entirely, hits Cloudflare directly.
         currentTimeMs.addAndGet(5_000L)
         val secondKey = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/def456/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/def456/maxresdefault.jpg",
             credentials = creds,
         )
         assertEquals("mp:external/from_cloudflare", secondKey)
@@ -202,7 +202,7 @@ class ExternalAssetResolverTest {
         currentTimeMs.addAndGet(6_000L)
         discordShouldRateLimit = false
         val thirdKey = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/ghi789/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/ghi789/maxresdefault.jpg",
             credentials = creds,
         )
         assertEquals("mp:external/from_discord_after_cooldown", thirdKey)
@@ -254,7 +254,7 @@ class ExternalAssetResolverTest {
         )
 
         val key = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
             credentials = creds,
         )
         assertEquals("mp:external/from_app2", key)
@@ -298,7 +298,7 @@ class ExternalAssetResolverTest {
 
         // Both credentials rate limited -> Cloudflare fallback.
         val key = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
             credentials = creds,
         )
         assertEquals("mp:external/from_cloudflare", key)
@@ -394,7 +394,7 @@ class ExternalAssetResolverTest {
         )
 
         val key = resolver.resolve(
-            imageUrl = "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+            imageUrl = "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
             credentials = emptyList(),
         )
         assertEquals("mp:external/from_cloudflare_no_auth", key)
@@ -407,10 +407,10 @@ class ExternalAssetResolverTest {
     @Test
     fun `canonical worker response with embedded source url is preserved`() = runTest {
         // This is the actual response shape from https://kizzy-api.cjjdxhdjd.workers.dev/image:
-        // {"id":"mp:external/<id>/https/i.ytimg.com/vi/<id>/hqdefault.jpg"}
+        // {"id":"mp:external/<id>/https/i.ytimg.com/vi/<id>/maxresdefault.jpg"}
         // Discord's media proxy needs the URL suffix, so it must not be rejected.
-        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
-        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
+        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
         val cloudflareCalls = AtomicInteger(0)
 
         val client = createTestClient { url, _ ->
@@ -441,8 +441,8 @@ class ExternalAssetResolverTest {
 
     @Test
     fun `discord external asset path is normalized to canonical mp key`() = runTest {
-        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
-        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+        val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
+        val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
 
         val client = createTestClient { url, _ ->
             when {

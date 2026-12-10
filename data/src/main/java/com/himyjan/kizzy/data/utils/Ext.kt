@@ -20,6 +20,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
 import android.util.DisplayMetrics
 import androidx.core.app.ShareCompat
@@ -282,11 +283,29 @@ fun Bitmap?.toFile(
 fun Bitmap.scaleToMaxDimension(maxDimension: Int): Bitmap {
     if (maxDimension <= 0) return this
     val largest = maxOf(width, height)
-    if (largest <= maxDimension || largest <= 0) return this
+    if (largest <= maxDimension || largest <= 0) {
+        // Already within limits — still pad to square so Discord doesn't crop non-square art
+        return padToSquare(this)
+    }
     val scale = maxDimension.toFloat() / largest
     val newWidth = (width * scale).toInt().coerceAtLeast(1)
     val newHeight = (height * scale).toInt().coerceAtLeast(1)
-    return scale(newWidth, newHeight)
+    val scaled = scale(newWidth, newHeight)
+    return padToSquare(scaled)
+}
+
+/** Pads [bitmap] to a square with transparent background, centered. Prevents Discord from
+ * center-cropping non-square cover art when displaying as large_image. */
+private fun Bitmap.padToSquare(bitmap: Bitmap): Bitmap {
+    val size = maxOf(bitmap.width, bitmap.height)
+    if (bitmap.width == size && bitmap.height == size) return bitmap
+    val square = Bitmap.createBitmap(size, size, bitmap.config ?: Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(square)
+    canvas.drawColor(Color.TRANSPARENT)
+    val offsetX = (size - bitmap.width) / 2
+    val offsetY = (size - bitmap.height) / 2
+    canvas.drawBitmap(bitmap, offsetX.toFloat(), offsetY.toFloat(), null)
+    return square
 }
 
 /** Queries [ApplicationInfo] with metadata flags for [packageName]. */

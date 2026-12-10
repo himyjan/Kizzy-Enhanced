@@ -55,7 +55,7 @@ class KizzyRepositoryImplTest {
         )
 
         // Relaxed mock returns null for unresolved calls -> getImage returns null.
-        val result = repo.getImage("https://i.ytimg.com/vi/dIbUTKRoWMY/hqdefault.jpg")
+        val result = repo.getImage("https://i.ytimg.com/vi/dIbUTKRoWMY/maxresdefault.jpg")
         assertNull(result)
     }
 

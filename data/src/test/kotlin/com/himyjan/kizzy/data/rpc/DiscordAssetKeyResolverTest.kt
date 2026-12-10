@@ -51,14 +51,14 @@ class DiscordAssetKeyResolverTest {
 
             // The URL is sent to the worker to obtain a signed Discord key, but no
             // image bytes are uploaded from the device (/upload must not be called).
-            val result = resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+            val result = resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg")
 
             assertEquals("mp:external/XA2QVw1Eibvqby-TykaNzgn3V6lZy6wE0KhVycnC0Dc", result)
             assertEquals(1, externalKeyCalls)
             assertEquals(0, uploadCalls)
 
             // Cached: no additional worker call on the next tick.
-            assertEquals(result, resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"))
+            assertEquals(result, resolver.resolve("https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"))
             assertEquals(1, externalKeyCalls)
         }
     }
@@ -132,8 +132,8 @@ class DiscordAssetKeyResolverTest {
     @Test
     fun resolveAcceptsCanonicalKeyWithEmbeddedSourceUrl() {
         runBlocking {
-            val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
-            val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg"
+            val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
+            val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
             var externalKeyCalls = 0
 
             val resolver = DiscordAssetKeyResolver(
