@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +52,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -101,6 +103,7 @@ import com.himyjan.kizzy.ui.theme.FoldingUiState
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.RpcField
 import com.himyjan.kizzy.ui.components.SwitchBar
+import com.himyjan.kizzy.ui.components.dialog.SingleChoiceItem
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -384,6 +387,8 @@ private fun RpcTextFieldsColumn(
     val isCustomRpcEnabled = targetInstanceId in activeInstances
     var showLargeCoverArtPreview by remember { mutableStateOf(uiState.showLargeCoverArt) }
     var showSmallCoverArtPreview by remember { mutableStateOf(uiState.showSmallCoverArt) }
+    var showCopyPicker by remember { mutableStateOf(false) }
+    val presenceConfigs by rpcManager.presenceConfigs.collectAsState()
 
     LaunchedEffect(Unit) {
         rpcManager.refreshFromServices()
@@ -1323,14 +1328,7 @@ private fun RpcTextFieldsColumn(
                 // ===== Copy Current RPC =====
                 item {
                     androidx.compose.material3.OutlinedButton(
-                        onClick = {
-                            val mediaCfg = rpcManager.presenceConfigs.value["media_rpc"]
-                            val manualCfg = rpcManager.presenceConfigs.value["manual_rpc"]
-                            val source = mediaCfg ?: manualCfg
-                            if (source != null) {
-                                onEvent(UiEvent.SetFieldsFromConfig(source))
-                            }
-                        },
+                        onClick = { showCopyPicker = true },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     ) {
                         Row(
@@ -1571,6 +1569,77 @@ private fun RpcTextFieldsColumn(
             pickSmallImage = { pickSmallCoverArt.launch(it) },
         )
     }
+
+    if (showCopyPicker) {
+        CopyRpcPickerDialog(
+            configs = presenceConfigs,
+            onDismiss = { showCopyPicker = false },
+            onSelected = { onEvent(UiEvent.SetFieldsFromConfig(it)) },
+        )
+    }
+}
+
+/** Picker for copying any RPC config that is currently being shown into this editor. */
+@Composable
+private fun CopyRpcPickerDialog(
+    configs: Map<String, RpcConfig>,
+    onDismiss: () -> Unit,
+    onSelected: (RpcConfig) -> Unit,
+) {
+    val context = LocalContext.current
+    val instances = Prefs.getHomeRpcInstances()
+    val sorted = configs.toList().sortedBy { (id, _) ->
+        val index = instances.indexOfFirst { it.id == id }
+        if (index >= 0) index else Int.MAX_VALUE
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        },
+        title = { Text(text = stringResource(R.string.copy_to_custom_rpc)) },
+        text = {
+            if (sorted.isEmpty()) {
+                Text(text = stringResource(R.string.copy_to_custom_rpc_no_presence))
+            } else {
+                LazyColumn {
+                    items(sorted, key = { it.first }) { (id, config) ->
+                        val label = instances.firstOrNull { it.id == id }
+                            ?.displayLabel(context)
+                            ?: config.name.ifBlank { id }
+                        val subtitle = buildString {
+                            if (config.name.isNotBlank() && config.name != label) append(config.name)
+                            if (config.details.isNotBlank()) {
+                                if (isNotBlank()) append(" • ")
+                                append(config.details)
+                            }
+                            if (config.state.isNotBlank()) {
+                                if (isNotBlank()) append(" • ")
+                                append(config.state)
+                            }
+                        }
+                        Column {
+                            SingleChoiceItem(text = label, selected = false) {
+                                onDismiss()
+                                onSelected(config)
+                            }
+                            if (subtitle.isNotBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 52.dp, bottom = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Preview
