@@ -31,6 +31,8 @@ import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.TemplateKeys
 import com.himyjan.kizzy.data.rpc.TemplateProcessor
+import com.himyjan.kizzy.data.rpc.resolvedPresenceTextOr
+import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
@@ -138,6 +140,8 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var lastHadPresence: Boolean = false
     /** Last battery level included in a sent presence, used to debounce {{battery}} template updates. */
     private var lastBatteryLevelForPresence: Int? = null
+    /** Last rendered lyric line included in a sent presence, used to debounce {{lyrics}} template updates. */
+    private var lastLyricLineForPresence: String? = null
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
     private var currentMediaPositionMs: Long = 0L
@@ -690,6 +694,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST)
         val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
         val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
+        val showLyrics = manualPref(Prefs.MANUAL_RPC_SHOW_LYRICS, false)
 
         if (richMediaInfo != null &&
             manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false) &&
@@ -1049,9 +1054,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
         lastSentPresenceKey = presenceKey
         lastHadPresence = true
-        // Remember the battery level that was included in this presence send so that
-        // subsequent {{battery}} template updates within a short interval are debounced.
+        // Remember the battery level and lyric line included in this presence send so
+        // that subsequent {{battery}} / {{lyrics}} template updates within a short
+        // interval are debounced by the presence key comparison above.
         lastBatteryLevelForPresence = currentBatteryLevel()
+        lastLyricLineForPresence = LiveLyricsHolder.state.value.lyricLine
 
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
@@ -1247,13 +1254,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         null
     }
 
-    private fun resolveTemplateValue(result: String?, fallback: String?): String? {
-        val resolved = result?.trim()
-        if (resolved == null || resolved.isEmpty() || resolved.startsWith("{")) {
-            return fallback
-        }
-        return resolved
-    }
+    private fun resolveTemplateValue(result: String?, fallback: String?): String? =
+        result.resolvedPresenceTextOr(fallback)
 
     override fun onDestroy() {
         AppUtils.unregisterRpcService(this)

@@ -31,6 +31,8 @@ object TemplateKeys {
     const val APP_NAME = "{{app_name}}"
     const val BATTERY = "{{battery}}"
     const val PLAYBACK = "{{playback}}"
+    /** Current lyric line from the active media session or lyrics provider. */
+    const val LYRICS = "{{lyrics}}"
 }
 
 /**
@@ -44,6 +46,8 @@ class TemplateProcessor(
     private val detectedAppInfo: CommonRpc? = null,
     private val batteryLevel: Int? = null,
     private val playbackState: Int? = null,
+    /** Current lyric line, if any. Only substituted when [TemplateKeys.LYRICS] appears in the template. */
+    private val lyricLine: String? = null,
 ) {
     private val unresolvedMediaOrAppTokenRegex = Regex("""\{\{(media|app)_[^}]+\}\}""")
 
@@ -79,12 +83,30 @@ class TemplateProcessor(
                 )
                 .replace(TemplateKeys.APP_NAME, appName)
         } else if (detectedAppInfo != null) {
+            // App-detection context has no media session. Media tokens are intentionally
+            // left for the generic strip below instead of being mapped to app fields:
+            // a media-specific template should fall back to the app's own details/state
+            // rather than display misleading values.
             result = result.replace(TemplateKeys.APP_NAME, detectedAppInfo.name)
         }
 
         batteryLevel?.let { level ->
             result = result.replace(TemplateKeys.BATTERY, "$level%")
         }
+        // Substitute {{lyrics}} with the current lyric line when available.
+        // Unlike other tokens, lyrics are left as-is when blank so callers can
+        // decide their own fallback (empty string, track title, etc.).
+        lyricLine?.let { line ->
+            val cleaned = line
+                .lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString(" · ")
+            if (cleaned.isNotEmpty()) {
+                result = result.replace(TemplateKeys.LYRICS, cleaned)
+            }
+        }
+
         result = result.replace(TemplateKeys.PLAYBACK, playbackSymbol())
 
         result = result.replace(unresolvedMediaOrAppTokenRegex, "")
@@ -109,4 +131,20 @@ class TemplateProcessor(
         PlaybackState.STATE_PAUSED -> "⏸"
         else -> ""
     }
+}
+
+/** Separators that can remain when every substituted metadata field was blank. */
+private val PRESENCE_SEPARATOR_REGEX = Regex("[\\s\\-–—•|·:]+")
+
+/**
+ * Treats blank, separator-only, or still-tokenized template output as unresolved so callers
+ * can fall back to real presence text instead of showing stray punctuation like " – " on
+ * Discord. Kept as a pure top-level function so it can be unit tested without an Android
+ * service or a media session.
+ */
+fun String?.resolvedPresenceTextOr(fallback: String?): String? {
+    val resolved = this?.trim()
+    if (resolved.isNullOrEmpty() || resolved.startsWith("{")) return fallback
+    if (resolved.replace(PRESENCE_SEPARATOR_REGEX, "").isEmpty()) return fallback
+    return resolved
 }

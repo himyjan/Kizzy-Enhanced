@@ -18,7 +18,7 @@ An advanced, template-driven Rich Presence that combines rich-media detection wi
 - Falls back to closing the RPC when neither context is active.
 
 ### Template processing
-`TemplateProcessor` evaluates placeholders such as `{{app_name}}`, `{{media_title}}`, `{{media_artist}}`, `{{battery}}`, `{{playback_state}}`, etc., against the current context. Each of name / details / state has its own configurable template key.
+`TemplateProcessor` evaluates placeholders such as `{{app_name}}`, `{{media_title}}`, `{{media_artist}}`, `{{battery}}`, `{{playback}}`, etc., against the current context. Each of name / details / state has its own configurable template key.
 
 ### Timestamp modes
 | Mode | Behavior |

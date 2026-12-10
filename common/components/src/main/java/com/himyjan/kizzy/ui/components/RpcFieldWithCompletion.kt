@@ -58,7 +58,6 @@ import com.himyjan.kizzy.resources.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
-private val TEMPLATE_REGEX = Regex("\\{\\{[^{}]*\\}\\}")
 private val WORD_REGEX = Regex("\\w+$")
 private const val MAX_COMPLETION_LIST_HEIGHT_DP = 250f
 private const val SINGLE_COMPLETION_ITEM_HEIGHT_DP = 62.5f
