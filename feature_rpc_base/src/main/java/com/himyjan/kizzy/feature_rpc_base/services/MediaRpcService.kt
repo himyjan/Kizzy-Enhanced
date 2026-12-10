@@ -36,6 +36,7 @@ import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
+import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -88,8 +89,12 @@ import kotlinx.serialization.json.Json
 
 private const val MEDIA_RPC = "MediaRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
-private val MAX_RPC_IDLE_INTERVAL: Duration = 1_000.milliseconds
-private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.seconds
+/** Idle refresh window: one presence per ~14.5s per instance when nothing changed. */
+private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
+/** Progress bar cadence while a track is playing — no presence send / wake lock involved. */
+private val NOTIFICATION_TIMELINE_INTERVAL: Duration = 2.seconds
+/** Guard so presence-driven notification calls can't post more often than the timeline. */
+private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.5.seconds
 private val TIMELINE_JUMP_TOLERANCE: Duration = 3.seconds
 private val WAKELOCK_LEASE_DURATION: Duration = 10.seconds
 private val SCROBBLE_RETRY_BACKOFF: Duration = 60.seconds
@@ -264,6 +269,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
     private val presenceUpdateMutex = Mutex()
     private var timelineJob: Job? = null
+    private var notificationTimelineJob: Job? = null
     private var appDetectionJob: Job? = null
     private var sessionDebounceJob: Job? = null
     private var sessionApplyJob: Job? = null
@@ -284,7 +290,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
     private var currentMediaPositionMs: Long = 0
-    private var lastSentProgressSec: Int = -1
 
     private val mediaControllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
@@ -592,6 +597,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
     private fun startTimelineUpdates() {
         stopTimelineUpdates()
+        // Presence refresh is slow and idle-aware: one send per ~14.5s when nothing changed.
         timelineJob = serviceScope.launch {
             while (isActive) {
                 delay(MAX_RPC_IDLE_INTERVAL)
@@ -602,11 +608,28 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
             }
         }
+        // Notification progress runs independently and cheaply (no wake lock, no network,
+        // no Discord send) so the bar keeps advancing every 2s without draining battery.
+        startNotificationTimeline()
+    }
+
+    private fun startNotificationTimeline() {
+        if (notificationTimelineJob?.isActive == true) return
+        notificationTimelineJob = serviceScope.launch {
+            while (isActive) {
+                delay(NOTIFICATION_TIMELINE_INTERVAL)
+                if (!isPaused && kizzyRPC?.isRpcRunning() == true) {
+                    updateNotificationPauseButton()
+                }
+            }
+        }
     }
 
     private fun stopTimelineUpdates() {
         timelineJob?.cancel()
         timelineJob = null
+        notificationTimelineJob?.cancel()
+        notificationTimelineJob = null
     }
 
     private fun startAppDetectionCoroutine() {
@@ -1182,12 +1205,15 @@ class MediaRpcService : Service(), RpcTargetHost {
             val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
                 (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
 
+            // Playback progress is intentionally NOT a "meaningful change": Discord advances
+            // the timeline itself from the start/st timestamps. Treating per-second progress
+            // as a change forced a presence + notification + wake lock every second. Large
+            // timeline jumps are handled explicitly by timelineJumped/endOffsetJumped below.
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
                 currentLargeImageUrl != lastSentLargeImageUrl ||
-                currentSmallImageUrl != lastSentSmallImageUrl ||
-                currentMediaProgressSec != lastSentProgressSec
+                currentSmallImageUrl != lastSentSmallImageUrl
 
             val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
             if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
@@ -1276,7 +1302,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentLargeImageUrl = currentLargeImageUrl
             lastSentSmallImageUrl = currentSmallImageUrl
             lastSentPackageName = playingPkg
-            lastSentProgressSec = currentMediaProgressSec
             lastPresenceUpdateTime = System.currentTimeMillis()
         } finally {
             if (BuildConfig.DEBUG) Trace.endSection()
@@ -1346,6 +1371,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         val showCoverArtGlobal = !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
         val showChannelIcon = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, false)
+        val showLyrics = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_LYRICS, false)
 
         val resolvedLargeImageUrl = if (showCoverArtGlobal && showCoverArt) {
             playingMedia.largeImage?.resolveImage(kizzyRepository, this@MediaRpcService)
@@ -1391,6 +1417,23 @@ class MediaRpcService : Service(), RpcTargetHost {
             .joinToString(" • ")
             .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
+
+        // When {{lyrics}} is enabled, append the current lyric line to details so it
+        // appears in the presence. Falls back to showing nothing when no lyrics are
+        // available; never leaks literal "{{lyrics}}" to Discord.
+        val resolvedLyric = if (showLyrics) {
+            LiveLyricsHolder.state.value.lyricLine
+                ?.lineSequence()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.joinToString(" · ")
+                ?.takeIf { it.isNotEmpty() }
+        } else null
+        val rpcDetailsWithLyrics = if (resolvedLyric != null && resolvedLyric.isNotEmpty()) {
+            "$rpcSongTitle · $resolvedLyric"
+        } else {
+            rpcSongTitle
+        }
 
         val songLink = YouTubeResolver.primaryMediaUrl(
             playingMedia.mediaUrl,
@@ -1574,16 +1617,24 @@ class MediaRpcService : Service(), RpcTargetHost {
             basePosition
         }
 
+        // Quantize the visible position to the 2s timeline cadence so the signature only
+        // changes when the progress bar is actually due to move.
+        val displayPosition = if (!isPaused && lastPresenceUpdateTime > 0L) {
+            val bucketed = (livePosition.inWholeSeconds / 2 * 2).seconds
+            if (totalDuration > Duration.ZERO) bucketed.coerceAtMost(totalDuration) else bucketed
+        } else {
+            livePosition
+        }
         val parts = buildList {
             currentMediaArtist?.takeIf { it.isNotBlank() }?.let { add(it) }
             if (totalDuration > Duration.ZERO) {
-                val currentStr = formatDuration(livePosition)
+                val currentStr = formatDuration(displayPosition)
                 val totalStr = formatDuration(totalDuration)
                 add("$currentStr / $totalStr")
             }
         }
         val content = parts.joinToString(" · ").ifEmpty { getString(R.string.rich_presence_active) }
-        val signature = "$title|$content|$isPaused|${livePosition.inWholeSeconds}"
+        val signature = "$title|$content|$isPaused|${displayPosition.inWholeSeconds}"
         if (!force && signature == lastNotificationSignature) return
 
         lastNotificationUpdateTime = now
@@ -1593,7 +1644,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             title = title,
             content = content,
             coverArt = currentMediaCoverArt,
-            progress = livePosition,
+            progress = displayPosition,
             duration = totalDuration,
             paused = isPaused,
         )
