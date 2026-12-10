@@ -1406,8 +1406,18 @@ class MediaRpcService : Service(), RpcTargetHost {
             playingMedia.albumUrl,
             playingMedia.playlistUrl,
         )
-        val smallUrl = playingMedia.smallImageChannelUrl
-            ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
+        // When the channel avatar is displayed as the small image, its click target must be
+        // the channel page itself. smallImageChannelUrl can hold the avatar image URL when
+        // no artist/channel page was resolved, so prefer the explicit channel fields.
+        val smallUrl = if (showChannelIcon) {
+            playingMedia.channelUrl?.takeIf { it.isNotBlank() }
+                ?: playingMedia.stateUrl?.takeIf { it.isNotBlank() }
+                ?: playingMedia.smallImageChannelUrl
+                ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
+        } else {
+            playingMedia.smallImageChannelUrl
+                ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
+        }
         val finalLargeUrl = largeUrl ?: smallUrl
 
         val resolvedStartOffset: Duration? = if (enableTimestamps && !isPaused) {
