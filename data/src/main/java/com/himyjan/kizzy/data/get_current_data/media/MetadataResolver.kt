@@ -2084,6 +2084,7 @@ class MetadataResolver @Inject constructor(
 
             "bandcamp" in pkg || sourceUrl?.contains("bandcamp.com", ignoreCase = true) == true ->
                 bandcampArtistUrl(sourceUrl)
+                    ?: buildDirectBandcampProfileUrl(metadata)
 
             MediaServiceResolver.isYouTube(packageName) ||
                 "youtube" in pkg || "ymusic" in pkg || "simpmusic" in pkg ||
@@ -2107,6 +2108,38 @@ class MetadataResolver @Inject constructor(
 
             "kkbox" in pkg || sourceUrl?.contains("kkbox.com", ignoreCase = true) == true ->
                 buildDirectKkboxProfileUrl(metadata)
+
+            "amazon" in pkg || sourceUrl?.contains("music.amazon", ignoreCase = true) == true ->
+                buildDirectAmazonMusicProfileUrl(metadata)
+
+            "line" in pkg || sourceUrl?.contains("music.line.me", ignoreCase = true) == true ||
+                "line-music" in pkg || sourceUrl?.contains("line.me", ignoreCase = true) == true ->
+                buildDirectLineMusicProfileUrl(metadata)
+
+            "qobuz" in pkg || sourceUrl?.contains("qobuz.com", ignoreCase = true) == true ->
+                buildDirectQobuzProfileUrl(metadata)
+
+            "anghami" in pkg || sourceUrl?.contains("anghami.com", ignoreCase = true) == true ->
+                buildDirectAnghamiProfileUrl(metadata)
+
+            "melon" in pkg || sourceUrl?.contains("melon.com", ignoreCase = true) == true ->
+                buildDirectMelonProfileUrl(metadata)
+
+            "genie" in pkg || sourceUrl?.contains("genie.co.kr", ignoreCase = true) == true ->
+                buildDirectGenieProfileUrl(metadata)
+
+            "flo" in pkg || sourceUrl?.contains("music-flo", ignoreCase = true) == true ||
+                sourceUrl?.contains("flo-music.co.kr", ignoreCase = true) == true ->
+                buildDirectFloProfileUrl(metadata)
+
+            "bugs" in pkg || sourceUrl?.contains("bugs.co.kr", ignoreCase = true) == true ->
+                buildDirectBugsProfileUrl(metadata)
+
+            "vibe" in pkg || sourceUrl?.contains("vibe.naver.com", ignoreCase = true) == true ->
+                buildDirectVibeProfileUrl(metadata)
+
+            "awa" in pkg || sourceUrl?.contains("awa.fm", ignoreCase = true) == true ->
+                buildDirectAwaProfileUrl(metadata)
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl)
@@ -2349,6 +2382,83 @@ class MetadataResolver @Inject constructor(
         if (artist.isBlank()) return null
         val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
         return "https://listen.tidal.com/search?query=$encodedArtist"
+    }
+
+    private fun buildDirectBandcampProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://bandcamp.com/search?q=$encodedArtist"
+    }
+
+    private fun buildDirectAmazonMusicProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://music.amazon.com/search/$encodedArtist"
+    }
+
+    private fun buildDirectLineMusicProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://music.line.me/search?keyword=$encodedArtist"
+    }
+
+    private fun buildDirectQobuzProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.qobuz.com/search?query=$encodedArtist"
+    }
+
+    private fun buildDirectAnghamiProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://anghami.com/search?type=artists&q=$encodedArtist"
+    }
+
+    private fun buildDirectMelonProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.melon.com/search/total/index?q=$encodedArtist"
+    }
+
+    private fun buildDirectGenieProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.genie.co.kr/search/searchMain?query=$encodedArtist"
+    }
+
+    private fun buildDirectFloProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.music-flo.com/search?query=$encodedArtist"
+    }
+
+    private fun buildDirectBugsProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://music.bugs.co.kr/search/integrated?q=$encodedArtist"
+    }
+
+    private fun buildDirectVibeProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://vibe.naver.com/search?query=$encodedArtist"
+    }
+
+    private fun buildDirectAwaProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://awa.fm/search?query=$encodedArtist"
     }
 
     private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
