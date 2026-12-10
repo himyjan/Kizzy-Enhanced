@@ -2080,6 +2080,7 @@ class MetadataResolver @Inject constructor(
 
             "spotify" in pkg || sourceUrl?.contains("spotify.com", ignoreCase = true) == true ->
                 spotifyArtistUrl(sourceUrl)
+                    ?: buildDirectSpotifyProfileUrl(metadata)
 
             "bandcamp" in pkg || sourceUrl?.contains("bandcamp.com", ignoreCase = true) == true ->
                 bandcampArtistUrl(sourceUrl)
@@ -2098,9 +2099,14 @@ class MetadataResolver @Inject constructor(
 
             "deezer" in pkg || sourceUrl?.contains("deezer.com", ignoreCase = true) == true ->
                 extractSlugAfterKey(sourceUrl, "deezer.com", "artist", "https://www.deezer.com/artist/")
+                    ?: buildDirectDeezerProfileUrl(metadata)
 
             "apple" in pkg || sourceUrl?.contains("music.apple.com", ignoreCase = true) == true ->
                 appleMusicArtistUrl(sourceUrl)
+                    ?: buildDirectAppleMusicProfileUrl(metadata)
+
+            "kkbox" in pkg || sourceUrl?.contains("kkbox.com", ignoreCase = true) == true ->
+                buildDirectKkboxProfileUrl(metadata)
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl)
@@ -2111,6 +2117,7 @@ class MetadataResolver @Inject constructor(
 
             "tidal" in pkg || sourceUrl?.contains("tidal.com", ignoreCase = true) == true ->
                 extractSlugAfterKey(sourceUrl, "tidal.com", "artist", "https://tidal.com/artist/")
+                    ?: buildDirectTidalProfileUrl(metadata)
 
             else -> extractGenericHostProfileUrl(sourceUrl)
         }
@@ -2307,6 +2314,41 @@ class MetadataResolver @Inject constructor(
         val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null
         val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name())
         return "https://streetvoice.com/$encodedArtist"
+    }
+
+    private fun buildDirectSpotifyProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://open.spotify.com/search/$encodedArtist"
+    }
+
+    private fun buildDirectAppleMusicProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://music.apple.com/us/search?term=$encodedArtist"
+    }
+
+    private fun buildDirectDeezerProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.deezer.com/search/$encodedArtist"
+    }
+
+    private fun buildDirectKkboxProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://www.kkbox.com/search?query=$encodedArtist"
+    }
+
+    private fun buildDirectTidalProfileUrl(metadata: MediaMetadata): String? {
+        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null
+        if (artist.isBlank()) return null
+        val encodedArtist = URLEncoder.encode(artist, StandardCharsets.UTF_8.name())
+        return "https://listen.tidal.com/search?query=$encodedArtist"
     }
 
     private fun buildDirectSongUrl(metadata: MediaMetadata): String? {
