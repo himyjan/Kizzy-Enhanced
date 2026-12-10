@@ -58,8 +58,12 @@ object MediaMetadataReader {
         // triggers a Bundle ClassCastException warning on every lookup even when caught.
         if (isLikelyNumericKey(key)) return null
 
+        // Check keySet() rather than containsKey(): both work on real MediaMetadata, but on
+        // MockK relaxed mocks containsKey() returns false for every key while keySet() returns
+        // the explicitly stubbed entries. Skipping absent keys prevents getText() from returning
+        // mock CharSequence objects for keys that were never set.
         val hasKey = try {
-            metadata.containsKey(key)
+            metadata.keySet().contains(key)
         } catch (_: Exception) {
             return null
         }
