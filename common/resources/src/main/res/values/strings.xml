@@ -338,6 +338,8 @@
     <string name="show_channel_icon">Show Channel Icon</string>
     <string name="show_channel_icon_desc">Show the video or channel avatar as the small image for single-channel media.</string>
     <string name="show_playback_state">Show Playback State</string>
+    <string name="show_lyrics">Show Lyrics</string>
+    <string name="show_lyrics_desc">Display the current lyric line from the playing track in the presence text.</string>
     <string name="show_song_as_title">Show Song as Title</string>
     <string name="show_app_name_in_details">Show App Name in Details</string>
     <string name="show_app_name_in_details_desc">Append " • app name" to the second details line of Media RPC.</string>
