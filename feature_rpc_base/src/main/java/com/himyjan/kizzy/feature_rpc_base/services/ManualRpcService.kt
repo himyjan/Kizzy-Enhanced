@@ -136,6 +136,8 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var isMediaSessionActive = false
     private var lastSentPresenceKey: List<String?>? = null
     private var lastHadPresence: Boolean = false
+    /** Last battery level included in a sent presence, used to debounce {{battery}} template updates. */
+    private var lastBatteryLevelForPresence: Int? = null
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
     private var currentMediaPositionMs: Long = 0L
@@ -913,11 +915,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         val customAppId = manualPref(Prefs.MANUAL_RPC_APPLICATION_ID, "")
 
         val presenceKey = listOf(
-            finalName,
-            finalDetails,
-            finalState,
-            currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
-            currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
+            finalName?.replace(Regex("\\b\\d+%\\b"), "{{battery}}"),
+            finalDetails?.replace(Regex("\\b\\d+%\\b"), "{{battery}}"),
+            finalState?.replace(Regex("\\b\\d+%\\b"), "{{battery}}"),
+            currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText?.replace(Regex("\\b\\d+%\\b"), "{{battery}}"),
+            currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText?.replace(Regex("\\b\\d+%\\b"), "{{battery}}"),
             finalLargeImage?.toUrlString() ?: finalLargeImage?.toString(),
             finalSmallImage?.toUrlString() ?: finalSmallImage?.toString(),
             finalSmallImageChannelUrl,
@@ -1047,6 +1049,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
         lastSentPresenceKey = presenceKey
         lastHadPresence = true
+        // Remember the battery level that was included in this presence send so that
+        // subsequent {{battery}} template updates within a short interval are debounced.
+        lastBatteryLevelForPresence = currentBatteryLevel()
 
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
