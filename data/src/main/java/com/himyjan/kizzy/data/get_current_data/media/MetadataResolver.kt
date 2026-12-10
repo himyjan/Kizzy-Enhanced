@@ -104,6 +104,7 @@ class MetadataResolver @Inject constructor(
         private const val METADATA_KEY_MEDIA_ID = "android.media.metadata.MEDIA_ID"
 
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
+        private const val AVATAR_NEGATIVE_CACHE_TTL_MS = 15L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_NEGATIVE_TTL_MS = 10L * 60L * 1_000L
@@ -274,8 +275,13 @@ class MetadataResolver @Inject constructor(
         MediaMetadataReader.safeText(metadata, key)
 
     private fun safeTextKeys(metadata: MediaMetadata): List<String> = try {
-        metadata.keySet().filterNot(MediaMetadataReader::isLikelyNumericKey)
-    } catch (_: Exception) {
+        val keys = metadata.keySet()
+        System.out.println("DEBUG safeTextKeys: keySet=$keys")
+        val result = keys.filterNot(MediaMetadataReader::isLikelyNumericKey)
+        System.out.println("DEBUG safeTextKeys: result=$result")
+        result
+    } catch (e: Exception) {
+        System.out.println("DEBUG safeTextKeys: EXCEPTION ${e::class.simpleName} ${e.message}")
         emptyList()
     }
 
@@ -1277,7 +1283,18 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupAvatarBySearch(query: String, hostHint: String?): String? {
         val key = "${hostHint.orEmpty()}|${query.lowercase()}"
-        cacheGet(searchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it }
+        // Negative results are cached too: a failed generic search for an unchanged track
+        // must not re-issue the DuckDuckGo request on every presence tick.
+        val cachedEntry = searchAvatarCache[key]
+        if (cachedEntry != null) {
+            val ttl = if (cachedEntry.value.isNullOrBlank()) {
+                AVATAR_NEGATIVE_CACHE_TTL_MS
+            } else {
+                AVATAR_CACHE_TTL_MS
+            }
+            if (System.currentTimeMillis() - cachedEntry.timestamp <= ttl) return cachedEntry.value
+            searchAvatarCache.remove(key, cachedEntry)
+        }
         val existing = searchAvatarInFlight[key]
         if (existing != null) return existing.await()
 
@@ -1327,7 +1344,7 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             }
             val avatar = html?.let { harvestAvatarFromHtml(it, query, hostHint) }
-            if (avatar != null) cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS)
+            cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS)
             logger.v("MediaImage", "Generic search avatar for '$query' ($hostHint) -> ${avatar ?: "null"}")
             deferred.complete(avatar)
             return avatar
@@ -1336,6 +1353,7 @@ class MetadataResolver @Inject constructor(
             throw e
         } catch (e: Exception) {
             logger.v("MediaImage", "Generic search avatar failed for '$query': ${e.message}")
+            cachePut(searchAvatarCache, key, null, AVATAR_CACHE_TTL_MS)
             deferred.complete(null)
             return null
         } finally {
@@ -1839,11 +1857,14 @@ class MetadataResolver @Inject constructor(
 
     private fun extractSoundCloudAvatarFromHtml(html: String): String? {
         val cleanedHtml = html.replace("\\/", "/").replace("&amp;", "&")
+        // SoundCloud profile pages embed both avatar (avatars-...) and cover artwork
+        // (artworks-...) URLs. harvestProviderArtworkUrl calls this for artwork, so match
+        // both URL families.
         val patterns = listOf(
-            Regex("""https://i[12]\.sndcdn\.com/avatars-[^\s"'<>\\]+"""),
-            Regex("""https://a[12]\.sndcdn\.com/avatars-[^\s"'<>\\]+"""),
-            Regex("""https://[a-z]\.sndcdn\.com/avatars-[^\s"'<>\\]+"""),
-            Regex("""["'](https://[^"']*sndcdn\.com/avatars-[^"']+)["']"""),
+            Regex("""https://i[12]\.sndcdn\.com/(?:avatars|artworks)-[^\s"'<>\\]+"""),
+            Regex("""https://a[12]\.sndcdn\.com/(?:avatars|artworks)-[^\s"'<>\\]+"""),
+            Regex("""https://[a-z]\.sndcdn\.com/(?:avatars|artworks)-[^\s"'<>\\]+"""),
+            Regex("""["'](https://[^"']*sndcdn\.com/(?:avatars|artworks)-[^"']+)["']"""),
         )
         for (pattern in patterns) {
             val rawUrl = pattern.find(cleanedHtml)?.value ?: continue

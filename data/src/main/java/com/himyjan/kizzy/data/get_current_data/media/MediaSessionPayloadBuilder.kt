@@ -23,6 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Builds [ResolvedSession] payloads ([CommonRpc] and [RichMediaMetadata]) from active
@@ -51,6 +52,48 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val commonRpc: CommonRpc,
         val richMetadata: RichMediaMetadata,
     )
+
+    // Art resolution performs metadata reads and HTML scraping. Cache it per unchanged song
+    // so repeated presence ticks for the same track don't re-run that work every second.
+    private data class CachedArt<T>(val value: T, val timestamp: Long)
+
+    private val coverArtCache = ConcurrentHashMap<String, CachedArt<RpcImage?>>()
+    private val channelAvatarUrlCache = ConcurrentHashMap<String, CachedArt<String?>>()
+
+    private fun <T> peekArtCache(
+        cache: ConcurrentHashMap<String, CachedArt<T>>,
+        key: String,
+    ): CachedArt<T>? {
+        val entry = cache[key] ?: return null
+        val ttl = if (entry.value == null) NEGATIVE_ART_TTL_MS else ART_CACHE_TTL_MS
+        if (System.currentTimeMillis() - entry.timestamp > ttl) {
+            cache.remove(key, entry)
+            return null
+        }
+        return entry
+    }
+
+    private fun <T> putArtCache(
+        cache: ConcurrentHashMap<String, CachedArt<T>>,
+        key: String,
+        value: T,
+    ) {
+        if (cache.size >= MAX_ART_CACHE_ENTRIES) {
+            val now = System.currentTimeMillis()
+            cache.entries.removeIf { now - it.value.timestamp > ART_CACHE_TTL_MS }
+            while (cache.size >= MAX_ART_CACHE_ENTRIES) {
+                val oldest = cache.entries.minByOrNull { it.value.timestamp }?.key ?: break
+                cache.remove(oldest)
+            }
+        }
+        cache[key] = CachedArt(value, System.currentTimeMillis())
+    }
+
+    companion object {
+        private const val ART_CACHE_TTL_MS = 10L * 60L * 1_000L
+        private const val NEGATIVE_ART_TTL_MS = 15L * 1_000L
+        private const val MAX_ART_CACHE_ENTRIES = 128
+    }
 
     /** Maps a [PlaybackState] code to its corresponding Discord asset image. */
     fun playbackStateIcon(playbackState: Int?): RpcImage = when (playbackState) {
@@ -224,12 +267,20 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
+        val avatarCacheKey = "$pkg|$title|$author|$showChannelIcon"
         val channelAvatarUrl = if (showChannelIcon) {
-            metadataResolver.getChannelIconUrl(
-                metadata = metadata,
-                packageName = pkg,
-                extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl),
-            )
+            val cached = peekArtCache(channelAvatarUrlCache, avatarCacheKey)
+            if (cached != null) {
+                cached.value
+            } else {
+                val resolved = metadataResolver.getChannelIconUrl(
+                    metadata = metadata,
+                    packageName = pkg,
+                    extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl),
+                )
+                putArtCache(channelAvatarUrlCache, avatarCacheKey, resolved)
+                resolved
+            }
         } else {
             null
         }
@@ -416,7 +467,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null
         }
 
-        // Pass resolvedYouTubeVideoId so YouTube / Morphe thumbnails resolve immediately when available.
+        // Key excludes playback position/timestamps so an unchanged song reuses the result
+        // (including a negative result) instead of re-reading metadata every presence tick.
+        val cacheKey = "$pkg|$title|$resolvedYouTubeVideoId"
+        peekArtCache(coverArtCache, cacheKey)?.let { return it.value }
+
+        // Pass resolvedVideoId so YouTube / Morphe thumbnails resolve immediately when available.
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(
             metadata = metadata,
             packageName = pkg,
@@ -427,13 +483,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
             logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
-            return remoteCover
+        } else {
+            logger.v(
+                "MediaImage",
+                "'$title': no notification or YouTube remote cover URL for $pkg; omitting large image",
+            )
         }
-
-        logger.v(
-            "MediaImage",
-            "'$title': no notification or YouTube remote cover URL for $pkg; omitting large image",
-        )
-        return null
+        putArtCache(coverArtCache, cacheKey, remoteCover)
+        return remoteCover
     }
 }
