@@ -89,6 +89,9 @@ class TemplateProcessor(
 
         result = result.replace(unresolvedMediaOrAppTokenRegex, "")
         result = result.replace(TemplateKeys.BATTERY, "")
+        // Strip any remaining unresolved {{...}} tokens so literal placeholders never
+        // leak into the presence text shown on Discord.
+        result = result.replace(Regex("""\{\{[^}]*\}\}"""), "")
 
         return result
     }
