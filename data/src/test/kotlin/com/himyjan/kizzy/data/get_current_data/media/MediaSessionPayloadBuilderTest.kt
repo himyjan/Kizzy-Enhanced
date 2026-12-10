@@ -254,7 +254,7 @@ class MediaSessionPayloadBuilderTest {
     fun `resolveCoverArt uses remote cover URL and never embeds a bitmap`() = runTest {
         // The presence layer only accepts remote URLs / mp: keys — no image bytes
         // are decoded or uploaded from the device. getCoverArt() (bitmap) is legacy.
-        val remoteUrl = "https://i.ytimg.com/vi/embeddedtrack/hqdefault.jpg"
+        val remoteUrl = "https://i.ytimg.com/vi/embeddedtrack/maxresdefault.jpg"
         every { metadataResolver.getCoverArtUrl(any(), any()) } returns remoteUrl
         every { metadataResolver.getCoverArt(any()) } returns mockk<Bitmap>(relaxed = true)
 
@@ -280,7 +280,7 @@ class MediaSessionPayloadBuilderTest {
         // Streaming clients (YouTube Music) publish a public thumbnail URL in metadata.
         // It must be forwarded into the presence payload as a URL string — no Bitmap
         // decode or Cloudflare upload.
-        val remoteUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        val remoteUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
         every { metadataResolver.getCoverArtUrl(any(), any()) } returns remoteUrl
 
         val session = mockController(

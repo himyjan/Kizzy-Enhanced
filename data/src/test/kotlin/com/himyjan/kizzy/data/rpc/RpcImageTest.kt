@@ -26,7 +26,7 @@ class RpcImageTest {
 
     @Test
     fun externalImageResolvesHttpsUrlThroughRepository() = runTest {
-        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
         val assetKey = "mp:external/dQw4w9WgXcQ"
 
         coEvery { repository.getImage(url) } returns assetKey
@@ -39,7 +39,7 @@ class RpcImageTest {
 
     @Test
     fun externalImageReturnsNullWhenHttpsUrlResolutionFails() = runTest {
-        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
         coEvery { repository.getImage(url) } returns null
 
         val resolved = RpcImage.ExternalImage(url).resolveImage(repository)

@@ -57,7 +57,7 @@ class MediaRpcPresenceBenchmark {
     fun benchmarkMediaRpcCoverArtResolution(benchmarkState: BenchmarkState) {
         val coverArtUrls = listOf(
             "https://cdn2.steamgriddb.com/icon/56535b943d33605c7231405ac564d698/32/256x256.png",
-            "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
             "https://akstatic.streetvoice.com/profile_images/abc123.png",
         )
 

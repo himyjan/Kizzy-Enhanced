@@ -39,8 +39,8 @@ class KizzyRpcAssetTest {
     @Test
     fun `raw urls pass through and malformed keys are rejected`() {
         assertEquals(
-            "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg",
-            "https://i.ytimg.com/vi/dhEXZGQqsaI/hqdefault.jpg".safeDiscordAsset(),
+            "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg",
+            "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg".safeDiscordAsset(),
         )
         // An `https` asset id means the worker returned a malformed key, not an asset.
         assertNull("mp:external/https/example.com/image.png".safeDiscordAsset())
