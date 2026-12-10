@@ -43,6 +43,10 @@ object MediaMetadataReader {
         YOUTUBE_KEY_VIDEO_HEIGHT_PX,
         YOUTUBE_MEDIA_METADATA_VIDEO_WIDTH_PX,
         YOUTUBE_MEDIA_METADATA_VIDEO_HEIGHT_PX,
+        "android.media.extra.DOWNLOAD_STATUS",
+        "android.media.metadata.DOWNLOAD_STATUS",
+        "android.media.metadata.COMPILATION",
+        "android.media.metadata.ADVERTISEMENT",
     )
 
     /**
@@ -58,33 +62,13 @@ object MediaMetadataReader {
         // triggers a Bundle ClassCastException warning on every lookup even when caught.
         if (isLikelyNumericKey(key)) return null
 
-        // Check keySet() rather than containsKey(): both work on real MediaMetadata, but on
-        // MockK relaxed mocks containsKey() returns false for every key while keySet() returns
-        // the explicitly stubbed entries. Skipping absent keys prevents getText() from returning
-        // mock CharSequence objects for keys that were never set.
-        val hasKey = try {
-            metadata.keySet().contains(key)
-        } catch (_: Exception) {
-            return null
-        }
-        if (!hasKey) return null
-
         return try {
             // Prefer getString() first because standard string fields are typically stored as String.
+            // getString() already handles CharSequence/Spannable values via toString(), so a
+            // separate getText() fallback is unnecessary — and on relaxed MockK mocks it would
+            // return non-null mock objects for unstubbed keys.
             val str = metadata.getString(key)
-            if (str != null) {
-                val trimmed = str.trim()
-                if (trimmed.isNotEmpty()) return trimmed
-            }
-
-            // Fall back to getText() for Spannable / CharSequence metadata entries.
-            val text = metadata.getText(key)?.toString()
-            if (text != null) {
-                val trimmed = text.trim()
-                if (trimmed.isNotEmpty()) return trimmed
-            }
-
-            null
+            str?.trim()?.takeIf { it.isNotEmpty() }
         } catch (_: ClassCastException) {
             // Non-string bundle value (e.g., Long or Rating); treat as absent string.
             null
@@ -114,7 +98,9 @@ object MediaMetadataReader {
             lower.contains("duration") || lower.contains("_px") ||
             lower.contains("_pixels") || lower.contains("bitrate") ||
             lower.contains("sample_rate") || lower.contains("track_number") ||
-            lower.contains("disc_number") || lower.contains("year")
+            lower.contains("disc_number") || lower.contains("year") ||
+            lower.contains("download_status") || lower.contains("compilation") ||
+            lower.contains("advertisement") || lower.contains("folder_type")
     }
 
     /**

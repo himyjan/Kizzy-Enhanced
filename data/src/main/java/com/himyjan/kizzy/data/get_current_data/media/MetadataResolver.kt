@@ -138,12 +138,20 @@ class MetadataResolver @Inject constructor(
             "artists", "labels", "developers", "community", "charts", "popular",
             "genres", "account", "login", "signup", "download", "apps", "feed",
             "video", "watch", "ranking", "tag",
+            "images", "image", "sc-icons", "assets", "static", "css", "js", "dist",
+            "media", "icon", "icons", "img", "pics", "photos", "graphics", "artwork",
+            "avatars", "banners", "logos", "fonts", "mobile", "mobile-apps", "desktop",
+            "api", "widget", "player", "embed",
         )
 
         private val NON_MEDIA_SUBPAGE_SLUGS = setOf(
             "privacy", "terms", "terms-of-use", "cookies", "imprint",
             "legal", "help", "support", "about", "jobs", "press", "contact",
             "policy", "policies", "faq", "status", "download", "apps",
+            "images", "image", "sc-icons", "assets", "static", "css", "js", "dist",
+            "media", "icon", "icons", "img", "pics", "photos", "graphics", "artwork",
+            "avatars", "banners", "logos", "fonts", "mobile", "mobile-apps", "desktop",
+            "api", "widget", "player", "embed",
         )
 
         private val ARTIST_SEPARATORS = listOf(
@@ -1110,6 +1118,10 @@ class MetadataResolver @Inject constructor(
             .map { decodeUrlIfNeeded(it).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
 
+        val staticAssetExtensions = setOf(
+            "png", "jpg", "jpeg", "gif", "svg", "css", "js", "ico", "webp", "woff", "woff2", "ttf",
+        )
+
         for (candidate in matches) {
             if (!candidate.isUsableDirectUrl()) continue
             val uri = parseSafeUri(candidate) ?: continue
@@ -1119,6 +1131,8 @@ class MetadataResolver @Inject constructor(
             val trackSlug = segments[1].lowercase()
             if (creator.contains("sndcdn", ignoreCase = true)) continue
             if (creator in NON_PROFILE_SECTION_SLUGS) continue
+            val ext = trackSlug.substringAfterLast('.', "")
+            if (ext.isNotEmpty() && ext in staticAssetExtensions) continue
             if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
                 trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")
             ) {
@@ -1559,7 +1573,18 @@ class MetadataResolver @Inject constructor(
                 if (cached.isUsableDirectUrl()) return cached
             }
 
-            return profileUrl
+            val html = runCatching {
+                client.get(profileUrl) {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+            }.getOrNull()
+
+            val avatarUrl = html?.let { extractChannelIconUrlFromHtml(it, profileUrl) }
+            if (avatarUrl != null && avatarUrl.isUsableDirectUrl()) {
+                cachePut(channelIconCache, cacheKey, avatarUrl, AVATAR_CACHE_TTL_MS)
+                return avatarUrl
+            }
         }
 
         // Last resort: web search (DuckDuckGo etc.) for a channel avatar.
@@ -2238,6 +2263,11 @@ class MetadataResolver @Inject constructor(
         if (segments.singleOrNull() == "watch" &&
             uri.query?.contains(Regex("(^|&)v=")) == true
         ) {
+            return false
+        }
+        val lastSegment = segments.last()
+        val ext = lastSegment.substringAfterLast('.', "")
+        if (ext in setOf("png", "jpg", "jpeg", "gif", "webp", "svg")) {
             return false
         }
         return segments.any { it in NON_MEDIA_SUBPAGE_SLUGS } ||

@@ -105,7 +105,7 @@ class ExternalAssetResolver(
         if (trimmedUrl.contains("cdn.discordapp.com", ignoreCase = true) ||
             trimmedUrl.contains("media.discordapp.net", ignoreCase = true)
         ) {
-            return trimmedUrl
+            return null
         }
 
         val currentTime = nowMs()
