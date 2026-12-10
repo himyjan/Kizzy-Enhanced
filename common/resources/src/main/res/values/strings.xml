@@ -578,6 +578,8 @@
     <string name="apk_unknown_sources_error">Unable to open Unknown App Sources settings</string>
     <string name="auto_check_update">Auto Check for Update</string>
     <string name="auto_check_update_desc">Check for new app versions automatically on startup.</string>
+    <string name="update_open_play_store">Open in Play Store</string>
+    <string name="update_view_github_release">GitHub Release</string>
 
     <!-- Repository, legal, credits, and help links -->
     <string name="github_readme">README</string>
