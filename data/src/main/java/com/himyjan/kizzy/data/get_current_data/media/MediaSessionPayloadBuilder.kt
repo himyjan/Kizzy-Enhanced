@@ -354,6 +354,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             startOffset = elapsedOffset,
             endOffset = remainingOffset,
             mediaUrl = mediaUrl,
+            smallImageChannelUrl = smallImageChannelUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
             channelUrl = artistUrl,
