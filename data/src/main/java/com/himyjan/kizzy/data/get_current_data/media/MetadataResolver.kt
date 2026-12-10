@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
+import com.himyjan.kizzy.data.rpc.NotificationCoverArtStore
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarLookup
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
@@ -297,6 +298,33 @@ class MetadataResolver @Inject constructor(
             null
         }
         return albumArt ?: art
+    }
+
+    /**
+     * Returns the best usable local cover-art bitmap for the current track, checking
+     * (1) the notification/session art store captured from the active media notification
+     * and (2) MediaMetadata bitmaps (ALBUM_ART / ART). Both sources are preferred over
+     * remote search because local art matches the exact release being played.
+     *
+     * Bitmaps that are recycled or smaller than [minSizePx] are ignored (they are
+     * usually app badges / tiny status icons rather than real cover art).
+     */
+    fun getLocalCoverArt(
+        metadata: MediaMetadata,
+        packageName: String?,
+        title: String?,
+        artist: String?,
+        minSizePx: Int = NotificationCoverArtStore.MIN_COVER_ART_SIZE_PX,
+    ): Bitmap? {
+        val fromNotification = if (!packageName.isNullOrBlank() && !title.isNullOrBlank()) {
+            NotificationCoverArtStore.get(packageName, title, artist)
+        } else {
+            null
+        }
+        val fromMetadata = getCoverArt(metadata)
+        return listOfNotNull(fromNotification, fromMetadata).firstOrNull { bitmap ->
+            !bitmap.isRecycled && bitmap.width >= minSizePx && bitmap.height >= minSizePx
+        }
     }
 
     fun getArtworkUri(metadata: MediaMetadata): String? {
