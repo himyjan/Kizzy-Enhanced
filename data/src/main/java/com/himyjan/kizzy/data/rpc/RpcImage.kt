@@ -293,10 +293,10 @@ sealed class RpcImage {
             // presence SET_ACTIVITY payload uses mp:attachments/ that Discord accepts.
             return result?.let { url ->
                 when {
-                    url.startsWith("https://cdn.discordapp.com/attachments/") ->
-                        "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/")}"
-                    url.startsWith("https://media.discordapp.net/") ->
-                        "mp:attachments/${url.removePrefix("https://media.discordapp.net/")}"
+                    url.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true) ->
+                        "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/").split("?").first()}"
+                    url.startsWith("https://media.discordapp.net/", ignoreCase = true) ->
+                        "mp:attachments/${url.removePrefix("https://media.discordapp.net/").split("?").first()}"
                     else -> url
                 }
             }
@@ -362,12 +362,14 @@ sealed class RpcImage {
 
             // Discord CDN URLs are converted to mp:attachments/ asset keys that
             // Discord's local IPC accepts. Raw https://cdn.discordapp.com/ URLs
-            // are not valid asset keys for the local binder.
+            // are not valid asset keys for the local binder. Query parameters
+            // (ex=..., is=..., hm=...) are stripped as Discord doesn't need them
+            // in asset keys.
             if (trimmed.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true)) {
-                return "mp:attachments/${trimmed.removePrefix("https://cdn.discordapp.com/attachments/")}"
+                return "mp:attachments/${trimmed.removePrefix("https://cdn.discordapp.com/attachments/").split("?").first()}"
             }
             if (trimmed.startsWith("https://media.discordapp.net/", ignoreCase = true)) {
-                return "mp:attachments/${trimmed.removePrefix("https://media.discordapp.net/")}"
+                return "mp:attachments/${trimmed.removePrefix("https://media.discordapp.net/").split("?").first()}"
             }
 
             // Remote http(s) URLs: resolve through the repository

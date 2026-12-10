@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -463,5 +464,145 @@ class ExternalAssetResolverTest {
         assertEquals(canonicalKey, resolver.resolve(sourceUrl, listOf(credential())))
 
         client.close()
+    }
+
+    @Test
+    fun `URL-encoded Google size token is decoded and normalized to s0`() = runTest {
+        val cloudflareCalls = AtomicInteger(0)
+        var cloudflareSourceUrl: String? = null
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    cloudflareSourceUrl = urlQueryParameter(url, "url")
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/google-key"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { 100_000L },
+            logger = NoOpLogger,
+        )
+
+        // %3D is a URL-encoded '=': Google's CDN does not decode it, so it serves a 48x48
+        // thumbnail instead of the original. Decode %3D -> = then normalize =s48 -> =s0,
+        // dropping the remaining size/flags suffix for the uncropped original.
+        val key = resolver.resolve(
+            imageUrl = "https://yt3.ggpht.com/abc/channel/photo%3Ds48-c-k-c0x00ffffff-no-rj",
+            credentials = listOf(credential("app-1", "Bearer token-1")),
+        )
+        assertEquals("mp:external/google-key", key)
+        assertEquals(1, cloudflareCalls.get())
+        assertEquals("https://yt3.ggpht.com/abc/channel/photo=s0", cloudflareSourceUrl)
+
+        client.close()
+    }
+
+    @Test
+    fun `CDN processing query parameters are stripped before resolution`() = runTest {
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+        var cloudflareSourceUrl: String? = null
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    // Direct Discord fails so the request falls back to Cloudflare and we
+                    // can assert the URL Cloudflare receives is already stripped.
+                    HttpStatusCode.Unauthorized to """{"message":"401 Unauthorized"}"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    cloudflareSourceUrl = urlQueryParameter(url, "url")
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/cloudflare-key"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { 100_000L },
+            logger = NoOpLogger,
+        )
+
+        val ossUrl = "https://akstatic.streetvoice.com/profile_images/sh/uc/shuchan_chiu/photo.jpeg?x-oss-process=image/resize,m_fill,h_80,w_80,limit_0/interlace,1/quality,q_95/format,jpg"
+        val key = resolver.resolve(
+            imageUrl = ossUrl,
+            credentials = listOf(credential()),
+        )
+        assertEquals("mp:external/cloudflare-key", key)
+        assertEquals(1, discordCalls.get())
+        assertEquals(1, cloudflareCalls.get())
+        // Discord signature / OSS processing parameters must not be forwarded.
+        assertEquals("https://akstatic.streetvoice.com/profile_images/sh/uc/shuchan_chiu/photo.jpeg", cloudflareSourceUrl)
+        assertFalse(cloudflareSourceUrl?.contains("?") ?: false)
+        assertFalse(cloudflareSourceUrl?.contains("x-oss-process") ?: false)
+
+        client.close()
+    }
+
+    @Test
+    fun `mp-attachments key with query string is returned clean without network calls`() = runTest {
+        val discordCalls = AtomicInteger(0)
+        val cloudflareCalls = AtomicInteger(0)
+
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v9/applications/") -> {
+                    discordCalls.incrementAndGet()
+                    HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
+                }
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    HttpStatusCode.OK to """{"external_asset_path":"mp:external/unexpected"}"""
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            nowMs = { 100_000L },
+            logger = NoOpLogger,
+        )
+
+        // Mirror of the Discord CDN attachment URL from the bug report:
+        // .../Temp.jpg?ex=...&is=...&hm=...&
+        val key = resolver.resolve(
+            imageUrl = "mp:attachments/1481319811756593192/1580577201802313809/Temp.jpg?ex=6b1bfaba&is=6b1aa93a&hm=51deb8f6116342421108d1fa11204d63ad0d3765d78ba4321290fca923494367&",
+            credentials = listOf(credential()),
+        )
+        assertEquals(
+            "mp:attachments/1481319811756593192/1580577201802313809/Temp.jpg",
+            key,
+        )
+        assertEquals(0, discordCalls.get())
+        assertEquals(0, cloudflareCalls.get())
+
+        client.close()
+    }
+
+    /**
+     * Returns the decoded value of query parameter [name] from [fullUrl], or null.
+     */
+    private fun urlQueryParameter(fullUrl: String, name: String): String? {
+        val query = java.net.URI(fullUrl).query ?: return null
+        return query.split("&").map { part ->
+            part.split("=", limit = 2)
+        }.firstOrNull { pair -> pair.first() == name }?.let { pair ->
+            if (pair.size > 1) java.net.URLDecoder.decode(pair[1], "UTF-8") else pair.first()
+        }
     }
 }
