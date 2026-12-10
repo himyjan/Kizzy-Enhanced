@@ -1310,10 +1310,12 @@ class MetadataResolver @Inject constructor(
         return score
     }
 
+    /**
+     * Last-resort web avatar search. Only invoked when the local notification/session cover art
+     * is blank or unavailable — the caller decides whether to fall back here.
+     */
     private suspend fun lookupAvatarBySearch(query: String, hostHint: String?): String? {
         val key = "${hostHint.orEmpty()}|${query.lowercase()}"
-        // Negative results are cached too: a failed generic search for an unchanged track
-        // must not re-issue the DuckDuckGo request on every presence tick.
         val cachedEntry = searchAvatarCache[key]
         if (cachedEntry != null) {
             val ttl = if (cachedEntry.value.isNullOrBlank()) {
@@ -1332,7 +1334,6 @@ class MetadataResolver @Inject constructor(
         if (raced != null) return raced.await()
 
         try {
-            // Encode query parameters on Dispatchers.IO so blocking URL encoding stays off UI threads.
             val encoded = withContext(Dispatchers.IO) {
                 URLEncoder.encode(query, StandardCharsets.UTF_8.name())
             }
@@ -1529,7 +1530,6 @@ class MetadataResolver @Inject constructor(
     ): String? {
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
         val artist = getArtistOrAuthor(metadata)?.trim().orEmpty()
-        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
 
         when {
             MediaServiceResolver.isYouTube(packageName) ->
@@ -1546,6 +1546,9 @@ class MetadataResolver @Inject constructor(
                     ?.let { return it }
         }
 
+        // No web search for channel icons by default — only direct profile URLs from metadata.
+        // If nothing direct exists, fall back to web search so a channel avatar still appears
+        // when local cover art is blank.
         val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
             ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues)
@@ -1556,26 +1559,11 @@ class MetadataResolver @Inject constructor(
                 if (cached.isUsableDirectUrl()) return cached
             }
 
-            val fromProfile = try {
-                val iconUrl = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
-                    client.get(profileUrl) {
-                        headers.append("User-Agent", DESKTOP_USER_AGENT)
-                        headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
-                    }.bodyAsText()
-                }?.let { html -> extractChannelIconUrlFromHtml(html, profileUrl) }
-                if (iconUrl != null) {
-                    cachePut(channelIconCache, cacheKey, iconUrl, AVATAR_CACHE_TTL_MS)
-                }
-                iconUrl
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.v("MetadataResolver", "Channel icon HTML parse failed for $profileUrl: ${e.message}")
-                null
-            }
-            if (fromProfile != null) return fromProfile
+            return profileUrl
         }
 
+        // Last resort: web search (DuckDuckGo etc.) for a channel avatar.
+        val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
         if (query.isNotEmpty()) {
             return lookupAvatarBySearch(query, detectHostHint(metadata, extraValues))
         }
