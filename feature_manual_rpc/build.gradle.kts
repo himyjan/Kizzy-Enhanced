@@ -29,6 +29,7 @@ dependencies {
 
     implementation(projects.featureRpcBase)
     implementation(projects.featureProfile)
+    implementation(projects.featureCustomRpc)
     implementation(projects.theme)
     implementation(projects.common.resources)
 

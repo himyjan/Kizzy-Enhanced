@@ -90,6 +90,8 @@ data class UiState(
     val timestampModeExpanded: Boolean = false,
     val customTimestampStart: String = "",
     val customTimestampEnd: String = "",
+    val showStartDateTimePickerDialog: Boolean = false,
+    val showStopDateTimePickerDialog: Boolean = false,
     val showSongAsTitle: Boolean = false,
     val showAppNameInDetails: Boolean = false,
     val showChannelIcon: Boolean = false,

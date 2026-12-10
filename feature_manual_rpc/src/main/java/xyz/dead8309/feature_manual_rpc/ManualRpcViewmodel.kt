@@ -376,6 +376,14 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 restartServiceIfRunning()
             }
 
+            UiEvent.TriggerStartDateTimePickerDialog -> {
+                _uiState.update { it.copy(showStartDateTimePickerDialog = !it.showStartDateTimePickerDialog) }
+            }
+
+            UiEvent.TriggerStopDateTimePickerDialog -> {
+                _uiState.update { it.copy(showStopDateTimePickerDialog = !it.showStopDateTimePickerDialog) }
+            }
+
             is UiEvent.ToggleShowSongAsTitle -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE)] = event.enabled
                 _uiState.update { it.copy(showSongAsTitle = event.enabled) }
