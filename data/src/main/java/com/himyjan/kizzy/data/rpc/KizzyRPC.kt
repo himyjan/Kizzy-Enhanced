@@ -48,6 +48,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
+ * Stable party id used for the size-only party indicator. No join secret is sent,
+ * so Discord renders the "current / max" count but not an "Ask to Join" button.
+ */
+private const val PARTY_ID = "kizzy"
+
+/**
  * Log tag for a Discord socket, named after the active transport so the log
  * page shows e.g. `LocalDiscordAppRPC[media_rpc]` instead of always `OAuth2RPC`.
  */
@@ -410,10 +416,27 @@ class KizzyRPC @Inject constructor(
 
     fun setState(state: String?): KizzyRPC = apply { this.state = state }
 
-    fun setPartySize(current: Int?, max: Int?): KizzyRPC = apply {
-        if (current != null && max != null) {
-            this.party = Party(id = "kizzy", size = arrayOf(current, max))
+    /**
+     * Builds the party payload for a presence.
+     *
+     * Discord only renders a party when BOTH sizes are valid, so anything else maps to
+     * null. Returning null (instead of leaving the previous value untouched) is important:
+     * [KizzyRPC] instances are reused across presence sends, so without an explicit clear
+     * a config with no party would keep showing the party from the config before it.
+     */
+    private fun resolveParty(current: Int?, max: Int?): Party? =
+        if (current != null && max != null && current >= 0 && max >= current) {
+            Party(id = PARTY_ID, size = arrayOf(current, max))
+        } else {
+            null
         }
+
+    /**
+     * Sets or clears the party size indicator for this RPC session.
+     * Pass null for missing/invalid values to clear any party left by a previous send.
+     */
+    fun setPartySize(current: Int?, max: Int?): KizzyRPC = apply {
+        party = resolveParty(current, max)
     }
 
     fun setLargeImage(largeImage: RpcImage?, largeText: String? = null): KizzyRPC = apply {
@@ -663,9 +686,9 @@ class KizzyRPC @Inject constructor(
             null
         }
 
-        if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
-            party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
-        }
+        // Always assign, even when the incoming config has no party. updateRPC reuses this
+        // instance, so an explicit null clears a party from a previous presence.
+        party = resolveParty(commonRpc.partyCurrentSize, commonRpc.partyMaxSize)
 
         val presenceName = commonRpc.name.takeIf { it.isNotBlank() }
             ?: commonRpc.appName.takeIf { it.isNotBlank() }
