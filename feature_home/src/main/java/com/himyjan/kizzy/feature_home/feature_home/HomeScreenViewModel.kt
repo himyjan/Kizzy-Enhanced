@@ -169,12 +169,10 @@ class HomeScreenViewModel @Inject constructor(
 
                 when (result) {
                     is UpdateCheckResult.UpToDate -> {
-                        _updateState.value = UpdateDownloadState.ReadyToInstall(
-                            apkAbsolutePath = "",
-                            usedDelta = false,
-                            versionCode = result.latestVersionCode,
-                            versionName = result.latestVersionName,
-                        )
+                        // Already on the latest version: nothing to install. Emit Idle so the
+                        // Ready-to-Install dialog (and its Install button -> re-download loop)
+                        // is never shown for an empty path.
+                        _updateState.value = UpdateDownloadState.Idle
                         return@launch
                     }
 

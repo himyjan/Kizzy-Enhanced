@@ -486,6 +486,17 @@ object Prefs {
         set(LAST_UPDATE_CHECK_MILLIS, millis)
     }
 
+    /** Returns the epoch timestamp (ms) of the last OTA update check (separate from
+     * [LAST_UPDATE_CHECK_MILLIS] so the OTA repository's cooldown isn't poisoned by the
+     * settings-screen release check, which caches a GitHub Release with incompatible APK data).
+     */
+    fun getLastOtaCheckMillis(): Long = get(LAST_OTA_CHECK_MILLIS, 0L)
+
+    /** Persists the epoch timestamp (ms) of the last OTA update check. */
+    fun saveLastOtaCheckMillis(millis: Long) {
+        set(LAST_OTA_CHECK_MILLIS, millis)
+    }
+
     /** Deletes cached saved image and artwork entries once every 24 hours. */
     fun checkAndAutoDeleteSavedImages() {
         val oneDayMs = 24.hours.inWholeMilliseconds
@@ -611,6 +622,9 @@ object Prefs {
     const val SAVED_IMAGES = "saved_images"
     const val SAVED_ARTWORK = "saved_artwork"
     const val LAST_UPDATE_CHECK_MILLIS = "last_update_check_millis"
+    /** Separate cooldown key for [GitHubReleaseUpdateRepository.checkForUpdate] so the OTA
+     * repository's cooldown isn't poisoned by the settings-screen release check. */
+    const val LAST_OTA_CHECK_MILLIS = "last_ota_check_millis"
     const val AUTO_CHECK_UPDATE = "auto_check_update"
     const val RPC_DEFAULT_COVER_ART_LARGE = "rpc_default_cover_art_large"
     const val RPC_DEFAULT_COVER_ART_SMALL = "rpc_default_cover_art_small"
