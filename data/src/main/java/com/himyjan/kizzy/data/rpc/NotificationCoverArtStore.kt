@@ -34,6 +34,13 @@ object NotificationCoverArtStore {
     /** Upper bound on tracked tracks; oldest entries are evicted first. */
     private const val MAX_ENTRIES = 32
 
+    /** Grid size used for the cheap color-diversity check that rejects placeholder icons. */
+    private const val SAMPLE_SIZE = 16
+    /** Real cover art has many colors; placeholder/"?" icons have very few. */
+    private const val MIN_DISTINCT_COLORS = 24
+    /** A single near-uniform color dominating the bitmap means it's a generic icon, not art. */
+    private const val MAX_DOMINANT_FRACTION = 0.92f
+
     private data class Entry(val bitmap: Bitmap, val insertedAtMs: Long)
 
     private val bitmapsByTrack = ConcurrentHashMap<String, Entry>()
@@ -51,7 +58,7 @@ object NotificationCoverArtStore {
      */
     fun put(pkg: String?, title: String?, artist: String?, bitmap: Bitmap?) {
         val key = keyFor(pkg, title, artist)
-        if (bitmap == null || !bitmap.isUsableCoverArt()) {
+        if (bitmap == null || !isUsableCoverArt(bitmap)) {
             bitmapsByTrack.remove(key)
             return
         }
@@ -59,11 +66,49 @@ object NotificationCoverArtStore {
         bitmapsByTrack[key] = Entry(bitmap, System.currentTimeMillis())
     }
 
+    /**
+     * Returns true only when [bitmap] looks like genuine cover art rather than a generic
+     * placeholder. Besides the minimum size, real album art has a wide range of colors;
+     * a launcher icon or "?" no-art placeholder is dominated by one flat color with few
+     * distinct shades. This prevents fallback badges from being uploaded to Discord.
+     */
+    fun isUsableCoverArt(bitmap: Bitmap?): Boolean {
+        if (bitmap == null || bitmap.isRecycled ||
+            bitmap.width < MIN_COVER_ART_SIZE_PX || bitmap.height < MIN_COVER_ART_SIZE_PX
+        ) return false
+
+        // Downscale to a tiny grid and count distinct 24-bit colors. Done on a copy so
+        // the original artwork bitmap is never modified or recycled.
+        val sample = runCatching {
+            Bitmap.createScaledBitmap(bitmap, SAMPLE_SIZE, SAMPLE_SIZE, false)
+        }.getOrNull() ?: return false
+        return try {
+            val pixels = IntArray(SAMPLE_SIZE * SAMPLE_SIZE)
+            sample.getPixels(pixels, 0, SAMPLE_SIZE, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+            val distinct = HashSet<Int>(pixels.size)
+            val buckets = HashMap<Int, Int>()
+            for (argb in pixels) {
+                distinct.add(argb)
+                // Quantize to 4 bits/channel so antialiasing doesn't inflate the count.
+                val quantized = ((argb shr 20) and 0xF shl 8) or
+                    ((argb shr 12) and 0xF shl 4) or
+                    (argb shr 4 and 0xF)
+                buckets[quantized] = (buckets[quantized] ?: 0) + 1
+            }
+            val dominantFraction = (buckets.values.maxOrNull() ?: 0).toFloat() / pixels.size
+            distinct.size >= MIN_DISTINCT_COLORS && dominantFraction <= MAX_DOMINANT_FRACTION
+        } catch (_: Exception) {
+            false
+        } finally {
+            sample.recycle()
+        }
+    }
+
     /** Returns the usable bitmap for a track, or null when none is available. */
     fun get(pkg: String?, title: String?, artist: String?): Bitmap? {
         val entry = bitmapsByTrack[keyFor(pkg, title, artist)] ?: return null
         val bitmap = entry.bitmap
-        return bitmap.takeIf { it.isUsableCoverArt() }
+        return bitmap.takeIf { isUsableCoverArt(it) }
     }
 
     /** Clears all tracked artwork for a package (called when its notification is removed). */
@@ -83,7 +128,4 @@ object NotificationCoverArtStore {
         val oldest = bitmapsByTrack.entries.minByOrNull { it.value.insertedAtMs }?.key ?: return
         bitmapsByTrack.remove(oldest)
     }
-
-    private fun Bitmap.isUsableCoverArt(): Boolean =
-        !isRecycled && width >= MIN_COVER_ART_SIZE_PX && height >= MIN_COVER_ART_SIZE_PX
 }

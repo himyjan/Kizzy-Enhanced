@@ -157,13 +157,17 @@ class NotificationListener : NotificationListenerService() {
         }
         val artist = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
 
-        // Prefer the high-resolution picture, then the large icon. Store ignores tiny icons.
-        listOfNotNull(picture, largeIcon).firstOrNull { bitmap ->
-            !bitmap.isRecycled &&
-                bitmap.width >= NotificationCoverArtStore.MIN_COVER_ART_SIZE_PX &&
-                bitmap.height >= NotificationCoverArtStore.MIN_COVER_ART_SIZE_PX
-        }?.let { bitmap ->
-            NotificationCoverArtStore.put(sbn.packageName, title, artist, bitmap)
+        // Prefer the high-resolution picture, then the large icon. Only store bitmaps that
+        // look like genuine cover art — players often put a flat "?" / launcher icon here
+        // when a track has no artwork, which must fall back to search instead of being shown.
+        val candidate = listOfNotNull(picture, largeIcon)
+            .firstOrNull { NotificationCoverArtStore.isUsableCoverArt(it) }
+        if (candidate != null) {
+            NotificationCoverArtStore.put(sbn.packageName, title, artist, candidate)
+        } else {
+            // Ensure a previous valid track's art isn't reused when this track has only a
+            // placeholder icon.
+            NotificationCoverArtStore.put(sbn.packageName, title, artist, null)
         }
     }
 

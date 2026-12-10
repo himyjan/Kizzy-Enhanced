@@ -276,13 +276,8 @@ class MetadataResolver @Inject constructor(
         MediaMetadataReader.safeText(metadata, key)
 
     private fun safeTextKeys(metadata: MediaMetadata): List<String> = try {
-        val keys = metadata.keySet()
-        System.out.println("DEBUG safeTextKeys: keySet=$keys")
-        val result = keys.filterNot(MediaMetadataReader::isLikelyNumericKey)
-        System.out.println("DEBUG safeTextKeys: result=$result")
-        result
-    } catch (e: Exception) {
-        System.out.println("DEBUG safeTextKeys: EXCEPTION ${e::class.simpleName} ${e.message}")
+        metadata.keySet().filterNot(MediaMetadataReader::isLikelyNumericKey)
+    } catch (_: Exception) {
         emptyList()
     }
 
@@ -322,9 +317,15 @@ class MetadataResolver @Inject constructor(
             null
         }
         val fromMetadata = getCoverArt(metadata)
-        return listOfNotNull(fromNotification, fromMetadata).firstOrNull { bitmap ->
-            !bitmap.isRecycled && bitmap.width >= minSizePx && bitmap.height >= minSizePx
-        }
+        // Apply the same placeholder filter to both sources so a flat "?" / launcher icon
+        // never becomes the presence's large image; that must fall back to remote search.
+        return listOfNotNull(fromNotification, fromMetadata)
+            .firstOrNull { bitmap ->
+                !bitmap.isRecycled &&
+                    bitmap.width >= minSizePx &&
+                    bitmap.height >= minSizePx &&
+                    NotificationCoverArtStore.isUsableCoverArt(bitmap)
+            }
     }
 
     fun getArtworkUri(metadata: MediaMetadata): String? {

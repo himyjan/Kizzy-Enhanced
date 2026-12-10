@@ -216,13 +216,18 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun withWakeLock(block: suspend () -> Unit) {
+        // WakeLock acquire/release are binder calls that do disk IO in PowerManagerService.
+        // serviceScope is Main.immediate, so run them on IO to avoid StrictMode disk-read
+        // violations and keep the main thread free.
         val lock = wakeLock
         val acquired = if (lock != null) {
-            try {
-                lock.acquire(WAKELOCK_LEASE_DURATION.inWholeMilliseconds)
-                true
-            } catch (_: Exception) {
-                false
+            withContext(Dispatchers.IO) {
+                try {
+                    lock.acquire(WAKELOCK_LEASE_DURATION.inWholeMilliseconds)
+                    true
+                } catch (_: Exception) {
+                    false
+                }
             }
         } else {
             false
@@ -231,9 +236,11 @@ class MediaRpcService : Service(), RpcTargetHost {
             block()
         } finally {
             if (acquired && lock?.isHeld == true) {
-                try {
-                    lock.release()
-                } catch (_: Exception) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        lock.release()
+                    } catch (_: Exception) {
+                    }
                 }
             }
         }
