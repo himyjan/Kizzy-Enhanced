@@ -15,6 +15,7 @@ package com.himyjan.kizzy.data.rpc
 import android.content.ComponentCallbacks2
 import com.himyjan.kizzy.data.utils.isValidAttachmentAssetKey
 import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
+import com.himyjan.kizzy.data.utils.toPublicAttachmentUrl
 import com.himyjan.kizzy.resources.Trimable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -248,14 +249,14 @@ class DiscordAssetKeyResolver(
         if (key.isEmpty()) return null
 
         if (key.startsWith("mp:attachments/", ignoreCase = true)) {
-            // Keep the signed CDN query params: Discord needs them to resolve the
-            // attachment. Earlier placeholder images were caused by stripping them.
-            // Only a raw source URL stored as a fallback is rejected here.
+            // Discord Rich Presence cannot render mp:attachments/ asset keys from the
+            // Cloudflare worker (they belong to a different app's upload). Convert the
+            // key to a public https CDN URL — Discord's media proxy can render that.
             if (key.equals(sourceUrl, ignoreCase = true) ||
                 key.startsWith("http://", ignoreCase = true) ||
                 key.startsWith("https://", ignoreCase = true)
             ) return null
-            return key
+            return key.toPublicAttachmentUrl()
         }
 
         // Discord's canonical external key embeds the source URL
@@ -267,11 +268,11 @@ class DiscordAssetKeyResolver(
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
 
-        // Attachment keys must keep their signed query string (`?ex=...&is=...&hm=...`);
-        // Discord uses it to fetch the attachment. Only the path is inspected below.
+        // Discord RPC cannot render mp:attachments/ asset keys — convert to a public
+        // https CDN URL that Discord's media proxy can fetch and render.
         if (trimmed.startsWith("mp:attachments/", ignoreCase = true)) {
             if (trimmed.contains(sourceUrl, ignoreCase = true)) return null
-            return trimmed.takeIf(::isValidAttachmentAssetKey)
+            return trimmed.toPublicAttachmentUrl()
         }
 
         // The worker and Discord return `mp:external/<id>/<source-url>`. The embedded
