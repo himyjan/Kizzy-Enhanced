@@ -286,13 +286,13 @@ sealed class RpcImage {
                 )
             }
 
-            recordUploadResult(stableKey, result)
-            putBounded(stableUploadCache, stableKey, result)
-            // Discord's local IPC expects mp:attachments/ image references, not raw
-            // https://cdn.discordapp.com/ URLs. Convert the upload result so the
-            // presence SET_ACTIVITY payload uses mp:attachments/ that Discord accepts.
-            return result?.let { url ->
+            // Discord's local IPC/gateway RPC expects mp:attachments/ image references,
+            // not raw https://cdn.discordapp.com/ URLs (which render as '?' in presence).
+            // Convert the upload result BEFORE caching so every cache hit returns a
+            // Discord-usable mp: key and the raw URL never leaks into a presence payload.
+            val assetKey = result?.let { url ->
                 when {
+                    url.startsWith("mp:", ignoreCase = true) -> url
                     url.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true) ->
                         "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/")}"
                     url.startsWith("https://media.discordapp.net/", ignoreCase = true) ->
@@ -300,6 +300,9 @@ sealed class RpcImage {
                     else -> url
                 }
             }
+            recordUploadResult(stableKey, assetKey)
+            putBounded(stableUploadCache, stableKey, assetKey)
+            return assetKey
         }
     }
 

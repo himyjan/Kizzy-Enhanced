@@ -217,11 +217,9 @@ fun normalizeDiscordExternalAssetKey(raw: String?): String? {
             "mp:external/$suffix"
         }
         collapsed.startsWith("mp:attachments/", ignoreCase = true) -> {
-            // Discord attachments are already valid asset keys for local RPC —
-            // keep them as-is, just strip the CDN signature query parameters.
-            val suffix = collapsed.substringAfter("mp:attachments/").substringBefore("?")
-            if (suffix.isEmpty()) return null
-            "mp:attachments/$suffix"
+            // Discord attachment keys require their signed query params (ex=, is=, hm=)
+            // to resolve — keep the full key intact.
+            collapsed
         }
         collapsed.startsWith("external/", ignoreCase = true) ->
             "mp:$collapsed"

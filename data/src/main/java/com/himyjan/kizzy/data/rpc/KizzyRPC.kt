@@ -76,20 +76,25 @@ private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): Stri
 
 /**
  * Normalizes asset strings for presence payloads.
- * Remote `http(s)://` URLs pass straight through without uploading.
+ *
+ * Discord Rich Presence does NOT accept raw `http(s)://` image URLs — they render as
+ * a '?' placeholder. Only Discord asset keys (`mp:external/...`, `mp:attachments/...`,
+ * `app-assets/...`) are valid. Raw URLs must be resolved to an `mp:` key by
+ * [RpcImage.resolveImage] before reaching this gate; any raw URL here is rejected so
+ * a broken reference is never sent to Discord.
  */
 internal fun String.safeDiscordAsset(): String? {
     val trimmed = trim()
     if (trimmed.isEmpty()) return null
 
     return when {
+        // Raw URLs are not valid presence assets — reject instead of sending '?' images.
         trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> null
 
-        // Discord attachment asset keys must not carry CDN signature query params
-        // (ex=, is=, hm=) — strip them so the image renders in Rich Presence.
-        trimmed.startsWith("mp:attachments/", ignoreCase = true) ->
-            trimmed.substringBefore("?")
+        // Discord attachment keys require their CDN signature query params
+        // (ex=, is=, hm=) to resolve the asset — keep them intact.
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
 
         // Discord's canonical external key embeds the source URL
         // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.
