@@ -8,6 +8,7 @@ import com.himyjan.kizzy.data.rpc.NotificationCoverArtStore
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarLookup
 import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
+import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.resources.Trimable
 import io.ktor.client.HttpClient
@@ -1260,7 +1261,7 @@ class MetadataResolver @Inject constructor(
         val candidates = buildList {
             cardPattern.findAll(cleaned).forEach { match ->
                 val context = "${match.groupValues[1]} ${match.groupValues[3]}"
-                val rawUrl = decodeUrlIfNeeded(match.groupValues[2]).trim()
+                val rawUrl = decodeUrlIfNeeded(match.groupValues[2]).trim().toMaxResolutionUrl()
                 if (!isAvatarLikeUrl(rawUrl)) return@forEach
                 val score = scoreAvatarCandidate(context, tokens, rawUrl, hostHint)
                 if (score > 0) add(Candidate(rawUrl, score))
@@ -1272,7 +1273,7 @@ class MetadataResolver @Inject constructor(
                     """<img[^>]+src="([^"]+)"[^>]*>""",
                     RegexOption.IGNORE_CASE,
                 ).findAll(cleaned).forEach { match ->
-                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim().toMaxResolutionUrl()
                     if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
                 }
 
@@ -1280,12 +1281,12 @@ class MetadataResolver @Inject constructor(
                     """<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']""",
                     RegexOption.IGNORE_CASE,
                 ).findAll(cleaned).forEach { match ->
-                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim()
+                    val rawUrl = decodeUrlIfNeeded(match.groupValues[1]).trim().toMaxResolutionUrl()
                     if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
                 }
 
                 YouTubeChannelAvatarLookup.AVATAR_URL_REGEX.findAll(cleaned).forEach { match ->
-                    val rawUrl = match.value.trimEnd(',', ';', '"', '\'')
+                    val rawUrl = match.value.trimEnd(',', ';', '"', '\'').toMaxResolutionUrl()
                     if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
                 }
             }

@@ -1,6 +1,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
+import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -59,10 +60,15 @@ private data class NegativeCacheEntry(
  * Resolves external image URLs into Discord `mp:external/...` asset keys for Rich Presence.
  *
  * Resolution flow:
- * 1. Return already-resolved `mp:external/...` or `mp:attachments/...` keys directly.
- * 2. Return Discord CDN URLs (`cdn.discordapp.com`, `media.discordapp.net`) directly.
+ * 1. Trim input and normalize via [toMaxResolutionUrl]:
+ *    - URL-decode percent-encoded tokens (e.g. `%3Ds48` -> `=s48`).
+ *    - Normalize Google/YouTube size tokens (`=s48` -> `=s0`) for full-resolution avatars.
+ *    - Strip CDN processing query params (e.g. OSS `x-oss-process`) while preserving
+ *      signed Discord CDN signature params (`ex=...&is=...&hm=...`).
+ *    - Upgrade YouTube video thumbnails to `maxresdefault.jpg`.
+ * 2. Return already-resolved `mp:external/...` or `mp:attachments/...` keys directly.
  * 3. Apply negative caching and single-flight coalescing per URL.
- * 4. Call `POST https://discord.com/api/v9/applications/{applicationId}/external-assets` across all
+ * 4. Call `POST https://discord.com/api/v10/applications/{applicationId}/external-assets` across all
  *    valid `(applicationId, authToken)` credentials before falling back to Cloudflare.
  * 5. Record per-`applicationId` cooldowns on HTTP 429 and rotate to remaining credentials or Cloudflare.
  */
