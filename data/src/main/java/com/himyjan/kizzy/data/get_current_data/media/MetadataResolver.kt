@@ -1500,7 +1500,7 @@ class MetadataResolver @Inject constructor(
             // constructing one from slugified artist names (which produces wrong URLs
             // like streetvoice.com/pei-yu-hung/songs/demo instead of the real
             // streetvoice.com/labere/songs/demo).
-            val directUrl = extractStreetVoiceSongUrlFromMetadata(metadata)
+            val directUrl = extractStreetVoiceUrlFromMetadata(metadata)
                 ?.let { canonicalizeDirectMediaHostUrl(it) }
                 ?.takeIf { it.isUsableDirectUrl() }
             if (directUrl != null) return directUrl
@@ -2210,7 +2210,7 @@ class MetadataResolver @Inject constructor(
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl)
-                    ?: streetVoiceArtistUrl(extractStreetVoiceSongUrlFromMetadata(metadata))
+                    ?: streetVoiceArtistUrl(extractStreetVoiceUrlFromMetadata(metadata))
                     ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
                         streetVoiceArtistUrl(foundTrackUrl)
                     }
@@ -2302,10 +2302,11 @@ class MetadataResolver @Inject constructor(
     }
 
     /**
-     * Extracts a StreetVoice song URL from metadata [SOURCE_URL] or [MEDIA_URI] if present.
-     * Returns the decoded URL string, or null if no StreetVoice song URL is found.
+     * Extracts a StreetVoice URL from metadata [SOURCE_URL] or [MEDIA_URI] if present.
+     * Accepts both song URLs (streetvoice.com/username/songs/slug) and profile URLs
+     * (streetvoice.com/username/), returning the decoded URL string, or null if none found.
      */
-    private fun extractStreetVoiceSongUrlFromMetadata(metadata: MediaMetadata): String? {
+    private fun extractStreetVoiceUrlFromMetadata(metadata: MediaMetadata): String? {
         val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.trim()
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.trim()
             ?: return null
@@ -2313,8 +2314,11 @@ class MetadataResolver @Inject constructor(
         if (!decoded.isUsableDirectUrl()) return null
         val lower = decoded.lowercase()
         if (!lower.contains("streetvoice.com")) return null
-        // Must be a song URL (contains /songs/), not a profile or search URL
-        if (!lower.contains("/songs/")) return null
+        // Must be an artist profile or song page, not search or other sections
+        val uri = parseSafeUri(decoded) ?: return null
+        val segments = pathSegments(uri)
+        if (segments.isEmpty()) return null
+        if (segments.any { it.lowercase() in NON_PROFILE_SECTION_SLUGS || it.equals("search", ignoreCase = true) }) return null
         return decoded
     }
 
