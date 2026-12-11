@@ -1496,6 +1496,15 @@ class MetadataResolver @Inject constructor(
             safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
             safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
         if (isStreetVoiceSession) {
+            // Use the actual StreetVoice URL from metadata if available, instead of
+            // constructing one from slugified artist names (which produces wrong URLs
+            // like streetvoice.com/pei-yu-hung/songs/demo instead of the real
+            // streetvoice.com/labere/songs/demo).
+            val directUrl = extractStreetVoiceSongUrlFromMetadata(metadata)
+                ?.let { canonicalizeDirectMediaHostUrl(it) }
+                ?.takeIf { it.isUsableDirectUrl() }
+            if (directUrl != null) return directUrl
+
             return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
                 ?: buildStreetVoiceSongUrl(metadata)
         }
@@ -2201,6 +2210,7 @@ class MetadataResolver @Inject constructor(
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl)
+                    ?: streetVoiceArtistUrl(extractStreetVoiceSongUrlFromMetadata(metadata))
                     ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
                         streetVoiceArtistUrl(foundTrackUrl)
                     }
@@ -2289,6 +2299,23 @@ class MetadataResolver @Inject constructor(
     private fun streetVoiceArtistUrl(sourceUrl: String?): String? {
         val channelId = extractStreetVoiceChannelId(sourceUrl) ?: return null
         return "https://streetvoice.com/$channelId"
+    }
+
+    /**
+     * Extracts a StreetVoice song URL from metadata [SOURCE_URL] or [MEDIA_URI] if present.
+     * Returns the decoded URL string, or null if no StreetVoice song URL is found.
+     */
+    private fun extractStreetVoiceSongUrlFromMetadata(metadata: MediaMetadata): String? {
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.trim()
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.trim()
+            ?: return null
+        val decoded = decodeUrlIfNeeded(sourceUrl)
+        if (!decoded.isUsableDirectUrl()) return null
+        val lower = decoded.lowercase()
+        if (!lower.contains("streetvoice.com")) return null
+        // Must be a song URL (contains /songs/), not a profile or search URL
+        if (!lower.contains("/songs/")) return null
+        return decoded
     }
 
     private fun extractPathSegmentUrl(
