@@ -376,7 +376,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
             playlistName = playlistName,
             largeText = largeTextValue,
             largeTextIsPlaylist = largeTextIsPlaylist,
-            coverArt = coverArt,
+            // Keep the provider artwork fallback (SoundCloud/StreetVoice avatar) in the
+            // payload. Manual RPC reads RichMediaMetadata.coverArt, so dropping the
+            // fallback here made it show the app icon instead of the track artwork.
+            coverArt = coverArt ?: providerLargeImage,
             appIcon = appIcon,
             playbackStateIcon = playbackStateIcon(playbackState),
             smallImage = smallImageRpc,
