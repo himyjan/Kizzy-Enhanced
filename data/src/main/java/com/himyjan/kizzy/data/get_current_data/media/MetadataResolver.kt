@@ -1418,12 +1418,45 @@ class MetadataResolver @Inject constructor(
             val uri = parseSafeUri(candidate) ?: continue
             val segments = pathSegments(uri)
             if (segments.size < 2) continue
-            val channelId = segments[0].lowercase()
-            val songSlug = segments[1].lowercase()
-            if (channelId in NON_PROFILE_SECTION_SLUGS || songSlug in NON_MEDIA_SUBPAGE_SLUGS) continue
+            // Preserve the original case: StreetVoice usernames are case-sensitive
+            // (e.g. GeorginaGasol, not georginagasol). Slug-only comparisons use lowercase.
+            val channelId = segments[0]
+            val songSlug = segments[1]
+            if (channelId.lowercase() in NON_PROFILE_SECTION_SLUGS ||
+                songSlug.lowercase() in NON_MEDIA_SUBPAGE_SLUGS
+            ) continue
             return "https://streetvoice.com/$channelId/songs/$songSlug"
         }
         return null
+    }
+
+    /**
+     * Extracts the real StreetVoice username from a profile-image URL found in metadata
+     * or search HTML. StreetVoice avatar URLs embed the canonical username:
+     * `akstatic.streetvoice.com/profile_images/Ge/or/GeorginaGasol/...` -> `GeorginaGasol`.
+     * This is needed because the artist display name (e.g. "9Gna") slugs to a dead URL.
+     */
+    private fun extractStreetVoiceUsernameFromAvatarUrl(value: String): String? {
+        if (value.isBlank()) return null
+        val decoded = decodeUrlIfNeeded(value.replace("\\/", "/").replace("&amp;", "&"))
+        val match = Regex(
+            """streetvoice\.com/profile_images/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/([A-Za-z0-9._-]+)""",
+            RegexOption.IGNORE_CASE,
+        ).find(decoded) ?: return null
+        val username = match.groupValues.getOrNull(1) ?: return null
+        return username.takeIf { it.isNotBlank() && it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
+    }
+
+    /** Scans all metadata values for a StreetVoice avatar URL and extracts the real username. */
+    private fun streetVoiceUsernameFromMetadata(metadata: MediaMetadata): String? {
+        val keys = listOf(
+            MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
+            MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
+            MediaMetadata.METADATA_KEY_ART_URI,
+        ) + safeTextKeys(metadata)
+        return keys.firstNotNullOfOrNull { key ->
+            safeGetString(metadata, key)?.let(::extractStreetVoiceUsernameFromAvatarUrl)
+        }
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
@@ -1496,17 +1529,27 @@ class MetadataResolver @Inject constructor(
             safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("streetvoice.com", ignoreCase = true) == true ||
             safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("streetvoice.com", ignoreCase = true) == true
         if (isStreetVoiceSession) {
-            // Use the actual StreetVoice URL from metadata if available, instead of
-            // constructing one from slugified artist names (which produces wrong URLs
-            // like streetvoice.com/pei-yu-hung/songs/demo instead of the real
-            // streetvoice.com/labere/songs/demo).
+            // Priority matters: the StreetVoice search page returns the REAL canonical
+            // URL with the artist's actual username and numeric song id
+            // (e.g. streetvoice.com/GeorginaGasol/songs/869467/), while metadata URLs and
+            // slugified constructions only have the display name slug
+            // (e.g. streetvoice.com/9gna/songs/lits-demo) which is a dead link.
+            val searchedUrl = lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
+            if (searchedUrl != null) return searchedUrl
+
             val directUrl = extractStreetVoiceUrlFromMetadata(metadata)
                 ?.let { canonicalizeDirectMediaHostUrl(it) }
                 ?.takeIf { it.isUsableDirectUrl() }
             if (directUrl != null) return directUrl
 
-            return lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
-                ?: buildStreetVoiceSongUrl(metadata)
+            // Last resort: if the avatar URL reveals the real username but we couldn't
+            // resolve the exact song URL, return the real artist page instead of a
+            // slugified song URL that would be a dead link.
+            streetVoiceUsernameFromMetadata(metadata)?.let { username ->
+                return "https://streetvoice.com/$username"
+            }
+
+            return buildStreetVoiceSongUrl(metadata)
         }
 
         logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName")
@@ -2209,11 +2252,16 @@ class MetadataResolver @Inject constructor(
                 buildDirectKuaiyinProfileUrl(metadata)
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
-                streetVoiceArtistUrl(sourceUrl)
-                    ?: streetVoiceArtistUrl(extractStreetVoiceUrlFromMetadata(metadata))
-                    ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
-                        streetVoiceArtistUrl(foundTrackUrl)
+                // Search first: the real channel username (e.g. GeorginaGasol) is only
+                // in the search result. The slugified source URL (9gna) is a dead link.
+                lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
+                    streetVoiceArtistUrl(foundTrackUrl)
+                }
+                    ?: streetVoiceUsernameFromMetadata(metadata)?.let { username ->
+                        "https://streetvoice.com/$username"
                     }
+                    ?: streetVoiceArtistUrl(sourceUrl)
+                    ?: streetVoiceArtistUrl(extractStreetVoiceUrlFromMetadata(metadata))
                     ?: buildDirectStreetVoiceProfileUrl(metadata)
 
             "tidal" in pkg || sourceUrl?.contains("tidal.com", ignoreCase = true) == true ->
