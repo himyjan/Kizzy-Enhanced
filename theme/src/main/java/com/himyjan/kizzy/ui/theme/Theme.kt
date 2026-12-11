@@ -17,6 +17,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -25,13 +27,18 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import coil3.compose.AsyncImage
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.dynamicColorScheme
 import com.himyjan.kizzy.preference.ThemeStyle
+import java.io.File
 
 private tailrec fun Context.findWindow(): Window? =
     when (this) {
@@ -166,6 +173,16 @@ fun KizzyTheme(
         isHighContrastModeEnabled,
         isDynamicColorEnabled,
     )
+    val backgroundPath = LocalThemeBackgroundPath.current
+    val backgroundAlpha = LocalThemeBackgroundAlpha.current
+    // Scaffolds use colorScheme.background as their default container color. Making it
+    // transparent lets the image behind show through without forcing every screen to
+    // opt in, while surfaceContainer* roles stay opaque for readable cards/overlays.
+    val effectiveColorScheme = if (backgroundPath != null) {
+        colorScheme.copy(background = Color.Transparent)
+    } else {
+        colorScheme
+    }
     val window = LocalView.current.context.findWindow()
     val view = LocalView.current
     val themeStyle = LocalThemeStyle.current
@@ -190,8 +207,25 @@ fun KizzyTheme(
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = effectiveColorScheme,
         typography = typography,
-        content = content
-    )
+    ) {
+        if (backgroundPath != null) {
+            // Edge-to-edge is already enabled in the Activity; this Box covers the full
+            // window including system-bar insets. Coil decodes on IO, never on main.
+            Box(modifier = Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = File(backgroundPath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = backgroundAlpha },
+                )
+                content()
+            }
+        } else {
+            content()
+        }
+    }
 }

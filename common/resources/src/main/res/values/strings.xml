@@ -459,6 +459,13 @@
     <string name="theme_style_discord_dark" translatable="false" tools:ignore="MissingTranslation">Discord Dark</string>
     <string name="theme_style_discord_light" translatable="false" tools:ignore="MissingTranslation">Discord Light</string>
 
+    <!-- Transparent custom background (auto-saved) -->
+    <string name="theme_background_image" tools:ignore="MissingTranslation">Background Image</string>
+    <string name="theme_background_image_desc" tools:ignore="MissingTranslation">Show a transparent image behind the app UI.</string>
+    <string name="theme_background_pick" tools:ignore="MissingTranslation">Pick Image</string>
+    <string name="theme_background_remove" tools:ignore="MissingTranslation">Remove</string>
+    <string name="theme_background_opacity" tools:ignore="MissingTranslation">Image Opacity</string>
+
     <!-- Onboarding and Discord activity privacy setup -->
     <string name="setup">Setup</string>
     <string name="setup_desc">Complete the steps below so all features work properly.</string>

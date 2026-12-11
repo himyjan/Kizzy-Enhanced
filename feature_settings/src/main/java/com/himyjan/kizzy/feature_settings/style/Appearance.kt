@@ -4,6 +4,10 @@ package com.himyjan.kizzy.feature_settings.style
  * source: https://github.com/JunkFood02/Seal
  */
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,18 +31,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
@@ -65,10 +75,13 @@ import com.kyant.monet.n2
 import com.kyant.monet.toColor
 import com.himyjan.kizzy.feature_settings.style.svg.DynamicSVGImage
 import com.himyjan.kizzy.feature_settings.style.svg.PALETTE
+import com.himyjan.kizzy.preference.AppSettingsStateFlow
 import com.himyjan.kizzy.preference.DEFAULT_SEED_COLOR
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.ThemeBackgroundStore
 import com.himyjan.kizzy.preference.Prefs.CUSTOM_THEME_COLOR
 import com.himyjan.kizzy.preference.ThemeStyle
+import com.himyjan.kizzy.preference.modifyThemeBackground
 import com.himyjan.kizzy.preference.modifyThemeSeedColor
 import com.himyjan.kizzy.preference.modifyThemeStyle
 import com.himyjan.kizzy.preference.palettesMap
@@ -86,6 +99,8 @@ import com.himyjan.kizzy.ui.theme.LocalPaletteStyleIndex
 import com.himyjan.kizzy.ui.theme.LocalSeedColor
 import com.himyjan.kizzy.ui.theme.LocalThemeStyle
 import com.himyjan.kizzy.ui.theme.autoDark
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 val colorList = listOf(
     Color(DEFAULT_SEED_COLOR),
@@ -104,6 +119,26 @@ fun Appearance(
     onBackPressed: () -> Unit,
     navigateToDarkTheme: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val appearance = AppSettingsStateFlow.collectAsState().value
+    val backgroundPath = appearance.backgroundImagePath
+    val backgroundAlpha = appearance.backgroundAlpha
+
+    // Photo Picker grants only temporary read access. Copy the selected image into
+    // app-owned storage on IO and auto-save the durable path immediately.
+    val backgroundPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                ThemeBackgroundStore.import(context, uri)?.let { path ->
+                    modifyThemeBackground(path, backgroundAlpha)
+                }
+            }
+        }
+    }
+
     // Scaffold with Edge-to-Edge layout, top bar, and safe padding values.
     Scaffold(
         topBar = {
@@ -210,6 +245,58 @@ fun Appearance(
                     isChecked = LocalDynamicColorSwitch.current,
                     onClick = { switchDynamicColor() }
                 )
+            }
+
+            Subtitle(text = stringResource(id = R.string.theme_background_image))
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.theme_background_image_desc),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = {
+                                backgroundPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                        ) {
+                            Text(stringResource(id = R.string.theme_background_pick))
+                        }
+                        if (backgroundPath != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch(Dispatchers.IO) {
+                                        ThemeBackgroundStore.delete(context, backgroundPath)
+                                        modifyThemeBackground(null, backgroundAlpha)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(id = R.string.theme_background_remove))
+                            }
+                        }
+                    }
+                    if (backgroundPath != null) {
+                        Text(
+                            text = "${stringResource(id = R.string.theme_background_opacity)}: " +
+                                "${(backgroundAlpha * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Slider(
+                            value = backgroundAlpha,
+                            onValueChange = { modifyThemeBackground(backgroundPath, it) },
+                            valueRange = 0.05f..1f
+                        )
+                    }
+                }
             }
 
             SettingItem(

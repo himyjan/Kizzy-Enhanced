@@ -642,6 +642,9 @@ object Prefs {
     const val THEME_COLOR = "theme_color"
     const val THEME_STYLE = "theme_style"
     const val CUSTOM_THEME_COLOR = "custom_theme_color"
+    // Canonical appearance state: persisted transparent background image + opacity.
+    const val THEME_BACKGROUND_IMAGE_PATH = "theme_background_image_path"
+    const val THEME_BACKGROUND_ALPHA = "theme_background_alpha"
     const val IS_FIRST_LAUNCHED = "is_first_launched"
     const val CUSTOM_ACTIVITY_TYPE = "custom_activity_type"
     const val SHOW_LOGS_IN_COMPACT_MODE = "logs_compact_mode"

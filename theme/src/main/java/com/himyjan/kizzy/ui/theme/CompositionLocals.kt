@@ -28,6 +28,7 @@ import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
 import com.himyjan.kizzy.preference.AppSettingsStateFlow
 import com.himyjan.kizzy.preference.DEFAULT_SEED_COLOR
+import com.himyjan.kizzy.preference.DEFAULT_THEME_BACKGROUND_ALPHA
 import com.himyjan.kizzy.preference.DarkThemePreference
 import com.himyjan.kizzy.preference.ThemeStyle
 import com.himyjan.kizzy.preference.palettesMap
@@ -36,6 +37,10 @@ val LocalDarkTheme = compositionLocalOf { DarkThemePreference() }
 val LocalSeedColor = compositionLocalOf { DEFAULT_SEED_COLOR }
 val LocalDynamicColorSwitch = compositionLocalOf { false }
 val LocalThemeStyle = compositionLocalOf { ThemeStyle.KIZZY }
+/** App-private path of the selected transparent background image, or null. */
+val LocalThemeBackgroundPath = compositionLocalOf<String?> { null }
+/** Opacity applied to the background image (0.05f..1f). */
+val LocalThemeBackgroundAlpha = compositionLocalOf { DEFAULT_THEME_BACKGROUND_ALPHA }
 val LocalWindowWidthState = staticCompositionLocalOf { WindowWidthSizeClass.Compact }
 
 /**
@@ -73,6 +78,8 @@ fun SettingsProvider(
         LocalFoldingState provides foldingState,
         LocalDynamicColorSwitch provides appSettingsState.isDynamicColorEnabled,
         LocalThemeStyle provides appSettingsState.themeStyle,
+        LocalThemeBackgroundPath provides appSettingsState.backgroundImagePath,
+        LocalThemeBackgroundAlpha provides appSettingsState.backgroundAlpha,
         content = content
     )
 }
