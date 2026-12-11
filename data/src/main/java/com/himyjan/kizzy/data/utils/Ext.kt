@@ -44,6 +44,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URI
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 private val MIME_TO_EXTENSION = mapOf(
     "image/jpeg" to "jpg",
@@ -183,22 +186,25 @@ private fun isValidDiscordExternalAssetId(id: String): Boolean =
 
 /**
  * Returns true if [key] is a valid Discord external asset key (`mp:external/<id>` or
- * `mp:external/<id>/<url-suffix>`, or `external/<id>`).
+ * `mp:external/<id>/<url-suffix>`, `mp:attachments/<id>/...`, or `external/<id>`).
  */
 fun isValidDiscordExternalAssetKey(key: String?): Boolean {
     if (key == null) return false
     val value = collapseAccidentalMpSlash(key.trim())
     val afterPrefix = when {
         value.startsWith("mp:external/", ignoreCase = true) -> value.substringAfter("external/")
+        value.startsWith("mp:attachments/", ignoreCase = true) -> value.substringAfter("attachments/")
         value.startsWith("external/", ignoreCase = true) -> value.substringAfter("external/")
         else -> return false
     }
-    return isValidDiscordExternalAssetId(afterPrefix.substringBefore("/"))
+    return isValidDiscordExternalAssetId(afterPrefix.substringBefore("/").substringBefore("?"))
 }
 
 /**
- * Normalizes a Discord external asset key from `mp:external/...`, `external/...`, or
- * accidental `mp:/external/...` into canonical `mp:external/...` form for RPC.
+ * Normalizes a Discord external asset key from `mp:external/...`, `mp:attachments/...`,
+ * `external/...`, or accidental `mp:/external/...` into canonical `mp:external/...` form
+ * for RPC. Query parameters on the URL suffix are stripped so Discord CDN attachment
+ * URLs with signature params (ex=, is=, hm=) resolve correctly.
  */
 fun normalizeDiscordExternalAssetKey(raw: String?): String? {
     val value = raw?.trim().orEmpty()
@@ -206,7 +212,12 @@ fun normalizeDiscordExternalAssetKey(raw: String?): String? {
     val collapsed = collapseAccidentalMpSlash(value)
     val normalized = when {
         collapsed.startsWith("mp:external/", ignoreCase = true) -> {
-            val suffix = collapsed.substring(12)
+            val suffix = collapsed.substring(12).substringBefore("?")
+            if (suffix.isEmpty()) return null
+            "mp:external/$suffix"
+        }
+        collapsed.startsWith("mp:attachments/", ignoreCase = true) -> {
+            val suffix = collapsed.substring(16).substringBefore("?")
             if (suffix.isEmpty()) return null
             "mp:external/$suffix"
         }
@@ -308,16 +319,55 @@ private fun Bitmap.padToSquare(bitmap: Bitmap): Bitmap {
     return square
 }
 
-/** Strips query parameters from an [url] so that CDN-specific processing parameters
- * (like Alibaba Cloud OSS x-oss-process) are removed before the URL is sent to
- * Discord's external assets API. Discord fetches the URL itself, so these parameters
- * are not needed and can cause resized/processed images instead of full-resolution
- * originals. YouTube/Google thumbnail URLs keep their =s0 parameter which requests
- * original resolution. */
-fun stripQueryParams(url: String?): String? {
-    val trimmed = url?.trim() ?: return null
-    val idx = trimmed.indexOf('?')
-    return if (idx >= 0) trimmed.substring(0, idx) else trimmed
+/**
+ * Normalizes an external image URL into a clean, maximum-resolution link:
+ * 1. Trims whitespace and fixes missing colons in `https/`.
+ * 2. URL-decodes percent-encoded characters (e.g., `%3Ds48` -> `=s48`).
+ * 3. Strips resize query parameters (`?x-oss-process=...`) while preserving signed
+ *    Discord CDN URLs (`ex=...&is=...&hm=...`).
+ * 4. Upgrades Google/YouTube CDN avatars (`=s0`) and video thumbnails (`maxresdefault.jpg`).
+ *
+ * This is the single source of truth for external image URL normalization across
+ * GetCurrentlyPlayingMedia and MetadataResolver HTML harvesting.
+ */
+fun String.toMaxResolutionUrl(): String {
+    // Trim at the beginning only — fixes malformed "https/" prefixes while leaving
+    // valid "https://" schemes untouched.
+    val fixedScheme = trim().replace(Regex("^https/(?!/)"), "https://")
+
+    // Decode percent-encoded tokens safely without converting literal '+' signs into spaces.
+    val decoded = runCatching {
+        URLDecoder.decode(fixedScheme.replace("+", "%2B"), StandardCharsets.UTF_8.name())
+    }.getOrDefault(fixedScheme)
+
+    val host = runCatching { URI(decoded).host?.lowercase().orEmpty() }.getOrDefault("")
+
+    // Preserve signed query tokens (ex, is, hm) on Discord CDN attachments;
+    // strip resize queries elsewhere.
+    val cleanedUrl = if (host.endsWith("discordapp.com") || host.endsWith("discordapp.net")) {
+        decoded
+    } else {
+        decoded.substringBefore("?")
+    }
+
+    // Upgrade YouTube video thumbnails (e.g., hqdefault.jpg -> maxresdefault.jpg).
+    if (host.endsWith("ytimg.com")) {
+        return cleanedUrl.replace(Regex("/(default|mqdefault|hqdefault|sddefault)\\.(jpg|webp)$"), "/maxresdefault.$2")
+    }
+
+    // Handle Google/YouTube CDN avatars and channel banners.
+    val isGoogleCdn = listOf("ggpht.com", "googleusercontent.com").any { suffix -> host.endsWith(suffix) }
+    if (isGoogleCdn) {
+        return when {
+            Regex("=s\\d+.*").containsMatchIn(cleanedUrl) ->
+                cleanedUrl.replace(Regex("=s\\d+.*"), "=s0")
+            !cleanedUrl.substringAfterLast("/").contains("=") ->
+                "$cleanedUrl=s0"
+            else -> cleanedUrl
+        }
+    }
+
+    return cleanedUrl
 }
 
 /** Queries [ApplicationInfo] with metadata flags for [packageName]. */
