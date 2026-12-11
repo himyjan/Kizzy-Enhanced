@@ -698,6 +698,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
         val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
         val showLyrics = manualPref(Prefs.MANUAL_RPC_SHOW_LYRICS, false)
+        // Per-instance via manualPref: the editor writes a scoped key for clones, so
+        // a clone can enable this independently of the built-in Manual RPC instance.
+        val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
 
         if (richMediaInfo != null &&
             manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false) &&
@@ -850,6 +853,23 @@ class ManualRpcService : Service(), RpcTargetHost {
             effectivePackageName = null
         }
 
+        // Media RPC appends " • <app name>" to the details line when enabled.
+        // Manual RPC used to ignore this setting entirely, so the toggle in the
+        // editor did nothing (for both built-in and cloned instances). Derive the
+        // app name from the context actually being displayed to avoid leaking a
+        // stale media app name when an app-detection presence is active.
+        val detailsAppName = when {
+            currentContextIsMedia -> richMediaInfo.appName
+            currentContextIsApp -> appInfo.name
+            else -> null
+        }?.takeIf { it.isNotBlank() }
+        val presenceDetails = if (showAppNameInDetails && detailsAppName != null) {
+            listOfNotNull(finalDetails?.takeIf { it.isNotBlank() }, detailsAppName)
+                .joinToString(" • ")
+        } else {
+            finalDetails
+        }
+
         val rpcDataIsEmpty =
             finalName.isNullOrEmpty() && finalDetails.isNullOrEmpty() && finalState.isNullOrEmpty()
 
@@ -980,7 +1000,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
-            details = finalDetails,
+            details = presenceDetails,
             state = finalState,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
@@ -1065,7 +1085,7 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
-            details = finalDetails.orEmpty(),
+            details = presenceDetails.orEmpty(),
             state = finalState.orEmpty(),
             type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.inWholeMilliseconds?.toString().orEmpty(),
@@ -1094,7 +1114,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val notifText = if (totalDuration > Duration.ZERO) {
             val currentStr = formatDuration(positionDuration)
             val totalStr = formatDuration(totalDuration)
-            val label = listOfNotNull(finalDetails, finalState).joinToString(" · ")
+            val label = listOfNotNull(presenceDetails, finalState).joinToString(" · ")
             if (label.isEmpty()) "$currentStr / $totalStr" else "$label ($currentStr / $totalStr)"
         } else {
             listOfNotNull(finalDetails, finalState).joinToString(" · ")
