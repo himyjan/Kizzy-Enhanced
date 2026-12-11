@@ -505,6 +505,10 @@ class AppDetectionRpcService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText("App detection RPC active")
             .setSmallIcon(R.drawable.ic_app_detection)
+            // Tapping the notification body must open Kizzy (same behaviour as the
+            // Media/Custom RPC notifications). Without a content intent Android has
+            // nothing to launch and the tap is simply ignored.
+            .setContentIntent(appLaunchPendingIntent())
             .addAction(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Notification.Action.Builder(

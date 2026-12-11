@@ -172,6 +172,8 @@ class DiscordOAuth2RpcService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText("OAuth2 RPC active")
             .setSmallIcon(R.drawable.ic_app_detection)
+            // Keep the foreground notification tappable like the other RPC services.
+            .setContentIntent(appLaunchPendingIntent())
             .addAction(stopAction)
             .setOngoing(true)
             .build()

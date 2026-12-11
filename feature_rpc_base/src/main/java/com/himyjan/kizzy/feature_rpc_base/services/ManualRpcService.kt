@@ -291,6 +291,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             .setSmallIcon(R.drawable.ic_manual_rpc)
             .setContentTitle(title)
             .setContentText(contentText)
+            // Tap the ongoing notification to return to Kizzy, consistent with
+            // the Media/App Detection foreground notifications.
+            .setContentIntent(appLaunchPendingIntent())
             .setOngoing(true)
 
         if (largeImage != null) {
