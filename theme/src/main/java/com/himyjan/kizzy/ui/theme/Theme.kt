@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.dynamicColorScheme
@@ -260,10 +261,19 @@ fun KizzyTheme(
         }
     }
 
-    val typography = if (themeStyle == ThemeStyle.DISCORD_DARK || themeStyle == ThemeStyle.DISCORD_LIGHT) {
+    val isDiscordStyle = themeStyle == ThemeStyle.DISCORD_DARK ||
+        themeStyle == ThemeStyle.DISCORD_LIGHT
+    val customFontPath = LocalCustomFontPath.current
+    // File system access + font parsing happen on IO; corrupt fonts resolve to null
+    // and the base typography is used unchanged.
+    val customFontFamily by produceState<FontFamily?>(initialValue = null, key1 = customFontPath) {
+        value = withContext(Dispatchers.IO) { resolveActiveFontFamily(customFontPath) }
+    }
+    // Discord styles keep their own palette typography; custom fonts apply to Kizzy.
+    val typography = if (isDiscordStyle) {
         DiscordTypography
     } else {
-        AppTypography
+        AppTypography.withCustomFontFamily(customFontFamily)
     }
 
     MaterialTheme(

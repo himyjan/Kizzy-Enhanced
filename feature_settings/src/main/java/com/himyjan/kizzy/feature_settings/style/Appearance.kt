@@ -78,11 +78,13 @@ import com.kyant.monet.toColor
 import com.himyjan.kizzy.feature_settings.style.svg.DynamicSVGImage
 import com.himyjan.kizzy.feature_settings.style.svg.PALETTE
 import com.himyjan.kizzy.preference.AppSettingsStateFlow
+import com.himyjan.kizzy.preference.CustomFontStore
 import com.himyjan.kizzy.preference.DEFAULT_SEED_COLOR
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.ThemeBackgroundStore
 import com.himyjan.kizzy.preference.Prefs.CUSTOM_THEME_COLOR
 import com.himyjan.kizzy.preference.ThemeStyle
+import com.himyjan.kizzy.preference.modifyCustomFontPath
 import com.himyjan.kizzy.preference.modifyThemeBackground
 import com.himyjan.kizzy.preference.modifyThemeSeedColor
 import com.himyjan.kizzy.preference.modifyThemeStyle
@@ -127,6 +129,19 @@ fun Appearance(
     val appearance = AppSettingsStateFlow.collectAsState().value
     val backgroundPath = appearance.backgroundImagePath
     val backgroundAlpha = appearance.backgroundAlpha
+    val customFontPath = appearance.customFontPath
+
+    // OpenDocument URIs are temporary. Copy + validate the font on IO and auto-save
+    // only the durable app-private path.
+    val fontPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                CustomFontStore.importFont(context, uri)?.let { modifyCustomFontPath(it) }
+            }
+        }
+    }
 
     // Photo Picker grants only temporary read access. Copy the selected image into
     // app-owned storage on IO and auto-save the durable path immediately.
@@ -301,6 +316,46 @@ fun Appearance(
                             onValueChange = { modifyThemeBackground(backgroundPath, it) },
                             valueRange = 0.05f..1f
                         )
+                    }
+                }
+            }
+
+            Subtitle(text = stringResource(id = R.string.custom_font))
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.custom_font_desc),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = {
+                                fontPicker.launch(
+                                    arrayOf("font/*", "application/octet-stream", "*/*")
+                                )
+                            }
+                        ) {
+                            Text(stringResource(id = R.string.custom_font_pick))
+                        }
+                        if (customFontPath != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch(Dispatchers.IO) {
+                                        CustomFontStore.deleteFont(context, customFontPath)
+                                        modifyCustomFontPath(null)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(id = R.string.custom_font_remove))
+                            }
+                        }
                     }
                 }
             }
