@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_settings.style
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +57,7 @@ fun DarkThemePreferences(onBackPressed: () -> Unit) {
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         modifier = Modifier.padding(start = 8.dp),

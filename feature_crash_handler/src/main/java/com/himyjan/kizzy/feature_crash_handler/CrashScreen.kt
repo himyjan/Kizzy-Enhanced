@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_crash_handler
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.app.Activity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +56,7 @@ fun CrashScreen(trace: String?) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = ResR.string.app_crashed),

@@ -11,6 +11,8 @@
 
 package com.himyjan.kizzy.feature_logs
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -437,6 +439,7 @@ fun ToolBarContent(
 
     Column {
         TopAppBar(
+            colors = screenTopAppBarColors(),
             title = {
                 Text(
                     text = stringResource(id = R.string.logs),

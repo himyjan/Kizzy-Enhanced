@@ -1,5 +1,7 @@
 package xyz.dead8309.feature_manual_rpc.apps
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -231,6 +233,7 @@ fun ManualRpcAppsScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    colors = screenTopAppBarColors(),
                     title = { Text(stringResource(R.string.app_selection)) },
                     navigationIcon = { BackButton(onClick = onBackPressed) },
                     actions = {

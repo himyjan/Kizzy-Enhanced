@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -119,6 +121,7 @@ fun CustomRpcBoardScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         TopAppBar(
+            colors = screenTopAppBarColors(),
             title = {
                 Text(text = stringResource(R.string.custom_rpc_board_open))
             },

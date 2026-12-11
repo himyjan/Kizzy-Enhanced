@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_startup
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -159,6 +161,7 @@ fun StartUp(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.app_name),

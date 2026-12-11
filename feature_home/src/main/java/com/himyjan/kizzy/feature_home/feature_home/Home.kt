@@ -93,6 +93,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -131,6 +132,7 @@ import com.himyjan.kizzy.preference.displayLabel
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.KSwitch
 import com.himyjan.kizzy.ui.components.UpdateDialog
+import com.himyjan.kizzy.ui.theme.LocalHasThemeBackground
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -179,6 +181,7 @@ fun Home(
     viewModel: HomeScreenViewModel? = null,
 ) {
     val ctx = LocalContext.current
+    val hasThemeBackground = LocalHasThemeBackground.current
     val hostActivity = remember(ctx) { ctx.findActivity() }
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -355,7 +358,17 @@ fun Home(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+            ModalDrawerSheet(
+                modifier = Modifier.width(300.dp),
+                // The default drawer container is opaque `surface`; make it transparent
+                // while a custom background is active so the image shows through the
+                // left panel too.
+                drawerContainerColor = if (hasThemeBackground) {
+                    Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            ) {
                 SettingsDrawer(
                     user = user,
                     showKizzyQuickieRequestItem = !LocalInspectionMode.current && !KizzyTileService.tileAdded.value,
@@ -483,6 +496,20 @@ fun Home(
                             }
                         }
                     },
+                    // The default top-app-bar container is opaque `surface`, which hides
+                    // the custom background behind the status bar and welcome header.
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (hasThemeBackground) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        scrolledContainerColor = if (hasThemeBackground) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                    ),
                     scrollBehavior = scrollBehavior,
                 )
             },

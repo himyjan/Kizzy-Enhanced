@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_settings.language
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +44,7 @@ fun Language(
     Scaffold(
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.language),

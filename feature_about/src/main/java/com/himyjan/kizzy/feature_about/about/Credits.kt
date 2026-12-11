@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_about.about
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -108,6 +110,7 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.credits),

@@ -11,6 +11,8 @@
 
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -137,6 +139,7 @@ fun LeaderboardSettings(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
+            colors = screenTopAppBarColors(),
             title = { Text(text = stringResource(R.string.discord_leaderboard)) },
             navigationIcon = {
                 BackButton(onClick = onBackPressed)

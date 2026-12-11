@@ -48,6 +48,8 @@ val LocalCustomTertiaryColor = compositionLocalOf { DEFAULT_CUSTOM_TERTIARY_COLO
 val LocalThemeBackgroundPath = compositionLocalOf<String?> { null }
 /** Opacity applied to the background image (0.05f..1f). */
 val LocalThemeBackgroundAlpha = compositionLocalOf { DEFAULT_THEME_BACKGROUND_ALPHA }
+/** True while a custom background image is selected — top bars must not cover it. */
+val LocalHasThemeBackground = compositionLocalOf { false }
 val LocalWindowWidthState = staticCompositionLocalOf { WindowWidthSizeClass.Compact }
 
 /**
@@ -91,6 +93,7 @@ fun SettingsProvider(
         LocalCustomTertiaryColor provides appSettingsState.customTertiaryColor,
         LocalThemeBackgroundPath provides appSettingsState.backgroundImagePath,
         LocalThemeBackgroundAlpha provides appSettingsState.backgroundAlpha,
+        LocalHasThemeBackground provides (appSettingsState.backgroundImagePath != null),
         content = content
     )
 }
