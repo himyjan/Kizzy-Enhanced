@@ -294,9 +294,9 @@ sealed class RpcImage {
             return result?.let { url ->
                 when {
                     url.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true) ->
-                        "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/").split("?").first()}"
+                        "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/")}"
                     url.startsWith("https://media.discordapp.net/", ignoreCase = true) ->
-                        "mp:attachments/${url.removePrefix("https://media.discordapp.net/").split("?").first()}"
+                        "mp:attachments/${url.removePrefix("https://media.discordapp.net/")}"
                     else -> url
                 }
             }
@@ -365,10 +365,15 @@ sealed class RpcImage {
             // into an mp:external/... asset key. Discord CDN attachment URLs are resolved
             // the same way — their signature query params are preserved by ExternalAssetResolver
             // so Discord's CDN can serve the image, and the result is an mp:external/ key that
-            // Discord's local IPC can render in Rich Presence. If resolution fails, fall back to
-            // the raw URL so at least SOMETHING renders instead of omitting the image entirely.
+            // Discord's local IPC can render in Rich Presence.
+            // Only valid mp: asset keys are returned — raw https:// links are rejected by
+            // Discord Rich Presence (they show as ?).
             if (trimmed.isRemoteHttpUrl()) {
-                return kizzyRepository.getImage(trimmed) ?: trimmed
+                val resolved = kizzyRepository.getImage(trimmed)
+                return resolved?.takeIf {
+                    it.startsWith("mp:", ignoreCase = true)
+                        || it.startsWith("app-assets/", ignoreCase = true)
+                }
             }
 
             // Only local Android override URIs upload image bytes.
