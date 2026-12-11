@@ -16,6 +16,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import com.himyjan.kizzy.data.utils.getAppInfo
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
+import com.himyjan.kizzy.data.utils.uriToFile
 import com.himyjan.kizzy.data.utils.toBitmap
 import com.himyjan.kizzy.data.utils.toDiscordAssetKey
 import com.himyjan.kizzy.data.utils.toFile
@@ -368,12 +369,31 @@ sealed class RpcImage {
                 return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
             }
 
-            // Only local Android override URIs upload image bytes.
+            // Local Android URIs (content://, file://, android.resource://) must be
+            // copied to a file and uploaded directly. Passing a content:// URI to
+            // getImage()/ExternalAssetResolver treats it as a remote URL and fails.
             if (!trimmed.isLocalAndroidUri()) {
                 return null
             }
-
-            return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
+            // With a Context, copy the URI to a file and upload the real bytes (the
+            // reliable path — getImage() cannot upload a content:// URI). Without one,
+            // fall back to the repository so callers/tests that only have a repository
+            // still resolve through their own local-upload implementation.
+            val targetContext = context
+            if (targetContext == null) {
+                return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
+            }
+            val uri = try {
+                android.net.Uri.parse(trimmed)
+            } catch (_: Exception) {
+                return null
+            }
+            val file = targetContext.uriToFile(uri) ?: return null
+            return try {
+                kizzyRepository.uploadImage(file)?.let(::toDiscordAssetKey)
+            } finally {
+                file.delete()
+            }
         }
     }
 }

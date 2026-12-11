@@ -71,4 +71,22 @@ class DiscordAssetKeyNormalizationTest {
         // Bare asset id from the worker also becomes an mp: key.
         assertEquals("mp:external/upload_asset_123", toDiscordAssetKey("upload_asset_123"))
     }
+
+    @Test
+    fun gifAttachmentKeyIsKeptIntact() {
+        // GIFs picked in Settings default large/small, Manual RPC, or Custom RPC are
+        // uploaded as raw bytes with a .gif filename. The resulting mp:attachments key
+        // must survive normalization intact (including signature) so Discord renders
+        // the animated cover art.
+        val gifKey =
+            "mp:attachments/1321150711807082496/1580927242106834984/animation.gif" +
+                "?ex=6b1d40ba&is=6b1bef3a&hm=745023a5"
+        assertEquals(gifKey, toDiscordAssetKey(gifKey))
+
+        // A bare gif attachment key is also valid.
+        assertEquals(
+            "mp:attachments/123/456/cover.gif",
+            toDiscordAssetKey("attachments/123/456/cover.gif"),
+        )
+    }
 }
