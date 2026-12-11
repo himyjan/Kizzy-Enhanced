@@ -174,6 +174,58 @@ class SoundCloudStreetVoiceResolverTest {
     }
 
     @Test
+    fun `StreetVoice HTML harvest picks the similar track and rejects unrelated ones`() = runBlocking {
+        // Search HTML with several tracks; only one matches the playing metadata.
+        // The old code returned the FIRST track (a completely different song).
+        val searchHtml = """
+            <li><a href="https://streetvoice.com/unrelated_user/songs/111">Totally Different Song</a></li>
+            <li><a href="https://streetvoice.com/GeorginaGasol/songs/869467/">LITS (demo)</a></li>
+            <li><a href="https://streetvoice.com/another_user/songs/222">Another Track</a></li>
+        """.trimIndent()
+        val urls = mutableListOf<String>()
+        val res = resolver(MockEngine { request ->
+            urls.add(request.url.toString())
+            htmlResponse(searchHtml)
+        })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "LITS (demo)",
+                MediaMetadata.METADATA_KEY_ARTIST to "9Gna",
+            ),
+        )
+
+        // Correct song picked: case preserved (GeorginaGasol) and numeric id kept.
+        assertEquals(
+            "https://streetvoice.com/GeorginaGasol/songs/869467",
+            res.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
+        )
+    }
+
+    @Test
+    fun `StreetVoice HTML harvest rejects completely unrelated tracks`() = runBlocking {
+        // No candidate matches the playing metadata -> the search result must be
+        // rejected (falls through to the slugified/constructed URL, never a wrong song).
+        val searchHtml = """
+            <li><a href="https://streetvoice.com/unrelated_user/songs/111">Totally Different Song</a></li>
+        """.trimIndent()
+        val res = resolver(MockEngine { htmlResponse(searchHtml) })
+        // Distinct metadata (different query) so this test does not hit the shared
+        // in-memory search cache populated by the previous test.
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Ocean Drive",
+                MediaMetadata.METADATA_KEY_ARTIST to "Wave Rider",
+            ),
+        )
+
+        // Falls back to slugified construction (no wrong track from search accepted).
+        assertEquals(
+            "https://streetvoice.com/wave-rider/songs/ocean-drive",
+            res.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
+        )
+    }
+
+    @Test
     fun `coalesces concurrent searches and caches positive and negative results`() = runBlocking {
         val searchCalls = AtomicInteger(0)
         val res = resolver(MockEngine { request ->

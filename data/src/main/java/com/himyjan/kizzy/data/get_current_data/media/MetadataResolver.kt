@@ -187,6 +187,9 @@ class MetadataResolver @Inject constructor(
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/124.0.0.0 Safari/537.36"
+
+        /** Minimum similarity score for an HTML-harvested URL to be accepted. */
+        private const val MIN_HARVEST_SIMILARITY_SCORE = 2
     }
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
@@ -1100,15 +1103,25 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             } ?: return@lookupTrackUrlWithCache null
 
-            val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
+            val expectedTokens = metadataSimilarityTokens(title, artist)
+            val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html, expectedTokens)
             logger.d("SoundCloud", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
             resolvedTrack
         }
     }
 
-    private fun extractFirstSoundCloudTrackUrlFromHtml(html: String): String? {
+    /**
+     * Harvests the best SoundCloud track URL from search HTML, scoring each candidate
+     * against the playing metadata's artist/title tokens so an unrelated track is
+     * rejected instead of silently used.
+     */
+    private fun extractFirstSoundCloudTrackUrlFromHtml(
+        html: String,
+        expectedTokens: Set<String> = emptySet(),
+    ): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
-        val matches = (
+        data class Candidate(val url: String, val score: Int)
+        val candidates = (
             Regex("""https?://(?:m\.|www\.)?soundcloud\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+""")
                 .findAll(cleaned)
                 .map { it.value } +
@@ -1118,30 +1131,29 @@ class MetadataResolver @Inject constructor(
             )
             .map { decodeUrlIfNeeded(it).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
-
-        val staticAssetExtensions = setOf(
-            "png", "jpg", "jpeg", "gif", "svg", "css", "js", "ico", "webp", "woff", "woff2", "ttf",
-        )
-
-        for (candidate in matches) {
-            if (!candidate.isUsableDirectUrl()) continue
-            val uri = parseSafeUri(candidate) ?: continue
-            val segments = pathSegments(uri)
-            if (segments.size < 2) continue
-            val creator = segments[0].lowercase()
-            val trackSlug = segments[1].lowercase()
-            if (creator.contains("sndcdn", ignoreCase = true)) continue
-            if (creator in NON_PROFILE_SECTION_SLUGS) continue
-            val ext = trackSlug.substringAfterLast('.', "")
-            if (ext.isNotEmpty() && ext in staticAssetExtensions) continue
-            if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
-                trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")
-            ) {
-                continue
+            .mapNotNull { candidate ->
+                if (!candidate.isUsableDirectUrl()) return@mapNotNull null
+                val uri = parseSafeUri(candidate) ?: return@mapNotNull null
+                val segments = pathSegments(uri)
+                if (segments.size < 2) return@mapNotNull null
+                val creator = segments[0].lowercase()
+                val trackSlug = segments[1].lowercase()
+                if (creator.contains("sndcdn", ignoreCase = true)) return@mapNotNull null
+                if (creator in NON_PROFILE_SECTION_SLUGS) return@mapNotNull null
+                val ext = trackSlug.substringAfterLast('.', "")
+                val staticAssetExtensions = setOf(
+                    "png", "jpg", "jpeg", "gif", "svg", "css", "js", "ico", "webp", "woff", "woff2", "ttf",
+                )
+                if (ext.isNotEmpty() && ext in staticAssetExtensions) return@mapNotNull null
+                if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
+                    trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")
+                ) return@mapNotNull null
+                val score = if (expectedTokens.isEmpty()) 1 else
+                    scoreTextSimilarity("$creator $trackSlug", expectedTokens)
+                if (score < MIN_HARVEST_SIMILARITY_SCORE) return@mapNotNull null
+                Candidate("https://soundcloud.com/${segments[0]}/${segments[1]}", score)
             }
-            return "https://soundcloud.com/${segments[0]}/${segments[1]}"
-        }
-        return null
+        return candidates.maxByOrNull { it.score }?.url
     }
 
     private suspend fun lookupStreetVoiceTrackUrlByMetadata(metadata: MediaMetadata): String? {
@@ -1159,7 +1171,8 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             } ?: return@lookupTrackUrlWithCache null
 
-            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html)
+            val expectedTokens = metadataSimilarityTokens(title, artist)
+            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html, expectedTokens)
             logger.d("StreetVoice", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
             resolvedTrack
         }
@@ -1206,6 +1219,45 @@ class MetadataResolver @Inject constructor(
         .replace("&#39;", "'")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
+
+    /**
+     * Normalizes text for similarity comparison: lowercase, punctuation/separators to
+     * spaces, collapse whitespace. Keeps CJK text intact (only separators are split).
+     */
+    private fun normalizeForSimilarity(value: String): String = value.lowercase()
+        .replace(Regex("[\\p{Punct}_\\uFF0F\\uFF5C]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    /** Builds comparison tokens from the playing metadata's title and artist. */
+    private fun metadataSimilarityTokens(title: String?, artist: String?): Set<String> =
+        listOfNotNull(title, artist)
+            .flatMap { normalizeForSimilarity(it).split(" ") }
+            .filter { it.length > 1 || it.any { c -> c.code > 127 } }
+            .toSet()
+
+    /**
+     * Scores how well an HTML harvest candidate (URL path + its own anchor text) matches
+     * the playing metadata's artist/title tokens. Returns 0 for a completely different
+     * track, which callers must reject so a wrong video/song is never used.
+     */
+    private fun scoreTextSimilarity(candidateText: String, expectedTokens: Set<String>): Int {
+        if (candidateText.isBlank() || expectedTokens.isEmpty()) return 0
+        val normalized = normalizeForSimilarity(candidateText)
+        val candidateTokens = normalized.split(" ")
+            .filter { it.isNotBlank() && (it.length > 1 || it.any { c -> c.code > 127 }) }
+            .toSet()
+        if (candidateTokens.isEmpty()) return 0
+        var score = 0
+        for (token in expectedTokens) {
+            when {
+                token in candidateTokens -> score += 3
+                candidateTokens.any { it.contains(token) || token.contains(it) } -> score += 2
+                normalized.contains(token) -> score += 1
+            }
+        }
+        return score
+    }
 
     private suspend fun lookupStreetVoiceAvatarByQuery(query: String): String? {
         val key = query.lowercase()
@@ -1406,28 +1458,49 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private fun extractFirstStreetVoiceTrackUrlFromHtml(html: String): String? {
+    /**
+     * Harvests the best StreetVoice track URL from search HTML. Every candidate is
+     * scored against the playing metadata's artist/title tokens; a completely different
+     * track (score below [MIN_HARVEST_SIMILARITY_SCORE]) is rejected so DuckDuckGo /
+     * search noise never yields a wrong song.
+     */
+    private fun extractFirstStreetVoiceTrackUrlFromHtml(
+        html: String,
+        expectedTokens: Set<String> = emptySet(),
+    ): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
-        val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
-            .findAll(cleaned)
-            .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
-            .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
+        // Capture the username and song id/slug directly. Parsing raw path segments
+        // would put the literal "songs" in the slug slot (e.g. /user/songs/123 ->
+        // segments = [user, songs, 123]) and produce a dead /user/songs/songs URL.
+        val pattern = Regex(
+            """https?://(?:m\.|www\.)?streetvoice\.com/([A-Za-z0-9._-]+)/songs/([A-Za-z0-9._-]+)""",
+            RegexOption.IGNORE_CASE,
+        )
 
-        for (candidate in matches) {
-            if (!candidate.isUsableDirectUrl()) continue
-            val uri = parseSafeUri(candidate) ?: continue
-            val segments = pathSegments(uri)
-            if (segments.size < 2) continue
-            // Preserve the original case: StreetVoice usernames are case-sensitive
-            // (e.g. GeorginaGasol, not georginagasol). Slug-only comparisons use lowercase.
-            val channelId = segments[0]
-            val songSlug = segments[1]
+        data class Candidate(val url: String, val score: Int)
+        val candidates = pattern.findAll(cleaned).mapNotNull { match ->
+            // Preserve original case: StreetVoice usernames are case-sensitive.
+            val channelId = match.groupValues[1]
+            val songSlug = match.groupValues[2]
             if (channelId.lowercase() in NON_PROFILE_SECTION_SLUGS ||
                 songSlug.lowercase() in NON_MEDIA_SUBPAGE_SLUGS
-            ) continue
-            return "https://streetvoice.com/$channelId/songs/$songSlug"
+            ) return@mapNotNull null
+            val candidate = "https://streetvoice.com/$channelId/songs/$songSlug"
+            if (!candidate.isUsableDirectUrl()) return@mapNotNull null
+            // Score only THIS link's own anchor text — a wide +/-200 char window would
+            // swallow neighboring search-result cards and make an unrelated track look
+            // similar just because the correct title appears in the next card.
+            val anchorStart = cleaned.lastIndexOf("<a", match.range.first)
+            val anchorEnd = cleaned.indexOf("</a>", match.range.last)
+            val anchorText = if (anchorStart >= 0 && anchorEnd > anchorStart) {
+                cleaned.substring(anchorStart, anchorEnd + 4)
+            } else ""
+            val score = if (expectedTokens.isEmpty()) 1 else
+                scoreTextSimilarity("$channelId $songSlug $anchorText", expectedTokens)
+            if (score < MIN_HARVEST_SIMILARITY_SCORE) return@mapNotNull null
+            Candidate(candidate, score)
         }
-        return null
+        return candidates.maxByOrNull { it.score }?.url
     }
 
     /**
