@@ -13,6 +13,7 @@ package com.himyjan.kizzy.data.rpc
 
 import android.media.session.PlaybackState
 import com.himyjan.kizzy.data.BuildConfig
+import com.himyjan.kizzy.data.utils.isValidAttachmentAssetKey
 import com.himyjan.kizzy.data.utils.isValidDiscordExternalAssetKey
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -93,14 +94,19 @@ internal fun String.safeDiscordAsset(): String? {
             trimmed.startsWith("http://", ignoreCase = true) -> null
 
         // Discord attachment keys require their CDN signature query params
-        // (ex=, is=, hm=) to resolve the asset — keep them intact.
-        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
+        // (ex=, is=, hm=) to resolve the asset — keep them intact, but still
+        // validate the channel/attachment path so malformed keys are dropped.
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) ->
+            trimmed.takeIf(::isValidAttachmentAssetKey)
 
         // Discord's canonical external key embeds the source URL
         // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.
         // Validate the asset ID instead of rejecting any key with an embedded URL.
         trimmed.startsWith("mp:external/", ignoreCase = true) ->
             trimmed.takeIf { isValidDiscordExternalAssetKey(it) }
+
+        // Built-in media state icons (play/pause/stop) use app-owned asset keys.
+        trimmed.startsWith("app-assets/", ignoreCase = true) -> trimmed
 
         else -> {
             if (trimmed.length >= 4 && trimmed.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
