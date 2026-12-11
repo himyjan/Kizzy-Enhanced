@@ -387,9 +387,9 @@ private fun RpcTextFieldsColumn(
     val ctx = context
     var gamesImportSnackbar by remember { mutableStateOf<String?>(null) }
     var gamesExportSnackbar by remember { mutableStateOf<String?>(null) }
-    val gamesForExport by remember { mutableStateOf(uiState.consoleGames) }
+    var gamesForExport by remember { mutableStateOf(uiState.consoleGames) }
     LaunchedEffect(uiState.consoleGames) {
-        gamesForExport.value = uiState.consoleGames
+        gamesForExport = uiState.consoleGames
     }
     val gamesImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -415,7 +415,7 @@ private fun RpcTextFieldsColumn(
     ) { uri ->
         uri?.let {
             ctx.contentResolver.openOutputStream(it, "wt")?.use { out ->
-                out.write(gamesForExport.value.toGamesJson().toByteArray())
+                out.write(gamesForExport.toGamesJson().toByteArray())
             }
             gamesExportSnackbar = ctx.resources.getString(R.string.console_games_exported)
         }
@@ -1655,6 +1655,8 @@ private fun RpcTextFieldsColumn(
         )
     }
 
+    // Hoist the composable string read into composable scope; onClick is not composable.
+    val gamesFileName = stringResource(R.string.console_games_file_name)
     if (showGamesExportDialog) {
         AlertDialog(
             onDismissRequest = { showGamesExportDialog = false },
@@ -1662,7 +1664,7 @@ private fun RpcTextFieldsColumn(
                 OutlinedButton(
                     onClick = {
                         showGamesExportDialog = false
-                        gamesExportLauncher.launch(stringResource(R.string.console_games_file_name))
+                        gamesExportLauncher.launch(gamesFileName)
                     }
                 ) {
                     Text(text = stringResource(R.string.save))
