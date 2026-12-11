@@ -24,12 +24,25 @@ import kotlinx.coroutines.launch
 import com.himyjan.kizzy.resources.R
 
 const val DEFAULT_SEED_COLOR = 0xFFBF1527.toInt()
+
+/** Default opacity of the transparent background image over system bars/content. */
+const val DEFAULT_THEME_BACKGROUND_ALPHA = 0.25f
+const val MIN_THEME_BACKGROUND_ALPHA = 0.05f
+const val MAX_THEME_BACKGROUND_ALPHA = 1f
+
+/**
+ * Single canonical theme state. Every change is persisted immediately by the
+ * `modifyTheme*` helpers, so there is no separate "Save" tap.
+ */
 data class AppSettings(
     val darkTheme: DarkThemePreference = DarkThemePreference(),
     val isDynamicColorEnabled: Boolean = false,
     val seedColor: Int = DEFAULT_SEED_COLOR,
     val paletteStyleIndex: Int = 0,
     val themeStyle: Int = ThemeStyle.KIZZY,
+    /** Absolute path in app-private filesDir, or null when no background is selected. */
+    val backgroundImagePath: String? = null,
+    val backgroundAlpha: Float = DEFAULT_THEME_BACKGROUND_ALPHA,
 )
 
 /** Which design system the app renders with. */
@@ -71,6 +84,10 @@ suspend fun initializeThemePrefs() {
                 seedColor = Prefs[Prefs.THEME_COLOR, DEFAULT_SEED_COLOR],
                 paletteStyleIndex = Prefs[Prefs.PALETTE_STYLE, 0],
                 themeStyle = Prefs[Prefs.THEME_STYLE, ThemeStyle.KIZZY],
+                backgroundImagePath = Prefs[Prefs.THEME_BACKGROUND_IMAGE_PATH, ""]
+                    .trim().ifEmpty { null },
+                backgroundAlpha = Prefs[Prefs.THEME_BACKGROUND_ALPHA, DEFAULT_THEME_BACKGROUND_ALPHA]
+                    .coerceIn(MIN_THEME_BACKGROUND_ALPHA, MAX_THEME_BACKGROUND_ALPHA),
             )
         )
     }
@@ -121,6 +138,25 @@ fun modifyThemeStyle(style: Int) {
     PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
         mutableAppSettingsStateFlow.update { it.copy(themeStyle = style) }
         Prefs[Prefs.THEME_STYLE] = style
+    }
+}
+
+/**
+ * Auto-saves the transparent background selection/opacity. The in-memory canonical
+ * state is updated synchronously so the UI recomposes on the same frame, while the
+ * DataStore write happens on IO.
+ */
+fun modifyThemeBackground(
+    imagePath: String?,
+    alpha: Float = mutableAppSettingsStateFlow.value.backgroundAlpha,
+) {
+    val clampedAlpha = alpha.coerceIn(MIN_THEME_BACKGROUND_ALPHA, MAX_THEME_BACKGROUND_ALPHA)
+    mutableAppSettingsStateFlow.update {
+        it.copy(backgroundImagePath = imagePath?.takeIf { it.isNotBlank() }, backgroundAlpha = clampedAlpha)
+    }
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        Prefs[Prefs.THEME_BACKGROUND_IMAGE_PATH] = imagePath.orEmpty()
+        Prefs[Prefs.THEME_BACKGROUND_ALPHA] = clampedAlpha
     }
 }
 

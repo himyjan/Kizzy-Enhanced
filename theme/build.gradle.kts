@@ -26,4 +26,6 @@ dependencies {
     implementation(projects.common.resources)
     implementation(projects.color)
     implementation(libs.material)
+    // Transparent custom background image rendered behind MaterialTheme content.
+    implementation(libs.coil.compose)
 }
