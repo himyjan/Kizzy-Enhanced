@@ -86,7 +86,10 @@ internal fun String.safeDiscordAsset(): String? {
         trimmed.startsWith("https://", ignoreCase = true) ||
             trimmed.startsWith("http://", ignoreCase = true) -> trimmed
 
-        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
+        // Discord attachment asset keys must not carry CDN signature query params
+        // (ex=, is=, hm=) — strip them so the image renders in Rich Presence.
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) ->
+            trimmed.substringBefore("?")
 
         // Discord's canonical external key embeds the source URL
         // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.
