@@ -25,6 +25,8 @@ import com.himyjan.kizzy.domain.model.Resource
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.use_case.get_games.GetGamesUseCase
 import com.himyjan.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.gamesToList
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.json
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.stringToData
 import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
@@ -96,14 +98,27 @@ class CustomScreenViewModel @AssistedInject constructor(
             }
         }
 
+        // Restore the last selected Console RPC game so the checkmark survives
+        // navigation away and process death.
+        val selectedTitle = Prefs[Prefs.CONSOLE_RPC_SELECTED_GAME_TITLE, ""]
+        _uiState.update { state ->
+            state.copy(consoleSelectedGameTitle = selectedTitle)
+        }
+
+        // Persisted imported games (survive restarts) merged with the remote catalog.
+        val importedGames = Prefs[Prefs.CONSOLE_RPC_GAMES_IMPORTED, ""].gamesToList()
+
         // Load console games so the game list shows in Custom RPC tab
         viewModelScope.launch {
             getGamesUseCase().collect { result ->
                 if (result is Resource.Success) {
                     val freshGames = result.data.orEmpty()
-                    ConsoleGameCatalog.update(freshGames)
+                    // Merge remote catalog with persisted imported games, de-duplicated by title.
+                    val merged = (freshGames + importedGames)
+                        .distinctBy { it.game_title.lowercase() }
+                    ConsoleGameCatalog.update(merged)
                     _uiState.update { state ->
-                        state.copy(consoleGames = freshGames)
+                        state.copy(consoleGames = merged)
                     }
                 }
             }
@@ -201,6 +216,24 @@ class CustomScreenViewModel @AssistedInject constructor(
 
             is UiEvent.UploadImage -> {
                 uploadImage(event.file, event.callback)
+            }
+
+            is UiEvent.SetSelectedGameTitle -> {
+                _uiState.update { state ->
+                    state.copy(consoleSelectedGameTitle = event.title)
+                }
+                Prefs[Prefs.CONSOLE_RPC_SELECTED_GAME_TITLE] = event.title
+            }
+
+            is UiEvent.GamesImported -> {
+                val current = _uiState.value.consoleGames
+                val merged = (current + event.games)
+                    .distinctBy { it.game_title.lowercase() }
+                ConsoleGameCatalog.update(merged)
+                _uiState.update { state ->
+                    state.copy(consoleGames = merged)
+                }
+                Prefs[Prefs.CONSOLE_RPC_GAMES_IMPORTED] = json.encodeToString(merged)
             }
 
             // Sheet Events
