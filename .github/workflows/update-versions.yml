@@ -117,6 +117,142 @@ jobs:
             fi
           done
 
+      - name: Resolve and update latest Gradle alpha/milestone/RC wrapper version
+        id: gradle-wrapper
+        env:
+          WRAPPER_PROPS: gradle/wrapper/gradle-wrapper.properties
+        run: |
+          set -euo pipefail
+          if [ ! -f "$WRAPPER_PROPS" ]; then
+            echo "::warning::'$WRAPPER_PROPS' not found; skipping Gradle wrapper update."
+            exit 0
+          fi
+
+          # Extract current Gradle version from distributionUrl (e.g. gradle-9.10.0-milestone-1-bin.zip).
+          CURRENT_GRADLE=$(grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.-]+)?-bin\.zip' "$WRAPPER_PROPS" \
+            | head -n 1 \
+            | sed -E 's/^gradle-//; s/-bin\.zip$//')
+
+          if [ -z "$CURRENT_GRADLE" ]; then
+            echo "::warning::Could not parse current Gradle version from '$WRAPPER_PROPS'; skipping."
+            exit 0
+          fi
+
+          # Fetch Gradle's versions/all JSON first; fall back to the distributions index if needed.
+          VERSIONS_JSON=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
+            "https://services.gradle.org/versions/all") || VERSIONS_JSON=""
+
+          CANDIDATES=""
+          if [ -n "$VERSIONS_JSON" ]; then
+            CANDIDATES=$(printf '%s' "$VERSIONS_JSON" \
+              | jq -r '.[] | select(.snapshot == false and .nightly == false) | .version // empty')
+          fi
+
+          if [ -z "$CANDIDATES" ]; then
+            DIST_HTML=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 \
+              "https://services.gradle.org/distributions/") || DIST_HTML=""
+            if [ -n "$DIST_HTML" ]; then
+              CANDIDATES=$(printf '%s\n' "$DIST_HTML" \
+                | grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.-]+)?-bin\.zip' \
+                | sed -E 's/^gradle-//; s/-bin\.zip$//' \
+                | sort -u)
+            fi
+          fi
+
+          if [ -z "$CANDIDATES" ]; then
+            echo "::warning::Could not fetch Gradle release metadata; keeping '$CURRENT_GRADLE'."
+            exit 0
+          fi
+
+          # Rank pre-release qualifiers consistently (alpha/milestone < rc < GA) and compare versions.
+          LATEST_GRADLE=$(printf '%s\n' "$CANDIDATES" \
+            | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?(-(alpha|milestone|rc|m)[.-]?[0-9]+)?$' \
+            | awk '
+              function core_ver(ver,    c, parts) {
+                c = ver
+                sub(/-.*/, "", c)
+                split(c, parts, ".")
+                if (length(parts) == 2) {
+                  return parts[1] "." parts[2] ".0"
+                }
+                return c
+              }
+              function stage_rank(ver,    low, pre) {
+                low = tolower(ver)
+                if (index(low, "-") == 0) return 40
+                pre = low
+                sub(/^[^-]+-/, "", pre)
+                if (pre ~ /^rc/) return 30
+                if (pre ~ /^(milestone|alpha|m)/) return 10
+                return 20
+              }
+              function pre_num(ver,    pre, n) {
+                if (index(ver, "-") == 0) return 999999
+                pre = ver
+                sub(/^[^-]+-/, "", pre)
+                n = pre
+                gsub(/[^0-9]/, "", n)
+                return (n == "" ? 0 : n + 0)
+              }
+              {
+                printf "%s\t%02d\t%08d\t%s\n", core_ver($0), stage_rank($0), pre_num($0), $0
+              }
+            ' \
+            | LC_ALL=C sort -t "$(printf '\t')" -k1,1V -k2,2n -k3,3n -k4,4V \
+            | tail -n 1 \
+            | cut -f4)
+
+          if [ -z "$LATEST_GRADLE" ]; then
+            echo "::warning::No matching Gradle candidate found; keeping '$CURRENT_GRADLE'."
+            exit 0
+          fi
+
+          # Compare LATEST_GRADLE against CURRENT_GRADLE using the exact same ranker so we never downgrade.
+          HIGHER_GRADLE=$(printf '%s\n%s\n' "$CURRENT_GRADLE" "$LATEST_GRADLE" \
+            | awk '
+              function core_ver(ver,    c, parts) {
+                c = ver
+                sub(/-.*/, "", c)
+                split(c, parts, ".")
+                if (length(parts) == 2) {
+                  return parts[1] "." parts[2] ".0"
+                }
+                return c
+              }
+              function stage_rank(ver,    low, pre) {
+                low = tolower(ver)
+                if (index(low, "-") == 0) return 40
+                pre = low
+                sub(/^[^-]+-/, "", pre)
+                if (pre ~ /^rc/) return 30
+                if (pre ~ /^(milestone|alpha|m)/) return 10
+                return 20
+              }
+              function pre_num(ver,    pre, n) {
+                if (index(ver, "-") == 0) return 999999
+                pre = ver
+                sub(/^[^-]+-/, "", pre)
+                n = pre
+                gsub(/[^0-9]/, "", n)
+                return (n == "" ? 0 : n + 0)
+              }
+              {
+                printf "%s\t%02d\t%08d\t%s\n", core_ver($0), stage_rank($0), pre_num($0), $0
+              }
+            ' \
+            | LC_ALL=C sort -t "$(printf '\t')" -k1,1V -k2,2n -k3,3n -k4,4V \
+            | tail -n 1 \
+            | cut -f4)
+
+          if [ "$HIGHER_GRADLE" = "$CURRENT_GRADLE" ]; then
+            echo "Gradle wrapper is already at '$CURRENT_GRADLE' (latest candidate: '$LATEST_GRADLE')."
+            exit 0
+          fi
+
+          NEW_URL="https\\://services.gradle.org/distributions/gradle-${HIGHER_GRADLE}-bin.zip"
+          echo "Updating Gradle wrapper from '$CURRENT_GRADLE' to '$HIGHER_GRADLE'"
+          sed -i -E "s#^(distributionUrl=).*#\1${NEW_URL}#" "$WRAPPER_PROPS"
+
       - name: Run Gradle version catalog update
         run: |
           set -euo pipefail
