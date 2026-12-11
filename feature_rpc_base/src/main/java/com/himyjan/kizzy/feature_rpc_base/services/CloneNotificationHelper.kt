@@ -71,6 +71,10 @@ object CloneNotificationHelper {
             .setContentTitle(label)
             .setContentText(content)
             .setSmallIcon(iconRes)
+            // Cloned-instance notifications should also open Kizzy when tapped.
+            // The launch intent is resolved from this context, so the correct
+            // install/flavour for the clone is used.
+            .setContentIntent(context.appLaunchPendingIntent())
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(removeAction)

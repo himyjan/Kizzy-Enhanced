@@ -1694,19 +1694,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         duration: Duration,
         paused: Boolean,
     ): Notification {
-        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
-        appIntent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        )
-        val appPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            appIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val appPendingIntent = appLaunchPendingIntent()
 
         val builder = NotificationCompat.Builder(
             this,

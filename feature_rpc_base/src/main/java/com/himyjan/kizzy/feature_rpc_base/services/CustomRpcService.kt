@@ -144,19 +144,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         setupWakeLock()
         ensureForegroundChannel()
 
-        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
-        appIntent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        )
-        val appPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            appIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val appPendingIntent = appLaunchPendingIntent()
 
         val initialNotification = NotificationCompat.Builder(this, Constants.CHANNEL_ID)
             .setContentTitle(getString(R.string.custom_rpc_running))
@@ -583,19 +571,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             restartIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
-        appIntent.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        )
-        val appPendingIntent = PendingIntent.getActivity(
-            this@CustomRpcService,
-            instanceNotificationId + 3,
-            appIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val appPendingIntent = appLaunchPendingIntent(instanceNotificationId + 3)
 
         val notification = Notification.Builder(this@CustomRpcService, Constants.CHANNEL_ID_RPC_INSTANCES)
             .setContentTitle(title)
