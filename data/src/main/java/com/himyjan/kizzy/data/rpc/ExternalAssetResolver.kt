@@ -44,7 +44,7 @@ private data class DiscordExternalAssetIdResponse(
 
 /**
  * Authenticated `(applicationId, authToken)` pair used to call
- * `POST https://discord.com/api/v9/applications/{applicationId}/external-assets`.
+ * `POST https://discord.com/api/v10/applications/{applicationId}/external-assets`.
  */
 data class DiscordAssetCredential(
     val applicationId: String,
@@ -223,7 +223,7 @@ class ExternalAssetResolver(
     ): String? {
         return try {
             val response = httpClient.post(
-                "https://discord.com/api/v9/applications/$applicationId/external-assets",
+                "https://discord.com/api/v10/applications/$applicationId/external-assets",
             ) {
                 timeout {
                     requestTimeoutMillis = this@ExternalAssetResolver.requestTimeoutMs

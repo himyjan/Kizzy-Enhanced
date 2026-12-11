@@ -75,7 +75,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
                 }
@@ -113,7 +113,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
                 }
@@ -155,7 +155,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     if (discordShouldRateLimit) {
                         HttpStatusCode.TooManyRequests to """{"message":"You are being rate limited.","retry_after":10}"""
@@ -224,7 +224,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     // Only app-1 is rate limited; app-2 succeeds.
                     if (url.contains("/applications/app-1/") && app1ShouldRateLimit) {
@@ -275,7 +275,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     HttpStatusCode.TooManyRequests to """{"message":"rate limited","retry_after":10}"""
                 }
@@ -319,7 +319,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     HttpStatusCode.InternalServerError to ""
                 }
@@ -375,7 +375,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     // Should never be reached when credentials are empty.
                     HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
@@ -418,7 +418,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") ->
+                url.contains("discord.com/api/v10/applications/") ->
                     HttpStatusCode.Unauthorized to """{"message":"401 Unauthorized"}"""
                 url.startsWith("https://worker.example.com/image") -> {
                     cloudflareCalls.incrementAndGet()
@@ -449,7 +449,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") ->
+                url.contains("discord.com/api/v10/applications/") ->
                     // Discord omits the `mp:` prefix in external_asset_path.
                     HttpStatusCode.OK to """[{"external_asset_path":"${canonicalKey.removePrefix("mp:")}"}]"""
                 else -> HttpStatusCode.NotFound to ""
@@ -514,7 +514,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     // Direct Discord fails so the request falls back to Cloudflare and we
                     // can assert the URL Cloudflare receives is already stripped.
@@ -560,7 +560,7 @@ class ExternalAssetResolverTest {
 
         val client = createTestClient { url, _ ->
             when {
-                url.contains("discord.com/api/v9/applications/") -> {
+                url.contains("discord.com/api/v10/applications/") -> {
                     discordCalls.incrementAndGet()
                     HttpStatusCode.OK to """[{"external_asset_path":"mp:external/unexpected"}]"""
                 }
