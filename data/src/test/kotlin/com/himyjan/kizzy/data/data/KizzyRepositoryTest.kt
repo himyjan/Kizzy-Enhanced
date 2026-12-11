@@ -130,7 +130,13 @@ class KizzyRepositoryTest {
             deleteOnExit()
         }
         val response = kizzyRepository.uploadImage(file)
+        // Local uploads (used for app icons when no Play Store listing exists) must
+        // produce a canonical Discord asset key, never a raw https URL which renders
+        // as the '?' placeholder in Rich Presence.
         assert(!response.isNullOrEmpty())
+        assert(response!!.startsWith("mp:", ignoreCase = true)) {
+            "uploadImage must return an mp: asset key, got: $response"
+        }
     }
 
     @Test

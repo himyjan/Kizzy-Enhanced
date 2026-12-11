@@ -57,4 +57,18 @@ class DiscordAssetKeyNormalizationTest {
         )
         assertEquals("mp:external/from_cloudflare", toDiscordAssetKey("mp:/external/from_cloudflare"))
     }
+
+    @Test
+    fun localUploadWorkerIdBecomesMpKey() {
+        // Cloudflare /upload returns {"id":"mp:attachments/<guild>/<attachment>/<file>?sig"}.
+        // Apps not on Google Play upload their local icon here, so this must stay an
+        // mp: key — a raw https URL would render as '?' in Discord presence.
+        val attachmentKey =
+            "mp:attachments/1321150711807082496/1580927242106834984/Temp.jpg" +
+                "?ex=6b1d40ba&is=6b1bef3a&hm=745023a5"
+        assertEquals(attachmentKey, toDiscordAssetKey(attachmentKey))
+
+        // Bare asset id from the worker also becomes an mp: key.
+        assertEquals("mp:external/upload_asset_123", toDiscordAssetKey("upload_asset_123"))
+    }
 }
