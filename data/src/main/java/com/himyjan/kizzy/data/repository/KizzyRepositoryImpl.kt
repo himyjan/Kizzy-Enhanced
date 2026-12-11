@@ -49,7 +49,7 @@ private val UPDATE_CHECK_COOLDOWN = 1.hours
  * Repository implementation backed by Ktor remote endpoints, preferences, and `kotlinx.serialization`.
  *
  * External image URLs are resolved through [ExternalAssetResolver] (which attempts direct Discord
- * `POST /api/v9/applications/{app_id}/external-assets` across valid credentials first and falls back
+ * `POST /api/v10/applications/{app_id}/external-assets` across valid credentials first and falls back
  * to Cloudflare only when needed), wrapped by [DiscordAssetKeyResolver] for caching and deduplication.
  */
 class KizzyRepositoryImpl @Inject constructor(
@@ -81,7 +81,7 @@ class KizzyRepositoryImpl @Inject constructor(
 
     /**
      * Strips whitespace, surrounding quotes, and any stray `Bearer ` prefix so
-     * `/api/v9/applications/{id}/external-assets` receives a clean token.
+     * `/api/v10/applications/{id}/external-assets` receives a clean token.
      */
     private fun normalizeToken(raw: String?): String {
         val cleaned = raw?.trim()?.removeSurrounding("\"").orEmpty()
