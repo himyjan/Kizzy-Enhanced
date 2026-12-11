@@ -90,6 +90,7 @@ import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SettingItem
 import com.himyjan.kizzy.ui.components.Subtitle
+import com.himyjan.kizzy.ui.components.ThreeColorPickerSection
 import com.himyjan.kizzy.ui.components.dialog.TextFieldDialog
 import com.himyjan.kizzy.ui.components.preference.PreferenceSingleChoiceItem
 import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
@@ -224,6 +225,8 @@ fun Appearance(
                     }
                 }
             }
+            ThreeColorPickerSection()
+
             Subtitle(text = stringResource(id = R.string.theme_style))
             PreferenceSingleChoiceItem(
                 text = stringResource(R.string.theme_style_kizzy),

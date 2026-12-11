@@ -15,7 +15,11 @@ package com.himyjan.kizzy.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.os.Build
 import android.view.Window
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,18 +31,24 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import coil3.compose.AsyncImage
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.dynamicColorScheme
 import com.himyjan.kizzy.preference.ThemeStyle
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private tailrec fun Context.findWindow(): Window? =
     when (this) {
@@ -128,12 +138,41 @@ private val DiscordLight = lightColorScheme(
     surfaceContainerLowest = Color.White,
 )
 
+/** Dark text on light swatches, white text on dark ones — keeps role text readable. */
+private fun readableOnColor(role: Color): Color =
+    if (role.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
+
+/**
+ * Decodes the background image off the main thread. ImageDecoder preserves PNG/WebP
+ * transparency on API 28+; BitmapFactory is the pre-P fallback.
+ */
+private suspend fun decodeBackgroundBitmap(path: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        val file = File(path)
+        if (!file.exists() || !file.isFile || file.length() <= 0L) return@runCatching null
+        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(file)
+            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            BitmapFactory.decodeFile(file.absolutePath)
+        }
+        bitmap?.asImageBitmap()
+    }.getOrNull()
+}
+
 @Composable
 fun getColorScheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     isHighContrastModeEnabled: Boolean = false,
     isDynamicColorEnabled: Boolean = LocalDynamicColorSwitch.current,
     themeStyle: Int = LocalThemeStyle.current,
+    useCustomThreeColors: Boolean = LocalUseCustomThreeColors.current,
+    customPrimary: Color = Color(LocalCustomPrimaryColor.current),
+    customSecondary: Color = Color(LocalCustomSecondaryColor.current),
+    customTertiary: Color = Color(LocalCustomTertiaryColor.current),
 ): ColorScheme {
     val colorScheme = when (themeStyle) {
         // The Discord styles ignore seed/dynamic color and dark-mode: the
@@ -158,7 +197,23 @@ fun getColorScheme(
             else this
         }
     }
-    return colorScheme
+    // Three-color override intentionally does not apply to the fixed Discord palettes,
+    // which mirror Discord's own branding. on* roles are recomputed so text stays legible.
+    return if (useCustomThreeColors && themeStyle != ThemeStyle.DISCORD_DARK &&
+        themeStyle != ThemeStyle.DISCORD_LIGHT
+    ) {
+        colorScheme.copy(
+            primary = customPrimary,
+            surfaceTint = customPrimary,
+            onPrimary = readableOnColor(customPrimary),
+            secondary = customSecondary,
+            onSecondary = readableOnColor(customSecondary),
+            tertiary = customTertiary,
+            onTertiary = readableOnColor(customTertiary),
+        )
+    } else {
+        colorScheme
+    }
 }
 
 @Composable
@@ -175,10 +230,15 @@ fun KizzyTheme(
     )
     val backgroundPath = LocalThemeBackgroundPath.current
     val backgroundAlpha = LocalThemeBackgroundAlpha.current
+    // Decoded on IO; no Coil dependency required. Keyed on the path so a new selection
+    // drops the previous bitmap and reloads.
+    val backgroundBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = backgroundPath) {
+        value = if (backgroundPath != null) decodeBackgroundBitmap(backgroundPath) else null
+    }
     // Scaffolds use colorScheme.background as their default container color. Making it
-    // transparent lets the image behind show through without forcing every screen to
-    // opt in, while surfaceContainer* roles stay opaque for readable cards/overlays.
-    val effectiveColorScheme = if (backgroundPath != null) {
+    // transparent only once the bitmap is ready avoids a blank transparent flash while
+    // decoding, while surfaceContainer* roles stay opaque for readable cards/overlays.
+    val effectiveColorScheme = if (backgroundBitmap != null) {
         colorScheme.copy(background = Color.Transparent)
     } else {
         colorScheme
@@ -210,12 +270,13 @@ fun KizzyTheme(
         colorScheme = effectiveColorScheme,
         typography = typography,
     ) {
-        if (backgroundPath != null) {
+        val bitmap = backgroundBitmap
+        if (bitmap != null) {
             // Edge-to-edge is already enabled in the Activity; this Box covers the full
-            // window including system-bar insets. Coil decodes on IO, never on main.
+            // window including system-bar insets.
             Box(modifier = Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = File(backgroundPath),
+                Image(
+                    bitmap = bitmap,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
