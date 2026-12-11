@@ -143,6 +143,9 @@ class MetadataResolver @Inject constructor(
             "media", "icon", "icons", "img", "pics", "photos", "graphics", "artwork",
             "avatars", "banners", "logos", "fonts", "mobile", "mobile-apps", "desktop",
             "api", "widget", "player", "embed",
+            // Bot-challenge / block pages are not profiles. Without these, a DataDome
+            // challenge body was parsed as a SoundCloud URL (`docs.datadome.co`).
+            "docs", "datadome", "datadome.co", "captcha", "challenge", "blocked",
         )
 
         private val NON_MEDIA_SUBPAGE_SLUGS = setOf(
@@ -153,6 +156,7 @@ class MetadataResolver @Inject constructor(
             "media", "icon", "icons", "img", "pics", "photos", "graphics", "artwork",
             "avatars", "banners", "logos", "fonts", "mobile", "mobile-apps", "desktop",
             "api", "widget", "player", "embed",
+            "docs", "datadome", "datadome.co", "captcha", "challenge", "blocked",
         )
 
         private val ARTIST_SEPARATORS = listOf(
@@ -242,6 +246,46 @@ class MetadataResolver @Inject constructor(
         map[key] = CachedStringEntry(value, now)
     }
 
+    /**
+     * True when the response is a bot-challenge/block page rather than real provider
+     * HTML. Parsing these pages produced bogus track URLs (`soundcloud.com/docs.datadome.co`)
+     * and an endless 404 refetch loop on every presence tick.
+     */
+    private fun String.isProviderBlockPage(): Boolean {
+        val lower = lowercase()
+        return lower.contains("datadome") ||
+            lower.contains("captcha-delivery") ||
+            lower.contains("cf-chl-") ||
+            lower.contains("just a moment") ||
+            lower.contains("access denied") ||
+            lower.contains("request blocked")
+    }
+
+    /** Distinguishes a cached result from a cached failure — [cacheGet] returns null for both. */
+    private fun hasSuccessfulCacheEntry(
+        map: ConcurrentHashMap<String, CachedStringEntry>,
+        key: String,
+    ): Boolean {
+        val entry = map[key] ?: return false
+        if (System.currentTimeMillis() - entry.timestamp > AVATAR_CACHE_TTL_MS) {
+            map.remove(key, entry)
+            return false
+        }
+        return !entry.value.isNullOrBlank()
+    }
+
+    private fun hasNegativeCacheEntry(
+        map: ConcurrentHashMap<String, CachedStringEntry>,
+        key: String,
+    ): Boolean {
+        val entry = map[key] ?: return false
+        if (System.currentTimeMillis() - entry.timestamp > AVATAR_CACHE_TTL_MS) {
+            map.remove(key, entry)
+            return false
+        }
+        return entry.value.isNullOrBlank()
+    }
+
     private suspend fun lookupTrackUrlWithCache(
         cache: ConcurrentHashMap<String, CachedStringEntry>,
         inFlight: ConcurrentHashMap<String, Deferred<String?>>,
@@ -272,7 +316,11 @@ class MetadataResolver @Inject constructor(
             deferred.complete(result)
             return result
         } catch (e: CancellationException) {
-            deferred.cancel(e)
+            // A cancelled caller (debounce job restart, service shutdown) must NOT cancel
+            // the shared Deferred: the built-in and cloned RPC instances await the same
+            // lookup. Completing with null lets every waiter finish cleanly; no negative
+            // cache entry is written, so the next tick retries the lookup.
+            deferred.complete(null)
             throw e
         } catch (_: Exception) {
             cache[key] = CachedStringEntry(null, System.currentTimeMillis())
@@ -410,16 +458,33 @@ class MetadataResolver @Inject constructor(
             val username = soundCloudUrl?.let { extractSoundCloudUsername(it) }
             val profileUrl = username?.let { "https://soundcloud.com/$it" }
             if (profileUrl != null) {
-                val html = runCatching {
+                val cacheKey = profileUrl.lowercase()
+                if (hasSuccessfulCacheEntry(providerArtworkCache, cacheKey)) {
+                    return cacheGet(providerArtworkCache, cacheKey)
+                }
+                if (hasNegativeCacheEntry(providerArtworkCache, cacheKey)) return null
+                val response = runCatching {
                     client.get(profileUrl) {
                         headers.append("User-Agent", DESKTOP_USER_AGENT)
                         headers.append("Accept-Language", "en-US,en;q=0.9")
-                    }.bodyAsText()
+                    }
                 }.getOrNull() ?: return null
+                if (response.status.value !in 200..299) {
+                    // Negative cache: a 404 profile must not be refetched every tick.
+                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                    return null
+                }
+                val html = response.bodyAsText()
+                if (html.isProviderBlockPage()) {
+                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                    return null
+                }
                 return extractSoundCloudAvatarFromHtml(html)
                     ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-                    ?.also { cached ->
-                        cachePut(providerArtworkCache, profileUrl.lowercase(), cached, AVATAR_CACHE_TTL_MS)
+                    ?.also { cached -> cachePut(providerArtworkCache, cacheKey, cached) }
+                    ?: run {
+                        cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                        null
                     }
             }
         }
@@ -440,17 +505,33 @@ class MetadataResolver @Inject constructor(
         // to fetch the HTML page so we can extract the channel/artist avatar.
         val fetchUrl = canonicalProfileUrl?.takeIf { it != sourceUrl } ?: sourceUrl
 
-        val html = runCatching {
+        val cacheKey = fetchUrl.lowercase()
+        if (hasSuccessfulCacheEntry(providerArtworkCache, cacheKey)) {
+            return cacheGet(providerArtworkCache, cacheKey)
+        }
+        if (hasNegativeCacheEntry(providerArtworkCache, cacheKey)) return null
+        val response = runCatching {
             client.get(fetchUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
-            }.bodyAsText()
+            }
         }.getOrNull() ?: return null
+        if (response.status.value !in 200..299) {
+            cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            return null
+        }
+        val html = response.bodyAsText()
+        if (html.isProviderBlockPage()) {
+            cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            return null
+        }
 
         return extractChannelIconUrlFromHtml(html, fetchUrl)
             ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-            ?.also { cached ->
-                cachePut(providerArtworkCache, fetchUrl.lowercase(), cached, AVATAR_CACHE_TTL_MS)
+            ?.also { cached -> cachePut(providerArtworkCache, cacheKey, cached) }
+            ?: run {
+                cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                null
             }
     }
 
@@ -1095,13 +1176,18 @@ class MetadataResolver @Inject constructor(
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
         return lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, query) {
-            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+            val response = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                 client.get("https://soundcloud.com/search/sounds") {
                     parameter("q", query)
                     headers.append("User-Agent", DESKTOP_USER_AGENT)
                     headers.append("Accept-Language", "en-US,en;q=0.9")
-                }.bodyAsText()
+                }
             } ?: return@lookupTrackUrlWithCache null
+            // Block/challenge responses are not search results. Parse them like real
+            // HTML and they produce bogus URLs such as soundcloud.com/docs.datadome.co.
+            if (response.status.value !in 200..299) return@lookupTrackUrlWithCache null
+            val html = response.bodyAsText()
+            if (html.isProviderBlockPage()) return@lookupTrackUrlWithCache null
 
             val expectedTokens = metadataSimilarityTokens(title, artist)
             val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html, expectedTokens)
@@ -1119,6 +1205,7 @@ class MetadataResolver @Inject constructor(
         html: String,
         expectedTokens: Set<String> = emptySet(),
     ): String? {
+        if (html.isProviderBlockPage()) return null
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
         data class Candidate(val url: String, val score: Int)
         val candidates = (
@@ -2003,17 +2090,32 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupSoundCloudAvatar(username: String): String? {
         if (username.isBlank() || username.lowercase() in NON_PROFILE_SECTION_SLUGS) return null
-        cacheGet(soundCloudAvatarCache, username)?.let { return it }
+        if (hasSuccessfulCacheEntry(soundCloudAvatarCache, username)) {
+            return cacheGet(soundCloudAvatarCache, username)
+        }
+        // A 404/challenge profile is negatively cached; without this the same URL was
+        // refetched on every presence tick (the `docs.datadome.co` 404 loop).
+        if (hasNegativeCacheEntry(soundCloudAvatarCache, username)) return null
         val profileUrl = "https://soundcloud.com/$username"
         return try {
             val response = client.get(profileUrl) {
                 headers.append("User-Agent", DESKTOP_USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9")
             }
-            if (response.status.value !in 200..299) return null
-            val matched = extractSoundCloudAvatarFromHtml(response.bodyAsText())
+            if (response.status.value !in 200..299) {
+                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                return null
+            }
+            val html = response.bodyAsText()
+            if (html.isProviderBlockPage()) {
+                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                return null
+            }
+            val matched = extractSoundCloudAvatarFromHtml(html)
             if (matched != null) {
                 cachePut(soundCloudAvatarCache, username, matched)
+            } else {
+                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
             }
             matched
         } catch (e: CancellationException) {

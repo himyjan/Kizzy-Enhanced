@@ -791,8 +791,11 @@ class ManualRpcService : Service(), RpcTargetHost {
             val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt
             val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true)
 
+            // The app icon is NOT cover art. When cover art is enabled but no artwork
+            // resolved, omit the large image instead of showing the app logo (which
+            // looked like a broken/missing track image on SoundCloud).
             finalLargeImage = when {
-                showCoverArt -> richMediaInfo.coverArt ?: richMediaInfo.appIcon
+                showCoverArt -> richMediaInfo.coverArt
                 showAppIcon -> richMediaInfo.appIcon
                 else -> null
             }
