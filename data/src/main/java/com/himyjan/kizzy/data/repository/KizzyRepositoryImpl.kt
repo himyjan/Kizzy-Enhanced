@@ -122,7 +122,9 @@ class KizzyRepositoryImpl @Inject constructor(
         addCredential(Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""], currentToken)
 
         if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
-            addCredential(Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""], currentToken)
+            val oauthClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
+                .takeIf { it.isNotBlank() } ?: Prefs.DEFAULT_OAUTH_APP_ID_1
+            addCredential(oauthClientId, currentToken)
         }
 
         for (app in Prefs.getConfiguredOAuthApps()) {
