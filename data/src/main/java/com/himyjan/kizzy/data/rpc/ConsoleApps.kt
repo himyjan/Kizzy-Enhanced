@@ -87,10 +87,14 @@ object ConsoleGameCatalog {
     private var games: List<Game> = emptyList()
 
     /**
-     * Replaces the cached catalog with an immutable snapshot of [newGames].
+     * Replaces the cached catalog with an immutable, de-duplicated snapshot of [newGames].
+     *
+     * Games are de-duplicated by title (case-insensitive), keeping the first occurrence so
+     * the same title never appears twice in the Console RPC game list even when the remote
+     * catalog or an imported file lists it under multiple platforms.
      */
     fun update(newGames: List<Game>) {
-        games = newGames.toList()
+        games = newGames.distinctBy { it.game_title.lowercase() }.toList()
     }
 
     /**

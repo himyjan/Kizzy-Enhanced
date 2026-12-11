@@ -470,7 +470,14 @@ class MetadataResolver @Inject constructor(
                     }
                 }.getOrNull() ?: return null
                 if (response.status.value !in 200..299) {
-                    // Negative cache: a 404 profile must not be refetched every tick.
+                    // Profile URL 404'd — fall back to resolving the actual track page via
+                    // search metadata and try to extract artwork from there instead of
+                    // giving up entirely (the artist avatar and track artwork are both
+                    // embedded on SoundCloud track pages).
+                    val trackUrl = lookupSoundCloudTrackUrlByMetadata(metadata)
+                    if (trackUrl != null && trackUrl != profileUrl) {
+                        return extractArtworkFromSoundCloudTrackPage(trackUrl, cacheKey)
+                    }
                     cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
                     return null
                 }
@@ -527,6 +534,38 @@ class MetadataResolver @Inject constructor(
         }
 
         return extractChannelIconUrlFromHtml(html, fetchUrl)
+            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?.also { cached -> cachePut(providerArtworkCache, cacheKey, cached) }
+            ?: run {
+                cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                null
+            }
+    }
+
+    /**
+     * When a SoundCloud profile page 404s, fetch the actual track page URL resolved
+     * from search metadata and extract artwork (avatar or track artwork) from it.
+     */
+    private suspend fun extractArtworkFromSoundCloudTrackPage(
+        trackUrl: String,
+        cacheKey: String,
+    ): String? {
+        val response = runCatching {
+            client.get(trackUrl) {
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }
+        }.getOrNull() ?: return null
+        if (response.status.value !in 200..299) {
+            cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            return null
+        }
+        val html = response.bodyAsText()
+        if (html.isProviderBlockPage()) {
+            cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            return null
+        }
+        return extractSoundCloudAvatarFromHtml(html)
             ?.takeIf { it.startsWith("https://", ignoreCase = true) }
             ?.also { cached -> cachePut(providerArtworkCache, cacheKey, cached) }
             ?: run {

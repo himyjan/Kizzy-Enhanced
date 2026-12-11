@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -90,7 +91,9 @@ import com.himyjan.kizzy.feature_custom_rpc.components.BottomSheet
 import com.himyjan.kizzy.feature_custom_rpc.components.DateTimePickerDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.ImagePicker
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.DeleteConfigDialog
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.handleGamesImportResult
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.LoadConfig
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.toGamesJson
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.PreviewDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.SaveConfigDialog
 import com.himyjan.kizzy.feature_custom_rpc.components.sheet.ShareConfig
@@ -381,6 +384,50 @@ private fun RpcTextFieldsColumn(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val ctx = context
+    var gamesImportSnackbar by remember { mutableStateOf<String?>(null) }
+    var gamesExportSnackbar by remember { mutableStateOf<String?>(null) }
+    val gamesForExport by remember { mutableStateOf(uiState.consoleGames) }
+    LaunchedEffect(uiState.consoleGames) {
+        gamesForExport.value = uiState.consoleGames
+    }
+    val gamesImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        ctx.handleGamesImportResult(uri) { imported ->
+            onEvent(UiEvent.GamesImported(imported))
+            gamesImportSnackbar = ctx.resources.getString(
+                R.string.console_games_imported,
+                imported.size
+            )
+        }
+    }
+    LaunchedEffect(gamesImportSnackbar) {
+        val msg = gamesImportSnackbar
+        if (msg != null) {
+            scope.launch { snackBarHostState.showSnackbar(msg) }
+            gamesImportSnackbar = null
+        }
+    }
+
+    val gamesExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            ctx.contentResolver.openOutputStream(it, "wt")?.use { out ->
+                out.write(gamesForExport.value.toGamesJson().toByteArray())
+            }
+            gamesExportSnackbar = ctx.resources.getString(R.string.console_games_exported)
+        }
+    }
+    LaunchedEffect(gamesExportSnackbar) {
+        val msg = gamesExportSnackbar
+        if (msg != null) {
+            scope.launch { snackBarHostState.showSnackbar(msg) }
+            gamesExportSnackbar = null
+        }
+    }
+
     val rpcManager = RpcManager.getInstance(context)
     val targetInstanceId = uiState.instanceId ?: RPC_INSTANCE_CUSTOM
     val activeInstances by rpcManager.activeInstances.collectAsState()
@@ -448,6 +495,8 @@ private fun RpcTextFieldsColumn(
 
     var consoleSearchText by remember { mutableStateOf("") }
     val consoleSearchTextState = rememberTextFieldState(initialText = "")
+    var showGamesImportDialog by remember { mutableStateOf(false) }
+    var showGamesExportDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(consoleSearchTextState) {
         snapshotFlow { consoleSearchTextState.text.toString() }
@@ -455,7 +504,6 @@ private fun RpcTextFieldsColumn(
             .distinctUntilChanged()
             .collect { consoleSearchText = it }
     }
-    var consoleSelectedGameTitle by remember { mutableStateOf("") }
 
     val pickLargeCoverArt = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -1529,13 +1577,13 @@ private fun RpcTextFieldsColumn(
                             }
                         }
                     } else {
-                        items(games) { game ->
+                        items(games, key = { it.game_title }) { game ->
                             val gameSelectedText = stringResource(R.string.console_game_selected, game.game_title)
                             ConsoleGameItem(
                                 game = game,
-                                selected = consoleSelectedGameTitle == game.game_title,
+                                selected = uiState.consoleSelectedGameTitle == game.game_title,
                                 onClick = {
-                                    consoleSelectedGameTitle = game.game_title
+                                    onEvent(UiEvent.SetSelectedGameTitle(game.game_title))
                                     val startTs = if (consoleEnableTimestamps) System.currentTimeMillis().toString() else ""
                                     val endTs = if (consoleEnableTimestamps) (System.currentTimeMillis() + 3600000L).toString() else ""
                                     scope.launch {
@@ -1554,9 +1602,84 @@ private fun RpcTextFieldsColumn(
             }
 
             item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showGamesImportDialog = true }
+                    ) {
+                        Text(text = stringResource(R.string.console_import_games))
+                    }
+                    OutlinedButton(
+                        onClick = { showGamesExportDialog = true }
+                    ) {
+                        Text(text = stringResource(R.string.console_export_games))
+                    }
+                }
+            }
+
+            item {
                 Spacer(modifier = Modifier.size(24.dp))
             }
         }
+    }
+
+    if (showGamesImportDialog) {
+        AlertDialog(
+            onDismissRequest = { showGamesImportDialog = false },
+            confirmButton = {},
+            title = { Text(text = stringResource(R.string.select_a_games_file)) },
+            text = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            showGamesImportDialog = false
+                            gamesImportLauncher.launch("application/json")
+                        }
+                    ) {
+                        Text(text = stringResource(R.string.browse_files))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGamesImportDialog = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showGamesExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showGamesExportDialog = false },
+            confirmButton = {
+                OutlinedButton(
+                    onClick = {
+                        showGamesExportDialog = false
+                        gamesExportLauncher.launch(stringResource(R.string.console_games_file_name))
+                    }
+                ) {
+                    Text(text = stringResource(R.string.save))
+                }
+            },
+            title = { Text(text = stringResource(R.string.console_export_games)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.console_games_exported_desc, uiState.consoleGames.size)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showGamesExportDialog = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     val presetToEdit = consolePresetBeingEdited

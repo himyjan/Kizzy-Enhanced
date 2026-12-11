@@ -314,6 +314,7 @@
     <string name="console_games_exported">Games exported</string>
     <string name="console_games_file_name">console_games.json</string>
     <string name="select_a_games_file">Select a games JSON file</string>
+    <string name="console_games_exported_desc">Exporting %1$d game(s) to console_games.json</string>
     <string name="console_auto_detect">Auto-detect DroidDeck / Eden</string>
     <string name="console_include_spoofed">Include spoofed builds</string>
     <string name="console_preset_name">Preset name</string>
