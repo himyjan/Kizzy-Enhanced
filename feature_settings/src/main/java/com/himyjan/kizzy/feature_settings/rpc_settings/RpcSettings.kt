@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_settings.rpc_settings
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -263,6 +265,7 @@ fun RpcSettings(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.settings),

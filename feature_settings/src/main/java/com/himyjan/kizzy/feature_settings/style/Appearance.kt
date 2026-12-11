@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_settings.style
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 /**
  * source: https://github.com/JunkFood02/Seal
  */
@@ -144,6 +146,7 @@ fun Appearance(
     Scaffold(
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.display),

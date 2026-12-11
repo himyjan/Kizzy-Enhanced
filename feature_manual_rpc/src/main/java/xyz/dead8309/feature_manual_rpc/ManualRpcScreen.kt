@@ -1,5 +1,7 @@
 package xyz.dead8309.feature_manual_rpc
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.Intent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -168,6 +170,7 @@ fun ManualRpcScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = screenTitle,

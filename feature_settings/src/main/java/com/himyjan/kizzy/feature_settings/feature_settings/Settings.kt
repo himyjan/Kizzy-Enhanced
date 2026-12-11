@@ -46,6 +46,7 @@ import coil3.compose.AsyncImage
 import com.himyjan.kizzy.domain.model.user.User
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.Subtitle
+import com.himyjan.kizzy.ui.theme.LocalHasThemeBackground
 
 @Composable
 fun SettingsDrawer(
@@ -63,7 +64,14 @@ fun SettingsDrawer(
     Surface(
         modifier = Modifier
             .fillMaxHeight()
-            .width(300.dp)
+            .width(300.dp),
+        // Home already makes the drawer sheet transparent; this inner Surface must
+        // not paint an opaque `surface` back over the custom background image.
+        color = if (LocalHasThemeBackground.current) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
     ) {
         Column(
             modifier = Modifier.padding(15.dp)

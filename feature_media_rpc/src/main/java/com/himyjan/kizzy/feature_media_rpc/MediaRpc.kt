@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_media_rpc
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -388,6 +390,7 @@ fun MediaRPCContent(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = title,

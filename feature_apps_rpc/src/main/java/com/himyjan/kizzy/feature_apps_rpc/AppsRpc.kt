@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_apps_rpc
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -119,6 +121,7 @@ fun AppsRPC(
         topBar = {
             Column {
                 LargeTopAppBar(
+                    colors = screenTopAppBarColors(),
                     title = {
                         Text(
                             text = stringResource(id = R.string.app_detection_rpc),

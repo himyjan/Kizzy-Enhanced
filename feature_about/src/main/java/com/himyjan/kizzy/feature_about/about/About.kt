@@ -12,6 +12,8 @@
 
 package com.himyjan.kizzy.feature_about.about
 
+import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +80,7 @@ fun About(
                 .fillMaxSize(),
         topBar = {
             LargeTopAppBar(
+                colors = screenTopAppBarColors(),
                 title = {
                     Text(
                         text = stringResource(id = R.string.about),
