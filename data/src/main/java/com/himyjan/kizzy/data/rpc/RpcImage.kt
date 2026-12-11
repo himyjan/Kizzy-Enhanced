@@ -373,7 +373,7 @@ sealed class RpcImage {
                 return resolved?.takeIf {
                     it.startsWith("mp:", ignoreCase = true)
                         || it.startsWith("app-assets/", ignoreCase = true)
-                }
+                } ?: trimmed
             }
 
             // Only local Android override URIs upload image bytes.
