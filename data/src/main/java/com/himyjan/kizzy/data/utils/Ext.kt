@@ -387,15 +387,23 @@ fun Context.getAppInfo(packageName: String): ApplicationInfo {
 
 /** Renders an [ApplicationInfo] icon into a non-null [Bitmap] when available. */
 fun ApplicationInfo.toBitmap(context: Context): Bitmap? {
-    return runCatching {
-        val res = context.packageManager.getResourcesForApplication(this)
-        val icon = if (Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) {
-            context.packageManager.getApplicationIcon(this.packageName)
-        } else {
+    // Prefer high-density icon from the app's own resources, but fall back to the
+    // system launcher icon when resource lookup fails (common with adaptive icons /
+    // resource aliases). This ensures apps like TOS still get an icon instead of a
+    // null bitmap that silently drops the presence large image.
+    val icon = if (Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) {
+        runCatching { context.packageManager.getApplicationIcon(this.packageName) }.getOrNull()
+    } else {
+        runCatching {
+            val res = context.packageManager.getResourcesForApplication(this)
             @Suppress("DEPRECATION")
             res.getDrawableForDensity(this.icon, DisplayMetrics.DENSITY_XXXHIGH)
-        } ?: return@runCatching null
+        }.getOrNull() ?: runCatching {
+            context.packageManager.getApplicationIcon(this.packageName)
+        }.getOrNull()
+    } ?: return null
 
+    return runCatching {
         val width = icon.intrinsicWidth.coerceAtLeast(1)
         val height = icon.intrinsicHeight.coerceAtLeast(1)
         val bitmap = androidx.core.graphics.createBitmap(width, height)
