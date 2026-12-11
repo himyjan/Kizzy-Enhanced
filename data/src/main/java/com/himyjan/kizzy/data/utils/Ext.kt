@@ -99,24 +99,35 @@ suspend fun HttpResponse.toExternalAsset(): String? = try {
 }
 
 /**
- * Normalizes a raw worker or external asset value into a Discord-compatible asset reference:
- * - `mp:attachments/...` -> public `https://cdn.discordapp.com/attachments/...` URL with query intact
- * - `mp:external/...` / `external/...` -> canonical `mp:external/...` key
- * - Bare valid asset id -> `mp:external/<id>`
+ * Single normalization entry point for every asset value that can reach a Rich
+ * Presence payload (worker responses, saved overrides, resolved uploads).
+ *
+ * Discord renders only asset references (`mp:...`, `app-assets/...`). A raw
+ * `http(s)://` URL produces the '?' placeholder, so this function NEVER returns
+ * one — unsupported values return null and the caller simply omits the image.
+ *
+ * - `mp:attachments/...` -> kept intact; the CDN signature params (ex/is/hm) are
+ *   required for Discord's media proxy to resolve the attachment.
+ * - `mp:external/...`, `external/...` -> canonical `mp:external/<id>/<url-suffix>`;
+ *   the embedded URL suffix is part of Discord's key and must be preserved.
+ * - `attachments/...` -> `mp:attachments/...`
+ * - bare asset id -> `mp:external/<id>`
  */
 fun toDiscordAssetKey(raw: String?): String? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
     val collapsed = collapseAccidentalMpSlash(value)
     return when {
+        collapsed.startsWith("app-assets/", ignoreCase = true) -> collapsed
+
         collapsed.startsWith("mp:attachments/", ignoreCase = true) ->
-            collapsed.toPublicAttachmentUrl()
+            collapsed.takeIf(::isValidAttachmentAssetKey)
+
+        collapsed.startsWith("attachments/", ignoreCase = true) ->
+            "mp:$collapsed".takeIf(::isValidAttachmentAssetKey)
 
         collapsed.startsWith("mp:external/", ignoreCase = true) ->
             normalizeDiscordExternalAssetKey(collapsed)
-
-        collapsed.startsWith("attachments/", ignoreCase = true) ->
-            "mp:$collapsed".toPublicAttachmentUrl()
 
         collapsed.startsWith("external/", ignoreCase = true) ->
             normalizeDiscordExternalAssetKey("mp:$collapsed")
@@ -134,17 +145,6 @@ fun toDiscordAssetKey(raw: String?): String? {
 private fun collapseAccidentalMpSlash(raw: String): String {
     if (!raw.startsWith("mp:/", ignoreCase = true)) return raw
     return "mp:" + raw.substring(4).trimStart('/')
-}
-
-/**
- * Converts an `mp:attachments/<channel>/<attachment>/<file>?<signature>` key into
- * the public `https://cdn.discordapp.com/attachments/...` URL while preserving query params.
- */
-fun String.toPublicAttachmentUrl(): String? {
-    if (!startsWith("mp:attachments/", ignoreCase = true)) return null
-    if (!isValidAttachmentAssetKey(this)) return null
-    val path = substringAfter("mp:attachments/")
-    return "https://cdn.discordapp.com/attachments/$path"
 }
 
 /**
@@ -201,10 +201,12 @@ fun isValidDiscordExternalAssetKey(key: String?): Boolean {
 }
 
 /**
- * Normalizes a Discord external asset key from `mp:external/...`, `mp:attachments/...`,
- * `external/...`, or accidental `mp:/external/...` into canonical `mp:external/...` form
- * for RPC. Query parameters on the URL suffix are stripped so Discord CDN attachment
- * URLs with signature params (ex=, is=, hm=) resolve correctly.
+ * Normalizes an external asset key into canonical `mp:external/<id>/<url-suffix>` form.
+ *
+ * The URL suffix is part of Discord's canonical key and is preserved verbatim; only a
+ * trailing raw query string is dropped. Attachment keys are passed through unchanged —
+ * their signed query params (ex/is/hm) are required by Discord's media proxy, and
+ * stripping them renders the asset as '?'.
  */
 fun normalizeDiscordExternalAssetKey(raw: String?): String? {
     val value = raw?.trim().orEmpty()

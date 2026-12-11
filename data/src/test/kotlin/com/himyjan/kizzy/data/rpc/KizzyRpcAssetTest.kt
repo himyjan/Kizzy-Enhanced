@@ -44,5 +44,16 @@ class KizzyRpcAssetTest {
         assertNull("mp:external/https/example.com/image.png".safeDiscordAsset())
         assertNull("mp:external/".safeDiscordAsset())
         assertNull("".safeDiscordAsset())
+        // Attachment keys must still have a valid channel/attachment path.
+        assertNull("mp:attachments/not-a-valid-key".safeDiscordAsset())
+    }
+
+    @Test
+    fun `built-in app asset keys are kept`() {
+        // Play/pause/stop icons are app-owned assets, not mp: keys, but are valid.
+        assertEquals(
+            "app-assets/1571063796418744412/1300361266212241430.png",
+            "app-assets/1571063796418744412/1300361266212241430.png".safeDiscordAsset(),
+        )
     }
 }

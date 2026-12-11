@@ -44,18 +44,27 @@ class RpcImageTest {
 
         val resolved = RpcImage.ExternalImage(url).resolveImage(repository)
 
-        // When resolution fails, fall back to the raw URL so SOMETHING renders
-        assertEquals(url, resolved)
+        // Raw https URLs render as Discords '?' placeholder — omit the image instead.
+        assertNull(resolved)
         coVerify(exactly = 1) { repository.getImage(url) }
     }
 
     @Test
-    fun discordImageForwardsHttpsUrlWithoutUpload() = runTest {
+    fun externalImageRejectsRawUrlReturnedByResolver() = runTest {
+        val url = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
+        coEvery { repository.getImage(url) } returns url
+
+        // Even if the resolver echoes a raw URL, it must not reach the presence payload.
+        assertNull(RpcImage.ExternalImage(url).resolveImage(repository))
+    }
+
+    @Test
+    fun discordImageRejectsRawHttpsUrlWithoutUpload() = runTest {
         val url = "https://example.com/cover.png"
 
         val resolved = RpcImage.DiscordImage(url).resolveImage(repository)
 
-        assertEquals(url, resolved)
+        assertNull(resolved)
         coVerify(exactly = 0) { repository.getImage(any()) }
     }
 
@@ -75,19 +84,15 @@ class RpcImageTest {
     }
 
     @Test
-    fun discordImageConvertsLegacyAttachmentKeyToPublicCdnUrl() = runTest {
-        // Manual/gallery uploads used to be stored as mp:attachments keys, which
-        // Discord does not render in presence assets. They must be forwarded as
-        // the equivalent public https CDN URL instead.
-        val legacyKey =
+    fun discordImageKeepsSignedAttachmentKey() = runTest {
+        // The signed mp:attachments key is the form Discord can actually resolve;
+        // converting it to a raw CDN URL (or stripping ex/is/hm) yields a '?' image.
+        val key =
             "mp:attachments/1481319423485935646/1579522247641661551/image.jpg?ex=6b182439&is=6b16d2b9&hm=abc123"
-        val expected =
-            "https://cdn.discordapp.com/attachments/1481319423485935646/1579522247641661551/image.jpg" +
-                "?ex=6b182439&is=6b16d2b9&hm=abc123"
 
-        val resolved = RpcImage.DiscordImage(legacyKey).resolveImage(repository)
+        val resolved = RpcImage.DiscordImage(key).resolveImage(repository)
 
-        assertEquals(expected, resolved)
+        assertEquals(key, resolved)
         coVerify(exactly = 0) { repository.getImage(any()) }
     }
 

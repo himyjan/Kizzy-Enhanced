@@ -15,11 +15,10 @@ package com.himyjan.kizzy.data.rpc
 import android.content.Context
 import android.graphics.Bitmap
 import com.himyjan.kizzy.data.utils.getAppInfo
-import com.himyjan.kizzy.data.utils.normalizeExternalAsset
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
 import com.himyjan.kizzy.data.utils.toBitmap
+import com.himyjan.kizzy.data.utils.toDiscordAssetKey
 import com.himyjan.kizzy.data.utils.toFile
-import com.himyjan.kizzy.data.utils.toPublicAttachmentUrl
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import java.io.File
@@ -58,9 +57,6 @@ private fun String.isLocalAndroidUri(): Boolean =
     startsWith("content://", ignoreCase = true) ||
         startsWith("file://", ignoreCase = true) ||
         startsWith("android.resource://", ignoreCase = true)
-
-/** Returns remote URLs directly without uploading. */
-private fun normalizeDirectRemoteUrl(raw: String): String = raw.trim()
 
 private fun isUploadBackedOff(key: String): Boolean {
     val failedAt = failedUploadCache[key] ?: return false
@@ -113,7 +109,10 @@ private suspend fun resolveWithDedupAndCache(
     if (raced != null) return raced.await()
 
     return try {
-        val result = uploader()
+        // Best practice: normalize at the cache boundary. Every caller then gets a
+        // canonical Discord asset key (never a raw https URL, which renders as '?'),
+        // and the normalization lives in exactly one place (Ext.toDiscordAssetKey).
+        val result = uploader()?.let(::toDiscordAssetKey)
         putBounded(uploadCache, key, result)
         deferred.complete(result)
         result
@@ -286,28 +285,22 @@ sealed class RpcImage {
                 )
             }
 
-            // Discord's local IPC/gateway RPC expects mp:attachments/ image references,
-            // not raw https://cdn.discordapp.com/ URLs (which render as '?' in presence).
-            // Convert the upload result BEFORE caching so every cache hit returns a
-            // Discord-usable mp: key and the raw URL never leaks into a presence payload.
-            val assetKey = result?.let { url ->
-                when {
-                    url.startsWith("mp:", ignoreCase = true) -> url
-                    url.startsWith("https://cdn.discordapp.com/attachments/", ignoreCase = true) ->
-                        "mp:attachments/${url.removePrefix("https://cdn.discordapp.com/attachments/")}"
-                    url.startsWith("https://media.discordapp.net/", ignoreCase = true) ->
-                        "mp:attachments/${url.removePrefix("https://media.discordapp.net/")}"
-                    else -> url
-                }
-            }
-            recordUploadResult(stableKey, assetKey)
-            putBounded(stableUploadCache, stableKey, assetKey)
-            return assetKey
+            // resolveWithDedupAndCache() already normalized the upload result into a
+            // canonical mp: key. Cache that value verbatim so every cache hit returns
+            // the same Discord-usable reference — the old bug was caching a raw URL
+            // before converting it, so later hits sent a '?' image to Discord.
+            recordUploadResult(stableKey, result)
+            putBounded(stableUploadCache, stableKey, result)
+            return result
         }
     }
 
     /**
-     * Passes remote `http(s)://` URLs through directly without uploading.
+     * An already-resolved Discord asset reference (or a bare asset id).
+     *
+     * No bytes are uploaded and no network call is made. Raw `http(s)://` URLs are
+     * rejected on purpose — Discord renders them as '?' in presence assets. Use
+     * [ExternalImage] for URLs so they are resolved into an `mp:` key first.
      */
     @Serializable
     data class DiscordImage(
@@ -322,29 +315,27 @@ sealed class RpcImage {
             if (trimmed.isEmpty()) return null
 
             return when {
-                trimmed.isRemoteHttpUrl() -> normalizeDirectRemoteUrl(trimmed)
+                // Raw URLs are not presence assets — omit the image rather than
+                // sending a reference Discord will render as '?'.
+                trimmed.isRemoteHttpUrl() -> null
 
-                trimmed.startsWith("mp:attachments/", ignoreCase = true) ||
-                    trimmed.startsWith("attachments/", ignoreCase = true) ->
-                    trimmed.toPublicAttachmentUrl() ?: trimmed
+                trimmed.startsWith("app-assets/", ignoreCase = true) -> trimmed
+                trimmed.startsWith("mp:", ignoreCase = true) -> trimmed
 
-                trimmed.startsWith("mp:", ignoreCase = true) ||
-                    trimmed.startsWith("external/", ignoreCase = true) ||
-                    trimmed.startsWith("app-assets/", ignoreCase = true) -> trimmed
-
-                trimmed.startsWith("mp:external/", ignoreCase = true) ->
-                    normalizeExternalAsset(trimmed)
-
-                else -> "mp:$trimmed"
+                // Single canonical normalizer for attachments, external keys and
+                // bare asset ids (signed attachment params are preserved).
+                else -> toDiscordAssetKey(trimmed)
             }
         }
     }
 
     /**
-     * Resolves an external or manual override image:
-     * - Remote `http(s)://` URLs: returned directly without uploading.
-     * - Existing `mp:` / Discord CDN strings: returned directly without uploading.
-     * - Local Android URIs (`content://`, `file://`, `android.resource://`): uploaded via repository.
+     * Resolves an external or manual override image into a canonical Discord asset key:
+     * - Existing `mp:` keys: passed through (already resolved).
+     * - Remote `http(s)://` URLs: resolved via the repository into `mp:external/...`;
+     *   if resolution fails the image is omitted instead of sending a raw URL ('?').
+     * - Local Android URIs (`content://`, `file://`, `android.resource://`): uploaded
+     *   via the repository and normalized to an `mp:` key.
      */
     @Serializable
     data class ExternalImage(
@@ -363,20 +354,13 @@ sealed class RpcImage {
                 return trimmed
             }
 
-            // Remote http(s) URLs: resolve through the repository
-            // (ExternalAssetResolver → Discord v9 external-assets / Cloudflare fallback)
-            // into an mp:external/... asset key. Discord CDN attachment URLs are resolved
-            // the same way — their signature query params are preserved by ExternalAssetResolver
-            // so Discord's CDN can serve the image, and the result is an mp:external/ key that
-            // Discord's local IPC can render in Rich Presence.
-            // Only valid mp: asset keys are returned — raw https:// links are rejected by
-            // Discord Rich Presence (they show as ?).
+            // Remote http(s) URLs: resolve through the repository (Discord
+            // external-assets / Cloudflare fallback) into an mp:external/... key.
+            // Normalize the result through the same canonical gate as every other
+            // path; on failure return null so a raw URL can never reach Discord,
+            // where it would render as the '?' placeholder.
             if (trimmed.isRemoteHttpUrl()) {
-                val resolved = kizzyRepository.getImage(trimmed)
-                return resolved?.takeIf {
-                    it.startsWith("mp:", ignoreCase = true)
-                        || it.startsWith("app-assets/", ignoreCase = true)
-                } ?: trimmed
+                return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
             }
 
             // Only local Android override URIs upload image bytes.
@@ -384,7 +368,7 @@ sealed class RpcImage {
                 return null
             }
 
-            return kizzyRepository.getImage(trimmed)
+            return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
         }
     }
 }
