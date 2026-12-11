@@ -10,6 +10,7 @@ object SocialSdkConsts {
     /** Official and known community Discord packages exposing the local RPC service. */
     val DISCORD_PACKAGES: List<String> = listOf(
         "com.discord",
+        "com.discord.phoenix",
         "app.revenge",
         "cocobo1.pupu.app",
     )
