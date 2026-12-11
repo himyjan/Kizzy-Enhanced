@@ -197,10 +197,15 @@ sealed class RpcImage {
             if (!playStoreUrl.isNullOrBlank() && playStoreUrl.isRemoteHttpUrl()) {
                 // Discord only accepts mp: asset keys, not raw https URLs. Resolve the
                 // public Play Store URL through the same Discord/Cloudflare pipeline as
-                // cover art so the small icon actually renders. If resolution fails,
-                // fall through to uploading the locally rendered app icon instead.
-                return kizzyRepository.getImage(playStoreUrl)
-                    ?.takeIf { it.isNotBlank() }
+                // cover art so the icon actually renders. CRITICAL: if resolution fails
+                // (no auth, Cloudflare timeout, negative cache hit, or a raw URL that
+                // isn't an mp: key), DO NOT return null here — fall through to uploading
+                // the locally rendered app icon below. Returning early was why apps like
+                // TOS showed no icon at all.
+                kizzyRepository.getImage(playStoreUrl)
+                    ?.trim()
+                    ?.takeIf { it.startsWith("mp:", ignoreCase = true) }
+                    ?.let { return it }
             }
 
             val targetContext = this.context ?: context ?: return null
