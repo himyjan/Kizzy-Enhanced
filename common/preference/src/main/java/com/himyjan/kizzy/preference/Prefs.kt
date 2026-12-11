@@ -533,6 +533,8 @@ object Prefs {
     const val CONSOLE_RPC_BUTTON2_URL = "console_rpc_button2_url"
     const val CONSOLE_RPC_PRESET = "console_rpc_preset"
     const val CONSOLE_RPC_PRESETS = "console_rpc_presets"
+    const val CONSOLE_RPC_GAMES_IMPORTED = "console_rpc_games_imported"
+    const val CONSOLE_RPC_SELECTED_GAME_TITLE = "console_rpc_selected_game_title"
     const val LANGUAGE = "language"
     const val ENABLED_APPS = "enabled_apps"
     const val ENABLED_MEDIA_APPS = "enabled_media_apps"
@@ -650,6 +652,8 @@ object Prefs {
     const val CUSTOM_PRIMARY_COLOR = "custom_primary_color"
     const val CUSTOM_SECONDARY_COLOR = "custom_secondary_color"
     const val CUSTOM_TERTIARY_COLOR = "custom_tertiary_color"
+    // User-picked .ttf/.otf copied into app-private storage; auto-saved.
+    const val CUSTOM_FONT_PATH = "custom_font_path"
     const val IS_FIRST_LAUNCHED = "is_first_launched"
     const val CUSTOM_ACTIVITY_TYPE = "custom_activity_type"
     const val SHOW_LOGS_IN_COMPACT_MODE = "logs_compact_mode"

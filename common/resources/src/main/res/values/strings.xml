@@ -308,6 +308,12 @@
     <string name="console_detected_games">Detected Games</string>
     <string name="console_detected_hint">Tap to use this game for Console RPC</string>
     <string name="console_game_selected">%1$s selected for Console RPC</string>
+    <string name="console_import_games">Import Games</string>
+    <string name="console_export_games">Export Games</string>
+    <string name="console_games_imported">Imported %1$d game(s) (duplicates skipped)</string>
+    <string name="console_games_exported">Games exported</string>
+    <string name="console_games_file_name">console_games.json</string>
+    <string name="select_a_games_file">Select a games JSON file</string>
     <string name="console_auto_detect">Auto-detect DroidDeck / Eden</string>
     <string name="console_include_spoofed">Include spoofed builds</string>
     <string name="console_preset_name">Preset name</string>
@@ -471,6 +477,12 @@
     <string name="color_primary" tools:ignore="MissingTranslation">Primary</string>
     <string name="color_secondary" tools:ignore="MissingTranslation">Secondary</string>
     <string name="color_tertiary" tools:ignore="MissingTranslation">Tertiary</string>
+
+    <!-- User-picked custom font (.ttf/.otf), auto-saved -->
+    <string name="custom_font" tools:ignore="MissingTranslation">Custom Font</string>
+    <string name="custom_font_desc" tools:ignore="MissingTranslation">Use a .ttf or .otf font across the app theme.</string>
+    <string name="custom_font_pick" tools:ignore="MissingTranslation">Pick Font</string>
+    <string name="custom_font_remove" tools:ignore="MissingTranslation">Remove Font</string>
 
     <!-- Onboarding and Discord activity privacy setup -->
     <string name="setup">Setup</string>

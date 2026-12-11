@@ -50,6 +50,8 @@ val LocalThemeBackgroundPath = compositionLocalOf<String?> { null }
 val LocalThemeBackgroundAlpha = compositionLocalOf { DEFAULT_THEME_BACKGROUND_ALPHA }
 /** True while a custom background image is selected — top bars must not cover it. */
 val LocalHasThemeBackground = compositionLocalOf { false }
+/** App-private path of a validated user-picked .ttf/.otf font, or null. */
+val LocalCustomFontPath = compositionLocalOf<String?> { null }
 val LocalWindowWidthState = staticCompositionLocalOf { WindowWidthSizeClass.Compact }
 
 /**
@@ -94,6 +96,7 @@ fun SettingsProvider(
         LocalThemeBackgroundPath provides appSettingsState.backgroundImagePath,
         LocalThemeBackgroundAlpha provides appSettingsState.backgroundAlpha,
         LocalHasThemeBackground provides (appSettingsState.backgroundImagePath != null),
+        LocalCustomFontPath provides appSettingsState.customFontPath,
         content = content
     )
 }

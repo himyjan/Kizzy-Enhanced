@@ -50,6 +50,8 @@ data class AppSettings(
     val customPrimaryColor: Int = DEFAULT_CUSTOM_PRIMARY_COLOR,
     val customSecondaryColor: Int = DEFAULT_CUSTOM_SECONDARY_COLOR,
     val customTertiaryColor: Int = DEFAULT_CUSTOM_TERTIARY_COLOR,
+    /** Absolute path in app-private filesDir of a user-picked .ttf/.otf, or null. */
+    val customFontPath: String? = null,
     /** Absolute path in app-private filesDir, or null when no background is selected. */
     val backgroundImagePath: String? = null,
     val backgroundAlpha: Float = DEFAULT_THEME_BACKGROUND_ALPHA,
@@ -98,6 +100,7 @@ suspend fun initializeThemePrefs() {
                 customPrimaryColor = Prefs[Prefs.CUSTOM_PRIMARY_COLOR, DEFAULT_CUSTOM_PRIMARY_COLOR],
                 customSecondaryColor = Prefs[Prefs.CUSTOM_SECONDARY_COLOR, DEFAULT_CUSTOM_SECONDARY_COLOR],
                 customTertiaryColor = Prefs[Prefs.CUSTOM_TERTIARY_COLOR, DEFAULT_CUSTOM_TERTIARY_COLOR],
+                customFontPath = Prefs[Prefs.CUSTOM_FONT_PATH, ""].trim().ifEmpty { null },
                 backgroundImagePath = Prefs[Prefs.THEME_BACKGROUND_IMAGE_PATH, ""]
                     .trim().ifEmpty { null },
                 backgroundAlpha = Prefs[Prefs.THEME_BACKGROUND_ALPHA, DEFAULT_THEME_BACKGROUND_ALPHA]
@@ -178,6 +181,15 @@ fun modifyCustomThreeColors(
         Prefs[Prefs.CUSTOM_PRIMARY_COLOR] = primaryArgb
         Prefs[Prefs.CUSTOM_SECONDARY_COLOR] = secondaryArgb
         Prefs[Prefs.CUSTOM_TERTIARY_COLOR] = tertiaryArgb
+    }
+}
+
+/** Auto-saves the app-private path of a validated user-picked font. */
+fun modifyCustomFontPath(path: String?) {
+    val normalized = path?.takeIf { it.isNotBlank() }
+    mutableAppSettingsStateFlow.update { it.copy(customFontPath = normalized) }
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        Prefs[Prefs.CUSTOM_FONT_PATH] = normalized.orEmpty()
     }
 }
 
