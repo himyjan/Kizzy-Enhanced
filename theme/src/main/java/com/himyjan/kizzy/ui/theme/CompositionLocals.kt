@@ -27,6 +27,9 @@ import com.kyant.monet.LocalTonalPalettes
 import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
 import com.himyjan.kizzy.preference.AppSettingsStateFlow
+import com.himyjan.kizzy.preference.DEFAULT_CUSTOM_PRIMARY_COLOR
+import com.himyjan.kizzy.preference.DEFAULT_CUSTOM_SECONDARY_COLOR
+import com.himyjan.kizzy.preference.DEFAULT_CUSTOM_TERTIARY_COLOR
 import com.himyjan.kizzy.preference.DEFAULT_SEED_COLOR
 import com.himyjan.kizzy.preference.DEFAULT_THEME_BACKGROUND_ALPHA
 import com.himyjan.kizzy.preference.DarkThemePreference
@@ -37,6 +40,10 @@ val LocalDarkTheme = compositionLocalOf { DarkThemePreference() }
 val LocalSeedColor = compositionLocalOf { DEFAULT_SEED_COLOR }
 val LocalDynamicColorSwitch = compositionLocalOf { false }
 val LocalThemeStyle = compositionLocalOf { ThemeStyle.KIZZY }
+val LocalUseCustomThreeColors = compositionLocalOf { false }
+val LocalCustomPrimaryColor = compositionLocalOf { DEFAULT_CUSTOM_PRIMARY_COLOR }
+val LocalCustomSecondaryColor = compositionLocalOf { DEFAULT_CUSTOM_SECONDARY_COLOR }
+val LocalCustomTertiaryColor = compositionLocalOf { DEFAULT_CUSTOM_TERTIARY_COLOR }
 /** App-private path of the selected transparent background image, or null. */
 val LocalThemeBackgroundPath = compositionLocalOf<String?> { null }
 /** Opacity applied to the background image (0.05f..1f). */
@@ -78,6 +85,10 @@ fun SettingsProvider(
         LocalFoldingState provides foldingState,
         LocalDynamicColorSwitch provides appSettingsState.isDynamicColorEnabled,
         LocalThemeStyle provides appSettingsState.themeStyle,
+        LocalUseCustomThreeColors provides appSettingsState.useCustomThreeColors,
+        LocalCustomPrimaryColor provides appSettingsState.customPrimaryColor,
+        LocalCustomSecondaryColor provides appSettingsState.customSecondaryColor,
+        LocalCustomTertiaryColor provides appSettingsState.customTertiaryColor,
         LocalThemeBackgroundPath provides appSettingsState.backgroundImagePath,
         LocalThemeBackgroundAlpha provides appSettingsState.backgroundAlpha,
         content = content

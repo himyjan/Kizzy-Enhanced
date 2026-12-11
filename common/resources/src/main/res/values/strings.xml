@@ -466,6 +466,12 @@
     <string name="theme_background_remove" tools:ignore="MissingTranslation">Remove</string>
     <string name="theme_background_opacity" tools:ignore="MissingTranslation">Image Opacity</string>
 
+    <!-- Three custom Material 3 role colors, auto-saved -->
+    <string name="custom_three_colors" tools:ignore="MissingTranslation">Custom 3 Colors</string>
+    <string name="color_primary" tools:ignore="MissingTranslation">Primary</string>
+    <string name="color_secondary" tools:ignore="MissingTranslation">Secondary</string>
+    <string name="color_tertiary" tools:ignore="MissingTranslation">Tertiary</string>
+
     <!-- Onboarding and Discord activity privacy setup -->
     <string name="setup">Setup</string>
     <string name="setup_desc">Complete the steps below so all features work properly.</string>

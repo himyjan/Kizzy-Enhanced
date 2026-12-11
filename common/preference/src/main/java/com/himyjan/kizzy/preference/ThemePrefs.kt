@@ -25,6 +25,11 @@ import com.himyjan.kizzy.resources.R
 
 const val DEFAULT_SEED_COLOR = 0xFFBF1527.toInt()
 
+/** Defaults for the three independently selectable Material 3 role colors. */
+const val DEFAULT_CUSTOM_PRIMARY_COLOR = 0xFF6750A4.toInt()
+const val DEFAULT_CUSTOM_SECONDARY_COLOR = 0xFF006874.toInt()
+const val DEFAULT_CUSTOM_TERTIARY_COLOR = 0xFF984061.toInt()
+
 /** Default opacity of the transparent background image over system bars/content. */
 const val DEFAULT_THEME_BACKGROUND_ALPHA = 0.25f
 const val MIN_THEME_BACKGROUND_ALPHA = 0.05f
@@ -40,6 +45,11 @@ data class AppSettings(
     val seedColor: Int = DEFAULT_SEED_COLOR,
     val paletteStyleIndex: Int = 0,
     val themeStyle: Int = ThemeStyle.KIZZY,
+    /** Overrides primary/secondary/tertiary roles when enabled, regardless of seed color. */
+    val useCustomThreeColors: Boolean = false,
+    val customPrimaryColor: Int = DEFAULT_CUSTOM_PRIMARY_COLOR,
+    val customSecondaryColor: Int = DEFAULT_CUSTOM_SECONDARY_COLOR,
+    val customTertiaryColor: Int = DEFAULT_CUSTOM_TERTIARY_COLOR,
     /** Absolute path in app-private filesDir, or null when no background is selected. */
     val backgroundImagePath: String? = null,
     val backgroundAlpha: Float = DEFAULT_THEME_BACKGROUND_ALPHA,
@@ -84,6 +94,10 @@ suspend fun initializeThemePrefs() {
                 seedColor = Prefs[Prefs.THEME_COLOR, DEFAULT_SEED_COLOR],
                 paletteStyleIndex = Prefs[Prefs.PALETTE_STYLE, 0],
                 themeStyle = Prefs[Prefs.THEME_STYLE, ThemeStyle.KIZZY],
+                useCustomThreeColors = Prefs[Prefs.USE_CUSTOM_THREE_COLORS, false],
+                customPrimaryColor = Prefs[Prefs.CUSTOM_PRIMARY_COLOR, DEFAULT_CUSTOM_PRIMARY_COLOR],
+                customSecondaryColor = Prefs[Prefs.CUSTOM_SECONDARY_COLOR, DEFAULT_CUSTOM_SECONDARY_COLOR],
+                customTertiaryColor = Prefs[Prefs.CUSTOM_TERTIARY_COLOR, DEFAULT_CUSTOM_TERTIARY_COLOR],
                 backgroundImagePath = Prefs[Prefs.THEME_BACKGROUND_IMAGE_PATH, ""]
                     .trim().ifEmpty { null },
                 backgroundAlpha = Prefs[Prefs.THEME_BACKGROUND_ALPHA, DEFAULT_THEME_BACKGROUND_ALPHA]
@@ -138,6 +152,32 @@ fun modifyThemeStyle(style: Int) {
     PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
         mutableAppSettingsStateFlow.update { it.copy(themeStyle = style) }
         Prefs[Prefs.THEME_STYLE] = style
+    }
+}
+
+/**
+ * Auto-saves one or all of the three custom role colors. The canonical state is
+ * updated synchronously (instant recompose) and DataStore is written on IO.
+ */
+fun modifyCustomThreeColors(
+    primaryArgb: Int = mutableAppSettingsStateFlow.value.customPrimaryColor,
+    secondaryArgb: Int = mutableAppSettingsStateFlow.value.customSecondaryColor,
+    tertiaryArgb: Int = mutableAppSettingsStateFlow.value.customTertiaryColor,
+    enabled: Boolean = true,
+) {
+    mutableAppSettingsStateFlow.update {
+        it.copy(
+            useCustomThreeColors = enabled,
+            customPrimaryColor = primaryArgb,
+            customSecondaryColor = secondaryArgb,
+            customTertiaryColor = tertiaryArgb,
+        )
+    }
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        Prefs[Prefs.USE_CUSTOM_THREE_COLORS] = enabled
+        Prefs[Prefs.CUSTOM_PRIMARY_COLOR] = primaryArgb
+        Prefs[Prefs.CUSTOM_SECONDARY_COLOR] = secondaryArgb
+        Prefs[Prefs.CUSTOM_TERTIARY_COLOR] = tertiaryArgb
     }
 }
 
