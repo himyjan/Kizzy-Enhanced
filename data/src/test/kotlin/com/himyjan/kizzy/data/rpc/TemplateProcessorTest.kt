@@ -59,6 +59,19 @@ class TemplateProcessorTest {
     }
 
     @Test
+    fun `lyrics token resolves only when Show Lyrics supplies a line`() {
+        // Manual RPC only passes lyricLine while the Show Lyrics switch is on; without it
+        // the token must be stripped rather than leaking "{{lyrics}}" into Discord.
+        val withLyrics = TemplateProcessor(lyricLine = "first line\n second line")
+        assertEquals(
+            "Track · first line · second line",
+            withLyrics.process("Track · ${TemplateKeys.LYRICS}"),
+        )
+        val withoutLyrics = TemplateProcessor()
+        assertEquals("Track · ", withoutLyrics.process("Track · ${TemplateKeys.LYRICS}"))
+    }
+
+    @Test
     fun `separator-only template result falls back`() {
         assertEquals("fallback", " – ".resolvedPresenceTextOr("fallback"))
         assertEquals("fallback", " • | ".resolvedPresenceTextOr("fallback"))
