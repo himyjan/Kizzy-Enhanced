@@ -209,7 +209,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedYouTubeVideoId = resolvedVideoId,
         )
 
-        val showChannelIcon = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
+        val showChannelIcon = if (instanceId != null) {
+            Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
+        } else {
+            Prefs[Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, true]
+        }
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
@@ -376,7 +380,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
      * Resolves a remote cover URL directly without uploading or HTML-scraping cover art.
      * Falls back to a YouTube video thumbnail URL when session metadata lacks an artwork URL.
      */
-    private fun resolveCoverArt(
+    private suspend fun resolveCoverArt(
         showCoverArt: Boolean,
         metadata: MediaMetadata,
         pkg: String,
@@ -395,11 +399,19 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedVideoId = resolvedYouTubeVideoId,
         ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
             ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
+            ?: metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
             logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
             return remoteCover
+        }
+
+        val bitmap = metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+            ?: metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        if (bitmap != null) {
+            return RpcImage.BitmapImage(context = context, bitmap = bitmap, packageName = pkg, title = title, isSmallImage = false)
         }
 
         logger.v(
