@@ -192,6 +192,212 @@ object MediaServiceResolver {
     }
 
     /**
+     * Returns `true` when [packageName] or any metadata URL represents Apple Music.
+     * Checks both the package name and metadata URLs (e.g. when playing Apple Music
+     * through Edge browser, packageName is com.microsoft.emmx but sourceUrl contains
+     * music.apple.com).
+     */
+    fun isAppleMusic(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("apple") == true ||
+            packageName?.lowercase()?.contains("music.apple") == true) return true
+        if (sourceUrl?.contains("music.apple.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Deezer.
+     */
+    fun isDeezer(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("deezer") == true) return true
+        if (sourceUrl?.contains("deezer.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Tidal.
+     */
+    fun isTidal(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("tidal") == true) return true
+        if (sourceUrl?.contains("tidal.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Amazon Music.
+     */
+    fun isAmazonMusic(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("amazon") == true ||
+            packageName?.lowercase()?.contains("music.amazon") == true) return true
+        if (sourceUrl?.contains("music.amazon.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Qobuz.
+     */
+    fun isQobuz(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("qobuz") == true) return true
+        if (sourceUrl?.contains("qobuz.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents KKbox.
+     */
+    fun isKkbox(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("kkbox") == true) return true
+        if (sourceUrl?.contains("kkbox.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Line Music.
+     */
+    fun isLineMusic(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("line") == true) return true
+        if (sourceUrl?.contains("music.line.me", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Anghami.
+     */
+    fun isAnghami(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("anghami") == true) return true
+        if (sourceUrl?.contains("anghami.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Melon.
+     */
+    fun isMelon(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("melon") == true) return true
+        if (sourceUrl?.contains("melon.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Genie.
+     */
+    fun isGenie(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("genie") == true) return true
+        if (sourceUrl?.contains("genie.co.kr", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Flo.
+     */
+    fun isFlo(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("flo") == true) return true
+        if (sourceUrl?.contains("music-flo", ignoreCase = true) == true ||
+            sourceUrl?.contains("flo-music.co.kr", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Bugs.
+     */
+    fun isBugs(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("bugs") == true) return true
+        if (sourceUrl?.contains("bugs.co.kr", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Vibe.
+     */
+    fun isVibe(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("vibe") == true) return true
+        if (sourceUrl?.contains("vibe.naver.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents AWA.
+     */
+    fun isAwa(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("awa") == true) return true
+        if (sourceUrl?.contains("awa.fm", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Zing MP3.
+     */
+    fun isZingMp3(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("zing") == true) return true
+        if (sourceUrl?.contains("zingmp3.vn", ignoreCase = true) == true ||
+            sourceUrl?.contains("zing.mp3", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Nhaccuatui.
+     */
+    fun isNhaccuatui(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("nhaccuatui") == true) return true
+        if (sourceUrl?.contains("nhaccuatui.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Langit Musik.
+     */
+    fun isLangitMusik(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("langit") == true) return true
+        if (sourceUrl?.contains("langitmusik", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents Trebel.
+     */
+    fun isTrebel(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("trebel") == true) return true
+        if (sourceUrl?.contains("trebel", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents JioSaavn.
+     */
+    fun isJioSaavn(packageName: String?, sourceUrl: String?): Boolean {
+        if (packageName?.lowercase()?.contains("jiosaavn") == true ||
+            packageName?.lowercase()?.contains("saavn") == true) return true
+        if (sourceUrl?.contains("jiosaavn.com", ignoreCase = true) == true) return true
+        return false
+    }
+
+    /**
+     * Returns `true` when [packageName] or any metadata URL represents any supported
+     * music streaming service with channel avatar support.
+     */
+    fun isMusicServiceWithAvatarSupport(packageName: String?, sourceUrl: String?): Boolean {
+        return isSpotify(packageName) ||
+            isAppleMusic(packageName, sourceUrl) ||
+            isDeezer(packageName, sourceUrl) ||
+            isTidal(packageName, sourceUrl) ||
+            isAmazonMusic(packageName, sourceUrl) ||
+            isQobuz(packageName, sourceUrl) ||
+            isKkbox(packageName, sourceUrl) ||
+            isLineMusic(packageName, sourceUrl) ||
+            isAnghami(packageName, sourceUrl) ||
+            isMelon(packageName, sourceUrl) ||
+            isGenie(packageName, sourceUrl) ||
+            isFlo(packageName, sourceUrl) ||
+            isBugs(packageName, sourceUrl) ||
+            isVibe(packageName, sourceUrl) ||
+            isAwa(packageName, sourceUrl) ||
+            isZingMp3(packageName, sourceUrl) ||
+            isNhaccuatui(packageName, sourceUrl) ||
+            isLangitMusik(packageName, sourceUrl) ||
+            isTrebel(packageName, sourceUrl) ||
+            isJioSaavn(packageName, sourceUrl)
+    }
+
+    /**
      * Returns `true` when [packageName] matches a third-party or modded YouTube wrapper client.
      */
     fun isYouTubeWrapper(packageName: String?): Boolean {
