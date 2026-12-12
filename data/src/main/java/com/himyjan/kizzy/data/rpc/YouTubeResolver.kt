@@ -139,6 +139,10 @@ object YouTubeResolver {
     private val videoCache = ConcurrentHashMap<String, TimedEntry<Video>>()
     private val failedLookups = ConcurrentHashMap<String, TimedEntry<Boolean>>()
     private val channelAvatarCache = ConcurrentHashMap<String, TimedEntry<String?>>()
+    // Separate failure map so a cached "no avatar" is distinguishable from a cache miss.
+    // A cached null in channelAvatarCache cannot be read by getCached() (?.let skips null),
+    // which made every tick re-download the same page (e.g. non-YouTube channel URLs).
+    private val channelAvatarFailures = ConcurrentHashMap<String, TimedEntry<Boolean>>()
 
     // Pre-compiled and ordered from most specific (channel owner avatar) to broader fallbacks.
     private val CHANNEL_AVATAR_REGEXES: List<Regex> = listOf(
@@ -578,7 +582,12 @@ object YouTubeResolver {
      */
     suspend fun lookupChannelAvatarByChannelUrl(channelUrl: String?): String? {
         val cleanUrl = sanitizeHttpsUrl(channelUrl) ?: return null
+        // Positive hit.
         getCached(channelAvatarCache, cleanUrl, AVATAR_CACHE_TTL_MS)?.let { return it }
+        // Negative hit: a previously failed lookup (including non-YouTube pages) is cached
+        // in a separate map so it can actually be consumed. Without this, a cached null is
+        // invisible to getCached() and the same page is re-fetched on every presence tick.
+        if (getCached(channelAvatarFailures, cleanUrl, NEGATIVE_CACHE_TTL_MS) == true) return null
 
         return try {
             val response = client.get(cleanUrl) {
@@ -587,7 +596,7 @@ object YouTubeResolver {
                 headers.append("Cookie", CONSENT_COOKIE)
             }
             if (response.status.value !in 200..299) {
-                putCached(channelAvatarCache, cleanUrl, null, NEGATIVE_CACHE_TTL_MS)
+                putCached(channelAvatarFailures, cleanUrl, true, NEGATIVE_CACHE_TTL_MS)
                 return null
             }
 
@@ -595,15 +604,18 @@ object YouTubeResolver {
             Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: body length=${body.length}")
 
             val matched = extractAvatarFromHtml(body)
-            val ttl = if (matched != null) AVATAR_CACHE_TTL_MS else NEGATIVE_CACHE_TTL_MS
-            putCached(channelAvatarCache, cleanUrl, matched, ttl)
-            if (matched == null) {
+            if (matched != null) {
+                putCached(channelAvatarCache, cleanUrl, matched, AVATAR_CACHE_TTL_MS)
+            } else {
+                putCached(channelAvatarFailures, cleanUrl, true, NEGATIVE_CACHE_TTL_MS)
                 Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: no pattern matched")
             }
             matched
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            // Cache transient failures too so a flaky host is not retried every tick.
+            putCached(channelAvatarFailures, cleanUrl, true, NEGATIVE_CACHE_TTL_MS)
             null
         }
     }
