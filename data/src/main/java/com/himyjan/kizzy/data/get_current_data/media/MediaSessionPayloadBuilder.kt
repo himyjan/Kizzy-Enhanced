@@ -270,7 +270,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // For SoundCloud and StreetVoice, try to resolve large image from provider artwork if cover art failed.
         val providerLargeImage = when {
             MediaServiceResolver.isSoundCloud(pkg) && coverArt == null && showCoverArt -> {
-                soundCloudArtworkResolver.resolveArtworkUrl(metadata)?.let { RpcImage.ExternalImage(it) }
+                soundCloudArtworkResolver.resolveByTrackAndArtist(title = title, artist = author).artworkImage
             }
             MediaServiceResolver.isStreetVoice(pkg) && coverArt == null && showCoverArt -> {
                 val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
@@ -491,9 +491,9 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
     /**
      * Resolves a remote cover URL directly without uploading or HTML-scraping cover art.
-     * Falls back to a YouTube video thumbnail URL when session metadata lacks an artwork URL.
+     * Falls back to a YouTube video thumbnail URL or SoundCloud artwork lookup when session metadata lacks an artwork URL.
      */
-    private fun resolveCoverArt(
+    private suspend fun resolveCoverArt(
         showCoverArt: Boolean,
         metadata: MediaMetadata,
         pkg: String,
@@ -548,6 +548,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedVideoId = resolvedYouTubeVideoId,
         ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
             ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
+
+            ?: if (MediaServiceResolver.isSoundCloud(pkg)) soundCloudArtworkResolver.resolveByTrackAndArtist(title = title, artist = artist).artworkImage?.image else null
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
