@@ -1286,7 +1286,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     private suspend fun resolveDirectMediaUrl(): String? {
         val metadata = currentMediaController?.metadata ?: return null
         val pkg = currentPackageName ?: return null
-        if (MediaServiceResolver.isYouTube(pkg)) {
+        if (MediaServiceResolver.isYouTube(pkg) || MediaServiceResolver.isSoundCloud(pkg)) {
             metadataResolver.getDirectMediaUrl(metadata, pkg)?.let { return it }
         }
         return metadataResolver.getMediaUrl(metadata, pkg)

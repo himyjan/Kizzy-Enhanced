@@ -68,6 +68,7 @@ class MetadataResolver @Inject constructor(
             channelIconCache.clear()
             shortUrlRedirectCache.clear()
             soundCloudSearchTrackCache.clear()
+            soundCloudArtworkCache.clear()
             streetVoiceSearchTrackCache.clear()
             streetVoiceSearchAvatarCache.clear()
             searchAvatarCache.clear()
@@ -80,6 +81,7 @@ class MetadataResolver @Inject constructor(
             evictExpired(channelIconCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(shortUrlRedirectCache, now, SHORT_LINK_CACHE_TTL_MS)
             evictExpired(soundCloudSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
+            evictExpired(soundCloudArtworkCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchTrackCache, now, TRACK_LOOKUP_CACHE_TTL_MS)
             evictExpired(streetVoiceSearchAvatarCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(searchAvatarCache, now, AVATAR_CACHE_TTL_MS)
@@ -135,7 +137,7 @@ class MetadataResolver @Inject constructor(
             "tracks", "sets", "search", "discover", "sessions",
             "music", "discovery", "activity", "songs", "playlists", "albums",
             "you", "stream", "upload", "settings", "messages", "notifications", "pro",
-            "pages", "terms", "terms-of-use", "privacy", "cookies", "imprint",
+            "pages", "articles", "article", "terms", "terms-of-use", "privacy", "cookies", "imprint",
             "legal", "help", "support", "about", "jobs", "press", "creators",
             "artists", "labels", "developers", "community", "charts", "popular",
             "genres", "account", "login", "signup", "download", "apps", "feed",
@@ -188,11 +190,13 @@ class MetadataResolver @Inject constructor(
     private val channelIconCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val soundCloudArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchTrackCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val streetVoiceSearchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val searchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
 
     private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val soundCloudArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val searchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -1025,13 +1029,13 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private suspend fun lookupSoundCloudTrackUrlByMetadata(metadata: MediaMetadata): String? {
+    suspend fun lookupSoundCloudTrackUrlByMetadata(metadata: MediaMetadata): String? {
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
         val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
         if (title.isEmpty() && artist.isEmpty()) return null
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim()
-        return lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, query) {
+        val primary = lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, query) {
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                 client.get("https://soundcloud.com/search/sounds") {
                     parameter("q", query)
@@ -1043,6 +1047,21 @@ class MetadataResolver @Inject constructor(
             val resolvedTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
             logger.d("SoundCloud", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
             resolvedTrack
+        }
+        if (primary != null || title.isEmpty() || title.equals(query, ignoreCase = true)) return primary
+
+        return lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, title) {
+            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                client.get("https://soundcloud.com/search/sounds") {
+                    parameter("q", title)
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }.bodyAsText()
+            } ?: return@lookupTrackUrlWithCache null
+
+            val fallbackTrack = extractFirstSoundCloudTrackUrlFromHtml(html)
+            logger.d("SoundCloud", "Fallback title lookup for '$title' -> ${fallbackTrack ?: "null"}")
+            fallbackTrack
         }
     }
 
@@ -1066,7 +1085,8 @@ class MetadataResolver @Inject constructor(
             if (segments.size < 2) continue
             val creator = segments[0].lowercase()
             val trackSlug = segments[1].lowercase()
-            if (creator.contains("sndcdn", ignoreCase = true)) continue
+            if (creator in setOf("me", "uploads", "upload", "pages", "articles", "article", "help", "about", "legal", "terms", "privacy", "discover", "search", "stream", "feed", "charts", "pro", "mobile", "community", "press", "jobs", "blog") || trackSlug in setOf("followings", "followers", "likes", "reposts", "tracks", "sets", "albums", "recommended", "stations", "you")) continue
+            if (creator.contains("sndcdn", ignoreCase = true) || creator.contains("datadome", ignoreCase = true) || creator.contains("soundcloud", ignoreCase = true) || "." in creator || trackSlug.contains("datadome", ignoreCase = true) || creator in setOf("css", "js", "api", "assets", "static") || trackSlug in setOf("js", "css", "api", "assets", "static") || trackSlug.endsWith(".css") || trackSlug.endsWith(".js") || trackSlug.endsWith(".json") || trackSlug.endsWith(".woff2") || trackSlug.endsWith(".svg") || trackSlug.endsWith(".png") || trackSlug.endsWith(".jpg") || trackSlug.endsWith(".webp") || trackSlug.endsWith(".ico") || trackSlug.endsWith(".map")) continue
             if (creator in NON_PROFILE_SECTION_SLUGS) continue
             if (trackSlug in NON_MEDIA_SUBPAGE_SLUGS ||
                 trackSlug in setOf("sets", "albums", "tracks", "likes", "reposts", "followers", "following")
@@ -1755,6 +1775,48 @@ class MetadataResolver @Inject constructor(
         return normalized.takeIf { it.isUsableDirectUrl() }
     }
 
+    suspend fun lookupSoundCloudArtworkUrl(metadata: MediaMetadata, packageName: String?): String? {
+        val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
+            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
+            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
+        if (!isSoundCloudSession) return null
+        val trackUrl = getTrackUrl(metadata, packageName)?.takeIf { it.isUsableDirectUrl() }
+            ?: lookupSoundCloudTrackUrlByMetadata(metadata)
+            ?: return null
+        val expanded = if (trackUrl.contains("on.soundcloud.com", ignoreCase = true)) {
+            expandShortUrlIfNeeded(trackUrl) ?: trackUrl
+        } else {
+            trackUrl
+        }
+        return lookupTrackUrlWithCache(soundCloudArtworkCache, soundCloudArtworkInFlight, expanded) {
+            try {
+                val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                    client.get(expanded) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT)
+                        headers.append("Accept-Language", "en-US,en;q=0.9")
+                    }.bodyAsText()
+                } ?: return@lookupTrackUrlWithCache null
+                extractSoundCloudArtworkFromHtml(html)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    private fun extractSoundCloudArtworkFromHtml(html: String): String? {
+        val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
+        val artworkUrl = Regex("""https://i[12]\.sndcdn\.com/artworks-[^\s'<>]+""")
+            .findAll(cleaned)
+            .map { it.value.substringBefore("?").trimEnd('\"', '\u0027', '\\', ',', ';', ')') }
+            .firstOrNull { it.isUsableDirectUrl() }
+        if (artworkUrl != null) return artworkUrl
+        return Regex("""<meta[^>]+(?:property|name)=['"](?:og:image|twitter:image)['"][^>]+content=['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
+            .findAll(cleaned)
+            .map { it.groupValues[1].trim().substringBefore("?") }
+            .firstOrNull { it.contains("sndcdn.com", ignoreCase = true) && it.isUsableDirectUrl() }
+    }
     suspend fun getSoundCloudChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
         val isSoundCloudSession = MediaServiceResolver.isSoundCloud(packageName) ||
             safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
@@ -1772,10 +1834,12 @@ class MetadataResolver @Inject constructor(
             ?: rawSourceUrl
             ?: lookupSoundCloudTrackUrlByMetadata(metadata)
 
-        val username = extractSoundCloudUsername(resolvedUrl) ?: return null
-        return lookupSoundCloudAvatar(username)
+        val username = extractSoundCloudUsername(resolvedUrl)
+        val fromProfile = username?.let { lookupSoundCloudAvatar(it) }
+        val fromArtwork = fromProfile ?: lookupSoundCloudArtworkUrl(metadata, packageName)
+        logger.d("SoundCloud", "ChannelAvatar resolvedUrl=$resolvedUrl username=$username fromProfile=$fromProfile fromArtwork=$fromArtwork")
+        return fromArtwork
     }
-
     private fun extractSoundCloudUsername(url: String?): String? {
         if (url.isNullOrBlank() || !url.isUsableDirectUrl()) return null
         val decoded = decodeUrlIfNeeded(url.trim())
@@ -1822,7 +1886,7 @@ class MetadataResolver @Inject constructor(
         )
         for (pattern in patterns) {
             val rawUrl = pattern.find(cleanedHtml)?.value ?: continue
-            val cleaned = rawUrl.substringBefore('?').trimEnd(',', ';', ')', '"', '\'')
+            val cleaned = rawUrl.substringBefore('?').trimEnd('\"', '\u0027', '\\', ',', ';', ')')
             if (cleaned.isUsableDirectUrl()) return cleaned
         }
         return null

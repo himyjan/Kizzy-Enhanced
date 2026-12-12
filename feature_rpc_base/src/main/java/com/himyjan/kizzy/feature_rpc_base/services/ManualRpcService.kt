@@ -1,10 +1,6 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
-import android.app.AppOpsManager
-import android.app.Notification
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
+import android.app.*
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -21,17 +17,8 @@ import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.himyjan.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.himyjan.kizzy.data.get_current_data.media.MetadataResolver
 import com.himyjan.kizzy.data.get_current_data.media.RichMediaMetadata
-import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
-import com.himyjan.kizzy.data.rpc.CommonRpc
+import com.himyjan.kizzy.data.rpc.*
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
-import com.himyjan.kizzy.data.rpc.KizzyRPC
-import com.himyjan.kizzy.data.rpc.LastPresence
-import com.himyjan.kizzy.data.rpc.MediaServiceResolver
-import com.himyjan.kizzy.data.rpc.MultiRpcManager
-import com.himyjan.kizzy.data.rpc.RpcImage
-import com.himyjan.kizzy.data.rpc.TemplateKeys
-import com.himyjan.kizzy.data.rpc.TemplateProcessor
-import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
@@ -48,23 +35,14 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
-import java.util.Locale
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import java.util.*
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 
 private const val TAG = "ManualRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
@@ -86,22 +64,31 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     @Inject
     lateinit var json: Json
+
     @Inject
     lateinit var multiRpc: MultiRpcManager
+
     @Inject
     lateinit var getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll
+
     @Inject
     lateinit var metadataResolver: MetadataResolver
+
     @Inject
     lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
+
     @Inject
     lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
+
     @Inject
     lateinit var logger: Logger
+
     @Inject
     lateinit var notificationManager: NotificationManager
+
     @Inject
     lateinit var notificationBuilder: Notification.Builder
+
     @Inject
     lateinit var rpcManager: RpcManager
 
@@ -755,7 +742,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             metadataResolver.getCoverArtUrl(
                 it,
                 richMediaInfo.packageName
-            )
+            ) ?: metadataResolver.lookupSoundCloudArtworkUrl(it, richMediaInfo.packageName)
         }?.trim()?.takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) };
         val finalLargeImage = when {
             showCoverArt -> resolvedCoverArt
@@ -824,7 +811,15 @@ class ManualRpcService : Service(), RpcTargetHost {
                 kizzyRPC?.setButton2(button2Text, button2Url)
             }
         } else {
-            val buttonMediaUrl = rawMediaMetadata?.let { metadataResolver.getMediaUrl(it, richMediaInfo?.packageName) }
+            val scPkg = richMediaInfo?.packageName ?: effectivePackageName
+            val buttonMediaUrl = rawMediaMetadata?.let { meta ->
+                metadataResolver.getMediaUrl(meta, richMediaInfo?.packageName)
+                    ?: if (MediaServiceResolver.isSoundCloud(scPkg)) {
+                        metadataResolver.lookupSoundCloudTrackUrlByMetadata(meta)
+                    } else {
+                        null
+                    }
+            }
                 ?: MediaServiceResolver.mediaSearchUrl(
                     effectivePackageName,
                     finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails) ?: MediaServiceResolver.browserSearchUrl(
