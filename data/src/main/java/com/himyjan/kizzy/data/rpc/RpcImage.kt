@@ -14,6 +14,7 @@ package com.himyjan.kizzy.data.rpc
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import com.himyjan.kizzy.data.utils.getAppInfo
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
 import com.himyjan.kizzy.data.utils.uriToFile
@@ -144,18 +145,23 @@ private suspend fun uploadBitmapTempFile(
         )
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        // Non-Play-Store icons have no public URL and rely entirely on this local
+        // bitmap upload; log why an icon silently vanished instead of swallowing it.
+        Log.w("RpcImage", "Icon bitmap encode failed: ${e.message}")
         null
     } ?: return@withContext null
 
     try {
         if (!tempFile.exists() || tempFile.length() <= 0L) {
+            Log.w("RpcImage", "Icon temp file missing/empty: ${tempFile.absolutePath}")
             return@withContext null
         }
         kizzyRepository.uploadImage(tempFile)
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.w("RpcImage", "Icon upload failed: ${e.message}")
         null
     } finally {
         deleteQuietly(tempFile)
@@ -221,7 +227,8 @@ sealed class RpcImage {
                             ?.scaleToMaxDimension(MAX_ICON_DIMENSION)
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Log.w("RpcImage", "Could not load launcher icon for $packageName: ${e.message}")
                         null
                     }
                 } ?: return@resolveWithDedupAndCache null
