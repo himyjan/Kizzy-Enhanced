@@ -1,6 +1,7 @@
 package com.himyjan.kizzy.data.di
 
 import com.himyjan.kizzy.data.BuildConfig
+import com.himyjan.kizzy.data.get_current_data.media.SoundCloudArtworkResolver
 import com.himyjan.kizzy.data.remote.Base
 import com.himyjan.kizzy.data.remote.Discord
 import com.himyjan.kizzy.data.remote.GamesApi
@@ -135,6 +136,13 @@ object AppModule {
             }
         }
     }.also { PlayStoreHttpClient.attachClient(it) }
+
+    @Provides
+    @Singleton
+    fun provideSoundCloudArtworkResolver(
+        httpClient: HttpClient,
+        logger: Logger,
+    ): SoundCloudArtworkResolver = SoundCloudArtworkResolver(httpClient, logger)
 }
 
 @Module
