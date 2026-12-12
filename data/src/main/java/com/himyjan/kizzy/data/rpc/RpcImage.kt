@@ -90,7 +90,7 @@ private fun putBounded(map: ConcurrentHashMap<String, String>, key: String, valu
         val targetEvict = (MAX_UPLOAD_CACHE_ENTRIES / 2).coerceAtLeast(1)
         var evicted = 0
         while (iterator.hasNext() && evicted < targetEvict) {
-            iterator.next()
+            @Suppress("UNUSED_VARIABLE") val skipped = iterator.next()
             iterator.remove()
             evicted++
         }

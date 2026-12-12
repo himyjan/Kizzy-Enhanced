@@ -309,7 +309,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             }
 
             Constants.ACTION_RESTART_SERVICE -> {
-                val rawRpcExtra = intent?.getStringExtra("RPC")
+                val rawRpcExtra = intent.getStringExtra("RPC")
                 val config = resolveConfigForTarget(targetId, rawRpcExtra)
                 Log.d(
                     LogTags.CUSTOM_RPC,
@@ -436,8 +436,8 @@ class CustomRpcService : Service(), RpcTargetHost {
         // fixed so the Discord timeline does not keep moving on refreshes.
         val freezePrevious = previousConfig != null && previousConfig.freezeTimeline
         val sameIdentity = baseData.name == previousConfig?.name &&
-            baseData.details == previousConfig?.details &&
-            baseData.state == previousConfig?.state
+            baseData.details == previousConfig.details &&
+            baseData.state == previousConfig.state
         val preserveStart = !forceRefresh && previousConfig != null &&
             previousConfig.timestampsStart.isNotBlank() &&
             (freezePrevious || (!timestampsChanged && sameIdentity))
