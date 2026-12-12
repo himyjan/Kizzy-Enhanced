@@ -18,6 +18,7 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import jakarta.inject.Singleton
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -39,6 +40,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
     private val componentName: ComponentName,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
+    private val soundCloudArtworkResolver: SoundCloudArtworkResolver,
 ) {
 
     object Assets {
@@ -268,11 +270,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // For SoundCloud and StreetVoice, try to resolve large image from provider artwork if cover art failed.
         val providerLargeImage = when {
             MediaServiceResolver.isSoundCloud(pkg) && coverArt == null && showCoverArt -> {
-                val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
-                    ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
-                    ?: resolvedYouTubeVideo?.watchUrl
-                    ?: metadataResolver.getMediaUrl(metadata, pkg)
-                metadataResolver.harvestProviderArtworkUrl(metadata, pkg, mediaUrl)?.let { RpcImage.ExternalImage(it) }
+                soundCloudArtworkResolver.resolveArtworkUrl(metadata)?.let { RpcImage.ExternalImage(it) }
             }
             MediaServiceResolver.isStreetVoice(pkg) && coverArt == null && showCoverArt -> {
                 val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)

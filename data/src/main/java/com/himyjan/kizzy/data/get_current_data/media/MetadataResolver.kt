@@ -224,6 +224,7 @@ class MetadataResolver @Inject constructor(
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val streetVoiceSearchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val searchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val soundCloudAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>()
 
     private val providerArtworkCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val providerArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -2172,35 +2173,73 @@ class MetadataResolver @Inject constructor(
         if (hasSuccessfulCacheEntry(soundCloudAvatarCache, username)) {
             return cacheGet(soundCloudAvatarCache, username)
         }
-        // A 404/challenge profile is negatively cached; without this the same URL was
-        // refetched on every presence tick (the `docs.datadome.co` 404 loop).
         if (hasNegativeCacheEntry(soundCloudAvatarCache, username)) return null
-        val profileUrl = "https://soundcloud.com/$username"
-        return try {
-            val response = client.get(profileUrl) {
-                headers.append("User-Agent", DESKTOP_USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
+
+        val cacheKey = username.lowercase()
+        val now = System.currentTimeMillis()
+
+        // Return cached entry if still valid.
+        soundCloudAvatarCache[cacheKey]?.let { entry ->
+            if (entry.timestamp + TRACK_LOOKUP_NEGATIVE_TTL_MS > now) return entry.value
+            soundCloudAvatarCache.remove(cacheKey, entry)
+        }
+
+        // Join existing in-flight fetch if any.
+        val existing = soundCloudAvatarInFlight[cacheKey]
+        if (existing != null) return existing.await()
+
+        val created = CoroutineScope(Dispatchers.IO).async {
+            try {
+                val profileUrl = "https://soundcloud.com/$username"
+                val response = withContext(NonCancellable) {
+                    client.get(profileUrl) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT)
+                        headers.append("Accept-Language", "en-US,en;q=0.9")
+                    }
+                }
+                if (response.status.value !in 200..299) {
+                    withContext(NonCancellable) {
+                        cachePut(soundCloudAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                    }
+                    null
+                } else {
+                    val html = response.bodyAsText()
+                    if (html.isProviderBlockPage()) {
+                        withContext(NonCancellable) {
+                            cachePut(soundCloudAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                        }
+                        null
+                    } else {
+                        val matched = extractSoundCloudAvatarFromHtml(html)
+                        if (matched != null) {
+                            withContext(NonCancellable) {
+                                cachePut(soundCloudAvatarCache, cacheKey, matched)
+                            }
+                        } else {
+                            withContext(NonCancellable) {
+                                cachePut(soundCloudAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                            }
+                        }
+                        matched
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                null
+            } finally {
+                withContext(NonCancellable) {
+                    soundCloudAvatarInFlight.remove(cacheKey)
+                }
             }
-            if (response.status.value !in 200..299) {
-                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                return null
-            }
-            val html = response.bodyAsText()
-            if (html.isProviderBlockPage()) {
-                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                return null
-            }
-            val matched = extractSoundCloudAvatarFromHtml(html)
-            if (matched != null) {
-                cachePut(soundCloudAvatarCache, username, matched)
-            } else {
-                cachePut(soundCloudAvatarCache, username, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-            }
-            matched
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+        }
+
+        val winner = soundCloudAvatarInFlight.putIfAbsent(cacheKey, created)
+        return if (winner != null) {
+            created.cancel()
+            winner.await()
+        } else {
+            created.await()
         }
     }
 
