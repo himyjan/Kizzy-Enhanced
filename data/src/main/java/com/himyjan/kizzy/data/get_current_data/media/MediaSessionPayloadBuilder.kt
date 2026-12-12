@@ -91,7 +91,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
     companion object {
         private const val ART_CACHE_TTL_MS = 10L * 60L * 1_000L
-        private const val NEGATIVE_ART_TTL_MS = 15L * 1_000L
+        // A failed art/channel-avatar resolution for an unchanged song must not re-run the
+        // slow HTML search on every presence tick. 15s caused a fresh DuckDuckGo request
+        // ~every 15-30s; 2 min keeps retries possible while removing the per-tick churn.
+        private const val NEGATIVE_ART_TTL_MS = 2L * 60L * 1_000L
         private const val MAX_ART_CACHE_ENTRIES = 128
     }
 
