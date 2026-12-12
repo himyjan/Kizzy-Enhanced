@@ -481,15 +481,25 @@ class MetadataResolver @Inject constructor(
                         headers.append("User-Agent", DESKTOP_USER_AGENT)
                         headers.append("Accept-Language", "en-US,en;q=0.9")
                     }
-                }.getOrNull() ?: return null
+                }.getOrNull() ?: run {
+                    // Profile page request was cancelled (e.g. coroutine scope torn down on
+                    // metadata change). Cache the miss so we don't hammer SoundCloud on every
+                    // subsequent presence tick.
+                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                    return null
+                }
                 if (response.status.value !in 200..299) {
                     // Profile URL 404'd — fall back to resolving the actual track page via
                     // search metadata and try to extract artwork from there instead of
                     // giving up entirely (the artist avatar and track artwork are both
                     // embedded on SoundCloud track pages).
-                    val trackUrl = lookupSoundCloudTrackUrlByMetadata(metadata)
+                    val trackUrl = runCatching {
+                        lookupSoundCloudTrackUrlByMetadata(metadata)
+                    }.getOrNull()
                     if (trackUrl != null && trackUrl != profileUrl) {
-                        return extractArtworkFromSoundCloudTrackPage(trackUrl, cacheKey)
+                        return runCatching {
+                            extractArtworkFromSoundCloudTrackPage(trackUrl, cacheKey)
+                        }.getOrNull()
                     }
                     cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
                     return null
