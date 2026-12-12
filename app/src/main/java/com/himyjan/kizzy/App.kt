@@ -164,8 +164,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         // first launch / fresh install. DataStore read is fast (<100 ms) and blocks only
         // the cold-start main thread; this prevents the "ThemePrefs not initialized"
         // fatal on a fresh install.
-        Prefs.initDataStore(applicationContext)
         runBlocking(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
+                Prefs.initDataStore(applicationContext)
+            }
             Prefs.awaitInitialized()
             initializeThemePrefs()
         }
@@ -233,8 +235,6 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         Log.d(LogTags.APP, "onTrimMemory(level=$level)")
 
         when (level) {
-            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
-            ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                 // Release rebuildable image caches first.
@@ -280,8 +280,8 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
 
     override fun onLowMemory() {
         super.onLowMemory()
-        // Equivalent to TRIM_MEMORY_COMPLETE; release all rebuildable caches.
-        onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+        // Release all rebuildable caches under low-memory pressure.
+        onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
     }
 
     override fun onTerminate() {
