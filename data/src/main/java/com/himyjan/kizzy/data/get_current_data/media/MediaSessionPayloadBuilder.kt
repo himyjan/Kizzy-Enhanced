@@ -303,8 +303,16 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
+        // Fallback for Spotify: if channel avatar wasn't resolved, try the dedicated
+        // Spotify resolver (artist profile HTML i.scdn.co, then DuckDuckGo harvest).
+        val spotifyChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isSpotify(pkg)) {
+            metadataResolver.getSpotifyChannelAvatarUrl(metadata, pkg)
+        } else {
+            null
+        }
+
         // Prioritize remote channel avatar > app icon > playback state icon.
-        val channelAvatar = channelAvatarUrl ?: soundCloudChannelUrl ?: streetVoiceChannelUrl
+        val channelAvatar = channelAvatarUrl ?: soundCloudChannelUrl ?: streetVoiceChannelUrl ?: spotifyChannelUrl
         val smallImageRpc: RpcImage? = when {
             channelAvatar != null -> RpcImage.ExternalImage(channelAvatar)
             showAppIconSmall -> appIcon

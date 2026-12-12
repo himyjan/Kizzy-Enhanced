@@ -63,6 +63,7 @@ class MetadataResolver @Inject constructor(
         if (clearAll) {
             streetVoiceAvatarCache.clear()
             soundCloudAvatarCache.clear()
+            spotifyAvatarCache.clear()
             youtubeChannelAvatarCache.clear()
             channelIconCache.clear()
             shortUrlRedirectCache.clear()
@@ -75,6 +76,7 @@ class MetadataResolver @Inject constructor(
             val now = System.currentTimeMillis()
             evictExpired(streetVoiceAvatarCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(soundCloudAvatarCache, now, AVATAR_CACHE_TTL_MS)
+            evictExpired(spotifyAvatarCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(youtubeChannelAvatarCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(channelIconCache, now, AVATAR_CACHE_TTL_MS)
             evictExpired(shortUrlRedirectCache, now, SHORT_LINK_CACHE_TTL_MS)
@@ -186,7 +188,13 @@ class MetadataResolver @Inject constructor(
             "yt3.ggpht.com", "yt3.googleusercontent.com", "ggpht.com/",
             "sndcdn.com/avatars", "profile_images", "avatar", "/profiles/",
             "akstatic.streetvoice.com/profile_images", "cdn-icons", "user.jpg",
+            // Spotify serves artist/user images from i.scdn.co/image/<hash>.
+            "i.scdn.co/image", "scdn.co/image",
         )
+
+        /** Matches Spotify's image CDN URLs (artist/user avatars) in HTML or embedded JSON. */
+        private val SPOTIFY_IMAGE_URL_REGEX =
+            Regex("""https?:\\?/\\?/(?:i|d)\.scdn\.co/image/[A-Za-z0-9_-]+""", RegexOption.IGNORE_CASE)
 
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -198,6 +206,7 @@ class MetadataResolver @Inject constructor(
 
     private val streetVoiceAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val soundCloudAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
+    private val spotifyAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val youtubeChannelAvatarCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val channelIconCache = ConcurrentHashMap<String, CachedStringEntry>()
     private val shortUrlRedirectCache = ConcurrentHashMap<String, CachedStringEntry>()
@@ -1467,6 +1476,16 @@ class MetadataResolver @Inject constructor(
                     val rawUrl = match.value.trimEnd(',', ';', '"', '\'').toMaxResolutionUrl()
                     if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
                 }
+
+                // Spotify artist/user avatars are served from i.scdn.co/image/<hash>, often
+                // embedded in scripts/JSON rather than plain <img> tags. Pick them up from
+                // DuckDuckGo harvest results too.
+                SPOTIFY_IMAGE_URL_REGEX.findAll(cleaned).forEach { match ->
+                    val rawUrl = decodeUrlIfNeeded(match.value)
+                        .trimEnd(',', ';', '"', '\'', '\\')
+                        .toMaxResolutionUrl()
+                    if (isAvatarLikeUrl(rawUrl)) add(Candidate(rawUrl, 1))
+                }
             }
         }
 
@@ -1810,6 +1829,13 @@ class MetadataResolver @Inject constructor(
                     ?.let { return it }
                     ?: harvestProviderArtworkUrl(metadata, packageName)
                     ?.let { return it }
+            MediaServiceResolver.isSpotify(packageName) ||
+                safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("spotify.com", ignoreCase = true) == true ||
+                safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("spotify.com", ignoreCase = true) == true ->
+                getSpotifyChannelAvatarUrl(metadata, packageName)
+                    ?.let { return it }
+                    ?: harvestProviderArtworkUrl(metadata, packageName)
+                    ?.let { return it }
         }
 
         // No web search for channel icons by default — only direct profile URLs from metadata.
@@ -1907,6 +1933,7 @@ class MetadataResolver @Inject constructor(
         val cleanedHtml = html.replace("\\/", "/").replace("&amp;", "&")
         extractStreetVoiceAvatarFromHtml(cleanedHtml)?.let { return it }
         extractSoundCloudAvatarFromHtml(cleanedHtml)?.let { return it }
+        extractSpotifyAvatarFromHtml(cleanedHtml)?.let { return it }
 
         val candidates = buildList {
             Regex(
@@ -2179,6 +2206,103 @@ class MetadataResolver @Inject constructor(
             val rawUrl = pattern.find(cleanedHtml)?.value ?: continue
             val cleaned = rawUrl.substringBefore('?').trimEnd(',', ';', ')', '"', '\'')
             if (cleaned.isUsableDirectUrl()) return cleaned
+        }
+        return null
+    }
+
+    /**
+     * Resolves a Spotify artist/channel avatar for the "show channel icon" slot.
+     *
+     * Spotify serves artist images from `i.scdn.co/image/<hash>`. We first try the artist
+     * profile page (og:image or embedded img), then fall back to DuckDuckGo HTML harvest
+     * via the generic [lookupAvatarBySearch] with no host hint so the DuckDuckGo path is used.
+     */
+    suspend fun getSpotifyChannelAvatarUrl(metadata: MediaMetadata, packageName: String?): String? {
+        val isSpotifySession = MediaServiceResolver.isSpotify(packageName) ||
+            safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("spotify.com", ignoreCase = true) == true ||
+            safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("spotify.com", ignoreCase = true) == true ||
+            safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.contains("spotify.com", ignoreCase = true) == true ||
+            safeGetString(metadata, "spotify_url")?.contains("spotify.com", ignoreCase = true) == true
+        if (!isSpotifySession) return null
+
+        // Artist profile URL from metadata (track/album/playlist URLs all embed the artist id).
+        val sourceUrl = safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.takeIf { it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.takeIf { it.isUsableDirectUrl() }
+            ?: safeGetString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { it.isUsableDirectUrl() }
+            ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("spotify.com", ignoreCase = true) }
+            ?: getArtistUrl(metadata, packageName)
+
+        val artistUrl = sourceUrl?.let { spotifyArtistUrl(it) }
+            ?: sourceUrl?.takeIf { it.contains("open.spotify.com/artist", ignoreCase = true) }
+        if (artistUrl != null && artistUrl.isUsableDirectUrl()) {
+            lookupSpotifyAvatar(artistUrl)?.let { return it }
+        }
+
+        // Last resort: DuckDuckGo HTML harvest for the artist name.
+        val artist = getPrimaryArtist(metadata)?.trim().orEmpty()
+        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val query = listOf(artist, "spotify").filter { it.isNotEmpty() }.joinToString(" ").trim()
+            .ifEmpty { listOf(title, "spotify").filter { it.isNotEmpty() }.joinToString(" ").trim() }
+        if (query.isNotEmpty()) {
+            logger.v("MediaImage", "Spotify search avatar fallback for '$query'")
+            // hostHint = null forces DuckDuckGo HTML harvest.
+            return lookupAvatarBySearch(query, null)
+        }
+        return null
+    }
+
+    private suspend fun lookupSpotifyAvatar(artistUrl: String): String? {
+        val cacheKey = artistUrl.lowercase()
+        cacheGet(spotifyAvatarCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
+            if (cached.isUsableDirectUrl()) return cached
+        }
+        if (hasNegativeCacheEntry(spotifyAvatarCache, cacheKey)) return null
+
+        return try {
+            val response = client.get(artistUrl) {
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+            }
+            if (response.status.value !in 200..299) {
+                cachePut(spotifyAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                return null
+            }
+            val html = response.bodyAsText()
+            if (html.isProviderBlockPage()) {
+                cachePut(spotifyAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                return null
+            }
+            val matched = extractSpotifyAvatarFromHtml(html)
+            if (matched != null) {
+                cachePut(spotifyAvatarCache, cacheKey, matched)
+            } else {
+                cachePut(spotifyAvatarCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            }
+            matched
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractSpotifyAvatarFromHtml(html: String): String? {
+        val cleanedHtml = html.replace("\\/", "/").replace("&amp;", "&")
+        // Spotify artist pages embed the artist image as og:image (i.scdn.co/image/...) and
+        // also inside Next.js JSON payloads. The generic regex catches both.
+        SPOTIFY_IMAGE_URL_REGEX.findAll(cleanedHtml).forEach { match ->
+            val raw = match.value
+                .trimEnd(',', ';', '"', '\'', '\\')
+            val cleaned = decodeUrlIfNeeded(raw).toMaxResolutionUrl()
+            if (cleaned.isUsableDirectUrl()) return cleaned
+        }
+        // og:image fallback (may be a non-CDN proxy, still usable).
+        Regex(
+            """<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE,
+        ).findAll(cleanedHtml).forEach { match ->
+            val raw = match.groupValues.getOrNull(1)?.toMaxResolutionUrl() ?: return@forEach
+            if (raw.isUsableDirectUrl() && raw.contains("scdn.co", ignoreCase = true)) return raw
         }
         return null
     }
@@ -2653,6 +2777,15 @@ class MetadataResolver @Inject constructor(
 
     private fun String.isNonMediaStaticPageUrl(): Boolean {
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false
+        // Spotify serves artist/user images from i.scdn.co/image/<hash>. The "image"
+        // segment is in NON_MEDIA_SUBPAGE_SLUGS (it usually denotes a static page),
+        // but on the Spotify image CDN it is a real, directly usable image URL.
+        val host = uri.host?.lowercase()?.removePrefix("www.").orEmpty()
+        if ((host == "i.scdn.co" || host == "d.scdn.co") &&
+            pathSegments(uri).firstOrNull()?.lowercase() == "image"
+        ) {
+            return false
+        }
         val segments = pathSegments(uri).map { it.lowercase() }
         if (segments.isEmpty()) return false
         if (segments.singleOrNull() == "watch" &&
