@@ -740,15 +740,20 @@ class KizzyRPC @Inject constructor(
 
         val wasConnected = discordWebSocket.isWebSocketConnected()
         if (!wasConnected) {
-            discordWebSocket.connect()
-            if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
-            } else {
-                logger.d(logTag, "WebSocket connected after waiting")
-                // Local IPC is READY immediately after the Binder handshake; the 2s
-                // Gateway settle delay only wastes time there.
-                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
-                if (warmupMs > 0L) delay(warmupMs)
+            // Local IPC sockets are created and reconnected by MultiRpcManager. Calling
+            // connect() here on a closed LocalDiscordRpcClient throws LocalRpcException,
+            // which escaped this suspend function and killed the whole app process from
+            // a media callback (Manual RPC presence then disappeared). Only the Gateway
+            // transport may connect from here, and even that must not crash the caller.
+            if (discordWebSocket !is LocalDiscordWebSocket) {
+                runCatching { discordWebSocket.connect() }
+                    .onFailure { logger.w(logTag, "WebSocket connect failed: ${it.message}") }
+                if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
+                    logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
+                } else {
+                    logger.d(logTag, "WebSocket connected after waiting")
+                    delay(POST_CONNECT_DELAY_MS)
+                }
             }
 
             presenceSendMutex.withLock {
