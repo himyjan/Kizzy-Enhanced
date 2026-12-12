@@ -1026,13 +1026,21 @@ class ManualRpcService : Service(), RpcTargetHost {
             partyMaxSize = currentPartyMaxSize.toIntOrNull(),
         )
 
-        kizzyRPC?.clearButtons()
+        // Resolve both button URLs before setting, so setButtons() can add them
+        // atomically without a window where only one button exists.
+        var b1Label: String? = null
+        var b1Url: String? = null
+        var b2Label: String? = null
+        var b2Url: String? = null
+
         if (useButtons) {
             if (button1Text.isNotEmpty() && button1Url.isNotEmpty()) {
-                kizzyRPC?.setButton1(button1Text, button1Url)
+                b1Label = button1Text
+                b1Url = button1Url
             }
             if (button2Text.isNotEmpty() && button2Url.isNotEmpty()) {
-                kizzyRPC?.setButton2(button2Text, button2Url)
+                b2Label = button2Text
+                b2Url = button2Url
             }
         } else {
             val buttonMediaUrl = rawMediaMetadata?.let {
@@ -1044,24 +1052,22 @@ class ManualRpcService : Service(), RpcTargetHost {
                 finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails,
             )
             buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                kizzyRPC?.setButton1(
-                    MediaServiceResolver.mediaLinkLabel(
-                        url,
-                        effectivePackageName,
-                        commonRpc.type,
-                    ),
+                b1Label = MediaServiceResolver.mediaLinkLabel(
                     url,
+                    effectivePackageName,
+                    commonRpc.type,
                 )
+                b1Url = url
             }
             rawMediaMetadata?.let { metadata ->
                 metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
-                    kizzyRPC?.setButton2(
-                        MediaServiceResolver.artistButtonLabel(effectivePackageName),
-                        url,
-                    )
+                    b2Label = MediaServiceResolver.artistButtonLabel(effectivePackageName)
+                    b2Url = url
                 }
             }
         }
+
+        kizzyRPC?.setButtons(b1Label, b1Url, b2Label, b2Url)
 
         if (useCustomAppId && customAppId.isNotBlank()) {
             kizzyRPC?.setApplicationId(customAppId)

@@ -1541,7 +1541,11 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         val mediaButtonEnabled = Prefs[MEDIA_RPC_MEDIA_BUTTON, false]
         val artistLinkEnabled = Prefs[MEDIA_RPC_ARTIST_LINK, false]
-        targetRpc?.clearButtons()
+
+        // Resolve both button URLs before setting, so setButtons() can add them
+        // atomically without a window where only one button exists.
+        var b1Label: String? = null
+        var b1Url: String? = null
         if (mediaButtonEnabled) {
             val candidateUrl = playingMedia.mediaUrl
                 ?: resolveDirectMediaUrl()
@@ -1550,27 +1554,28 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
             val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
             if (url != null) {
-                targetRpc?.setButton1(
-                    MediaServiceResolver.mediaLinkLabel(
-                        url,
-                        playingMedia.appPackage,
-                        commonRpc.type,
-                    ),
+                b1Label = MediaServiceResolver.mediaLinkLabel(
                     url,
+                    playingMedia.appPackage,
+                    commonRpc.type,
                 )
+                b1Url = url
             }
         }
+
+        var b2Label: String? = null
+        var b2Url: String? = null
         if (artistLinkEnabled) {
             currentMediaController?.metadata?.let { metadata ->
                 val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
-                artistUrl?.let { url ->
-                    targetRpc?.setButton2(
-                        MediaServiceResolver.artistButtonLabel(playingMedia.appPackage),
-                        url,
-                    )
+                if (artistUrl != null) {
+                    b2Label = MediaServiceResolver.artistButtonLabel(playingMedia.appPackage)
+                    b2Url = artistUrl
                 }
             }
         }
+
+        targetRpc?.setButtons(b1Label, b1Url, b2Label, b2Url)
 
         if (Prefs[Prefs.USE_RPC_BUTTONS, false]) {
             val saved = runCatching {
@@ -1579,13 +1584,10 @@ class MediaRpcService : Service(), RpcTargetHost {
                 )
             }.getOrNull()
             if (saved != null) {
-                targetRpc?.clearButtons()
-                if (saved.button1.isNotBlank() && saved.button1Url.isNotBlank()) {
-                    targetRpc?.setButton1(saved.button1, saved.button1Url)
-                }
-                if (saved.button2.isNotBlank() && saved.button2Url.isNotBlank()) {
-                    targetRpc?.setButton2(saved.button2, saved.button2Url)
-                }
+                targetRpc?.setButtons(
+                    saved.button1.ifBlank { null }, saved.button1Url.ifBlank { null },
+                    saved.button2.ifBlank { null }, saved.button2Url.ifBlank { null },
+                )
             }
         }
 
