@@ -61,6 +61,7 @@ import com.himyjan.kizzy.data.utils.uriToFile
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcButtons
 import com.himyjan.kizzy.domain.repository.KizzyRepository
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
@@ -872,6 +873,12 @@ fun RpcSettings(
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
+
+                                // Manual/Custom/Media services cache their KizzyRPC instance.
+                                // Recreate them so they use the newly selected transport instead
+                                // of the stale OAuth2 socket that stopped sending presence.
+                                RpcManager.getInstance(context.applicationContext)
+                                    .restartActiveRpcServices()
                             }
                         }
                     }

@@ -736,6 +736,35 @@ class RpcManager @Inject constructor(
     }
 
     /**
+     * Rebuilds every active RPC service/session after the Discord transport changes
+     * (Local IPC <-> Gateway <-> OAuth2).
+     *
+     * Services cache the KizzyRPC instance they received in onStartCommand. When the
+     * connection method changes, those cached sessions still point at a socket opened
+     * with the old transport, so presence updates are silently dropped. Stopping and
+     * re-adding the instances forces each service to create a fresh session with the
+     * currently selected transport.
+     */
+    fun restartActiveRpcServices() {
+        val snapshot = synchronized(stateLock) { _activeInstances.value.toList() }
+        if (snapshot.isEmpty()) return
+        suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
+
+        snapshot.mapNotNull { typeFor(it) }
+            .mapNotNull(::serviceClassFor)
+            .distinct()
+            .forEach(::stopServiceGracefully)
+
+        // Give ACTION_STOP_SERVICE time to close the old Discord sessions before the
+        // services are re-launched with ACTION_ADD_INSTANCE.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            applyActive(snapshot.toSet())
+            snapshot.forEach { id -> startInstanceService(id, rpcType = typeFor(id)) }
+            Log.d(LogTags.RPC_MANAGER, "Restarted ${snapshot.size} RPC instance(s) for transport change")
+        }, 750L)
+    }
+
+    /**
      * Stops every RPC service and clears active/persisted RPC state.
      */
     fun stopAllRpcServices() {
