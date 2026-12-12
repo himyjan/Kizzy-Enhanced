@@ -142,7 +142,15 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         // Prefer actively playing/buffering/connecting sessions over paused or idle sessions.
-        val sortedSessions = sessions.sortedByDescending { isPlaybackActive(it.playbackState?.state) }
+        // When multiple sessions are paused/stopped (none actively playing), prefer the most
+        // recently updated one so switching media apps (e.g. Edge -> Spotify) updates the
+        // presence instead of staying pinned to the first session in the list.
+        val sortedSessions = sessions.sortedWith(
+            compareBy<MediaController>(
+                { isPlaybackActive(it.playbackState?.state) },
+                { it.playbackState?.lastPositionUpdateTime ?: 0L },
+            ).reversed()
+        )
         val skipped = mutableListOf<String>()
 
         for (controller in sortedSessions) {
@@ -308,7 +316,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         // Fallback for Spotify: if channel avatar wasn't resolved, try the dedicated
         // Spotify resolver (artist profile HTML i.scdn.co, then DuckDuckGo harvest).
-        val spotifyChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isSpotify(pkg)) {
+        // Spotify can play through non-Spotify packages (e.g. Edge browser), so check
+        // metadata URLs too, not just the package name.
+        val isSpotifySession = MediaServiceResolver.isSpotify(pkg) ||
+            metadata.getString("android.media.metadata.SOURCE_URL")?.contains("spotify.com", ignoreCase = true) == true ||
+            metadata.getString("android.media.metadata.MEDIA_URI")?.contains("spotify.com", ignoreCase = true) == true ||
+            metadata.getString("android.media.metadata.MEDIA_ID")?.contains("spotify.com", ignoreCase = true) == true ||
+            metadata.getString("spotify_url")?.contains("spotify.com", ignoreCase = true) == true
+        val spotifyChannelUrl = if (channelAvatarUrl == null && isSpotifySession) {
             metadataResolver.getSpotifyChannelAvatarUrl(metadata, pkg)
         } else {
             null
