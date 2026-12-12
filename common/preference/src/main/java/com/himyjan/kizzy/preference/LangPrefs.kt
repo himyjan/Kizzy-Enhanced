@@ -12,11 +12,9 @@
 
 package com.himyjan.kizzy.preference
 
-import android.os.Build
 import android.util.SparseArray
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.core.os.LocaleListCompat
 import androidx.core.util.sparseArrayOf
 import com.himyjan.kizzy.resources.R
 
@@ -202,19 +200,14 @@ fun getLanguageConfig(languageNumber: Int = Prefs[Prefs.LANGUAGE]): String {
     return if (languages.indexOfKey(languageNumber) >= 0) languages[languageNumber] else ""
 }
 
-private fun getLanguageNumberByCode(languageCode: String): Int {
-    for (i in 0 until languages.size()) {
-        if (languages.valueAt(i) == languageCode) return languages.keyAt(i)
-    }
-    return SYSTEM_DEFAULT
-}
-
 fun getLanguageNumber(): Int {
-    return if (Build.VERSION.SDK_INT >= 33)
-        getLanguageNumberByCode(
-            LocaleListCompat.getAdjustedDefault()[0]?.toLanguageTag().toString()
-        )
-    else Prefs[Prefs.LANGUAGE, SYSTEM_DEFAULT]
+    // Source of truth is the saved preference. SYSTEM_DEFAULT (0) means "follow system",
+    // so a fresh install shows "Follow System" in the UI and the app uses the device
+    // language: on API 33+ Android applies system resources automatically (no override
+    // set), and on older APIs MainActivity applies an empty locale list which also means
+    // follow system. Reading the system locale here instead made the UI show e.g. "English"
+    // selected on a fresh install even though the app was actually following the system.
+    return Prefs[Prefs.LANGUAGE, SYSTEM_DEFAULT]
 }
 
 @Composable
