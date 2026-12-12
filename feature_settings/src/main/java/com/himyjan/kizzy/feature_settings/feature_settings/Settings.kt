@@ -65,10 +65,11 @@ fun SettingsDrawer(
         modifier = Modifier
             .fillMaxHeight()
             .width(300.dp),
-        // Home already makes the drawer sheet transparent; this inner Surface must
-        // not paint an opaque `surface` back over the custom background image.
+        // Home already makes the drawer sheet transparent; keep this inner Surface
+        // slightly transparent so app-list items stay readable while the custom
+        // background image shows through the empty areas.
         color = if (LocalHasThemeBackground.current) {
-            Color.Transparent
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
         } else {
             MaterialTheme.colorScheme.surface
         },
