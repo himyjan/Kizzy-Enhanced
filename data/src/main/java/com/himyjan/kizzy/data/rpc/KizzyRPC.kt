@@ -490,6 +490,23 @@ class KizzyRPC @Inject constructor(
 
     fun setButton2(button2Text: String?, url: String? = null): KizzyRPC = apply { addSanitizedButton(button2Text, url) }
 
+    /**
+     * Atomically replaces all buttons with [button1] and [button2].
+     *
+     * Clears existing buttons first, then adds both valid buttons in a single locked operation.
+     * Use this instead of calling [setButton1] and [setButton2] separately to avoid a window
+     * where only one button exists — which could cause Discord to briefly show 1 button
+     * before correcting to 2 when the second button is added.
+     */
+    fun setButtons(
+        button1Label: String?, button1Url: String?,
+        button2Label: String?, button2Url: String?,
+    ): KizzyRPC = apply {
+        clearButtons()
+        addSanitizedButton(button1Label, button1Url)
+        addSanitizedButton(button2Label, button2Url)
+    }
+
     private fun addSanitizedButton(rawLabel: String?, rawUrl: String?) {
         val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
         val cleanUrl = sanitizeButtonUrl(rawUrl) ?: return

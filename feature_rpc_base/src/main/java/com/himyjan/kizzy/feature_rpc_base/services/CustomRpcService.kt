@@ -499,8 +499,10 @@ class CustomRpcService : Service(), RpcTargetHost {
             startOffsetDuration?.let { rpc.setStartOffsetMs(it.inWholeMilliseconds) }
             endOffsetDuration?.let { rpc.setEndOffsetMs(it.inWholeMilliseconds) }
         }
-        rpc.setButton1(data.button1.ifEmpty { null }, data.button1link.ifEmpty { null })
-        rpc.setButton2(data.button2.ifEmpty { null }, data.button2link.ifEmpty { null })
+        rpc.setButtons(
+            data.button1.ifEmpty { null }, data.button1link.ifEmpty { null },
+            data.button2.ifEmpty { null }, data.button2link.ifEmpty { null },
+        )
 
         val showCover = Prefs[Prefs.CONSOLE_RPC_SHOW_COVER_ART, true] &&
             !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
