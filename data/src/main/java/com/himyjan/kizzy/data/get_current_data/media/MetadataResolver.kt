@@ -108,7 +108,11 @@ class MetadataResolver @Inject constructor(
         private const val METADATA_KEY_MEDIA_ID = "android.media.metadata.MEDIA_ID"
 
         private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
-        private const val AVATAR_NEGATIVE_CACHE_TTL_MS = 15L * 1_000L
+        // A failed web/avatar search is cached this long before retrying. Web searches
+        // (DuckDuckGo) are slow and rate-limited; 15s caused a fresh request on nearly
+        // every presence tick for an unchanged song with no available avatar. 2 min keeps
+        // retries possible while eliminating the per-tick network churn.
+        private const val AVATAR_NEGATIVE_CACHE_TTL_MS = 2L * 60L * 1_000L
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val TRACK_LOOKUP_NEGATIVE_TTL_MS = 10L * 60L * 1_000L
@@ -1586,7 +1590,12 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             }
             val avatar = html?.let { harvestAvatarFromHtml(it, query, hostHint) }
-            cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS)
+            cachePut(
+                searchAvatarCache,
+                key,
+                avatar,
+                if (avatar == null) AVATAR_NEGATIVE_CACHE_TTL_MS else AVATAR_CACHE_TTL_MS,
+            )
             logger.v("MediaImage", "Generic search avatar for '$query' ($hostHint) -> ${avatar ?: "null"}")
             deferred.complete(avatar)
             return avatar
@@ -1595,7 +1604,7 @@ class MetadataResolver @Inject constructor(
             throw e
         } catch (e: Exception) {
             logger.v("MediaImage", "Generic search avatar failed for '$query': ${e.message}")
-            cachePut(searchAvatarCache, key, null, AVATAR_CACHE_TTL_MS)
+            cachePut(searchAvatarCache, key, null, AVATAR_NEGATIVE_CACHE_TTL_MS)
             deferred.complete(null)
             return null
         } finally {
