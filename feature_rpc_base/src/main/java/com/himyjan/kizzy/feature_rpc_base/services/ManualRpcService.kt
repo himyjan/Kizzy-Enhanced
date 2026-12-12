@@ -1218,16 +1218,17 @@ class ManualRpcService : Service(), RpcTargetHost {
                     getCurrentPlayingMediaAll.invoke()
                 }
                 if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
-                    val freshController = try {
-                        mediaSessionManager
-                            .getActiveSessions(ComponentName(this@ManualRpcService, NotificationListener::class.java))
-                            .firstOrNull { it.packageName == richMediaData.packageName }
-                    } catch (_: SecurityException) {
-                        null
-                    }
+                    // Use the already-registered controller's metadata instead of a second
+                    // getActiveSessions() query. A separate query can return null metadata
+                    // between media-session updates even when richMediaData (built from the
+                    // same session via GetCurrentPlayingMediaAll) is valid, which caused
+                    // {{media_title}} to intermittently resolve and then get stripped —
+                    // making the presence loop between "{{media_title}}{{battery}}" and
+                    // just "{{battery}}". Consistent with activeSessionsListener() which
+                    // uses currentMediaController?.metadata.
                     updatePresenceLocked(
                         richMediaInfo = richMediaData,
-                        rawMediaMetadata = freshController?.metadata,
+                        rawMediaMetadata = currentMediaController?.metadata,
                         forceRefresh = true,
                     )
                 } else if (manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc)) {
