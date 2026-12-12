@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -331,8 +332,9 @@ class MetadataResolver @Inject constructor(
         } catch (e: CancellationException) {
             // A cancelled caller (debounce job restart, service shutdown) must NOT cancel
             // the shared Deferred: the built-in and cloned RPC instances await the same
-            // lookup. Completing with null lets every waiter finish cleanly; no negative
-            // cache entry is written, so the next tick retries the lookup.
+            // lookup. Completing with null lets every waiter finish cleanly; cache the
+            // negative result so the next tick does not re-issue the HTTP request.
+            cache[key] = CachedStringEntry(null, System.currentTimeMillis())
             deferred.complete(null)
             throw e
         } catch (_: Exception) {
@@ -460,63 +462,51 @@ class MetadataResolver @Inject constructor(
     suspend fun harvestProviderArtworkUrl(
         metadata: MediaMetadata,
         packageName: String?,
+        mediaUrl: String? = null,
     ): String? {
         // For SoundCloud, construct the profile URL from any SoundCloud URL found in metadata,
         // then fetch the profile page HTML to extract the artist avatar as cover art.
         if (MediaServiceResolver.isSoundCloud(packageName)) {
+            // Try to get a track URL from MediaMetadata first, but also accept the
+            // already-resolved mediaUrl passed from MediaSessionPayloadBuilder.
             val soundCloudUrl = scanAllMetadataForUrl(metadata)
                 ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
                 ?: firstMetadataUrl(metadata, extraValues = emptyList())
                 ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
-            val username = soundCloudUrl?.let { extractSoundCloudUsername(it) }
-            val profileUrl = username?.let { "https://soundcloud.com/$it" }
-            if (profileUrl != null) {
-                val cacheKey = profileUrl.lowercase()
+                ?: getTrackUrl(metadata, packageName)
+                ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
+                ?: mediaUrl
+                ?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
+
+            // Prefer a track URL directly from metadata (e.g. soundcloud.com/artist/track-name)
+            // over building a profile URL — track pages embed the actual track artwork, not
+            // just the artist avatar.
+            val trackUrl = soundCloudUrl?.takeIf { it.lowercase().contains("/track/") || soundCloudUrl.split("/").size > 3 }
+
+            val cacheKey = (soundCloudUrl ?: "").lowercase()
+            if (cacheKey.isNotBlank()) {
                 if (hasSuccessfulCacheEntry(providerArtworkCache, cacheKey)) {
                     return cacheGet(providerArtworkCache, cacheKey)
                 }
                 if (hasNegativeCacheEntry(providerArtworkCache, cacheKey)) return null
-                val response = runCatching {
-                    client.get(profileUrl) {
-                        headers.append("User-Agent", DESKTOP_USER_AGENT)
-                        headers.append("Accept-Language", "en-US,en;q=0.9")
-                    }
-                }.getOrNull() ?: run {
-                    // Profile page request was cancelled (e.g. coroutine scope torn down on
-                    // metadata change). Cache the miss so we don't hammer SoundCloud on every
-                    // subsequent presence tick.
-                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                    return null
-                }
-                if (response.status.value !in 200..299) {
-                    // Profile URL 404'd — fall back to resolving the actual track page via
-                    // search metadata and try to extract artwork from there instead of
-                    // giving up entirely (the artist avatar and track artwork are both
-                    // embedded on SoundCloud track pages).
-                    val trackUrl = runCatching {
-                        lookupSoundCloudTrackUrlByMetadata(metadata)
-                    }.getOrNull()
-                    if (trackUrl != null && trackUrl != profileUrl) {
-                        return runCatching {
-                            extractArtworkFromSoundCloudTrackPage(trackUrl, cacheKey)
-                        }.getOrNull()
-                    }
-                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                    return null
-                }
-                val html = response.bodyAsText()
-                if (html.isProviderBlockPage()) {
-                    cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                    return null
-                }
-                return extractSoundCloudAvatarFromHtml(html)
-                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-                    ?.also { cached -> cachePut(providerArtworkCache, cacheKey, cached) }
-                    ?: run {
-                        cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
-                        null
-                    }
             }
+
+            // Fetch track page directly when we have a track URL — it embeds the track artwork.
+            if (trackUrl != null) {
+                val result = withContext(NonCancellable) {
+                    runCatching {
+                        extractArtworkFromSoundCloudTrackPage(trackUrl, cacheKey)
+                    }.getOrNull()
+                }
+                if (result != null) return result
+                cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+                return null
+            }
+
+            // No usable SoundCloud URL — cache the miss so we don't re-scan metadata
+            // every presence tick.
+            cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
+            return null
         }
 
         val canonicalProfileUrl = extractCanonicalProfileUrlFromMetadata(metadata, emptyList())
@@ -573,12 +563,14 @@ class MetadataResolver @Inject constructor(
         trackUrl: String,
         cacheKey: String,
     ): String? {
-        val response = runCatching {
-            client.get(trackUrl) {
-                headers.append("User-Agent", DESKTOP_USER_AGENT)
-                headers.append("Accept-Language", "en-US,en;q=0.9")
-            }
-        }.getOrNull() ?: return null
+        val response = withContext(NonCancellable) {
+            runCatching {
+                client.get(trackUrl) {
+                    headers.append("User-Agent", DESKTOP_USER_AGENT)
+                    headers.append("Accept-Language", "en-US,en;q=0.9")
+                }
+            }.getOrNull()
+        } ?: return null
         if (response.status.value !in 200..299) {
             cachePut(providerArtworkCache, cacheKey, null, TRACK_LOOKUP_NEGATIVE_TTL_MS)
             return null
@@ -1758,8 +1750,10 @@ class MetadataResolver @Inject constructor(
             safeGetString(metadata, METADATA_KEY_SOURCE_URL)?.contains("soundcloud.com", ignoreCase = true) == true ||
             safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true
         if (isSoundCloudSession) {
-            return lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)
-                ?: buildDirectSongUrl(metadata)
+            // Don't make HTML search lookups for SoundCloud - they get cancelled every
+            // presence tick and never complete. Fall back to building a direct song URL
+            // from the metadata instead.
+            return buildDirectSongUrl(metadata)
         }
 
         val isStreetVoiceSession = MediaServiceResolver.isStreetVoice(packageName) ||
@@ -2382,14 +2376,10 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun scanAllMetadataForUrl(metadata: MediaMetadata): String? {
-        val keys = listOf(
-            MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_ARTIST,
-            MediaMetadata.METADATA_KEY_ALBUM, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
-            MediaMetadata.METADATA_KEY_AUTHOR, MediaMetadata.METADATA_KEY_GENRE,
-            MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION,
-            MediaMetadata.METADATA_KEY_MEDIA_ID,
-        )
-        for (key in keys) {
+        // Search ALL string values in metadata for URLs — SoundCloud stores track URLs
+        // in various keys (source_url, media_uri, details_url, etc.) and we can't
+        // predict which one will contain the track URL.
+        metadata.keySet().forEach { key ->
             val value = safeGetString(metadata, key)?.trim()
             if (!value.isNullOrEmpty()) {
                 if (value.isUsableDirectUrl()) return value
