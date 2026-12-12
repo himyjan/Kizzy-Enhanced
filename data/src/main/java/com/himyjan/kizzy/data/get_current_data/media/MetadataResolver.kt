@@ -1834,10 +1834,13 @@ class MetadataResolver @Inject constructor(
             ?: rawSourceUrl
             ?: lookupSoundCloudTrackUrlByMetadata(metadata)
 
+        val scCacheKey = "sc_avatar:${packageName.orEmpty().lowercase()}|${getArtistOrAuthor(metadata).orEmpty().trim().lowercase()}|${safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE).orEmpty().trim().lowercase()}"
+        cacheGet(soundCloudAvatarCache, scCacheKey, AVATAR_CACHE_TTL_MS)?.let { return it }
         val username = extractSoundCloudUsername(resolvedUrl)
         val fromProfile = username?.let { lookupSoundCloudAvatar(it) }
         val fromArtwork = fromProfile ?: lookupSoundCloudArtworkUrl(metadata, packageName)
         logger.d("SoundCloud", "ChannelAvatar resolvedUrl=$resolvedUrl username=$username fromProfile=$fromProfile fromArtwork=$fromArtwork")
+        if (fromArtwork != null) cachePut(soundCloudAvatarCache, scCacheKey, fromArtwork, AVATAR_CACHE_TTL_MS)
         return fromArtwork
     }
     private fun extractSoundCloudUsername(url: String?): String? {
