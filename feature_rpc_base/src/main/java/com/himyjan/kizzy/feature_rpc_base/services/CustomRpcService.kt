@@ -529,7 +529,12 @@ class CustomRpcService : Service(), RpcTargetHost {
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
-        rpc.applyDefaultButtons()
+        rpc.setButtons(
+            Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].takeIf { it.isNotBlank() },
+            Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""].takeIf { it.isNotBlank() },
+            Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].takeIf { it.isNotBlank() },
+            Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""].takeIf { it.isNotBlank() },
+        )
         rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
         lastSentConfigs[instanceId] = data
 

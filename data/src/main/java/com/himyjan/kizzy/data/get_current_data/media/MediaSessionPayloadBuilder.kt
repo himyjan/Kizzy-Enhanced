@@ -268,10 +268,18 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // For SoundCloud and StreetVoice, try to resolve large image from provider artwork if cover art failed.
         val providerLargeImage = when {
             MediaServiceResolver.isSoundCloud(pkg) && coverArt == null && showCoverArt -> {
-                metadataResolver.harvestProviderArtworkUrl(metadata, pkg)?.let { RpcImage.ExternalImage(it) }
+                val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
+                    ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
+                    ?: resolvedYouTubeVideo?.watchUrl
+                    ?: metadataResolver.getMediaUrl(metadata, pkg)
+                metadataResolver.harvestProviderArtworkUrl(metadata, pkg, mediaUrl)?.let { RpcImage.ExternalImage(it) }
             }
             MediaServiceResolver.isStreetVoice(pkg) && coverArt == null && showCoverArt -> {
-                metadataResolver.harvestProviderArtworkUrl(metadata, pkg)?.let { RpcImage.ExternalImage(it) }
+                val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
+                    ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
+                    ?: resolvedYouTubeVideo?.watchUrl
+                    ?: metadataResolver.getMediaUrl(metadata, pkg)
+                metadataResolver.harvestProviderArtworkUrl(metadata, pkg, mediaUrl)?.let { RpcImage.ExternalImage(it) }
             }
             else -> null
         }

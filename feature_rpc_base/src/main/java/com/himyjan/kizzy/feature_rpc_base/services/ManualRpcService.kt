@@ -1146,7 +1146,14 @@ class ManualRpcService : Service(), RpcTargetHost {
             kizzyRPC?.setStreamUrl(currentStreamUrl)
         }
 
-        kizzyRPC?.applyDefaultButtons()
+        if (b1Label == null && b2Label == null) {
+            kizzyRPC?.setButtons(
+                Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].takeIf { it.isNotBlank() },
+                Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""].takeIf { it.isNotBlank() },
+                Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].takeIf { it.isNotBlank() },
+                Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""].takeIf { it.isNotBlank() },
+            )
+        }
 
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         kizzyRPC?.updateRPC(
