@@ -360,11 +360,11 @@ fun Home(
         drawerContent = {
             ModalDrawerSheet(
                 modifier = Modifier.width(300.dp),
-                // The default drawer container is opaque `surface`; make it transparent
-                // while a custom background is active so the image shows through the
-                // left panel too.
+                // The default drawer container is opaque `surface`; keep it slightly
+                // transparent while a custom background is active so the image shows
+                // through but list items still have a light backing for readability.
                 drawerContainerColor = if (hasThemeBackground) {
-                    Color.Transparent
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
                 } else {
                     MaterialTheme.colorScheme.surface
                 },
