@@ -26,14 +26,14 @@ import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.LastPresence
+import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.TemplateKeys
 import com.himyjan.kizzy.data.rpc.TemplateProcessor
-import com.himyjan.kizzy.data.rpc.resolvedPresenceTextOr
-import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
+import com.himyjan.kizzy.data.rpc.resolvedPresenceTextOr
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
@@ -51,6 +51,7 @@ import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -67,17 +68,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "ManualRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
 private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
-private val NOTIFICATION_MIN_INTERVAL: Duration = 1.seconds
+private val NOTIFICATION_MIN_INTERVAL: Duration = 2.seconds
 private val MEDIA_RETRY_BASE_DELAY: Duration = 500.milliseconds
 private const val MAX_MEDIA_RETRY_ATTEMPTS = 4
 private val APP_DETECTION_INTERVAL: Duration = 2.seconds
 private val APP_DETECTION_MAX_IDLE_INTERVAL: Duration = 10.seconds
 private val METADATA_CALLBACK_DEBOUNCE: Duration = 200.milliseconds
+private const val TIMESTAMP_BUCKET_MS = 1_000L
 
 /**
  * Foreground service driving Manual RPC presence from active media sessions,
@@ -98,6 +99,7 @@ class ManualRpcService : Service(), RpcTargetHost {
     @Inject lateinit var notificationBuilder: Notification.Builder
     @Inject lateinit var rpcManager: RpcManager
 
+    // SupervisorJob ensures a single failed child coroutine does not cancel the service scope.
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
@@ -114,15 +116,15 @@ class ManualRpcService : Service(), RpcTargetHost {
      * Reads a Manual RPC setting for the instance currently being applied.
      *
      * The editor writes every MANUAL_RPC_* value through Prefs.scopedKey(key, instanceId):
-     * built-ins keep the plain key while clones get a per-instance key. Reading through the
-     * same scoping here is what makes a clone's overrides actually take effect. Always use
-     * these helpers instead of Prefs[...] for per-instance Manual RPC settings.
+     * built-ins keep the plain key while clones get a per-instance key. Always use these
+     * helpers instead of raw Prefs[...] for per-instance Manual RPC settings.
      */
     private fun manualPref(key: String, default: String): String =
         Prefs[Prefs.scopedKey(key, currentInstanceId), default]
 
     private fun manualPref(key: String, default: Boolean): Boolean =
         Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+
     private val manualCloneInstanceIds = mutableSetOf<String>()
     private var explicitStop = false
 
@@ -142,21 +144,15 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     /**
      * Cache for channel-avatar resolution, keyed by the channel URL + media identity.
-     *
-     * [resolveChannelAvatar] is called on every presence tick (~1-3s). Without this cache,
-     * an unchanged song re-runs the avatar lookup each tick — including downloading a
-     * 56KB page for non-YouTube channel URLs (e.g. streetvoice.com/zumi). Cache both
-     * positive results and misses so an unchanged session resolves the avatar once.
+     * Caches both positive results and misses so an unchanged session resolves once per TTL.
      */
     private data class CachedChannelAvatar(val url: String?, val timestamp: Long)
     private val channelAvatarCache = ConcurrentHashMap<String, CachedChannelAvatar>()
 
-    /** Cached avatar is trusted for 10 min; misses expire quickly so retries can succeed. */
     private val channelAvatarCacheTtlMs = 10L * 60L * 1_000L
     private val channelAvatarNegativeTtlMs = 30L * 1_000L
-    /** Last battery level included in a sent presence, used to debounce {{battery}} template updates. */
+
     private var lastBatteryLevelForPresence: Int? = null
-    /** Last rendered lyric line included in a sent presence, used to debounce {{lyrics}} template updates. */
     private var lastLyricLineForPresence: String? = null
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
@@ -234,6 +230,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         detectedAppStartMs = null
     }
 
+    /**
+     * Cancels any superseded presence update and runs [block] serialized under [presenceMutex].
+     * Any [CancellationException] thrown inside [block] propagates naturally to cancel the job.
+     */
     private fun launchPresenceUpdate(block: suspend () -> Unit) {
         presenceUpdateJob?.cancel()
         presenceUpdateJob = serviceScope.launch {
@@ -307,8 +307,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             .setSmallIcon(R.drawable.ic_manual_rpc)
             .setContentTitle(title)
             .setContentText(contentText)
-            // Tap the ongoing notification to return to Kizzy, consistent with
-            // the Media/App Detection foreground notifications.
             .setContentIntent(appLaunchPendingIntent())
             .setOngoing(true)
 
@@ -367,10 +365,21 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
     }
 
+    /**
+     * Queries active media sessions with bounded backoff retries while rethrowing [CancellationException]
+     * so coroutine cancellation is never swallowed.
+     */
+    private suspend fun queryPlayingMediaSafely(): RichMediaMetadata? = try {
+        withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.w(TAG, "Failed querying active media session: ${e.message}")
+        null
+    }
+
     private suspend fun fetchPlayingMediaWithRetry(): RichMediaMetadata {
-        var richMediaData = runCatching {
-            withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
-        }.getOrNull() ?: RichMediaMetadata()
+        var richMediaData = queryPlayingMediaSafely() ?: RichMediaMetadata()
         var attempt = 1
         while (richMediaData.appName == null && attempt < MAX_MEDIA_RETRY_ATTEMPTS) {
             logger.d(
@@ -378,9 +387,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 "fetchPlayingMediaWithRetry attempt $attempt: appName=${richMediaData.appName}, title=${richMediaData.title}, pkg=${richMediaData.packageName}",
             )
             delay(MEDIA_RETRY_BASE_DELAY * attempt)
-            richMediaData = runCatching {
-                withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
-            }.getOrNull() ?: RichMediaMetadata()
+            richMediaData = queryPlayingMediaSafely() ?: RichMediaMetadata()
             attempt++
         }
         return richMediaData
@@ -394,9 +401,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        // The editor sends ACTION_RESTART_SERVICE with EXTRA_INSTANCE_ID so edits to a
-        // clone are re-read from that clone's scoped prefs. Keep the id for restarts too;
-        // otherwise clone edits silently reloaded and updated the built-in instance.
         val requestedInstanceId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             ?.takeIf { it.isNotBlank() }
         currentInstanceId = if (
@@ -438,7 +442,7 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         if (action == Constants.ACTION_STOP_SERVICE) {
             // Guard against re-entrant stop: stopAllInstancesOfType() sends ACTION_STOP_SERVICE
-            // again for each active instance, which would cause an infinite loop.
+            // again for each active instance.
             if (explicitStop) {
                 return START_NOT_STICKY
             }
@@ -488,9 +492,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 manualCloneInstanceIds.add(instanceId)
                 val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
                 multiRpc.addInstance("3", instanceId, oauthIndex)
-                // addInstance() is what actually creates/registers the isolated session.
-                // Resolving customSession() before that (at the top of onStartCommand)
-                // returned null, so every following updateRPC() was a silent no-op.
+                // addInstance() creates/registers the isolated session; re-query customSession() after.
                 kizzyRPC = multiRpc.customSession(instanceId) ?: kizzyRPC
                 if (instanceId != RPC_INSTANCE_MANUAL) {
                     CloneNotificationHelper.show(
@@ -709,23 +711,16 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentStatus = manualPref(Prefs.MANUAL_RPC_STATUS, "online")
         val currentLargeImageStr = manualPref(Prefs.MANUAL_RPC_LARGE_IMAGE, "")
         val currentSmallImageStr = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "")
-        // The editor labels these fields "Large text" / "Small text" but stores them under
-        // the Custom-RPC-style keys ALBUM_NAME / PLAYBACK_STATUS_TEXT. Older presets used
-        // MANUAL_RPC_LARGE_TEXT / SMALL_TEXT, so accept both; the editor's key wins when
-        // both hold a value. Without this, typing into the editor fields had no effect.
         val currentLargeTextStr = manualPref(Prefs.MANUAL_RPC_ALBUM_NAME, "")
             .takeIf { it.isNotBlank() } ?: manualPref(Prefs.MANUAL_RPC_LARGE_TEXT, "")
         val currentSmallTextStr = manualPref(Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT, "")
             .takeIf { it.isNotBlank() } ?: manualPref(Prefs.MANUAL_RPC_SMALL_TEXT, "")
         val currentStreamUrl = manualPref(Prefs.MANUAL_RPC_STREAM_URL, "")
-        // Advanced Custom-RPC-style fields. All read through manualPref so a clone's
-        // saved value overrides the built-in one instead of the global key.
         val currentPlatform = manualPref(Prefs.MANUAL_RPC_PLATFORM, "")
         val currentDetailsUrl = manualPref(Prefs.MANUAL_RPC_DETAILS_URL, "")
         val currentStateUrl = manualPref(Prefs.MANUAL_RPC_STATE_URL, "")
         val currentLargeUrl = manualPref(Prefs.MANUAL_RPC_LARGE_URL, "")
         val currentSmallUrl = manualPref(Prefs.MANUAL_RPC_SMALL_URL, "")
-        // Party is a per-instance override (see manualPref), so clones get their own values.
         val currentPartyCurrentSize = manualPref(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, "")
         val currentPartyMaxSize = manualPref(Prefs.MANUAL_RPC_PARTY_MAX_SIZE, "")
         val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME)
@@ -735,8 +730,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
         val showLyrics = manualPref(Prefs.MANUAL_RPC_SHOW_LYRICS, false)
         val showAlbumName = manualPref(Prefs.MANUAL_RPC_SHOW_ALBUM_NAME, true)
-        // Per-instance via manualPref: the editor writes a scoped key for clones, so
-        // a clone can enable this independently of the built-in Manual RPC instance.
         val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
 
         if (richMediaInfo != null &&
@@ -759,7 +752,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             currentUseMediaRpc && richMediaInfo != null && richMediaInfo.appName != null
         val currentContextIsApp = currentUseAppsRpc && appInfo != null && appInfo.name.isNotEmpty()
 
-        // Show Lyrics was read but never applied: {{lyrics}} was silently stripped.
         val currentLyricLine = if (showLyrics) LiveLyricsHolder.state.value.lyricLine else null
         val processor = TemplateProcessor(
             mediaMetadata = rawMediaMetadata,
@@ -826,8 +818,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
-            // An old mutual-exclusivity rule turned cover art off with Show App Icon and
-            // made the app logo replace the track thumbnail. Cover art is primary again.
             val showCoverArt = (!hideCoverArt) &&
                 (manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true) ||
                     manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false))
@@ -846,9 +836,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 showChannelIcon -> {
                     val channelAvatar = resolveChannelAvatar(richMediaInfo) ?: richMediaInfo.smallImage
                     if (channelAvatar != null) {
-                        // The small image is the channel avatar, so make its click target the
-                        // channel page (a direct link), not the avatar asset URL. Fall back to
-                        // the artist page and then the cached channel URL when needed.
                         finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { it.isNotBlank() }
                             ?: richMediaInfo.artistUrl?.takeIf { it.isNotBlank() }
                             ?: richMediaInfo.smallImageChannelUrl
@@ -860,7 +847,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 else -> null
             }
 
-            // Media album/playlist text is only a fallback; custom Large text wins.
             finalLargeText = if (showAlbumName) {
                 richMediaInfo.largeText ?: richMediaInfo.playlistName
             } else {
@@ -903,11 +889,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             effectivePackageName = null
         }
 
-        // Media RPC appends " • <app name>" to the details line when enabled.
-        // Manual RPC used to ignore this setting entirely, so the toggle in the
-        // editor did nothing (for both built-in and cloned instances). Derive the
-        // app name from the context actually being displayed to avoid leaking a
-        // stale media app name when an app-detection presence is active.
         val detailsAppName = when {
             currentContextIsMedia -> richMediaInfo.appName
             currentContextIsApp -> appInfo.name
@@ -934,18 +915,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
 
         val mediaUrl = rawMediaMetadata?.let {
-            runCatching {
-                metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
-                    ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-            }.getOrNull()
+            metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
+                ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
         } ?: richMediaInfo?.mediaUrl
         val songLink = YouTubeResolver.primaryMediaUrl(
             mediaUrl,
             richMediaInfo?.albumUrl,
             richMediaInfo?.channelUrl ?: richMediaInfo?.artistUrl,
         )
-        // Media-derived links are fallbacks: each Custom-RPC-style URL field overrides
-        // its media counterpart when the user saved a non-blank value.
         val mediaDetailsUrl = songLink
             ?: MediaServiceResolver.mediaSearchUrl(
                 richMediaInfo?.packageName ?: effectivePackageName ?: "",
@@ -969,9 +946,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.playlistUrl,
         )
         val resolvedLargeUrl = currentLargeUrl.takeIf { it.isNotBlank() } ?: mediaLargeUrl
-        // When the channel avatar is displayed as the small image, its click target must be
-        // the channel page itself. smallImageChannelUrl can hold the avatar image URL when
-        // no artist/channel page was resolved, so prefer the explicit channel fields.
         val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
         val mediaSmallUrl = if (showChannelIcon) {
             richMediaInfo?.channelUrl?.takeIf { it.isNotBlank() }
@@ -1009,8 +983,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalLargeImage?.toUrlString() ?: finalLargeImage?.toString(),
             finalSmallImage?.toUrlString() ?: finalSmallImage?.toString(),
             finalSmallImageChannelUrl,
-            finalTimestamps?.inWholeMilliseconds?.toString(),
-            finalEndOffset?.inWholeMilliseconds?.toString(),
+            finalTimestamps?.inWholeMilliseconds?.let { (it / TIMESTAMP_BUCKET_MS) * TIMESTAMP_BUCKET_MS }?.toString(),
+            finalEndOffset?.inWholeMilliseconds?.let { (it / TIMESTAMP_BUCKET_MS) * TIMESTAMP_BUCKET_MS }?.toString(),
             effectivePackageName,
             richMediaInfo?.playbackState?.toString(),
             currentActivityType,
@@ -1023,7 +997,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             currentStateUrl,
             currentLargeUrl,
             currentSmallUrl,
-            // Lyrics can change without any media metadata change.
             currentLyricLine,
             currentPartyCurrentSize,
             currentPartyMaxSize,
@@ -1065,7 +1038,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
-            // Platform is another Custom-RPC-style field that was saved but ignored.
             platform = currentPlatform.takeIf { it.isNotBlank() },
             details = presenceDetails,
             state = finalState,
@@ -1083,17 +1055,13 @@ class ManualRpcService : Service(), RpcTargetHost {
             appPackage = effectivePackageName ?: "",
             appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
-            mediaUrl = runCatching {
-                rawMediaMetadata?.let {
-                    metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-                }
-            }.getOrNull(),
+            mediaUrl = rawMediaMetadata?.let {
+                metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+            },
             partyCurrentSize = currentPartyCurrentSize.toIntOrNull(),
             partyMaxSize = currentPartyMaxSize.toIntOrNull(),
         )
 
-        // Resolve both button URLs before setting, so setButtons() can add them
-        // atomically without a window where only one button exists.
         var b1Label: String? = null
         var b1Url: String? = null
         var b2Label: String? = null
@@ -1109,11 +1077,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 b2Url = button2Url
             }
         } else {
-            val buttonMediaUrl = runCatching {
-                rawMediaMetadata?.let {
-                    metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-                }
-            }.getOrNull() ?: MediaServiceResolver.mediaSearchUrl(
+            val buttonMediaUrl = rawMediaMetadata?.let {
+                metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+            } ?: MediaServiceResolver.mediaSearchUrl(
                 effectivePackageName,
                 finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails,
             ) ?: MediaServiceResolver.browserSearchUrl(
@@ -1128,11 +1094,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 b1Url = url
             }
             rawMediaMetadata?.let { metadata ->
-                runCatching {
-                    metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
-                        b2Label = MediaServiceResolver.artistButtonLabel(effectivePackageName)
-                        b2Url = url
-                    }
+                metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
+                    b2Label = MediaServiceResolver.artistButtonLabel(effectivePackageName)
+                    b2Url = url
                 }
             }
         }
@@ -1165,9 +1129,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
         lastSentPresenceKey = presenceKey
         lastHadPresence = true
-        // Remember the battery level and lyric line included in this presence send so
-        // that subsequent {{battery}} / {{lyrics}} template updates within a short
-        // interval are debounced by the presence key comparison above.
         lastBatteryLevelForPresence = currentBatteryLevel()
         lastLyricLineForPresence = LiveLyricsHolder.state.value.lyricLine
 
@@ -1178,7 +1139,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.inWholeMilliseconds?.toString().orEmpty(),
             timestampsStop = finalEndOffset?.inWholeMilliseconds?.toString().orEmpty(),
-            // Record the values actually sent, including custom text overrides.
             largeText = commonRpc.largeText.orEmpty(),
             smallText = commonRpc.smallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
@@ -1221,20 +1181,14 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun resolveChannelAvatar(richMediaInfo: RichMediaMetadata): RpcImage.ExternalImage? {
-        // YouTube-specific resolvers only work on YouTube URLs. For other providers
-        // (e.g. streetvoice.com/zumi) we would download a large page and never find a
-        // yt3 avatar, so skip entirely and let the caller fall back to smallImage.
         val channelUrl = richMediaInfo.channelUrl?.trim()?.takeIf {
             it.isNotEmpty() && YouTubeResolver.isYoutubeFamilyUrl(it)
         }
         val videoId = richMediaInfo.mediaUrl?.trim()?.let { url ->
             YouTubeResolver.extractVideoId(url)?.trim()?.takeIf(YouTubeResolver::isValidVideoId)
         }
-        // If neither source is a resolvable YouTube URL, there is nothing to look up.
         if (channelUrl == null && videoId == null) return null
 
-        // Cache key identifies the avatar source. An unchanged song/channel resolves once;
-        // positive results live 10 min, misses 30 s so transient failures can recover.
         val key = listOf(channelUrl, videoId).joinToString("|")
         val now = System.currentTimeMillis()
         channelAvatarCache[key]?.let { cached ->
@@ -1288,21 +1242,15 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
 
-        // Release the old controller; the controller matching the actually-playing package
-        // is selected inside launchPresenceUpdate below so a package switch updates the
-        // presence instead of staying pinned to the first session that happened to be
-        // registered (both apps can be active=true at once).
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         currentMediaController = null
 
         launchPresenceUpdate {
             val richMediaData = fetchPlayingMediaWithRetry()
-            // Select the controller for the app that's actually playing, not just the
-            // first enabled session. When the user switches media apps, getCurrentPlayingMediaAll
-            // reports the new package while currentMediaController still points at the old one.
             val playingPackage = richMediaData.packageName
             if (playingPackage.isNotBlank() &&
-                currentMediaController?.packageName != playingPackage) {
+                currentMediaController?.packageName != playingPackage
+            ) {
                 selectMediaController(playingPackage)
             }
             if (richMediaData.appName != null && useMediaRpc) {
@@ -1317,11 +1265,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
-    /**
-     * Binds [currentMediaController] to the enabled media session for [targetPackage].
-     * Falls back to the first enabled session when the target is no longer active, so a
-     * package switch (e.g. Morphe YouTube -> stock YouTube) actually changes the presence.
-     */
     private fun selectMediaController(
         targetPackage: String?,
         sessions: List<MediaController>? = null,
@@ -1333,7 +1276,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         } catch (_: SecurityException) {
             emptyList()
         }
-        if (!available.isNullOrEmpty()) {
+        if (available.isNotEmpty()) {
             currentMediaController = available.firstOrNull {
                 (targetPackage == null || it.packageName == targetPackage) &&
                     (enabledExperimentalApps.contains(it.packageName) || Prefs.isMediaAppEnabled(it.packageName))
@@ -1351,31 +1294,16 @@ class ManualRpcService : Service(), RpcTargetHost {
 
             launchPresenceUpdate {
                 delay(METADATA_CALLBACK_DEBOUNCE)
-                // MediaSessionManager.getActiveSessions() can throw TransactionTooLargeException
-                // when many sessions are active or during rapid song changes. Swallow the
-                // failure so a transient binder error doesn't freeze the presence on the
-                // previous song — the next media event or periodic refresh retries.
-                val richMediaData = runCatching {
-                    withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
-                }.getOrNull() ?: return@launchPresenceUpdate
-                // When the media app changes, getCurrentPlayingMediaAll reports the new app
-                // while currentMediaController still points at the previous session, so the
-                // resolved metadata stays stale. Re-select the controller that matches the
-                // actual playing package before reading its metadata.
+                // Rethrow CancellationException explicitly so superseded updates cancel cleanly
+                // without being masked as transient media query failures.
+                val richMediaData = queryPlayingMediaSafely() ?: return@launchPresenceUpdate
                 val playingPackage = richMediaData.packageName
                 if (playingPackage.isNotBlank() &&
-                    currentMediaController?.packageName != playingPackage) {
+                    currentMediaController?.packageName != playingPackage
+                ) {
                     selectMediaController(playingPackage)
                 }
                 if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
-                    // Use the already-registered controller's metadata instead of a second
-                    // getActiveSessions() query. A separate query can return null metadata
-                    // between media-session updates even when richMediaData (built from the
-                    // same session via GetCurrentPlayingMediaAll) is valid, which caused
-                    // {{media_title}} to intermittently resolve and then get stripped —
-                    // making the presence loop between "{{media_title}}{{battery}}" and
-                    // just "{{battery}}". Consistent with activeSessionsListener() which
-                    // uses currentMediaController?.metadata.
                     updatePresenceLocked(
                         richMediaInfo = richMediaData,
                         rawMediaMetadata = currentMediaController?.metadata,
@@ -1460,6 +1388,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         val rpc = kizzyRPC
         kizzyRPC = null
         if (rpc != null) {
+            // Detached IO scope is intentional here because serviceScope is already cancelled
+            // during teardown and RPC disconnect/clear must run asynchronously on IO.
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     rpc.clearPresence()

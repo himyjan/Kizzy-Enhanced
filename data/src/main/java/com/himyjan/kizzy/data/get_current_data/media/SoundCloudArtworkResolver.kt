@@ -1,12 +1,15 @@
 package com.himyjan.kizzy.data.get_current_data.media
 
-import android.media.MediaMetadata
-import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
+import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.bodyAsText
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -14,202 +17,135 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+private const val TAG = "SoundCloudArtHelper"
+
+private const val POSITIVE_TTL_MS = 30 * 60 * 1_000L // 30 min for resolved track + cover art
+private const val NEGATIVE_TTL_MS = 5 * 60 * 1_000L  // 5 min for misses/errors to prevent storms
+private const val MAX_CACHE_ENTRIES = 128
+private const val SEARCH_TIMEOUT_MS = 5_000L
+
+private const val DESKTOP_USER_AGENT =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
+// Matches SoundCloud CDN artwork/avatar URLs embedded in HTML or SSR payloads.
+private val SNDCDN_IMAGE_REGEX = Regex(
+    pattern = """https?://i\d+\.sndcdn\.com/(?:artworks|avatars)-[A-Za-z0-9_-]+-(?:original|t3000x3000|t500x500|crop|t300x300|t240x240|large|t67x67|badge|small|tiny|mini)\.(?:jpg|jpeg|png|webp)""",
+    option = RegexOption.IGNORE_CASE,
+)
+
+// Matches track URLs of the form https://soundcloud.com/<artist>/<track-slug>.
+private val TRACK_URL_REGEX = Regex(
+    pattern = """https?://(?:www\.|m\.)?soundcloud\.com/([A-Za-z0-9_-]+)/([A-Za-z0-9._-]+)""",
+    option = RegexOption.IGNORE_CASE,
+)
+
+private val RESERVED_FIRST_SEGMENTS = setOf(
+    "search", "discover", "stream", "you", "stations", "charts",
+    "upload", "messages", "notifications", "settings", "pages", "terms-of-use",
+)
+
+data class SoundCloudResolvedMedia(
+    val trackUrl: String?,
+    val artistUrl: String?,
+    val artworkImage: RpcImage.ExternalImage?,
+)
+
+private data class CachedSoundCloudResult(
+    val data: SoundCloudResolvedMedia,
+    val expiresAtMs: Long,
+)
+
 /**
- * Resolves SoundCloud artwork URLs without getting cancelled by media-session ticks.
+ * Deduplicates and caches SoundCloud track & cover-art lookups across concurrent presence updates.
  *
- * Key design choices:
- * - **Service-scoped `SupervisorJob`:** Network fetches run in [ioScope] rather than a
- *   per-tick coroutine that is cancelled on every metadata update.
- * - **In-flight deduplication:** Concurrent calls for the same cache key await the same
- *   [Deferred] instead of issuing duplicate HTTP requests.
- * - **Positive & negative TTL caching:** Both hits and misses are cached so missing/unmatched
- *   tracks do not hammer SoundCloud every tick.
- * - **Structured cancellation:** [CancellationException] is always rethrown rather than swallowed.
+ * Why this exists:
+ * Rapid media callbacks or startup ticks for the same track can otherwise launch overlapping
+ * Ktor requests; cancelling one mid-flight logs `JobCancellationException` and wastes bandwidth.
  */
 @Singleton
 class SoundCloudArtworkResolver @Inject constructor(
     private val httpClient: HttpClient,
     private val logger: Logger,
 ) {
-    private val resolverJob = SupervisorJob()
-    private val ioScope = CoroutineScope(resolverJob + Dispatchers.IO)
+    // SupervisorJob isolates one lookup's failure from sibling lookups and keeps background
+    // fetches alive across short-lived caller coroutine cancellations.
+    private val job = SupervisorJob()
+    private val ioScope = CoroutineScope(job + Dispatchers.IO)
 
-    private val artworkCache = ConcurrentHashMap<String, TimedCacheEntry>()
-    private val inFlightFetches = ConcurrentHashMap<String, Deferred<String?>>()
+    private val cache = ConcurrentHashMap<String, CachedSoundCloudResult>()
+    private val inFlight = ConcurrentHashMap<String, Deferred<SoundCloudResolvedMedia>>()
 
-    private companion object {
-        private const val POSITIVE_TTL_MS = 30 * 60 * 1000L // 30 minutes for resolved artwork URLs
-        private const val NEGATIVE_TTL_MS = 5 * 60 * 1000L  // 5 minutes for misses/errors to avoid tick storms
-        private const val FETCH_TIMEOUT_MS = 6_000L
-        private const val DESKTOP_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-
-        private val SOUND_CLOUD_URL_REGEX = Regex(
-            pattern = """https?://(?:www\.|m\.|on\.)?soundcloud\.com/[^\s"'<>)\]]+""",
-            option = RegexOption.IGNORE_CASE,
-        )
-
-        private val ARTWORK_URL_IN_HTML_REGEX = Regex(
-            pattern = """https?://i\d+\.sndcdn\.com/(?:artworks|avatars)-[A-Za-z0-9_-]+-(?:original|t3000x3000|t500x500|crop|t300x300|t240x240|large|t67x67|badge|small|tiny|mini)\.(?:jpg|jpeg|png|webp)""",
-            option = RegexOption.IGNORE_CASE,
-        )
-
-        private data class TimedCacheEntry(
-            val value: String?,
-            val expiresAtMs: Long,
-        )
-    }
-
-    /**
-     * Attempts to resolve a SoundCloud artwork URL (normalized to `-t500x500`) from [metadata].
-     * Returns `null` if no SoundCloud URL can be found/resolved or if fetching fails.
-     */
-    suspend fun resolveArtworkUrl(metadata: MediaMetadata): String? {
-        val trackOrProfileUrl = extractSoundCloudUrl(metadata) ?: return null
-        val cacheKey = trackOrProfileUrl.lowercase()
-
-        return deduplicate(cacheKey) {
-            val html = fetchHtmlSafely(trackOrProfileUrl) ?: return@deduplicate null
-            val rawArtwork = extractArtworkFromHtml(html) ?: return@deduplicate null
-            // Probe max resolution and return the verified working URL.
-            rawArtwork.toMaxResolutionUrl(httpClient)
+    suspend fun resolveByTrackAndArtist(
+        title: String?,
+        artist: String?,
+    ): SoundCloudResolvedMedia {
+        val cleanTitle = title?.trim().orEmpty()
+        val cleanArtist = artist?.trim().orEmpty()
+        if (cleanTitle.isEmpty() && cleanArtist.isEmpty()) {
+            return SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
         }
-    }
 
-    /**
-     * Resolves a SoundCloud channel avatar URL for [username] (e.g. `mia-van-de-loo`).
-     * Fetches the profile page HTML and extracts the avatar CDN URL.
-     */
-    suspend fun resolveChannelAvatarUrl(username: String): String? {
-        val cacheKey = username.lowercase()
+        val normalizedQuery = listOf(cleanArtist, cleanTitle)
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .lowercase(Locale.ROOT)
+        val cacheKey = "sc:$normalizedQuery"
 
-        return deduplicate(cacheKey) {
-            val profileUrl = "https://soundcloud.com/$username"
-            val html = fetchHtmlSafely(profileUrl) ?: return@deduplicate null
-            val rawAvatar = extractArtworkFromHtml(html) ?: return@deduplicate null
-            rawAvatar.toMaxResolutionUrl(httpClient)
-        }
-    }
-
-    /**
-     * Extracts the SoundCloud username from [url] (e.g. `mia-van-de-loo` from
-     * `https://soundcloud.com/mia-van-de-loo/track-name`). Returns null for non-profile
-     * pages (search, browse, etc.) or invalid URLs.
-     */
-    fun extractSoundCloudUsernameFromUrl(url: String?): String? {
-        if (url.isNullOrBlank()) return null
-        val trimmed = url.trim()
-        if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
-            return null
-        }
-        val uri = android.net.Uri.parse(trimmed) ?: return null
-        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
-        if (host != "soundcloud.com" && host != "m.soundcloud.com") return null
-        val segments = uri.pathSegments
-        if (segments.any { it.equals("search", ignoreCase = true) }) {
-            return null
-        }
-        // For SoundCloud, the first segment is always the username/profile.
-        return segments.firstOrNull()?.takeIf { it.isNotBlank() }
-    }
-
-    /**
-     * Resolves a SoundCloud channel avatar URL from [metadata].
-     * Extracts the SoundCloud track/profile URL from metadata, gets the username,
-     * then fetches the profile page HTML to extract the avatar CDN URL.
-     */
-    suspend fun resolveChannelAvatarFromMetadata(metadata: MediaMetadata): String? {
-        val soundCloudUrl = extractSoundCloudUrl(metadata) ?: return null
-        val username = extractSoundCloudUsernameFromUrl(soundCloudUrl) ?: return null
-        return resolveChannelAvatarUrl(username)
-    }
-
-    /**
-     * Scans all keys in [MediaMetadata] (which is backed by a `Bundle`) for SoundCloud URLs.
-     * Only String values are checked since SoundCloud does not store URLs as Parcelable/Uri.
-     */
-    fun extractSoundCloudUrl(metadata: MediaMetadata): String? {
-        val keys = try {
-            metadata.keySet()
-        } catch (_: Exception) {
-            null
-        } ?: return null
-
-        for (key in keys) {
-            // Check String values.
-            val strValue = try {
-                metadata.getString(key)
-            } catch (_: Exception) {
-                null
-            }
-            if (!strValue.isNullOrBlank()) {
-                SOUND_CLOUD_URL_REGEX.find(strValue)?.value?.let { return cleanMatchedUrl(it) }
-            }
-        }
-        return null
-    }
-
-    private fun cleanMatchedUrl(raw: String): String {
-        return raw.trim().trimEnd('.', ',', ';', ')', ']', '"', '\'')
-    }
-
-    private suspend fun deduplicate(
-        key: String,
-        block: suspend () -> String?,
-    ): String? {
         val now = System.currentTimeMillis()
-
-        // Fast path: return valid cached entry (including cached negative misses).
-        artworkCache[key]?.let { entry ->
-            if (entry.expiresAtMs > now) {
-                return entry.value
-            }
-            artworkCache.remove(key, entry)
+        cache[cacheKey]?.let { entry ->
+            if (entry.expiresAtMs > now) return entry.data
+            cache.remove(cacheKey, entry)
         }
 
-        // Join an existing in-flight request if one is already running for this key.
-        val existing = inFlightFetches[key]
-        if (existing != null) {
-            return existing.await()
-        }
+        // Join an already running lookup for the exact same normalized query.
+        inFlight[cacheKey]?.let { return it.await() }
 
-        val created = CoroutineScope(Dispatchers.IO).async {
+        val created = ioScope.async {
             try {
-                val resolved = block()
-                val ttl = if (resolved != null) POSITIVE_TTL_MS else NEGATIVE_TTL_MS
-                withContext(kotlinx.coroutines.NonCancellable) {
-                    artworkCache[key] = TimedCacheEntry(
-                        value = resolved,
-                        expiresAtMs = System.currentTimeMillis() + ttl,
+                val resolved = fetchAndExtract(normalizedQuery)
+                val hasHit = resolved.trackUrl != null || resolved.artworkImage != null
+                val ttl = if (hasHit) POSITIVE_TTL_MS else NEGATIVE_TTL_MS
+                withContext(NonCancellable) {
+                    putEntry(
+                        key = cacheKey,
+                        entry = CachedSoundCloudResult(
+                            data = resolved,
+                            expiresAtMs = System.currentTimeMillis() + ttl,
+                        ),
                     )
                 }
                 resolved
             } catch (ce: CancellationException) {
-                // Always rethrow CancellationException to preserve structured concurrency.
                 throw ce
             } catch (t: Throwable) {
-                logger.w("SoundCloudArtResolver", "Failed resolving SoundCloud artwork for key=$key: ${t.message}")
-                withContext(kotlinx.coroutines.NonCancellable) {
-                    artworkCache[key] = TimedCacheEntry(
-                        value = null,
-                        expiresAtMs = System.currentTimeMillis() + NEGATIVE_TTL_MS,
+                logger.d(TAG, "SoundCloud lookup failed for '$normalizedQuery': ${t.message}")
+                val fallback = SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
+                withContext(NonCancellable) {
+                    putEntry(
+                        key = cacheKey,
+                        entry = CachedSoundCloudResult(
+                            data = fallback,
+                            expiresAtMs = System.currentTimeMillis() + NEGATIVE_TTL_MS,
+                        ),
                     )
                 }
-                null
+                fallback
             } finally {
-                withContext(kotlinx.coroutines.NonCancellable) {
-                    inFlightFetches.remove(key)
+                withContext(NonCancellable) {
+                    inFlight.remove(cacheKey)
                 }
             }
         }
 
-        // Ensure only one Deferred wins the race for `key`.
-        val winner = inFlightFetches.putIfAbsent(key, created)
+        // Atomic winner claim: cancel our duplicate Deferred if another caller registered first.
+        val winner = inFlight.putIfAbsent(cacheKey, created)
         return if (winner != null) {
             created.cancel()
             winner.await()
@@ -218,49 +154,83 @@ class SoundCloudArtworkResolver @Inject constructor(
         }
     }
 
-    private suspend fun fetchHtmlSafely(url: String): String? {
-        return try {
-            withTimeoutOrNull(FETCH_TIMEOUT_MS) {
-                val response = httpClient.get(url) {
+    private suspend fun fetchAndExtract(normalizedQuery: String): SoundCloudResolvedMedia {
+        val encoded = URLEncoder.encode(normalizedQuery, StandardCharsets.UTF_8.name())
+        val searchUrl = "https://soundcloud.com/search/sounds?q=$encoded"
+
+        val html = try {
+            withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
+                val response = httpClient.get(searchUrl) {
                     headers {
                         append("User-Agent", DESKTOP_USER_AGENT)
                         append("Accept-Language", "en-US,en;q=0.9")
                     }
                 }
-                if (response.status.value in 200..299) {
-                    response.bodyAsText()
-                } else {
-                    logger.d("SoundCloudArtResolver", "Non-2xx (${response.status.value}) fetching SoundCloud page: $url")
-                    null
-                }
+                if (response.status.value in 200..299) response.bodyAsText() else null
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (t: Throwable) {
-            logger.d("SoundCloudArtResolver", "Error fetching SoundCloud page ($url): ${t.message}")
+        } catch (_: Throwable) {
+            null
+        } ?: return SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
+
+        val trackMatch = TRACK_URL_REGEX.findAll(html).firstOrNull { match ->
+            val userSlug = match.groupValues.getOrNull(1)?.lowercase(Locale.ROOT).orEmpty()
+            val trackSlug = match.groupValues.getOrNull(2)?.lowercase(Locale.ROOT).orEmpty()
+            userSlug.isNotBlank() &&
+                trackSlug.isNotBlank() &&
+                userSlug !in RESERVED_FIRST_SEGMENTS
+        }
+
+        val userSlug = trackMatch?.groupValues?.getOrNull(1)
+        val trackSlug = trackMatch?.groupValues?.getOrNull(2)
+        val artistUrl = userSlug?.let { "https://soundcloud.com/$it" }
+        val trackUrl = if (userSlug != null && trackSlug != null) {
+            "https://soundcloud.com/$userSlug/$trackSlug"
+        } else {
             null
         }
+
+        val rawArtwork = extractArtworkUrl(html)
+        val maxResArtwork = rawArtwork?.toMaxResolutionUrl(httpClient) ?: rawArtwork
+        val artworkImage = maxResArtwork?.takeIf { it.isNotBlank() }?.let { RpcImage.ExternalImage(it) }
+
+        return SoundCloudResolvedMedia(
+            trackUrl = trackUrl,
+            artistUrl = artistUrl,
+            artworkImage = artworkImage,
+        )
     }
 
-    private fun extractArtworkFromHtml(html: String): String? {
-        // Prefer `og:image` meta tag first since track pages typically expose the track cover here.
-        val ogImageMatch = Regex(
+    private fun extractArtworkUrl(html: String): String? {
+        // Prefer `og:image` first, then fall back to any embedded SoundCloud artwork/avatar CDN URL.
+        val ogMatch = Regex(
             pattern = """<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""",
             option = RegexOption.IGNORE_CASE,
-        ).find(html)
-        val ogUrl = ogImageMatch?.groupValues?.getOrNull(1)
-        if (!ogUrl.isNullOrBlank() && ogUrl.contains("sndcdn.com", ignoreCase = true)) {
-            return ogUrl
-        }
+        ).find(html)?.groupValues?.getOrNull(1)
 
-        // Fallback to any SoundCloud artwork/avatar CDN URL embedded in the page markup.
-        return ARTWORK_URL_IN_HTML_REGEX.find(html)?.value
+        if (!ogMatch.isNullOrBlank() && ogMatch.contains("sndcdn.com", ignoreCase = true)) {
+            return ogMatch
+        }
+        return SNDCDN_IMAGE_REGEX.find(html)?.value
+    }
+
+    private fun putEntry(key: String, entry: CachedSoundCloudResult) {
+        if (cache.size >= MAX_CACHE_ENTRIES) {
+            val now = System.currentTimeMillis()
+            cache.entries.removeIf { it.value.expiresAtMs <= now }
+            while (cache.size >= MAX_CACHE_ENTRIES) {
+                val oldestKey = cache.entries.minByOrNull { it.value.expiresAtMs }?.key ?: break
+                cache.remove(oldestKey)
+            }
+        }
+        cache[key] = entry
     }
 
     fun clear() {
-        resolverJob.cancelChildren()
-        artworkCache.clear()
-        inFlightFetches.clear()
+        job.cancelChildren()
+        cache.clear()
+        inFlight.clear()
     }
 }
 

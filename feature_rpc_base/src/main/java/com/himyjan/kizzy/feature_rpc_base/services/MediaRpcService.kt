@@ -32,15 +32,14 @@ import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.KizzyRPC
+import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.rpc.MediaServiceResolver
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.YouTubeResolver
-import com.himyjan.kizzy.data.rpc.LiveLyricsHolder
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.Logger
-import com.himyjan.kizzy.domain.model.rpc.RpcButtons
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.enhanced.rpc.pause.MediaPauseBridge
@@ -89,9 +88,9 @@ private const val MEDIA_RPC = "MediaRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
 /** Idle refresh window: one presence per ~14.5s per instance when nothing changed. */
 private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
-/** Progress bar cadence while a track is playing — no presence send / wake lock involved. */
+/** Progress bar cadence while a track is playing — no presence send or wake lock involved. */
 private val NOTIFICATION_TIMELINE_INTERVAL: Duration = 2.seconds
-/** Guard so presence-driven notification calls can't post more often than the timeline. */
+/** Guard so presence-driven notification calls cannot post more often than the timeline. */
 private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.5.seconds
 private val TIMELINE_JUMP_TOLERANCE: Duration = 3.seconds
 private val WAKELOCK_LEASE_DURATION: Duration = 10.seconds
@@ -122,6 +121,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     @Inject lateinit var rpcManager: RpcManager
     @Inject lateinit var notificationManager: NotificationManager
 
+    // SupervisorJob isolates child coroutine failures so one task cannot cancel the whole service scope.
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
@@ -213,9 +213,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun withWakeLock(block: suspend () -> Unit) {
-        // WakeLock acquire/release are binder calls that do disk IO in PowerManagerService.
-        // serviceScope is Main.immediate, so run them on IO to avoid StrictMode disk-read
-        // violations and keep the main thread free.
+        // WakeLock acquire/release invoke binder/disk work in PowerManagerService; run on IO
+        // so the main/immediate service dispatcher stays responsive.
         val lock = wakeLock
         val acquired = if (lock != null) {
             withContext(Dispatchers.IO) {
@@ -250,7 +249,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentName: String? = null
     private var lastSentDetails: String? = null
     private var lastSentState: String? = null
-    /** Last rendered lyric line included in a sent presence, used to debounce {{lyrics}} template updates. */
     private var lastSentLyricLine: String? = null
     private var lastSentStartOffset: Duration? = null
     private var lastSentStopOffset: Duration? = null
@@ -603,7 +601,6 @@ class MediaRpcService : Service(), RpcTargetHost {
 
     private fun startTimelineUpdates() {
         stopTimelineUpdates()
-        // Presence refresh is slow and idle-aware: one send per ~14.5s when nothing changed.
         timelineJob = serviceScope.launch {
             while (isActive) {
                 delay(MAX_RPC_IDLE_INTERVAL)
@@ -614,8 +611,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
             }
         }
-        // Notification progress runs independently and cheaply (no wake lock, no network,
-        // no Discord send) so the bar keeps advancing every 2s without draining battery.
         startNotificationTimeline()
     }
 
@@ -739,6 +734,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 withContext(Dispatchers.IO) {
                     auth.client.getMobileSession(username, password)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: LastFmException) {
                 logger.e(auth.name, "Authentication failed: ${e.message}")
                 null
@@ -1089,8 +1086,13 @@ class MediaRpcService : Service(), RpcTargetHost {
             val primaryInstance = currentInstanceId
             val enableTimestamps = readInstanceBool(primaryInstance, MEDIA_RPC_ENABLE_TIMESTAMPS, true)
             val showCoverArt = readInstanceBool(primaryInstance, Prefs.MEDIA_RPC_SHOW_COVER_ART, true)
-            val playingMedia = withContext(Dispatchers.IO) {
-                getCurrentPlayingMedia(RPC_INSTANCE_MEDIA)
+            // Rethrow CancellationException explicitly so superseded presence updates cancel cleanly.
+            val playingMedia = try {
+                withContext(Dispatchers.IO) {
+                    getCurrentPlayingMedia(RPC_INSTANCE_MEDIA)
+                }
+            } catch (e: CancellationException) {
+                throw e
             }
 
             currentMediaTitle = playingMedia.name.takeIf { it.isNotBlank() }
@@ -1183,8 +1185,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             val currentName = playingMedia.name.takeIf { it.isNotBlank() }
             val currentDetails = playingMedia.details
             val currentState = playingMedia.state
-            // Current lyric line that will be appended to details when Show Lyrics is on.
-            // Used only for change detection so presence re-sends when the lyric line changes.
             val currentLyricLine = if (readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_SHOW_LYRICS, false)) {
                 LiveLyricsHolder.state.value.lyricLine
                     ?.lineSequence()
@@ -1221,10 +1221,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
                 (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
 
-            // Playback progress is intentionally NOT a "meaningful change": Discord advances
-            // the timeline itself from the start/st timestamps. Treating per-second progress
-            // as a change forced a presence + notification + wake lock every second. Large
-            // timeline jumps are handled explicitly by timelineJumped/endOffsetJumped below.
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
@@ -1295,8 +1291,12 @@ class MediaRpcService : Service(), RpcTargetHost {
                 val instMedia = if (instanceKey == primaryInstance) {
                     mediaForDispatch
                 } else {
-                    val extra = withContext(Dispatchers.IO) {
-                        getCurrentPlayingMedia(instanceKey)
+                    val extra = try {
+                        withContext(Dispatchers.IO) {
+                            getCurrentPlayingMedia(instanceKey)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
                     }
                     extra.copy(
                         startOffset = effectiveStartOffset ?: extra.startOffset,
@@ -1436,9 +1436,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
-        // When Show Lyrics is enabled and a lyric line is available, append it to details.
-        // Falls back to the plain song title when no lyrics exist or the switch is off.
-        // Never leaks literal "{{lyrics}}" into Discord presence.
         val resolvedLyricLine = if (showLyrics) {
             LiveLyricsHolder.state.value.lyricLine
                 ?.lineSequence()
@@ -1467,9 +1464,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             playingMedia.albumUrl,
             playingMedia.playlistUrl,
         )
-        // When the channel avatar is displayed as the small image, its click target must be
-        // the channel page itself. smallImageChannelUrl can hold the avatar image URL when
-        // no artist/channel page was resolved, so prefer the explicit channel fields.
         val smallUrl = if (showChannelIcon) {
             playingMedia.channelUrl?.takeIf { it.isNotBlank() }
                 ?: playingMedia.stateUrl?.takeIf { it.isNotBlank() }
@@ -1536,8 +1530,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             multiRpc.customSession(instanceKey) ?: multiRpc.session("1")
         }
 
-        // Media RPC resolves its own buttons first (media link + artist link),
-        // then applyDefaultButtons() adds default buttons only when none exist.
         var b1Label: String? = null
         var b1Url: String? = null
         var b2Label: String? = null
@@ -1565,9 +1557,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
         }
         targetRpc?.setButtons(b1Label, b1Url, b2Label, b2Url)
-
         targetRpc?.applyDefaultButtons()
-
         targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
         updateNotificationPauseButton()
     }
@@ -1617,8 +1607,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             basePosition
         }
 
-        // Quantize the visible position to the 2s timeline cadence so the signature only
-        // changes when the progress bar is actually due to move.
         val displayPosition = if (!isPaused && lastPresenceUpdateTime > 0L) {
             val bucketed = (livePosition.inWholeSeconds / 2 * 2).seconds
             if (totalDuration > Duration.ZERO) bucketed.coerceAtMost(totalDuration) else bucketed
@@ -1769,10 +1757,6 @@ class MediaRpcService : Service(), RpcTargetHost {
         sessionApplyJob?.cancel()
 
         if (mediaSessions?.isNotEmpty() == true) {
-            // Prefer actively playing/buffering/connecting sessions over paused or idle ones.
-            // When multiple sessions are paused/stopped (none actively playing), prefer the
-            // most recently updated one so switching media apps (e.g. Edge -> Spotify) updates
-            // the presence instead of staying pinned to the first session in the list.
             val sortedSessions = mediaSessions.sortedWith(
                 compareBy<MediaController>(
                     { it.playbackState?.state == PlaybackState.STATE_PLAYING },
@@ -1879,8 +1863,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             Constants.ACTION_STOP_SERVICE -> {
-                // Guard against re-entrant stop: stopAllInstancesOfType() sends ACTION_STOP_SERVICE
-                // again for each active instance, which would cause an infinite loop.
                 if (explicitStop) {
                     return START_NOT_STICKY
                 }
@@ -2027,6 +2009,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         PauseRpcHostRegistry.unregister(this)
 
         if (rpc != null) {
+            // Detached IO scope is intentional here because serviceScope is already cancelled
+            // during teardown and RPC clear/close must complete asynchronously on IO.
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     rpc.clearPresence()
