@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,11 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.himyjan.kizzy.preference.AppSettingsStateFlow
 import com.himyjan.kizzy.preference.modifyCustomThreeColors
 import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.theme.ParsedColorResult
+import com.himyjan.kizzy.ui.theme.parseColorInput
 
 private enum class ColorSlot(val labelRes: Int) {
     PRIMARY(R.string.color_primary),
@@ -181,6 +187,91 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                     updateActiveSlotColor(Color.hsv(hsv[0], newSat, value))
                 },
                 valueRange = 0.25f..0.95f,
+            )
+
+            PasteColorInputSection(
+                onColorParsedAndAutoSave = { color, _ ->
+                    updateActiveSlotColor(color)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Lets the user type or paste an sRGB, CMYK, or Pantone color string. Every valid
+ * paste is immediately applied to the active color slot via [onColorParsedAndAutoSave]
+ * (which auto-saves to Prefs and AppSettingsStateFlow) and shown with a status hint.
+ *
+ * On Android 13+ the Paste button reads [LocalClipboardManager] without showing a
+ * duplicate system toast; malformed/empty input is validated cleanly and never crashes.
+ */
+@Composable
+fun PasteColorInputSection(
+    onColorParsedAndAutoSave: (Color, ParsedColorResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clipboardManager = LocalClipboardManager.current
+    var text by remember { mutableStateOf<String>("") }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf<Boolean>(false) }
+
+    fun applyText(raw: String) {
+        text = raw
+        if (raw.isBlank()) {
+            statusMessage = null
+            isError = false
+            return
+        }
+        val parsed = parseColorInput(raw)
+        if (parsed != null) {
+            isError = false
+            statusMessage = parsed.note?.let { "${parsed.formatLabel} • $it" }
+                ?: "Applied ${parsed.formatLabel} (auto-saved)"
+            onColorParsedAndAutoSave(parsed.color, parsed)
+        } else {
+            isError = true
+            statusMessage = "Unsupported format. Try #RRGGBB, rgb(...), cmyk(C,M,Y,K), or PANTONE 185 C"
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { applyText(it) },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isError = isError,
+                label = { Text(stringResource(R.string.paste_color_input_label)) },
+                placeholder = { Text(stringResource(R.string.paste_color_input_hint)) },
+            )
+            OutlinedButton(
+                onClick = {
+                    val clip = clipboardManager.getText()?.text.orEmpty()
+                    applyText(clip)
+                },
+            ) {
+                Text(stringResource(R.string.paste))
+            }
+        }
+
+        statusMessage?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isError) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
     }
