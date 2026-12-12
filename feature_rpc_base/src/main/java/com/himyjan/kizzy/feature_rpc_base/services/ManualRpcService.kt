@@ -1122,6 +1122,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             kizzyRPC?.setStreamUrl(currentStreamUrl)
         }
 
+        kizzyRPC?.applyDefaultButtons()
+
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         kizzyRPC?.updateRPC(
             commonRpc = commonRpc,
@@ -1228,20 +1230,23 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
 
-        // Rebind to the controller matching the actual playing app so a package switch
-        // (e.g. YouTube Music -> Morphe YouTube) updates the presence instead of staying
-        // pinned to the first session that happened to be registered.
-        val previousPackage = currentMediaController?.packageName
+        // Release the old controller; the controller matching the actually-playing package
+        // is selected inside launchPresenceUpdate below so a package switch updates the
+        // presence instead of staying pinned to the first session that happened to be
+        // registered (both apps can be active=true at once).
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         currentMediaController = null
-        selectMediaController(
-            previousPackage,
-            mediaSessions,
-        )
-        isMediaSessionActive = currentMediaController != null
 
         launchPresenceUpdate {
             val richMediaData = fetchPlayingMediaWithRetry()
+            // Select the controller for the app that's actually playing, not just the
+            // first enabled session. When the user switches media apps, getCurrentPlayingMediaAll
+            // reports the new package while currentMediaController still points at the old one.
+            val playingPackage = richMediaData.packageName
+            if (playingPackage.isNotBlank() &&
+                currentMediaController?.packageName != playingPackage) {
+                selectMediaController(playingPackage)
+            }
             if (richMediaData.appName != null && useMediaRpc) {
                 updatePresenceLocked(
                     richMediaInfo = richMediaData,
