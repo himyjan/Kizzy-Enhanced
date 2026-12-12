@@ -481,6 +481,13 @@
     <string name="paste_color_input_label" tools:ignore="MissingTranslation">Paste sRGB, CMYK, or Pantone</string>
     <string name="paste_color_input_hint" tools:ignore="MissingTranslation">#6750A4 / rgb(103, 80, 164) / cmyk(37,51,0,36) / PANTONE 185 C</string>
 
+    <!-- Color picker popup dialog (color wheel) -->
+    <string name="color_picker_title" tools:ignore="MissingTranslation">Color Picker</string>
+    <string name="color_picker_apply" tools:ignore="MissingTranslation">Apply</string>
+    <string name="color_picker_cancel" tools:ignore="MissingTranslation">Cancel</string>
+    <string name="color_picker_swatches" tools:ignore="MissingTranslation">Presets</string>
+    <string name="color_picker_open_wheel" tools:ignore="MissingTranslation">Open color wheel</string>
+
     <!-- User-picked custom font (.ttf/.otf), auto-saved -->
     <string name="custom_font" tools:ignore="MissingTranslation">Custom Font</string>
     <string name="custom_font_desc" tools:ignore="MissingTranslation">Use a .ttf or .otf font across the app theme.</string>

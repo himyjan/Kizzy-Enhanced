@@ -57,6 +57,7 @@ private enum class ColorSlot(val labelRes: Int) {
 fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
     val settings by AppSettingsStateFlow.collectAsState()
     var activeSlot by remember { mutableIntStateOf(0) }
+    var showColorPickerDialog by remember { mutableStateOf(false) }
     val selectedSlot = ColorSlot.entries[activeSlot]
 
     val swatches = remember {
@@ -137,6 +138,12 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 }
             }
 
+            OutlinedButton(
+                onClick = { showColorPickerDialog = true }
+            ) {
+                Text(text = stringResource(R.string.color_picker_open_wheel))
+            }
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,6 +200,13 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 onColorParsedAndAutoSave = { color, _ ->
                     updateActiveSlotColor(color)
                 },
+            )
+
+            ColorPickerPopupDialog(
+                show = showColorPickerDialog,
+                onDismissRequest = { showColorPickerDialog = false },
+                initialColor = Color(activeColorInt),
+                onColorChanged = ::updateActiveSlotColor,
             )
         }
     }
