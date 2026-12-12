@@ -13,9 +13,7 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.enhanced.rpc.pause.PauseRpcCoordinator
 import com.himyjan.kizzy.preference.Prefs
-import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ARTIST_LINK
 import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ENABLE_TIMESTAMPS
-import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_MEDIA_BUTTON
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -162,9 +160,8 @@ class RpcRecoveryHiltWorker @AssistedInject constructor(
         logger.d(LOG_TAG, "[$startTime] Recovery worker started")
 
         try {
-            val rpcFeaturesEnabled = Prefs[Prefs.USE_RPC_BUTTONS, false] ||
-                Prefs[MEDIA_RPC_MEDIA_BUTTON, false] ||
-                Prefs[MEDIA_RPC_ARTIST_LINK, false]
+            val rpcFeaturesEnabled = Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].isNotBlank() ||
+                Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].isNotBlank()
 
             if (!rpcFeaturesEnabled) {
                 logger.d(LOG_TAG, "Recovery work skipped: RPC not enabled")

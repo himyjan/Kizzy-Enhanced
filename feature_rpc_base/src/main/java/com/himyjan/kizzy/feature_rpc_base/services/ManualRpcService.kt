@@ -1228,18 +1228,17 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
 
+        // Rebind to the controller matching the actual playing app so a package switch
+        // (e.g. YouTube Music -> Morphe YouTube) updates the presence instead of staying
+        // pinned to the first session that happened to be registered.
+        val previousPackage = currentMediaController?.packageName
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         currentMediaController = null
-
-        if (!mediaSessions.isNullOrEmpty()) {
-            currentMediaController = mediaSessions.firstOrNull {
-                enabledExperimentalApps.contains(it.packageName) || Prefs.isMediaAppEnabled(it.packageName)
-            }
-            currentMediaController?.registerCallback(mediaControllerCallback)
-            isMediaSessionActive = currentMediaController != null
-        } else {
-            isMediaSessionActive = false
-        }
+        selectMediaController(
+            previousPackage,
+            mediaSessions,
+        )
+        isMediaSessionActive = currentMediaController != null
 
         launchPresenceUpdate {
             val richMediaData = fetchPlayingMediaWithRetry()
@@ -1255,6 +1254,34 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Binds [currentMediaController] to the enabled media session for [targetPackage].
+     * Falls back to the first enabled session when the target is no longer active, so a
+     * package switch (e.g. Morphe YouTube -> stock YouTube) actually changes the presence.
+     */
+    private fun selectMediaController(
+        targetPackage: String?,
+        sessions: List<MediaController>? = null,
+    ) {
+        val available = sessions ?: try {
+            mediaSessionManager.getActiveSessions(
+                ComponentName(this@ManualRpcService, NotificationListener::class.java),
+            )
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+        if (!available.isNullOrEmpty()) {
+            currentMediaController = available.firstOrNull {
+                (targetPackage == null || it.packageName == targetPackage) &&
+                    (enabledExperimentalApps.contains(it.packageName) || Prefs.isMediaAppEnabled(it.packageName))
+            }
+        } else {
+            currentMediaController = null
+        }
+        currentMediaController?.registerCallback(mediaControllerCallback)
+        isMediaSessionActive = currentMediaController != null
+    }
+
     private inner class MediaControllerCallback : MediaController.Callback() {
         private fun handleMediaUpdate() {
             if (!manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) return
@@ -1263,6 +1290,15 @@ class ManualRpcService : Service(), RpcTargetHost {
                 delay(METADATA_CALLBACK_DEBOUNCE)
                 val richMediaData = withContext(Dispatchers.IO) {
                     getCurrentPlayingMediaAll.invoke()
+                }
+                // When the media app changes, getCurrentPlayingMediaAll reports the new app
+                // while currentMediaController still points at the previous session, so the
+                // resolved metadata stays stale. Re-select the controller that matches the
+                // actual playing package before reading its metadata.
+                val playingPackage = richMediaData.packageName
+                if (playingPackage.isNotBlank() &&
+                    currentMediaController?.packageName != playingPackage) {
+                    selectMediaController(playingPackage)
                 }
                 if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
                     // Use the already-registered controller's metadata instead of a second

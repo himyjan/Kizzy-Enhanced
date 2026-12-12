@@ -507,6 +507,37 @@ class KizzyRPC @Inject constructor(
         addSanitizedButton(button2Label, button2Url)
     }
 
+    /**
+     * Applies default RPC buttons only when no buttons are currently set.
+     *
+     * This lets each RPC service resolve its own buttons first (media link, artist link,
+     * manual buttons, custom RPC config), and fall back to the user-configured defaults
+     * when none exist — e.g. App Detection RPC which may have no RPC link of its own.
+     * Safe to call on every presence update; it's a no-op when buttons already exist.
+     */
+    fun applyDefaultButtons(): KizzyRPC = apply {
+        buttonsLock.withLock {
+            if (buttons.isNotEmpty()) return@withLock
+            val b1Label = Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].takeIf { it.isNotBlank() }
+            val b1Url = Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""].takeIf { it.isNotBlank() }
+            val b2Label = Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].takeIf { it.isNotBlank() }
+            val b2Url = Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""].takeIf { it.isNotBlank() }
+            if (b1Label == null && b2Label == null) return@withLock
+            buttons.clear()
+            addSanitizedButtonUnsafe(b1Label, b1Url)
+            addSanitizedButtonUnsafe(b2Label, b2Url)
+        }
+    }
+
+    /** Like [addSanitizedButton] but assumes the caller already holds [buttonsLock]. */
+    private fun addSanitizedButtonUnsafe(rawLabel: String?, rawUrl: String?) {
+        val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
+        val cleanUrl = sanitizeButtonUrl(rawUrl) ?: return
+        if (buttons.size < MAX_BUTTONS) {
+            buttons.add(ActivityButton(label = cleanLabel, url = cleanUrl))
+        }
+    }
+
     private fun addSanitizedButton(rawLabel: String?, rawUrl: String?) {
         val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
         val cleanUrl = sanitizeButtonUrl(rawUrl) ?: return
