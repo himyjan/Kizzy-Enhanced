@@ -478,6 +478,8 @@
     <string name="color_primary" tools:ignore="MissingTranslation">Primary</string>
     <string name="color_secondary" tools:ignore="MissingTranslation">Secondary</string>
     <string name="color_tertiary" tools:ignore="MissingTranslation">Tertiary</string>
+    <string name="paste_color_input_label" tools:ignore="MissingTranslation">Paste sRGB, CMYK, or Pantone</string>
+    <string name="paste_color_input_hint" tools:ignore="MissingTranslation">#6750A4 / rgb(103, 80, 164) / cmyk(37,51,0,36) / PANTONE 185 C</string>
 
     <!-- User-picked custom font (.ttf/.otf), auto-saved -->
     <string name="custom_font" tools:ignore="MissingTranslation">Custom Font</string>
