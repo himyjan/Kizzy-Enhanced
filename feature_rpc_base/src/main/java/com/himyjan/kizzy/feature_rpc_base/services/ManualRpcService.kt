@@ -378,9 +378,16 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        currentInstanceId = if (action == Constants.ACTION_ADD_INSTANCE) {
-            intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
-                ?.takeIf { it.isNotBlank() } ?: RPC_INSTANCE_MANUAL
+        // The editor sends ACTION_RESTART_SERVICE with EXTRA_INSTANCE_ID so edits to a
+        // clone are re-read from that clone's scoped prefs. Keep the id for restarts too;
+        // otherwise clone edits silently reloaded and updated the built-in instance.
+        val requestedInstanceId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+            ?.takeIf { it.isNotBlank() }
+        currentInstanceId = if (
+            (action == Constants.ACTION_ADD_INSTANCE || action == Constants.ACTION_RESTART_SERVICE) &&
+            requestedInstanceId != null
+        ) {
+            requestedInstanceId
         } else {
             RPC_INSTANCE_MANUAL
         }
@@ -686,9 +693,22 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentStatus = manualPref(Prefs.MANUAL_RPC_STATUS, "online")
         val currentLargeImageStr = manualPref(Prefs.MANUAL_RPC_LARGE_IMAGE, "")
         val currentSmallImageStr = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "")
-        val currentLargeTextStr = manualPref(Prefs.MANUAL_RPC_LARGE_TEXT, "")
-        val currentSmallTextStr = manualPref(Prefs.MANUAL_RPC_SMALL_TEXT, "")
+        // The editor labels these fields "Large text" / "Small text" but stores them under
+        // the Custom-RPC-style keys ALBUM_NAME / PLAYBACK_STATUS_TEXT. Older presets used
+        // MANUAL_RPC_LARGE_TEXT / SMALL_TEXT, so accept both; the editor's key wins when
+        // both hold a value. Without this, typing into the editor fields had no effect.
+        val currentLargeTextStr = manualPref(Prefs.MANUAL_RPC_ALBUM_NAME, "")
+            .takeIf { it.isNotBlank() } ?: manualPref(Prefs.MANUAL_RPC_LARGE_TEXT, "")
+        val currentSmallTextStr = manualPref(Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT, "")
+            .takeIf { it.isNotBlank() } ?: manualPref(Prefs.MANUAL_RPC_SMALL_TEXT, "")
         val currentStreamUrl = manualPref(Prefs.MANUAL_RPC_STREAM_URL, "")
+        // Advanced Custom-RPC-style fields. All read through manualPref so a clone's
+        // saved value overrides the built-in one instead of the global key.
+        val currentPlatform = manualPref(Prefs.MANUAL_RPC_PLATFORM, "")
+        val currentDetailsUrl = manualPref(Prefs.MANUAL_RPC_DETAILS_URL, "")
+        val currentStateUrl = manualPref(Prefs.MANUAL_RPC_STATE_URL, "")
+        val currentLargeUrl = manualPref(Prefs.MANUAL_RPC_LARGE_URL, "")
+        val currentSmallUrl = manualPref(Prefs.MANUAL_RPC_SMALL_URL, "")
         // Party is a per-instance override (see manualPref), so clones get their own values.
         val currentPartyCurrentSize = manualPref(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, "")
         val currentPartyMaxSize = manualPref(Prefs.MANUAL_RPC_PARTY_MAX_SIZE, "")
@@ -698,6 +718,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
         val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
         val showLyrics = manualPref(Prefs.MANUAL_RPC_SHOW_LYRICS, false)
+        val showAlbumName = manualPref(Prefs.MANUAL_RPC_SHOW_ALBUM_NAME, true)
         // Per-instance via manualPref: the editor writes a scoped key for clones, so
         // a clone can enable this independently of the built-in Manual RPC instance.
         val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
@@ -722,6 +743,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             currentUseMediaRpc && richMediaInfo != null && richMediaInfo.appName != null
         val currentContextIsApp = currentUseAppsRpc && appInfo != null && appInfo.name.isNotEmpty()
 
+        // Show Lyrics was read but never applied: {{lyrics}} was silently stripped.
+        val currentLyricLine = if (showLyrics) LiveLyricsHolder.state.value.lyricLine else null
         val processor = TemplateProcessor(
             mediaMetadata = rawMediaMetadata,
             mediaPlayerAppName = richMediaInfo?.appName,
@@ -729,6 +752,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             detectedAppInfo = appInfo,
             batteryLevel = currentBatteryLevel(),
             playbackState = richMediaInfo?.playbackState,
+            lyricLine = currentLyricLine,
         )
 
         var finalSmallImageChannelUrl: String? = null
@@ -818,7 +842,12 @@ class ManualRpcService : Service(), RpcTargetHost {
                 else -> null
             }
 
-            finalLargeText = richMediaInfo.largeText ?: richMediaInfo.playlistName
+            // Media album/playlist text is only a fallback; custom Large text wins.
+            finalLargeText = if (showAlbumName) {
+                richMediaInfo.largeText ?: richMediaInfo.playlistName
+            } else {
+                null
+            }
             finalSmallText = when {
                 finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
                 finalSmallImageChannelUrl != null -> richMediaInfo.state?.takeIf { it.isNotEmpty() }
@@ -895,7 +924,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.albumUrl,
             richMediaInfo?.channelUrl ?: richMediaInfo?.artistUrl,
         )
-        val detailsUrl = songLink
+        // Media-derived links are fallbacks: each Custom-RPC-style URL field overrides
+        // its media counterpart when the user saved a non-blank value.
+        val mediaDetailsUrl = songLink
             ?: MediaServiceResolver.mediaSearchUrl(
                 richMediaInfo?.packageName ?: effectivePackageName ?: "",
                 richMediaInfo?.title ?: finalDetails ?: finalName ?: "",
@@ -903,32 +934,36 @@ class ManualRpcService : Service(), RpcTargetHost {
             ?: MediaServiceResolver.browserSearchUrl(
                 richMediaInfo?.title ?: finalDetails ?: finalName ?: "",
             )
+        val detailsUrl = currentDetailsUrl.takeIf { it.isNotBlank() } ?: mediaDetailsUrl
 
-        val stateUrl = richMediaInfo?.artistUrl
+        val mediaStateUrl = richMediaInfo?.artistUrl
             ?: MediaServiceResolver.artistUrl(
                 richMediaInfo?.packageName ?: effectivePackageName,
                 richMediaInfo?.artist ?: richMediaInfo?.state ?: "",
             )
+        val stateUrl = currentStateUrl.takeIf { it.isNotBlank() } ?: mediaStateUrl
 
-        val largeUrl = YouTubeResolver.largeImageUrl(
+        val mediaLargeUrl = YouTubeResolver.largeImageUrl(
             mediaUrl,
             richMediaInfo?.albumUrl,
             richMediaInfo?.playlistUrl,
         )
+        val resolvedLargeUrl = currentLargeUrl.takeIf { it.isNotBlank() } ?: mediaLargeUrl
         // When the channel avatar is displayed as the small image, its click target must be
         // the channel page itself. smallImageChannelUrl can hold the avatar image URL when
         // no artist/channel page was resolved, so prefer the explicit channel fields.
         val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
-        val smallUrl = if (showChannelIcon) {
+        val mediaSmallUrl = if (showChannelIcon) {
             richMediaInfo?.channelUrl?.takeIf { it.isNotBlank() }
-                ?: stateUrl?.takeIf { it.isNotBlank() }
+                ?: mediaStateUrl?.takeIf { it.isNotBlank() }
                 ?: richMediaInfo?.smallImageChannelUrl
                 ?: MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
         } else {
             richMediaInfo?.smallImageChannelUrl
                 ?: MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
         }
-        val finalLargeUrl = largeUrl ?: smallUrl
+        val smallUrl = currentSmallUrl.takeIf { it.isNotBlank() } ?: mediaSmallUrl
+        val finalLargeUrl = resolvedLargeUrl ?: smallUrl
 
         if (currentLargeImageStr.isNotBlank()) {
             finalLargeImage = currentLargeImageStr.toRpcImage()
@@ -963,6 +998,13 @@ class ManualRpcService : Service(), RpcTargetHost {
             currentLargeImageStr,
             currentSmallImageStr,
             currentStreamUrl,
+            currentPlatform,
+            currentDetailsUrl,
+            currentStateUrl,
+            currentLargeUrl,
+            currentSmallUrl,
+            // Lyrics can change without any media metadata change.
+            currentLyricLine,
             currentPartyCurrentSize,
             currentPartyMaxSize,
             useButtons.toString(),
@@ -1003,6 +1045,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
+            // Platform is another Custom-RPC-style field that was saved but ignored.
+            platform = currentPlatform.takeIf { it.isNotBlank() },
             details = presenceDetails,
             state = finalState,
             detailsUrl = detailsUrl,
@@ -1099,8 +1143,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.inWholeMilliseconds?.toString().orEmpty(),
             timestampsStop = finalEndOffset?.inWholeMilliseconds?.toString().orEmpty(),
-            largeText = finalLargeText.orEmpty(),
-            smallText = finalSmallText.orEmpty(),
+            // Record the values actually sent, including custom text overrides.
+            largeText = commonRpc.largeText.orEmpty(),
+            smallText = commonRpc.smallText.orEmpty(),
             detailsUrl = commonRpc.detailsUrl.orEmpty(),
             stateUrl = commonRpc.stateUrl.orEmpty(),
             largeUrl = commonRpc.largeUrl.orEmpty(),
