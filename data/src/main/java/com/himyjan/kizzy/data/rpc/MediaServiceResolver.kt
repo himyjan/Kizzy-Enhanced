@@ -183,6 +183,15 @@ object MediaServiceResolver {
     }
 
     /**
+     * Returns `true` when [packageName] represents Spotify (official client, Spotube,
+     * or any Spotify-based wrapper).
+     */
+    fun isSpotify(packageName: String?): Boolean {
+        if (packageName.isNullOrBlank()) return false
+        return packageName.lowercase().contains("spotify")
+    }
+
+    /**
      * Returns `true` when [packageName] matches a third-party or modded YouTube wrapper client.
      */
     fun isYouTubeWrapper(packageName: String?): Boolean {

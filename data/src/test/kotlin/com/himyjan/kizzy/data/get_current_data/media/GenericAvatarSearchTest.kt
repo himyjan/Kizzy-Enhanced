@@ -164,4 +164,60 @@ class GenericAvatarSearchTest {
         assertEquals(avatar, res.getChannelIconUrl(meta, "com.example.unknown_player"))
         assertTrue("Expected a search request, got $requested", requested.isNotEmpty())
     }
+
+    @Test
+    fun `spotify channel icon harvested from artist profile page`() = runBlocking {
+        val avatar = "https://i.scdn.co/image/ab6761610000e5eb1234567890abcdef"
+        val requested = mutableListOf<String>()
+        val res = resolver(MockEngine { request ->
+            requested.add(request.url.toString())
+            // Spotify artist pages embed the artist image as an og:image meta tag.
+            htmlResponse("""<meta property="og:image" content="$avatar" />""")
+        })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Some Song",
+                MediaMetadata.METADATA_KEY_ARTIST to "Test Artist",
+                "android.media.metadata.SOURCE_URL" to "https://open.spotify.com/artist/1abcXYZ",
+            ),
+        )
+
+        assertEquals(avatar, res.getChannelIconUrl(meta, "com.spotify.music"))
+        assertTrue(
+            "Expected a spotify artist profile request, got $requested",
+            requested.any { it.contains("open.spotify.com/artist") },
+        )
+    }
+
+    @Test
+    fun `spotify channel icon falls back to duckduckgo html harvest`() = runBlocking {
+        val avatar = "https://i.scdn.co/image/ab6761610000e5ebfedcba9876543210"
+        val requested = mutableListOf<String>()
+        val res = resolver(MockEngine { request ->
+            requested.add(request.url.toString())
+            when {
+                // Artist profile page has no usable og:image -> fallback to generic search.
+                request.url.toString().contains("open.spotify.com/artist") ->
+                    htmlResponse("<html><body>No image here</body></html>")
+                // DuckDuckGo HTML result embeds the Spotify CDN image.
+                else ->
+                    htmlResponse(
+                        """<a href="https://open.spotify.com/artist/abc"><img src="$avatar" alt="Test Artist" /></a>""",
+                    )
+            }
+        })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Some Song",
+                MediaMetadata.METADATA_KEY_ARTIST to "Test Artist",
+                "android.media.metadata.SOURCE_URL" to "https://open.spotify.com/track/1abcXYZ",
+            ),
+        )
+
+        assertEquals(avatar, res.getChannelIconUrl(meta, "com.spotify.music"))
+        assertTrue(
+            "Expected a DuckDuckGo search request, got $requested",
+            requested.any { it.contains("duckduckgo.com/html") },
+        )
+    }
 }
