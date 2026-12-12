@@ -400,6 +400,11 @@ class UserViewModel @Inject constructor(
         // identity observer needs this flag to stop showing "Not logged in".
         Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN] = true
 
+        // Manual/Custom/Media services cache their KizzyRPC instance from before the
+        // switch; rebuild them so their next presence update goes over the new
+        // Local IPC session instead of the stale OAuth2/Gateway socket.
+        rpcManager.restartActiveRpcServices()
+
         val localUser = (session.socket as? com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket)
             ?.currentUser
         if (localUser != null) {
