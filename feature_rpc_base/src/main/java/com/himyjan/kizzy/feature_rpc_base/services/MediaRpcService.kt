@@ -61,9 +61,7 @@ import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFmException
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
 import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
 import com.himyjan.kizzy.preference.Prefs
-import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ARTIST_LINK
 import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ENABLE_TIMESTAMPS
-import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_MEDIA_BUTTON
 import com.himyjan.kizzy.preference.Prefs.TOKEN
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.himyjan.kizzy.resources.R
@@ -105,7 +103,6 @@ private val METADATA_STATE_DEBOUNCE: Duration = 150.milliseconds
 private val APP_DETECTION_POLL_INTERVAL: Duration = 2.seconds
 private val MIN_SCROBBLE_TRACK_DURATION: Duration = 30.seconds
 private val MAX_SCROBBLE_THRESHOLD: Duration = 240.seconds
-private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 /**
  * Foreground service publishing Discord Rich Presence for active media playback,
@@ -1539,57 +1536,37 @@ class MediaRpcService : Service(), RpcTargetHost {
             multiRpc.customSession(instanceKey) ?: multiRpc.session("1")
         }
 
-        val mediaButtonEnabled = Prefs[MEDIA_RPC_MEDIA_BUTTON, false]
-        val artistLinkEnabled = Prefs[MEDIA_RPC_ARTIST_LINK, false]
-
-        // Resolve both button URLs before setting, so setButtons() can add them
-        // atomically without a window where only one button exists.
+        // Media RPC resolves its own buttons first (media link + artist link),
+        // then applyDefaultButtons() adds default buttons only when none exist.
         var b1Label: String? = null
         var b1Url: String? = null
-        if (mediaButtonEnabled) {
-            val candidateUrl = playingMedia.mediaUrl
-                ?: resolveDirectMediaUrl()
-                ?: currentMediaController?.metadata?.let { metadata ->
-                    metadataResolver.getMediaUrl(metadata, playingMedia.appPackage)
-                }
-            val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
-            if (url != null) {
-                b1Label = MediaServiceResolver.mediaLinkLabel(
-                    url,
-                    playingMedia.appPackage,
-                    commonRpc.type,
-                )
-                b1Url = url
-            }
-        }
-
         var b2Label: String? = null
         var b2Url: String? = null
-        if (artistLinkEnabled) {
-            currentMediaController?.metadata?.let { metadata ->
-                val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
-                if (artistUrl != null) {
-                    b2Label = MediaServiceResolver.artistButtonLabel(playingMedia.appPackage)
-                    b2Url = artistUrl
-                }
+
+        val candidateUrl = playingMedia.mediaUrl
+            ?: resolveDirectMediaUrl()
+            ?: currentMediaController?.metadata?.let { metadata ->
+                metadataResolver.getMediaUrl(metadata, playingMedia.appPackage)
+            }
+        val url = candidateUrl?.let { YouTubeResolver.toRpcUrl(it) ?: it }
+        if (url != null) {
+            b1Label = MediaServiceResolver.mediaLinkLabel(
+                url,
+                playingMedia.appPackage,
+                commonRpc.type,
+            )
+            b1Url = url
+        }
+        currentMediaController?.metadata?.let { metadata ->
+            val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
+            if (artistUrl != null) {
+                b2Label = MediaServiceResolver.artistButtonLabel(playingMedia.appPackage)
+                b2Url = artistUrl
             }
         }
-
         targetRpc?.setButtons(b1Label, b1Url, b2Label, b2Url)
 
-        if (Prefs[Prefs.USE_RPC_BUTTONS, false]) {
-            val saved = runCatching {
-                rpcButtonsJson.decodeFromString<RpcButtons>(
-                    Prefs[Prefs.RPC_BUTTONS_DATA, "{}"],
-                )
-            }.getOrNull()
-            if (saved != null) {
-                targetRpc?.setButtons(
-                    saved.button1.ifBlank { null }, saved.button1Url.ifBlank { null },
-                    saved.button2.ifBlank { null }, saved.button2Url.ifBlank { null },
-                )
-            }
-        }
+        targetRpc?.applyDefaultButtons()
 
         targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
         updateNotificationPauseButton()

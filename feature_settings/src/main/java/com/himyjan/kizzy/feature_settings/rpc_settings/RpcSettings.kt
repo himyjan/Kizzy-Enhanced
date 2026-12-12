@@ -171,9 +171,10 @@ fun RpcSettings(
         }
     }
 
-    var useButtonConfigs by remember { mutableStateOf(Prefs[Prefs.USE_RPC_BUTTONS, false]) }
-    var useYoutubeButton by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_MEDIA_BUTTON, false]) }
-    var linkToArtistChannel by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_ARTIST_LINK, false]) }
+    var defaultButton1Label by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""]) }
+    var defaultButton1Url by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""]) }
+    var defaultButton2Label by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""]) }
+    var defaultButton2Url by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""]) }
     var showMediaLyrics by remember { mutableStateOf(Prefs[Prefs.MEDIA_RPC_SHOW_LYRICS, false]) }
     var showButtonsConfigDialog by remember { mutableStateOf(false) }
     var rpcButtons by remember {
@@ -560,37 +561,44 @@ fun RpcSettings(
                     Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
                 }
             }
-            item(key = "use_custom_buttons") {
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.use_custom_buttons),
-                    description = stringResource(id = R.string.use_custom_buttons_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_tune),
-                    isChecked = useButtonConfigs,
+            item(key = "default_button1_label") {
+                RpcField(
+                    value = defaultButton1Label,
+                    label = R.string.default_button1_label,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 ) {
-                    useButtonConfigs = !useButtonConfigs
-                    Prefs[Prefs.USE_RPC_BUTTONS] = useButtonConfigs
+                    defaultButton1Label = it
+                    Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL] = defaultButton1Label
                 }
             }
-            item(key = "use_youtube_button") {
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.use_youtube_button),
-                    description = stringResource(id = R.string.use_youtube_button_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_info),
-                    isChecked = useYoutubeButton,
+            item(key = "default_button1_url") {
+                RpcField(
+                    value = defaultButton1Url,
+                    label = R.string.default_button1_url,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 ) {
-                    useYoutubeButton = !useYoutubeButton
-                    Prefs[Prefs.MEDIA_RPC_MEDIA_BUTTON] = useYoutubeButton
+                    defaultButton1Url = it
+                    Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL] = defaultButton1Url
                 }
             }
-            item(key = "link_to_artist_channel") {
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.link_to_artist_channel),
-                    description = stringResource(id = R.string.link_to_artist_channel_desc),
-                    icon = ImageVector.vectorResource(R.drawable.ic_person),
-                    isChecked = linkToArtistChannel,
+            item(key = "default_button2_label") {
+                RpcField(
+                    value = defaultButton2Label,
+                    label = R.string.default_button2_label,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 ) {
-                    linkToArtistChannel = !linkToArtistChannel
-                    Prefs[Prefs.MEDIA_RPC_ARTIST_LINK] = linkToArtistChannel
+                    defaultButton2Label = it
+                    Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL] = defaultButton2Label
+                }
+            }
+            item(key = "default_button2_url") {
+                RpcField(
+                    value = defaultButton2Url,
+                    label = R.string.default_button2_url,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                ) {
+                    defaultButton2Url = it
+                    Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL] = defaultButton2Url
                 }
             }
             item(key = "show_media_lyrics") {
@@ -605,14 +613,12 @@ fun RpcSettings(
                 }
             }
             item(key = "rpc_buttons") {
-                AnimatedVisibility(visible = useButtonConfigs) {
-                    SettingItem(
-                        title = stringResource(R.string.rpc_buttons),
-                        description = stringResource(R.string.rpc_settings_button_configs),
-                        icon = ImageVector.vectorResource(R.drawable.ic_smart_button),
-                    ) {
-                        showButtonsConfigDialog = true
-                    }
+                SettingItem(
+                    title = stringResource(R.string.rpc_buttons),
+                    description = stringResource(R.string.rpc_settings_button_configs),
+                    icon = ImageVector.vectorResource(R.drawable.ic_smart_button),
+                ) {
+                    showButtonsConfigDialog = true
                 }
             }
             item(key = "custom_activity_type") {

@@ -617,6 +617,12 @@ object Prefs {
     const val LISTENBRAINZ_SHOW_PARTY_MAX = "listenbrainz_show_party_max"
     const val USE_RPC_BUTTONS = "use_saved_rpc_buttons"
     const val RPC_BUTTONS_DATA = "saved_rpc_buttons_data"
+    /** Default RPC button 1 label/url applied when an RPC has no buttons of its own. */
+    const val RPC_DEFAULT_BUTTON1_LABEL = "rpc_default_button1_label"
+    const val RPC_DEFAULT_BUTTON1_URL = "rpc_default_button1_url"
+    /** Default RPC button 2 label/url applied when an RPC has no buttons of its own. */
+    const val RPC_DEFAULT_BUTTON2_LABEL = "rpc_default_button2_label"
+    const val RPC_DEFAULT_BUTTON2_URL = "rpc_default_button2_url"
     const val RPC_USE_LOW_RES_ICON = "use_low_res_app_icons"
     const val CONFIGS_DIRECTORY = "configs_directory"
     const val USE_IMGUR = "use_imgur"
