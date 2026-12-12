@@ -33,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -158,19 +159,15 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
         } catch (_: Exception) {
         }
 
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    // PreferenceConfig (ThemePrefs) was applied synchronously above
-                    // before any UI composition could access it.
-                    // Then initialize DataStore + SecurePrefs (disk I/O) in background.
-                    Prefs.initDataStore(applicationContext)
-                    // Initialize ThemePrefs theme state - requires DataStore to be ready.
-                    initializeThemePrefs()
-                }
-            } catch (e: Exception) {
-                Log.e(LogTags.APP, "Failed to initialize Prefs DataStore", e)
-            }
+        // Initialize DataStore + ThemePrefs synchronously BEFORE any UI composition so
+        // composables that access ThemePrefs (e.g. SettingsProvider) don't crash on
+        // first launch / fresh install. DataStore read is fast (<100 ms) and blocks only
+        // the cold-start main thread; this prevents the "ThemePrefs not initialized"
+        // fatal on a fresh install.
+        Prefs.initDataStore(applicationContext)
+        runBlocking(Dispatchers.IO) {
+            Prefs.awaitInitialized()
+            initializeThemePrefs()
         }
 
         try {
