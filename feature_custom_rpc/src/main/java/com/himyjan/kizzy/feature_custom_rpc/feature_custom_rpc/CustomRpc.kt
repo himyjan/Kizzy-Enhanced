@@ -486,11 +486,21 @@ private fun RpcTextFieldsColumn(
         mutableStateOf(Prefs[Prefs.CONSOLE_RPC_INCLUDE_SPOOFED, false])
     }
 
+    // These are per-instance overrides (including clones), so read them from this
+    // editor's config rather than the global Manual RPC preferences.
     var customEnableTimestamps by remember {
-        mutableStateOf(Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true])
+        mutableStateOf(uiState.rpcConfig.enableTimestamps)
     }
     var customUseAppId by remember {
-        mutableStateOf(Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false])
+        mutableStateOf(uiState.rpcConfig.useCustomAppId)
+    }
+    // Copying a presence or switching instances replaces the config; keep the switches
+    // in sync instead of showing a stale value from the first composition.
+    LaunchedEffect(uiState.rpcConfig.enableTimestamps) {
+        customEnableTimestamps = uiState.rpcConfig.enableTimestamps
+    }
+    LaunchedEffect(uiState.rpcConfig.useCustomAppId) {
+        customUseAppId = uiState.rpcConfig.useCustomAppId
     }
 
     var consoleSearchText by remember { mutableStateOf("") }
@@ -1365,6 +1375,13 @@ private fun RpcTextFieldsColumn(
                         isChecked = customEnableTimestamps,
                     ) {
                         customEnableTimestamps = !customEnableTimestamps
+                        // Persist into this instance's config so the service can honor it
+                        // without affecting the built-in RPC or any other clone.
+                        onEvent(
+                            UiEvent.SetFieldsFromConfig(
+                                uiState.rpcConfig.copy(enableTimestamps = customEnableTimestamps),
+                            ),
+                        )
                     }
                 }
 
@@ -1374,17 +1391,25 @@ private fun RpcTextFieldsColumn(
                         isChecked = customUseAppId,
                     ) {
                         customUseAppId = !customUseAppId
-                        Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID] = customUseAppId
+                        onEvent(
+                            UiEvent.SetFieldsFromConfig(
+                                uiState.rpcConfig.copy(useCustomAppId = customUseAppId),
+                            ),
+                        )
                     }
                 }
 
                 item {
                     AnimatedVisibility(visible = customUseAppId) {
                         RpcField(
-                            value = Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""],
+                            value = uiState.rpcConfig.applicationId,
                             label = R.string.custom_application_id,
                         ) {
-                            Prefs[Prefs.MANUAL_RPC_APPLICATION_ID] = it
+                            onEvent(
+                                UiEvent.SetFieldsFromConfig(
+                                    uiState.rpcConfig.copy(applicationId = it),
+                                ),
+                            )
                         }
                     }
                 }
