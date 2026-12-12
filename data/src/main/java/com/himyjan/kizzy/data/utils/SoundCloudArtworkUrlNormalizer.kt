@@ -87,6 +87,18 @@ suspend fun resolveMaxSoundCloudArtworkUrl(
  * - **Other URLs:** Strips non-essential query parameters when safe, falling back to the original
  *   string if parsing fails.
  */
+suspend fun String.resolveMaxSoundCloudUrl(
+    httpClient: HttpClient,
+): String {
+    val trimmed = trim()
+    if (trimmed.isEmpty()) return trimmed
+    val decoded = try { java.net.URLDecoder.decode(trimmed, Charsets.UTF_8.name()) } catch (_: IllegalArgumentException) { trimmed }
+    if (decoded.contains("/images/", ignoreCase = true) || decoded.contains("/assets/", ignoreCase = true)) return ""
+    val candidates = buildSoundCloudMaxCandidates(decoded)
+    if (!candidates.isNullOrEmpty()) return resolveMaxSoundCloudArtworkUrl(httpClient, decoded)
+    return decoded.toMaxResolutionUrl()
+}
+
 fun String.toMaxResolutionUrl(
     httpClient: HttpClient? = null,
 ): String {

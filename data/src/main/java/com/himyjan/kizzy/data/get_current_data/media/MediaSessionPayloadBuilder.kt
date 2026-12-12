@@ -18,13 +18,11 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
-import jakarta.inject.Singleton
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Builds [ResolvedSession] payloads ([CommonRpc] and [RichMediaMetadata]) from active
@@ -40,7 +38,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
     private val componentName: ComponentName,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
-    private val soundCloudArtworkResolver: SoundCloudArtworkResolver,
 ) {
 
     object Assets {
@@ -54,51 +51,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val commonRpc: CommonRpc,
         val richMetadata: RichMediaMetadata,
     )
-
-    // Art resolution performs metadata reads and HTML scraping. Cache it per unchanged song
-    // so repeated presence ticks for the same track don't re-run that work every second.
-    private data class CachedArt<T>(val value: T, val timestamp: Long)
-
-    private val coverArtCache = ConcurrentHashMap<String, CachedArt<RpcImage?>>()
-    private val channelAvatarUrlCache = ConcurrentHashMap<String, CachedArt<String?>>()
-
-    private fun <T> peekArtCache(
-        cache: ConcurrentHashMap<String, CachedArt<T>>,
-        key: String,
-    ): CachedArt<T>? {
-        val entry = cache[key] ?: return null
-        val ttl = if (entry.value == null) NEGATIVE_ART_TTL_MS else ART_CACHE_TTL_MS
-        if (System.currentTimeMillis() - entry.timestamp > ttl) {
-            cache.remove(key, entry)
-            return null
-        }
-        return entry
-    }
-
-    private fun <T> putArtCache(
-        cache: ConcurrentHashMap<String, CachedArt<T>>,
-        key: String,
-        value: T,
-    ) {
-        if (cache.size >= MAX_ART_CACHE_ENTRIES) {
-            val now = System.currentTimeMillis()
-            cache.entries.removeIf { now - it.value.timestamp > ART_CACHE_TTL_MS }
-            while (cache.size >= MAX_ART_CACHE_ENTRIES) {
-                val oldest = cache.entries.minByOrNull { it.value.timestamp }?.key ?: break
-                cache.remove(oldest)
-            }
-        }
-        cache[key] = CachedArt(value, System.currentTimeMillis())
-    }
-
-    companion object {
-        private const val ART_CACHE_TTL_MS = 10L * 60L * 1_000L
-        // A failed art/channel-avatar resolution for an unchanged song must not re-run the
-        // slow HTML search on every presence tick. 15s caused a fresh DuckDuckGo request
-        // ~every 15-30s; 2 min keeps retries possible while removing the per-tick churn.
-        private const val NEGATIVE_ART_TTL_MS = 2L * 60L * 1_000L
-        private const val MAX_ART_CACHE_ENTRIES = 128
-    }
 
     /** Maps a [PlaybackState] code to its corresponding Discord asset image. */
     fun playbackStateIcon(playbackState: Int?): RpcImage = when (playbackState) {
@@ -144,15 +96,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         // Prefer actively playing/buffering/connecting sessions over paused or idle sessions.
-        // When multiple sessions are paused/stopped (none actively playing), prefer the most
-        // recently updated one so switching media apps (e.g. Edge -> Spotify) updates the
-        // presence instead of staying pinned to the first session in the list.
-        val sortedSessions = sessions.sortedWith(
-            compareBy<MediaController>(
-                { isPlaybackActive(it.playbackState?.state) },
-                { it.playbackState?.lastPositionUpdateTime ?: 0L },
-            ).reversed()
-        )
+        val sortedSessions = sessions.sortedByDescending { isPlaybackActive(it.playbackState?.state) }
         val skipped = mutableListOf<String>()
 
         for (controller in sortedSessions) {
@@ -262,83 +206,26 @@ class MediaSessionPayloadBuilder @Inject constructor(
             metadata = metadata,
             pkg = pkg,
             title = title,
-            artist = author,
-            album = album,
             resolvedYouTubeVideoId = resolvedVideoId,
         )
-
-        // For SoundCloud and StreetVoice, try to resolve large image from provider artwork if cover art failed.
-        val providerLargeImage = when {
-            MediaServiceResolver.isSoundCloud(pkg) && coverArt == null && showCoverArt -> {
-                soundCloudArtworkResolver.resolveByTrackAndArtist(title = title, artist = author).artworkImage
-            }
-            MediaServiceResolver.isStreetVoice(pkg) && coverArt == null && showCoverArt -> {
-                val mediaUrl = metadataResolver.getTrackUrl(metadata, pkg)
-                    ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
-                    ?: resolvedYouTubeVideo?.watchUrl
-                    ?: metadataResolver.getMediaUrl(metadata, pkg)
-                metadataResolver.harvestProviderArtworkUrl(metadata, pkg, mediaUrl)?.let { RpcImage.ExternalImage(it) }
-            }
-            else -> null
-        }
 
         val showChannelIcon = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
-        val avatarCacheKey = "$pkg|$title|$author|$showChannelIcon"
         val channelAvatarUrl = if (showChannelIcon) {
-            val cached = peekArtCache(channelAvatarUrlCache, avatarCacheKey)
-            if (cached != null) {
-                cached.value
-            } else {
-                val resolved = metadataResolver.getChannelIconUrl(
-                    metadata = metadata,
-                    packageName = pkg,
-                    extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl),
-                )
-                putArtCache(channelAvatarUrlCache, avatarCacheKey, resolved)
-                resolved
-            }
-        } else {
-            null
-        }
-
-        // Fallback for SoundCloud: if channel avatar wasn't resolved from profile HTML,
-        // try the dedicated SoundCloud resolver which extracts username from track URL.
-        val soundCloudChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isSoundCloud(pkg)) {
-            metadataResolver.getSoundCloudChannelAvatarUrl(metadata, pkg)
-        } else {
-            null
-        }
-
-        // Fallback for StreetVoice: if channel avatar wasn't resolved from profile HTML,
-        // try the dedicated StreetVoice resolver which extracts channel ID from track URL.
-        val streetVoiceChannelUrl = if (channelAvatarUrl == null && MediaServiceResolver.isStreetVoice(pkg)) {
-            metadataResolver.getStreetVoiceChannelAvatarUrl(metadata, pkg)
-        } else {
-            null
-        }
-
-        // Fallback for Spotify: if channel avatar wasn't resolved, try the dedicated
-        // Spotify resolver (artist profile HTML i.scdn.co, then DuckDuckGo harvest).
-        // Spotify can play through non-Spotify packages (e.g. Edge browser), so check
-        // metadata URLs too, not just the package name.
-        val isSpotifySession = MediaServiceResolver.isSpotify(pkg) ||
-            metadata.getString("android.media.metadata.SOURCE_URL")?.contains("spotify.com", ignoreCase = true) == true ||
-            metadata.getString("android.media.metadata.MEDIA_URI")?.contains("spotify.com", ignoreCase = true) == true ||
-            metadata.getString("android.media.metadata.MEDIA_ID")?.contains("spotify.com", ignoreCase = true) == true ||
-            metadata.getString("spotify_url")?.contains("spotify.com", ignoreCase = true) == true
-        val spotifyChannelUrl = if (channelAvatarUrl == null && isSpotifySession) {
-            metadataResolver.getSpotifyChannelAvatarUrl(metadata, pkg)
+            metadataResolver.getChannelIconUrl(
+                metadata = metadata,
+                packageName = pkg,
+                extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl),
+            )
         } else {
             null
         }
 
         // Prioritize remote channel avatar > app icon > playback state icon.
-        val channelAvatar = channelAvatarUrl ?: soundCloudChannelUrl ?: streetVoiceChannelUrl ?: spotifyChannelUrl
         val smallImageRpc: RpcImage? = when {
-            channelAvatar != null -> RpcImage.ExternalImage(channelAvatar)
+            channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
             showAppIconSmall -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
             else -> null
@@ -346,7 +233,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         // Keep small hover text aligned with whichever small image slot was selected.
         val smallTextRpc: String? = when {
-            channelAvatar != null -> title.takeIf { it.isNotBlank() }
+            channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
             showAppIconSmall -> appName
             showPlaybackIconSmall -> playbackStateLabel(playbackState)
             else -> null
@@ -377,7 +264,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             state = stateLine,
             detailsUrl = detailsUrl,
             stateUrl = artistUrl,
-            largeImage = coverArt ?: providerLargeImage,
+            largeImage = coverArt,
             smallImage = smallImageRpc,
             largeText = largeTextValue,
             smallText = smallTextRpc,
@@ -386,7 +273,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
             startOffset = elapsedOffset,
             endOffset = remainingOffset,
             mediaUrl = mediaUrl,
-            smallImageChannelUrl = smallImageChannelUrl,
             albumUrl = albumUrl,
             playlistUrl = playlistUrl,
             channelUrl = artistUrl,
@@ -408,10 +294,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             playlistName = playlistName,
             largeText = largeTextValue,
             largeTextIsPlaylist = largeTextIsPlaylist,
-            // Keep the provider artwork fallback (SoundCloud/StreetVoice avatar) in the
-            // payload. Manual RPC reads RichMediaMetadata.coverArt, so dropping the
-            // fallback here made it show the app icon instead of the track artwork.
-            coverArt = coverArt ?: providerLargeImage,
+            coverArt = coverArt,
             appIcon = appIcon,
             playbackStateIcon = playbackStateIcon(playbackState),
             smallImage = smallImageRpc,
@@ -491,15 +374,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
     /**
      * Resolves a remote cover URL directly without uploading or HTML-scraping cover art.
-     * Falls back to a YouTube video thumbnail URL or SoundCloud artwork lookup when session metadata lacks an artwork URL.
+     * Falls back to a YouTube video thumbnail URL when session metadata lacks an artwork URL.
      */
-    private suspend fun resolveCoverArt(
+    private fun resolveCoverArt(
         showCoverArt: Boolean,
         metadata: MediaMetadata,
         pkg: String,
         title: String,
-        artist: String,
-        album: String?,
         resolvedYouTubeVideoId: String?,
     ): RpcImage? {
         if (!showCoverArt) {
@@ -507,41 +388,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null
         }
 
-        // Pull artwork directly from the active session first: the notification/session
-        // bitmap and MediaMetadata art match the exact release playing, whereas remote
-        // search frequently mismatches remixes, live versions, singles, and regional
-        // releases. Only when no usable local bitmap exists do we fall back to search.
-        val localBitmap = metadataResolver.getLocalCoverArt(
-            metadata = metadata,
-            packageName = pkg,
-            title = title,
-            artist = artist,
-        )
-        val hasLocalArt = localBitmap != null
-
-        // Include artist, album, and local-art presence in the cache key so distinct
-        // releases sharing a title never collide, and a newly available local bitmap
-        // invalidates a previously cached remote result.
-        val cacheKey = "$pkg|$title|$artist|${album.orEmpty()}|$resolvedYouTubeVideoId|local=$hasLocalArt"
-        peekArtCache(coverArtCache, cacheKey)?.let { return it.value }
-
-        // 1. Prefer the exact local notification/session artwork. BitmapImage scales,
-        //    deduplicates, uploads once per track, and caches in RpcImage.resolveImage().
-        if (localBitmap != null) {
-            logger.v("MediaImage", "'$title': using local notification/session cover art for $pkg")
-            val localImage = RpcImage.BitmapImage(
-                context = context,
-                bitmap = localBitmap,
-                packageName = pkg,
-                title = title,
-                isSmallImage = false,
-            )
-            putArtCache(coverArtCache, cacheKey, localImage)
-            return localImage
-        }
-
-        // 2. Fall back to a remote/search-resolved URL or YouTube thumbnail only when no
-        //    usable local bitmap exists.
+        // Pass resolvedYouTubeVideoId so YouTube / Morphe thumbnails resolve immediately when available.
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(
             metadata = metadata,
             packageName = pkg,
@@ -549,18 +396,16 @@ class MediaSessionPayloadBuilder @Inject constructor(
         ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
             ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
 
-            ?: if (MediaServiceResolver.isSoundCloud(pkg)) soundCloudArtworkResolver.resolveByTrackAndArtist(title = title, artist = artist).artworkImage?.image else null
-
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
-            logger.v("MediaImage", "'$title': using fallback remote cover URL $remoteCoverUrl for $pkg")
-        } else {
-            logger.v(
-                "MediaImage",
-                "'$title': no local, notification, or YouTube cover art for $pkg; omitting large image",
-            )
+            logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
+            return remoteCover
         }
-        putArtCache(coverArtCache, cacheKey, remoteCover)
-        return remoteCover
+
+        logger.v(
+            "MediaImage",
+            "'$title': no notification or YouTube remote cover URL for $pkg; omitting large image",
+        )
+        return null
     }
 }

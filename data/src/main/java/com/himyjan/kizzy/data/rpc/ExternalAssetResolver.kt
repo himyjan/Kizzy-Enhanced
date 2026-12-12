@@ -20,7 +20,12 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Deferred
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -92,6 +97,7 @@ class ExternalAssetResolver(
 
     // Coalesces concurrent lookups for the same URL into one network call.
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun resolve(
         imageUrl: String,
@@ -127,38 +133,35 @@ class ExternalAssetResolver(
 
         inFlight[networkUrl]?.let { return it.await() }
 
-        val deferred = CompletableDeferred<String?>()
-        val existing = inFlight.putIfAbsent(networkUrl, deferred)
+        val worker = ioScope.async {
+            try {
+                val resolved = resolveAcrossCredentials(
+                    imageUrl = networkUrl,
+                    credentials = credentials,
+                )?.trim()?.takeIf { it.isNotEmpty() }
+                if (resolved == null) {
+                    failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
+                    null
+                } else {
+                    failedUrls.remove(networkUrl)
+                    resolved
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w("ExternalAssetResolver", "Unexpected resolution error for url=$networkUrl: ${e.message}")
+                failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
+                null
+            } finally {
+                withContext(NonCancellable) { inFlight.remove(networkUrl) }
+            }
+        }
+        val existing = inFlight.putIfAbsent(networkUrl, worker)
         if (existing != null) {
+            worker.cancel()
             return existing.await()
         }
-
-        return try {
-            val resolved = resolveAcrossCredentials(
-                imageUrl = networkUrl,
-                credentials = credentials,
-            )?.trim()?.takeIf { it.isNotEmpty() }
-
-            if (resolved == null) {
-                failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
-                deferred.complete(null)
-                null
-            } else {
-                failedUrls.remove(networkUrl)
-                deferred.complete(resolved)
-                resolved
-            }
-        } catch (e: CancellationException) {
-            deferred.cancel(e)
-            throw e
-        } catch (e: Exception) {
-            logger.w("ExternalAssetResolver", "Unexpected resolution error for url=$networkUrl: ${e.message}")
-            failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
-            deferred.complete(null)
-            null
-        } finally {
-            inFlight.remove(networkUrl, deferred)
-        }
+        return try { worker.await() } catch (e: CancellationException) { null }
     }
 
     fun clearNegativeCache() {

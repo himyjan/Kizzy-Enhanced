@@ -144,7 +144,19 @@ class CustomRpcService : Service(), RpcTargetHost {
         setupWakeLock()
         ensureForegroundChannel()
 
-        val appPendingIntent = appLaunchPendingIntent()
+        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
+        appIntent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+        val appPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            appIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         val initialNotification = NotificationCompat.Builder(this, Constants.CHANNEL_ID)
             .setContentTitle(getString(R.string.custom_rpc_running))
@@ -214,11 +226,6 @@ class CustomRpcService : Service(), RpcTargetHost {
         intent?.let { readConsoleMode(it) }
 
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            // Guard against re-entrant stop: removeInstanceState() and stopAllInstancesOfType()
-            // both send ACTION_STOP_SERVICE, which would cause an infinite loop.
-            if (explicitStop) {
-                return START_NOT_STICKY
-            }
             explicitStop = true
             WorkManagerHelper.cancelRpcRecovery(this)
             val stopInstanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
@@ -241,9 +248,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 return START_STICKY
             }
 
-            // stopAllInstancesOfType() will call removeInstance() for each active instance,
-            // which properly closes sessions. Don't call removeInstanceState() here to avoid
-            // re-entrant ACTION_STOP_SERVICE intents.
+            customRpcs.keys.toList().forEach { id -> removeInstanceState(id) }
             notificationManager.cancel(Constants.NOTIFICATION_ID_CUSTOM_RPC)
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.CustomRpc)
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ConsoleRpc)
@@ -267,10 +272,8 @@ class CustomRpcService : Service(), RpcTargetHost {
             Constants.ACTION_ADD_INSTANCE -> {
                 val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
-                    // Fall back to this instance's saved config instead of a hardcoded
-                    // default when the intent has no RPC extra (e.g. toggling from the
-                    // home screen before the editor sent a restart intent).
-                    val config = resolveConfigForTarget(instanceId, intent.getStringExtra("RPC"))
+                    val config = parseConfigExtra(intent.getStringExtra("RPC"))
+                        ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
                     customConfigs[instanceId] = config
                     pacerFor(instanceId).reset()
                     val rpc = multiRpc.customSession(instanceId)
@@ -309,12 +312,8 @@ class CustomRpcService : Service(), RpcTargetHost {
             }
 
             Constants.ACTION_RESTART_SERVICE -> {
-                val rawRpcExtra = intent.getStringExtra("RPC")
-                val config = resolveConfigForTarget(targetId, rawRpcExtra)
-                Log.d(
-                    LogTags.CUSTOM_RPC,
-                    "ACTION_RESTART_SERVICE: rawRpcExtra=${rawRpcExtra?.take(50)}, config.name=${config.name}, config.details=${config.details}, targetId=$targetId",
-                )
+                val config = resolveConfigForTarget(targetId, intent.getStringExtra("RPC"))
+                Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
                 pacerFor(targetId).reset()
                 val rpc = customRpcs[targetId]
@@ -326,8 +325,6 @@ class CustomRpcService : Service(), RpcTargetHost {
                             sendInstancePresence(targetId, rpc, config, forceRefresh = true)
                         }
                     }
-                } else {
-                    Log.e(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: rpc is null for targetId=$targetId")
                 }
                 startConsoleDetectionIfNeeded()
                 return START_STICKY
@@ -432,21 +429,20 @@ class CustomRpcService : Service(), RpcTargetHost {
         val timestampsChanged = previousConfig != null &&
             (baseData.timestampsStart != previousConfig.timestampsStart ||
                 baseData.timestampsStop != previousConfig.timestampsStop)
-        // When freezeTimeline is active on the last-sent config, keep the timestamps
-        // fixed so the Discord timeline does not keep moving on refreshes.
-        val freezePrevious = previousConfig != null && previousConfig.freezeTimeline
-        val sameIdentity = baseData.name == previousConfig?.name &&
+        val preservedStart = if (
+            !forceRefresh &&
+            !timestampsChanged &&
+            previousConfig != null &&
+            baseData.name == previousConfig.name &&
             baseData.details == previousConfig.details &&
-            baseData.state == previousConfig.state
-        val preserveStart = !forceRefresh && previousConfig != null &&
-            previousConfig.timestampsStart.isNotBlank() &&
-            (freezePrevious || (!timestampsChanged && sameIdentity))
-        val preserveStop = !forceRefresh && previousConfig != null &&
-            previousConfig.timestampsStop.isNotBlank() &&
-            (freezePrevious || (!timestampsChanged && sameIdentity))
-        val preservedStart = if (preserveStart) previousConfig.timestampsStart else baseData.timestampsStart
-        val preservedStop = if (preserveStop) previousConfig.timestampsStop else baseData.timestampsStop
-        val data = baseData.copy(timestampsStart = preservedStart, timestampsStop = preservedStop)
+            baseData.state == previousConfig.state &&
+            previousConfig.timestampsStart.isNotBlank()
+        ) {
+            previousConfig.timestampsStart
+        } else {
+            baseData.timestampsStart
+        }
+        val data = baseData.copy(timestampsStart = preservedStart)
         val hasMeaningfulChange = data != previousConfig
 
         if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
@@ -482,15 +478,12 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.setDetails(data.details.ifEmpty { null })
         rpc.setState(data.state.ifEmpty { null })
 
-        // App ID and timestamps are per-instance overrides stored in this config, not in
-        // global Manual RPC preferences. Reading the shared keys made every custom clone
-        // inherit whatever the built-in instance (or another clone) last saved.
-        if (data.useCustomAppId) {
-            data.applicationId.takeIf { it.isNotBlank() }?.let { customAppId ->
+        if (Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]) {
+            Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].takeIf { it.isNotBlank() }?.let { customAppId ->
                 rpc.setApplicationId(customAppId)
             }
         }
-        if (data.enableTimestamps) {
+        if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
             val startOffsetDuration: Duration? = data.timestampsStart.trim().toLongOrNull()
                 ?.takeIf { it > 0L }
                 ?.milliseconds
@@ -502,10 +495,8 @@ class CustomRpcService : Service(), RpcTargetHost {
             startOffsetDuration?.let { rpc.setStartOffsetMs(it.inWholeMilliseconds) }
             endOffsetDuration?.let { rpc.setEndOffsetMs(it.inWholeMilliseconds) }
         }
-        rpc.setButtons(
-            data.button1.ifEmpty { null }, data.button1link.ifEmpty { null },
-            data.button2.ifEmpty { null }, data.button2link.ifEmpty { null },
-        )
+        rpc.setButton1(data.button1.ifEmpty { null }, data.button1link.ifEmpty { null })
+        rpc.setButton2(data.button2.ifEmpty { null }, data.button2link.ifEmpty { null })
 
         val showCover = Prefs[Prefs.CONSOLE_RPC_SHOW_COVER_ART, true] &&
             !Prefs[Prefs.RPC_HIDE_COVER_ART, false]
@@ -529,12 +520,6 @@ class CustomRpcService : Service(), RpcTargetHost {
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
-        rpc.setButtons(
-            Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].takeIf { it.isNotBlank() },
-            Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""].takeIf { it.isNotBlank() },
-            Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].takeIf { it.isNotBlank() },
-            Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""].takeIf { it.isNotBlank() },
-        )
         rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
         lastSentConfigs[instanceId] = data
 
@@ -582,7 +567,19 @@ class CustomRpcService : Service(), RpcTargetHost {
             restartIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val appPendingIntent = appLaunchPendingIntent(instanceNotificationId + 3)
+        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
+        appIntent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+        val appPendingIntent = PendingIntent.getActivity(
+            this@CustomRpcService,
+            instanceNotificationId + 3,
+            appIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         val notification = Notification.Builder(this@CustomRpcService, Constants.CHANNEL_ID_RPC_INSTANCES)
             .setContentTitle(title)

@@ -185,9 +185,7 @@ open class DiscordWebSocketImpl(
 
     private val json = Json {
         ignoreUnknownKeys = true
-        // Discord expects explicit presence fields (type, afk, status). Omitting
-        // defaults produced payloads without `type`, which newer clients discard.
-        encodeDefaults = true
+        encodeDefaults = false
     }
 
     private val scopeJob = SupervisorJob(externalScope?.coroutineContext?.get(Job))

@@ -36,7 +36,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -398,11 +397,6 @@ class MultiRpcManager @Inject constructor(
         scheduleSocketConnect(candidate.socket, instanceId)
     }
 
-    /** Registers a cloned App Detection instance so its service can resolve the session. */
-    fun addAppDetectionInstance(instanceId: String, oauthIndex: Int) {
-        addInstance(SLOT_APP_DETECTION, instanceId, oauthIndex)
-    }
-
     /** Removes and closes a single instance from [slotId] and [customSessions]. */
     fun removeInstance(slotId: String, instanceId: String) {
         val toClose = synchronized(lock) {
@@ -484,20 +478,12 @@ class MultiRpcManager @Inject constructor(
         pinIdentity: Boolean = false,
     ): BuiltSession {
         val resolvedAppId = synchronized(lock) {
-            // In remote (OAuth2/Gateway) modes the application ID MUST be the client
-            // ID that issued this session's token. Discord silently drops activities
-            // whose application_id doesn't match the authenticated client. The old
-            // round-robin from appIdPool() only worked for the first instance (Media),
-            // which is why Manual, Custom and App Detection never appeared.
-            // Local IPC still needs distinct IDs so multiple cards can coexist.
-            val appId = explicitAppId?.takeIf { it.isNotBlank() }
-                ?: assignAppIdLocked(instanceId)
+            val appId = explicitAppId?.takeIf { it.isNotBlank() } ?: assignAppIdLocked(instanceId)
             appIdAssignments[instanceId] = appId
             appId
         }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
         val socket = createSocket(credential, instanceId, resolvedAppId)
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val rpc = KizzyRPC(
             token = formattedToken,
             kizzyRepository = kizzyRepository,
@@ -507,7 +493,6 @@ class MultiRpcManager @Inject constructor(
             pinnedToken = if (pinIdentity) formattedToken else null,
             pinnedApplicationId = if (pinIdentity) resolvedAppId.takeIf { it.isNotBlank() } else null,
             instanceId = instanceId,
-            connectionMethod = connectionMethod,
         )
         return BuiltSession(rpc = rpc, socket = socket)
     }
@@ -516,36 +501,15 @@ class MultiRpcManager @Inject constructor(
         if (socket.isWebSocketConnected()) return
         connectJobs[instanceId]?.cancel()
         connectJobs[instanceId] = launch {
-            // For local IPC, Discord app controls the connection. If Discord isn't running
-            // or IPC isn't enabled, repeated retries just spam logs. Try once and let the
-            // presence sender handle retries on its own cadence.
-            val maxRetries = if (socket is LocalDiscordWebSocket) 1 else 3
-            var retryCount = 0
-            while (retryCount < maxRetries) {
-                try {
-                    socket.connect()
-                    return@launch
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    retryCount++
-                    if (retryCount < maxRetries) {
-                        val delayMs = if (socket is LocalDiscordWebSocket) 5_000L else (retryCount * 1000L).coerceAtMost(10_000L)
-                        if (socket !is LocalDiscordWebSocket) {
-                            logger.w(
-                                "MultiRpcManager",
-                                "Socket connect failed for $instanceId (attempt $retryCount/$maxRetries): ${e.message}. Retrying in ${delayMs}ms...",
-                            )
-                        }
-                        delay(delayMs)
-                    } else {
-                        if (socket !is LocalDiscordWebSocket) {
-                            logger.w("MultiRpcManager", "Failed to connect socket for $instanceId after $maxRetries attempts: ${e.message}")
-                        }
-                    }
-                }
+            try {
+                socket.connect()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w("MultiRpcManager", "Failed to connect socket for $instanceId: ${e.message}")
+            } finally {
+                connectJobs.remove(instanceId)
             }
-            connectJobs.remove(instanceId)
         }
     }
 
@@ -617,8 +581,9 @@ class MultiRpcManager @Inject constructor(
     }
 
     private fun isLocalMode(): Boolean =
-        Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC) ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
+        !BuildConfig.ENABLE_GATEWAY_RPC ||
+                Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+                Prefs.RPC_CONNECTION_METHOD_LOCAL
 
     /**
      * Resolves the active credential for the current connection mode.
@@ -644,25 +609,20 @@ class MultiRpcManager @Inject constructor(
         }
 
         // Fallback to main token (OAuth2 / legacy) for non-local modes.
-        // Use the client ID that actually issued the stored token; a hardcoded
-        // default produces a token/appId mismatch and Discord drops the activity.
         val token = mainToken()
-        val resolvedClientId = Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, ""]
-            .takeIf { it.isNotBlank() } ?: DEFAULT_OAUTH_APP_ID_1
         return OAuthAppCredential(
             index = 1,
             token = token,
-            appId = resolvedClientId,
+            appId = DEFAULT_OAUTH_APP_ID_1,
         ).takeIf { it.token.isNotBlank() }
     }
 
     private fun resolveLocalAppId(): String = appIdPool().firstOrNull() ?: ""
 
-    private fun mainToken(): String = listOf(
-        Prefs.TOKEN,
-        Prefs.GATEWAY_USER_TOKEN,
-        Prefs.DISCORD_OAUTH2_ACCESS_TOKEN,
-    ).firstNotNullOfOrNull { key -> Prefs[key, ""].takeIf { it.isNotBlank() } }.orEmpty()
+    private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
+        .takeIf { it.isNotBlank() }
+        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
+        ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
 
     private fun appIdPool(): List<String> = (
             Prefs.getConfiguredOAuthApps().map { it.appId } +
@@ -728,7 +688,7 @@ class MultiRpcManager @Inject constructor(
 
         val token = Prefs.formatIdentifyToken(credential.token)
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM]
+        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM] ?: DEFAULT_PLATFORM
 
         val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
             val (browser, os, _) = PlatformIcons.spoofIdentifyProperties(platformValue)
