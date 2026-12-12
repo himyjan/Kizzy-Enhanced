@@ -1,7 +1,7 @@
 package com.himyjan.kizzy.data.get_current_data.media
 
 import com.himyjan.kizzy.data.rpc.RpcImage
-import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
+import com.himyjan.kizzy.data.utils.resolveMaxSoundCloudUrl
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -91,52 +91,49 @@ class SoundCloudArtworkResolver @Inject constructor(
             return SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
         }
 
-        val normalizedQuery = listOf(cleanArtist, cleanTitle)
-            .filter { it.isNotEmpty() }
-            .joinToString(" ")
-            .replace(Regex("\\s+"), " ")
-            .lowercase(Locale.ROOT)
-        val cacheKey = "sc:$normalizedQuery"
-
+        val queries = buildCandidateQueries(title = cleanTitle, artist = cleanArtist)
+        val primaryQuery = queries.first()
+        val cacheKey = "sc:$primaryQuery"
         val now = System.currentTimeMillis()
+
         cache[cacheKey]?.let { entry ->
             if (entry.expiresAtMs > now) return entry.data
             cache.remove(cacheKey, entry)
         }
 
-        // Join an already running lookup for the exact same normalized query.
         inFlight[cacheKey]?.let { return it.await() }
 
         val created = ioScope.async {
             try {
-                val resolved = fetchAndExtract(normalizedQuery)
-                val hasHit = resolved.trackUrl != null || resolved.artworkImage != null
-                val ttl = if (hasHit) POSITIVE_TTL_MS else NEGATIVE_TTL_MS
+                var resolved = SoundCloudResolvedMedia(null, null, null)
+                for (q in queries) {
+                    val c = fetchAndExtract(q)
+                    if (c.artworkImage != null) {
+                        resolved = c
+                        break
+                    }
+                    if (resolved.trackUrl == null && c.trackUrl != null) {
+                        resolved = c
+                    }
+                }
+                val ttl = if (resolved.trackUrl != null || resolved.artworkImage != null) {
+                    POSITIVE_TTL_MS
+                } else {
+                    NEGATIVE_TTL_MS
+                }
                 withContext(NonCancellable) {
-                    putEntry(
-                        key = cacheKey,
-                        entry = CachedSoundCloudResult(
-                            data = resolved,
-                            expiresAtMs = System.currentTimeMillis() + ttl,
-                        ),
-                    )
+                    putEntry(cacheKey, CachedSoundCloudResult(resolved, System.currentTimeMillis() + ttl))
                 }
                 resolved
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
-                logger.d(TAG, "SoundCloud lookup failed for '$normalizedQuery': ${t.message}")
-                val fallback = SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
+                logger.d(TAG, "SoundCloud lookup failed for $primaryQuery: ${t.message}")
+                val fb = SoundCloudResolvedMedia(null, null, null)
                 withContext(NonCancellable) {
-                    putEntry(
-                        key = cacheKey,
-                        entry = CachedSoundCloudResult(
-                            data = fallback,
-                            expiresAtMs = System.currentTimeMillis() + NEGATIVE_TTL_MS,
-                        ),
-                    )
+                    putEntry(cacheKey, CachedSoundCloudResult(fb, System.currentTimeMillis() + NEGATIVE_TTL_MS))
                 }
-                fallback
+                fb
             } finally {
                 withContext(NonCancellable) {
                     inFlight.remove(cacheKey)
@@ -144,7 +141,6 @@ class SoundCloudArtworkResolver @Inject constructor(
             }
         }
 
-        // Atomic winner claim: cancel our duplicate Deferred if another caller registered first.
         val winner = inFlight.putIfAbsent(cacheKey, created)
         return if (winner != null) {
             created.cancel()
@@ -154,51 +150,66 @@ class SoundCloudArtworkResolver @Inject constructor(
         }
     }
 
-    private suspend fun fetchAndExtract(normalizedQuery: String): SoundCloudResolvedMedia {
-        val encoded = URLEncoder.encode(normalizedQuery, StandardCharsets.UTF_8.name())
-        val searchUrl = "https://soundcloud.com/search/sounds?q=$encoded"
+    private fun buildCandidateQueries(title: String, artist: String): List<String> {
+        fun norm(s: String) = s.replace(Regex("""\s+"""), " ").trim().lowercase(Locale.ROOT)
+        val c = norm(listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" "))
+        val t = norm(title)
+        val sim = norm(
+            title
+                .replace(Regex("""[\(\[^\)\]]*[\)\]]"""), " ")
+                .replace(Regex("""\b[A-Z]{2,6}$"""), "")
+                .replace(Regex("""[&,/|]+"""), " ")
+        )
+        return listOf(c, t, sim)
+            .map { it.replace(Regex("""\s+"""), " ").trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
 
-        val html = try {
-            withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
-                val response = httpClient.get(searchUrl) {
-                    headers {
-                        append("User-Agent", DESKTOP_USER_AGENT)
-                        append("Accept-Language", "en-US,en;q=0.9")
-                    }
+    private suspend fun fetchHtml(url: String): String? = try {
+        withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
+            val r = httpClient.get(url) {
+                headers {
+                    append("User-Agent", DESKTOP_USER_AGENT)
+                    append("Accept-Language", "en-US,en;q=0.9")
                 }
-                if (response.status.value in 200..299) response.bodyAsText() else null
             }
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (_: Throwable) {
-            null
-        } ?: return SoundCloudResolvedMedia(trackUrl = null, artistUrl = null, artworkImage = null)
-
-        val trackMatch = TRACK_URL_REGEX.findAll(html).firstOrNull { match ->
-            val userSlug = match.groupValues.getOrNull(1)?.lowercase(Locale.ROOT).orEmpty()
-            val trackSlug = match.groupValues.getOrNull(2)?.lowercase(Locale.ROOT).orEmpty()
-            userSlug.isNotBlank() &&
-                trackSlug.isNotBlank() &&
-                userSlug !in RESERVED_FIRST_SEGMENTS
+            if (r.status.value in 200..299) r.bodyAsText() else null
         }
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Throwable) {
+        null
+    }
 
-        val userSlug = trackMatch?.groupValues?.getOrNull(1)
-        val trackSlug = trackMatch?.groupValues?.getOrNull(2)
+    private suspend fun fetchAndExtract(normalizedQuery: String): SoundCloudResolvedMedia {
+        val html = fetchHtml(
+            "https://soundcloud.com/search/sounds?q=" +
+                URLEncoder.encode(normalizedQuery, StandardCharsets.UTF_8.name())
+        ) ?: return SoundCloudResolvedMedia(null, null, null)
+
+        val m = TRACK_URL_REGEX.findAll(html).firstOrNull { u ->
+            val s1 = u.groupValues.getOrNull(1)?.lowercase(Locale.ROOT).orEmpty()
+            val s2 = u.groupValues.getOrNull(2)?.lowercase(Locale.ROOT).orEmpty()
+            s1.isNotBlank() && s2.isNotBlank() && s1 !in RESERVED_FIRST_SEGMENTS
+        }
+        val userSlug = m?.groupValues?.getOrNull(1)
+        val trackSlug = m?.groupValues?.getOrNull(2)
         val artistUrl = userSlug?.let { "https://soundcloud.com/$it" }
         val trackUrl = if (userSlug != null && trackSlug != null) {
             "https://soundcloud.com/$userSlug/$trackSlug"
         } else {
             null
         }
-
-        val rawArtwork = extractArtworkUrl(html)
-        val maxResArtwork = rawArtwork?.toMaxResolutionUrl(httpClient) ?: rawArtwork
-        val artworkImage = maxResArtwork?.takeIf { it.isNotBlank() }?.let { RpcImage.ExternalImage(it) }
-
+        var raw = extractArtworkUrl(html)
+            ?: trackUrl?.let { fetchHtml(it)?.let(::extractArtworkUrl) }
+            ?: artistUrl?.let { fetchHtml(it)?.let(::extractArtworkUrl) }
+        val filteredRaw = raw?.takeIf { c -> !c.contains("/images/", ignoreCase = true) && !c.contains("/assets/", ignoreCase = true) && !c.contains("sc-icons", ignoreCase = true) }
+        val maxRes = filteredRaw?.resolveMaxSoundCloudUrl(httpClient)?.takeIf { it.isNotBlank() }
         return SoundCloudResolvedMedia(
             trackUrl = trackUrl,
             artistUrl = artistUrl,
-            artworkImage = artworkImage,
+            artworkImage = maxRes?.takeIf { it.isNotBlank() }?.let(RpcImage::ExternalImage),
         )
     }
 

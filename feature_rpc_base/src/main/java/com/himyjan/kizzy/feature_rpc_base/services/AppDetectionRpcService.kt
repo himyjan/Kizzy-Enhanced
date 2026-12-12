@@ -141,16 +141,6 @@ class AppDetectionRpcService : Service() {
                 activeNotificationId = requestedNotificationId
                 startForegroundNotification(activeNotificationId)
 
-                // A clone's session only exists after it has been registered with the
-                // manager. Register first, otherwise customSession() returns null and
-                // the detection loop never has anything to send.
-                if (instanceId != DEFAULT_INSTANCE_ID) {
-                    multiRpc.addAppDetectionInstance(
-                        instanceId = instanceId,
-                        oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1),
-                    )
-                }
-
                 serviceScope.launch {
                     stateMutex.withLock {
                         currentInstanceId = instanceId
@@ -505,10 +495,6 @@ class AppDetectionRpcService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText("App detection RPC active")
             .setSmallIcon(R.drawable.ic_app_detection)
-            // Tapping the notification body must open Kizzy (same behaviour as the
-            // Media/Custom RPC notifications). Without a content intent Android has
-            // nothing to launch and the tap is simply ignored.
-            .setContentIntent(appLaunchPendingIntent())
             .addAction(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Notification.Action.Builder(

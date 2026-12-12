@@ -403,7 +403,7 @@ class UserViewModel @Inject constructor(
         // Manual/Custom/Media services cache their KizzyRPC instance from before the
         // switch; rebuild them so their next presence update goes over the new
         // Local IPC session instead of the stale OAuth2/Gateway socket.
-        rpcManager.restartActiveRpcServices()
+        rpcManager.restoreActiveRpc()
 
         val localUser = (session.socket as? com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket)
             ?.currentUser

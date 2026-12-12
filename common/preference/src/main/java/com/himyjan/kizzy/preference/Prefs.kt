@@ -486,17 +486,6 @@ object Prefs {
         set(LAST_UPDATE_CHECK_MILLIS, millis)
     }
 
-    /** Returns the epoch timestamp (ms) of the last OTA update check (separate from
-     * [LAST_UPDATE_CHECK_MILLIS] so the OTA repository's cooldown isn't poisoned by the
-     * settings-screen release check, which caches a GitHub Release with incompatible APK data).
-     */
-    fun getLastOtaCheckMillis(): Long = get(LAST_OTA_CHECK_MILLIS, 0L)
-
-    /** Persists the epoch timestamp (ms) of the last OTA update check. */
-    fun saveLastOtaCheckMillis(millis: Long) {
-        set(LAST_OTA_CHECK_MILLIS, millis)
-    }
-
     /** Deletes cached saved image and artwork entries once every 24 hours. */
     fun checkAndAutoDeleteSavedImages() {
         val oneDayMs = 24.hours.inWholeMilliseconds
@@ -533,8 +522,6 @@ object Prefs {
     const val CONSOLE_RPC_BUTTON2_URL = "console_rpc_button2_url"
     const val CONSOLE_RPC_PRESET = "console_rpc_preset"
     const val CONSOLE_RPC_PRESETS = "console_rpc_presets"
-    const val CONSOLE_RPC_GAMES_IMPORTED = "console_rpc_games_imported"
-    const val CONSOLE_RPC_SELECTED_GAME_TITLE = "console_rpc_selected_game_title"
     const val LANGUAGE = "language"
     const val ENABLED_APPS = "enabled_apps"
     const val ENABLED_MEDIA_APPS = "enabled_media_apps"
@@ -547,7 +534,6 @@ object Prefs {
     const val MEDIA_RPC_ENABLE_TIMESTAMPS = "enable_timestamps"
     const val MEDIA_RPC_HIDE_ON_PAUSE = "hide_on_pause"
     const val MEDIA_RPC_SHOW_PLAYBACK_STATE = "show_playback_state"
-    const val MEDIA_RPC_SHOW_LYRICS = "media_rpc_show_lyrics"
     const val MEDIA_RPC_SHOW_SONG_AS_TITLE = "show_song_as_title"
     const val MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS = "show_app_name_in_details"
     const val MEDIA_RPC_MEDIA_BUTTON = "media_rpc_media_button"
@@ -576,6 +562,20 @@ object Prefs {
     /** True after a successful local Discord IPC login; keeps the UI logged in without a token. */
     const val LOCAL_DISCORD_LOGGED_IN = "local_discord_logged_in"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID = "discord_oauth2_client_id"
+    const val LAST_OTA_CHECK_MILLIS = "last_ota_check_millis"
+        const val RPC_DEFAULT_BUTTON1_LABEL = "rpc_default_button1_label"
+        const val RPC_DEFAULT_BUTTON2_LABEL = "rpc_default_button2_label"
+        const val RPC_DEFAULT_BUTTON1_URL = "rpc_default_button1_url"
+        const val RPC_DEFAULT_BUTTON2_URL = "rpc_default_button2_url"
+        const val MEDIA_RPC_SHOW_LYRICS = "media_rpc_show_lyrics"
+        const val MANUAL_RPC_SHOW_LYRICS = "manual_rpc_show_lyrics"
+    const val USE_CUSTOM_THREE_COLORS = "use_custom_three_colors"
+    const val CUSTOM_PRIMARY_COLOR = "custom_primary_color"
+    const val CUSTOM_SECONDARY_COLOR = "custom_secondary_color"
+    const val CUSTOM_TERTIARY_COLOR = "custom_tertiary_color"
+    const val CUSTOM_FONT_PATH = "custom_font_path"
+    const val THEME_BACKGROUND_IMAGE_PATH = "theme_background_image_path"
+    const val THEME_BACKGROUND_ALPHA = "theme_background_alpha"
     const val DISCORD_OAUTH2_ACCESS_TOKEN = "discord_oauth_access_token"
     const val DISCORD_OAUTH2_REFRESH_TOKEN = "discord_oauth_refresh_token"
     const val DISCORD_OAUTH2_EXPIRES_AT = "discord_oauth_expires_at"
@@ -617,12 +617,6 @@ object Prefs {
     const val LISTENBRAINZ_SHOW_PARTY_MAX = "listenbrainz_show_party_max"
     const val USE_RPC_BUTTONS = "use_saved_rpc_buttons"
     const val RPC_BUTTONS_DATA = "saved_rpc_buttons_data"
-    /** Default RPC button 1 label/url applied when an RPC has no buttons of its own. */
-    const val RPC_DEFAULT_BUTTON1_LABEL = "rpc_default_button1_label"
-    const val RPC_DEFAULT_BUTTON1_URL = "rpc_default_button1_url"
-    /** Default RPC button 2 label/url applied when an RPC has no buttons of its own. */
-    const val RPC_DEFAULT_BUTTON2_LABEL = "rpc_default_button2_label"
-    const val RPC_DEFAULT_BUTTON2_URL = "rpc_default_button2_url"
     const val RPC_USE_LOW_RES_ICON = "use_low_res_app_icons"
     const val CONFIGS_DIRECTORY = "configs_directory"
     const val USE_IMGUR = "use_imgur"
@@ -630,9 +624,6 @@ object Prefs {
     const val SAVED_IMAGES = "saved_images"
     const val SAVED_ARTWORK = "saved_artwork"
     const val LAST_UPDATE_CHECK_MILLIS = "last_update_check_millis"
-    /** Separate cooldown key for [GitHubReleaseUpdateRepository.checkForUpdate] so the OTA
-     * repository's cooldown isn't poisoned by the settings-screen release check. */
-    const val LAST_OTA_CHECK_MILLIS = "last_ota_check_millis"
     const val AUTO_CHECK_UPDATE = "auto_check_update"
     const val RPC_DEFAULT_COVER_ART_LARGE = "rpc_default_cover_art_large"
     const val RPC_DEFAULT_COVER_ART_SMALL = "rpc_default_cover_art_small"
@@ -650,16 +641,6 @@ object Prefs {
     const val THEME_COLOR = "theme_color"
     const val THEME_STYLE = "theme_style"
     const val CUSTOM_THEME_COLOR = "custom_theme_color"
-    // Canonical appearance state: persisted transparent background image + opacity.
-    const val THEME_BACKGROUND_IMAGE_PATH = "theme_background_image_path"
-    const val THEME_BACKGROUND_ALPHA = "theme_background_alpha"
-    // Three custom Material 3 role colors (auto-saved on every change).
-    const val USE_CUSTOM_THREE_COLORS = "use_custom_three_colors"
-    const val CUSTOM_PRIMARY_COLOR = "custom_primary_color"
-    const val CUSTOM_SECONDARY_COLOR = "custom_secondary_color"
-    const val CUSTOM_TERTIARY_COLOR = "custom_tertiary_color"
-    // User-picked .ttf/.otf copied into app-private storage; auto-saved.
-    const val CUSTOM_FONT_PATH = "custom_font_path"
     const val IS_FIRST_LAUNCHED = "is_first_launched"
     const val CUSTOM_ACTIVITY_TYPE = "custom_activity_type"
     const val SHOW_LOGS_IN_COMPACT_MODE = "logs_compact_mode"
@@ -724,7 +705,6 @@ object Prefs {
     const val MANUAL_RPC_SHOW_APP_ICON = "manual_rpc_show_app_icon"
     const val MANUAL_RPC_SHOW_CHANNEL_ICON = "manual_rpc_show_channel_icon"
     const val MANUAL_RPC_SHOW_PLAYBACK_STATE = "manual_rpc_show_playback_state"
-    const val MANUAL_RPC_SHOW_LYRICS = "manual_rpc_show_lyrics"
     const val MANUAL_RPC_SHOW_ARTIST_NAME = "manual_rpc_show_artist_name"
     const val MANUAL_RPC_SHOW_ALBUM_NAME = "manual_rpc_show_album_name"
     const val MANUAL_RPC_ENABLE_TIMESTAMPS = "manual_rpc_enable_timestamps"
@@ -1107,25 +1087,6 @@ object Prefs {
         }
     }
 
-    /**
-     * The transport actually used for presence. The stored [RPC_CONNECTION_METHOD]
-     * defaults to OAuth2 in every flavor, but it cannot be honored when the build
-     * disables Gateway RPC or when the user has no Discord credential at all — in
-     * those cases the installed Discord app is the only way to deliver presence.
-     * All presence/token checks must use this value instead of the raw preference.
-     */
-    fun effectiveConnectionMethod(gatewayRpcEnabled: Boolean): String {
-        val stored = get(RPC_CONNECTION_METHOD, RPC_CONNECTION_METHOD_OAUTH2)
-        if (!gatewayRpcEnabled || stored == RPC_CONNECTION_METHOD_LOCAL) {
-            return RPC_CONNECTION_METHOD_LOCAL
-        }
-        val hasCredential = getConfiguredOAuthApps().isNotEmpty() ||
-            get(GATEWAY_USER_TOKEN, "").isNotBlank() ||
-            get(TOKEN, "").isNotBlank() ||
-            get(DISCORD_OAUTH2_ACCESS_TOKEN, "").isNotBlank()
-        return if (hasCredential) stored else RPC_CONNECTION_METHOD_LOCAL
-    }
-
     /** Formats [token] for Discord authorization based on token format and connection method. */
     fun formatIdentifyToken(token: String): String {
         val trimmed = token.trim()
@@ -1182,4 +1143,8 @@ object Prefs {
         val key = scopedKey(ENABLED_EXPERIMENTAL_APPS, instanceId)
         set(key, json.encodeToString(packages.distinct()))
     }
+
+    fun getLastOtaCheckMillis(): Long = get(LAST_OTA_CHECK_MILLIS, 0L)
+
+    fun saveLastOtaCheckMillis(value: Long) { set(LAST_OTA_CHECK_MILLIS, value) }
 }

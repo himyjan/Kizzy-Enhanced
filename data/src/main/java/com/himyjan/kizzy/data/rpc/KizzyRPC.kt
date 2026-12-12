@@ -12,8 +12,6 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.media.session.PlaybackState
-import com.himyjan.kizzy.data.BuildConfig
-import com.himyjan.kizzy.data.utils.isValidAttachmentAssetKey
 import com.himyjan.kizzy.data.utils.isValidDiscordExternalAssetKey
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -49,12 +47,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Stable party id used for the size-only party indicator. No join secret is sent,
- * so Discord renders the "current / max" count but not an "Ask to Join" button.
- */
-private const val PARTY_ID = "kizzy"
-
-/**
  * Log tag for a Discord socket, named after the active transport so the log
  * page shows e.g. `LocalDiscordAppRPC[media_rpc]` instead of always `OAuth2RPC`.
  */
@@ -77,36 +69,23 @@ private suspend fun RpcImage?.resolveAssetKey(repository: KizzyRepository): Stri
 
 /**
  * Normalizes asset strings for presence payloads.
- *
- * Discord Rich Presence does NOT accept raw `http(s)://` image URLs — they render as
- * a '?' placeholder. Only Discord asset keys (`mp:external/...`, `mp:attachments/...`,
- * `app-assets/...`) are valid. Raw URLs must be resolved to an `mp:` key by
- * [RpcImage.resolveImage] before reaching this gate; any raw URL here is rejected so
- * a broken reference is never sent to Discord.
+ * Remote `http(s)://` URLs pass straight through without uploading.
  */
 internal fun String.safeDiscordAsset(): String? {
     val trimmed = trim()
     if (trimmed.isEmpty()) return null
 
     return when {
-        // Raw URLs are not valid presence assets — reject instead of sending '?' images.
         trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("http://", ignoreCase = true) -> null
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
 
-        // Discord attachment keys require their CDN signature query params
-        // (ex=, is=, hm=) to resolve the asset — keep them intact, but still
-        // validate the channel/attachment path so malformed keys are dropped.
-        trimmed.startsWith("mp:attachments/", ignoreCase = true) ->
-            trimmed.takeIf(::isValidAttachmentAssetKey)
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
 
         // Discord's canonical external key embeds the source URL
         // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.
         // Validate the asset ID instead of rejecting any key with an embedded URL.
         trimmed.startsWith("mp:external/", ignoreCase = true) ->
             trimmed.takeIf { isValidDiscordExternalAssetKey(it) }
-
-        // Built-in media state icons (play/pause/stop) use app-owned asset keys.
-        trimmed.startsWith("app-assets/", ignoreCase = true) -> trimmed
 
         else -> {
             if (trimmed.length >= 4 && trimmed.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
@@ -130,10 +109,9 @@ class KizzyRPC @Inject constructor(
     private val pinnedToken: String? = null,
     private val pinnedApplicationId: String? = null,
     private val instanceId: String? = null,
-    private val connectionMethod: String? = null,
 ) {
 
-    private val logTag = socketLogTag(instanceId ?: "", connectionMethod)
+    private val logTag = if (!instanceId.isNullOrBlank()) "KizzyRPC[$instanceId]" else "KizzyRPC"
 
     private val rpcScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val presenceSendMutex = Mutex()
@@ -216,7 +194,7 @@ class KizzyRPC @Inject constructor(
         val platformValue = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM]
             .trim()
             .ifEmpty { DEFAULT_PLATFORM }
-        val connectionMethod = Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC)
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
 
         // Spoofed identity fields apply only when using the raw Gateway connection method.
         if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY && ws != null) {
@@ -247,19 +225,7 @@ class KizzyRPC @Inject constructor(
 
     private fun browserOrDefault(browser: String): String = browser
 
-    /**
-     * The stored connection-method preference defaults to OAuth2 even in Play builds,
-     * but Play builds cannot open a Gateway socket. The effective transport there is
-     * local IPC, which needs no token. Every token-related check must use this value
-     * instead of reading the raw preference, otherwise play-flavor sessions are
-     * rejected as "invalid token" before a single presence is sent.
-     */
-    private fun isLocalTransport(): Boolean =
-        Prefs.effectiveConnectionMethod(BuildConfig.ENABLE_GATEWAY_RPC) ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
-
     private fun resolvePrefsToken(): String {
-        if (isLocalTransport()) return ""
         val accountToken = Prefs[Prefs.TOKEN, ""]
         val gatewayToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
         val oauthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
@@ -420,7 +386,11 @@ class KizzyRPC @Inject constructor(
     /** Underlying transport, exposed so callers can inspect local-IPC identity. */
     val socket: DiscordWebSocket get() = discordWebSocket
 
-    private fun isUserTokenValid(): Boolean = isLocalTransport() || token.isNotBlank()
+    private fun isUserTokenValid(): Boolean {
+        val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_LOCAL
+        return isLocal || token.isNotBlank()
+    }
 
     fun isOAuth2TokenAvailable(): Boolean =
         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty()
@@ -431,27 +401,10 @@ class KizzyRPC @Inject constructor(
 
     fun setState(state: String?): KizzyRPC = apply { this.state = state }
 
-    /**
-     * Builds the party payload for a presence.
-     *
-     * Discord only renders a party when BOTH sizes are valid, so anything else maps to
-     * null. Returning null (instead of leaving the previous value untouched) is important:
-     * [KizzyRPC] instances are reused across presence sends, so without an explicit clear
-     * a config with no party would keep showing the party from the config before it.
-     */
-    private fun resolveParty(current: Int?, max: Int?): Party? =
-        if (current != null && max != null && current >= 0 && max >= current) {
-            Party(id = PARTY_ID, size = arrayOf(current, max))
-        } else {
-            null
-        }
-
-    /**
-     * Sets or clears the party size indicator for this RPC session.
-     * Pass null for missing/invalid values to clear any party left by a previous send.
-     */
     fun setPartySize(current: Int?, max: Int?): KizzyRPC = apply {
-        party = resolveParty(current, max)
+        if (current != null && max != null) {
+            this.party = Party(id = "kizzy", size = arrayOf(current, max))
+        }
     }
 
     fun setLargeImage(largeImage: RpcImage?, largeText: String? = null): KizzyRPC = apply {
@@ -489,54 +442,6 @@ class KizzyRPC @Inject constructor(
     fun setButton1(label: String?, url: String?): KizzyRPC = apply { addSanitizedButton(label, url) }
 
     fun setButton2(button2Text: String?, url: String? = null): KizzyRPC = apply { addSanitizedButton(button2Text, url) }
-
-    /**
-     * Atomically replaces all buttons with [button1] and [button2].
-     *
-     * Clears existing buttons first, then adds both valid buttons in a single locked operation.
-     * Use this instead of calling [setButton1] and [setButton2] separately to avoid a window
-     * where only one button exists — which could cause Discord to briefly show 1 button
-     * before correcting to 2 when the second button is added.
-     */
-    fun setButtons(
-        button1Label: String?, button1Url: String?,
-        button2Label: String?, button2Url: String?,
-    ): KizzyRPC = apply {
-        clearButtons()
-        addSanitizedButton(button1Label, button1Url)
-        addSanitizedButton(button2Label, button2Url)
-    }
-
-    /**
-     * Applies default RPC buttons only when no buttons are currently set.
-     *
-     * This lets each RPC service resolve its own buttons first (media link, artist link,
-     * manual buttons, custom RPC config), and fall back to the user-configured defaults
-     * when none exist — e.g. App Detection RPC which may have no RPC link of its own.
-     * Safe to call on every presence update; it's a no-op when buttons already exist.
-     */
-    fun applyDefaultButtons(): KizzyRPC = apply {
-        buttonsLock.withLock {
-            if (buttons.isNotEmpty()) return@withLock
-            val b1Label = Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].takeIf { it.isNotBlank() }
-            val b1Url = Prefs[Prefs.RPC_DEFAULT_BUTTON1_URL, ""].takeIf { it.isNotBlank() }
-            val b2Label = Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].takeIf { it.isNotBlank() }
-            val b2Url = Prefs[Prefs.RPC_DEFAULT_BUTTON2_URL, ""].takeIf { it.isNotBlank() }
-            if (b1Label == null && b2Label == null) return@withLock
-            buttons.clear()
-            addSanitizedButtonUnsafe(b1Label, b1Url)
-            addSanitizedButtonUnsafe(b2Label, b2Url)
-        }
-    }
-
-    /** Like [addSanitizedButton] but assumes the caller already holds [buttonsLock]. */
-    private fun addSanitizedButtonUnsafe(rawLabel: String?, rawUrl: String?) {
-        val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
-        val cleanUrl = sanitizeButtonUrl(rawUrl) ?: return
-        if (buttons.size < MAX_BUTTONS) {
-            buttons.add(ActivityButton(label = cleanLabel, url = cleanUrl))
-        }
-    }
 
     private fun addSanitizedButton(rawLabel: String?, rawUrl: String?) {
         val cleanLabel = sanitizeButtonLabel(rawLabel) ?: return
@@ -587,14 +492,8 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    /**
-     * Discord's Gateway PRESENCE_UPDATE (op 3) requires a non-null status string.
-     * Sending `status: null` makes Discord silently discard the whole activity.
-     */
-    private fun effectiveStatus(explicit: String?): String =
-        explicit?.takeIf { it.isNotBlank() }
-            ?: status?.takeIf { it.isNotBlank() }
-            ?: "online"
+    private fun effectiveStatus(explicit: String?): String? =
+        explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() }
 
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
         val effectiveName = activityName?.takeIf { it.isNotBlank() }
@@ -677,10 +576,7 @@ class KizzyRPC @Inject constructor(
         } else {
             isConnected = false
             connectionFailures++
-            // Only log for gateway connections; local IPC usually connects quickly and log spam is annoying.
-            if (discordWebSocket !is LocalDiscordWebSocket) {
-                logger.w(logTag, "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
-            }
+            logger.w(logTag, "WebSocket not connected after ${timeoutMs}ms (failures: $connectionFailures)")
             false
         }
     }
@@ -696,38 +592,31 @@ class KizzyRPC @Inject constructor(
             return
         }
 
-        val isLocal = discordWebSocket is LocalDiscordWebSocket
+        if (discordWebSocket.isWebSocketConnected()) {
+            logger.d(logTag, "WebSocket already connected; sending presence on existing connection")
+            val sent = presenceSendMutex.withLock {
+                discordWebSocket.sendActivity(targetPresence)
+            }
+            if (sent) {
+                lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            }
+            if (!forceRefresh) return
+        }
 
-        // For local IPC, socket connection is managed by MultiRpcManager.scheduleSocketConnect.
-        // Don't block here trying to connect/reconnect; just send and let the manager handle reconnects.
+        if (!discordWebSocket.isWebSocketConnected()) {
+            discordWebSocket.connect()
+            if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
+                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
+                if (warmupMs > 0L) delay(warmupMs)
+            }
+        }
+
         val sent = presenceSendMutex.withLock {
             discordWebSocket.sendActivity(targetPresence)
         }
         if (sent) {
             lastSuccessfulSendTimeMs = System.currentTimeMillis()
-            return
         }
-
-        // Gateway-only: attempt connect + retry once. Local IPC is handled by the manager.
-        if (!isLocal && !discordWebSocket.isWebSocketConnected()) {
-            logger.d(logTag, "WebSocket not connected; attempting connect")
-            discordWebSocket.connect()
-            if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                val warmupMs = POST_CONNECT_DELAY_MS
-                if (warmupMs > 0L) delay(warmupMs)
-                val sentRetry = presenceSendMutex.withLock {
-                    discordWebSocket.sendActivity(targetPresence)
-                }
-                if (sentRetry) {
-                    lastSuccessfulSendTimeMs = System.currentTimeMillis()
-                    return
-                }
-            }
-            logger.w(logTag, "Presence send failed after connect attempt")
-        }
-
-        // Local IPC: send failed but we won't block here. The socket may not be READY yet
-        // (Discord app not running, or IPC not initialized). Don't spam logs or block.
     }
 
     suspend fun updateRPC(
@@ -749,9 +638,9 @@ class KizzyRPC @Inject constructor(
             null
         }
 
-        // Always assign, even when the incoming config has no party. updateRPC reuses this
-        // instance, so an explicit null clears a party from a previous presence.
-        party = resolveParty(commonRpc.partyCurrentSize, commonRpc.partyMaxSize)
+        if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
+            party = Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
+        }
 
         val presenceName = commonRpc.name.takeIf { it.isNotBlank() }
             ?: commonRpc.appName.takeIf { it.isNotBlank() }
@@ -771,20 +660,15 @@ class KizzyRPC @Inject constructor(
 
         val wasConnected = discordWebSocket.isWebSocketConnected()
         if (!wasConnected) {
-            // Local IPC sockets are created and reconnected by MultiRpcManager. Calling
-            // connect() here on a closed LocalDiscordRpcClient throws LocalRpcException,
-            // which escaped this suspend function and killed the whole app process from
-            // a media callback (Manual RPC presence then disappeared). Only the Gateway
-            // transport may connect from here, and even that must not crash the caller.
-            if (discordWebSocket !is LocalDiscordWebSocket) {
-                runCatching { discordWebSocket.connect() }
-                    .onFailure { logger.w(logTag, "WebSocket connect failed: ${it.message}") }
-                if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
-                    logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
-                } else {
-                    logger.d(logTag, "WebSocket connected after waiting")
-                    delay(POST_CONNECT_DELAY_MS)
-                }
+            discordWebSocket.connect()
+            if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
+                logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
+            } else {
+                logger.d(logTag, "WebSocket connected after waiting")
+                // Local IPC is READY immediately after the Binder handshake; the 2s
+                // Gateway settle delay only wastes time there.
+                val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
+                if (warmupMs > 0L) delay(warmupMs)
             }
 
             presenceSendMutex.withLock {

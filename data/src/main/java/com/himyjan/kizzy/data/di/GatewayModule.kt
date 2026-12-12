@@ -50,18 +50,16 @@ object GatewayModule {
         logger: Logger,
         @ApplicationContext context: Context,
     ): DiscordWebSocket {
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
 
         // Play builds disable Gateway WebSocket connections (ENABLE_GATEWAY_RPC=false) and
         // always use local binder IPC; non-Play builds also honor explicit Local IPC selection.
-        if (!BuildConfig.ENABLE_GATEWAY_RPC || connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL) {
             return LocalDiscordWebSocket(
                 context = context,
                 applicationId = resolveLocalApplicationId(),
                 logTag = socketLogTag("primary", Prefs.RPC_CONNECTION_METHOD_LOCAL),
             )
-        }
 
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val token = resolveFormattedToken()
         val profile = buildIdentityProfile(connectionMethod)
 
@@ -149,7 +147,6 @@ object GatewayModule {
         kizzyRepository = kizzyRepository,
         discordWebSocket = discordWebSocket,
         logger = logger,
-        connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2],
     )
 
     @Provides
