@@ -5,9 +5,11 @@ import com.himyjan.kizzy.discord_ipc.ActivityGamePlatform.ANDROID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.entities.presence.Activity as GatewayActivity
@@ -40,11 +42,51 @@ class LocalDiscordWebSocket(
 
     @Volatile
     private var firstActivityPushed = false
+    private var reconnectJob: Job? = null
 
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
             firstActivityPushed = false
+            // Tell the host its last presence was dropped, then re-bind Discord's local
+            // RPC service. Without the re-bind the socket stays DISCONNECTED forever and
+            // every later SET_ACTIVITY is silently dropped ("socket not ready").
             onPresenceDropped?.invoke()
+            scheduleReconnect()
+        }
+    }
+
+    /**
+     * Re-binds Discord's local RPC service with backoff after a disconnect and notifies
+     * the host once READY so the last presence is pushed again. Bounded so a permanently
+     * missing Discord app doesn't retry forever; `close()` cancels the attempt.
+     */
+    private fun scheduleReconnect() {
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            var attempt = 0
+            while (isActive && attempt < MAX_RECONNECT_ATTEMPTS) {
+                attempt++
+                delay(minOf(RECONNECT_BASE_DELAY_MS * attempt, RECONNECT_MAX_DELAY_MS))
+                if (isWebSocketConnected()) return@launch
+                try {
+                    connect()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Discord may not be accepting RPC right now; try again on the next tick.
+                    continue
+                }
+
+                // Wait for the binder READY dispatch before asking the host to re-send.
+                val deadline = System.currentTimeMillis() + RECONNECT_READY_TIMEOUT_MS
+                while (isActive && !isWebSocketConnected() && System.currentTimeMillis() < deadline) {
+                    delay(RECONNECT_POLL_MS)
+                }
+                if (isWebSocketConnected()) {
+                    onPresenceDropped?.invoke()
+                    return@launch
+                }
+            }
         }
     }
 
@@ -94,6 +136,11 @@ class LocalDiscordWebSocket(
         private const val TAG = "LocalDiscordWebSocket"
         private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
         private const val FIRST_ACTIVITY_BOOST_DELAY_MS = 700L
+        private const val MAX_RECONNECT_ATTEMPTS = 12
+        private const val RECONNECT_BASE_DELAY_MS = 1_000L
+        private const val RECONNECT_MAX_DELAY_MS = 10_000L
+        private const val RECONNECT_READY_TIMEOUT_MS = 15_000L
+        private const val RECONNECT_POLL_MS = 250L
     }
 
     override fun isWebSocketConnected(): Boolean =
@@ -106,6 +153,8 @@ class LocalDiscordWebSocket(
 
     override fun close() {
         firstActivityPushed = false
+        reconnectJob?.cancel()
+        reconnectJob = null
         client.removeHandler(handler)
         client.close()
         scope.cancel()
