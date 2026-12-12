@@ -810,16 +810,18 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
-            val showCoverArt = manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true) && !hideCoverArt
-            val showAppIcon = manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false) && !hideCoverArt
+            // An old mutual-exclusivity rule turned cover art off with Show App Icon and
+            // made the app logo replace the track thumbnail. Cover art is primary again.
+            val showCoverArt = (!hideCoverArt) &&
+                (manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true) ||
+                    manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false))
+            val showAppIcon = manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false)
             val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt
             val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true)
 
-            // The app icon is NOT cover art. When cover art is enabled but no artwork
-            // resolved, omit the large image instead of showing the app logo (which
-            // looked like a broken/missing track image on SoundCloud).
             finalLargeImage = when {
                 showCoverArt -> richMediaInfo.coverArt
+                    ?: if (showAppIcon) richMediaInfo.appIcon else null
                 showAppIcon -> richMediaInfo.appIcon
                 else -> null
             }

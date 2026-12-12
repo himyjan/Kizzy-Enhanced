@@ -125,6 +125,13 @@ class ManualRpcViewmodel @AssistedInject constructor(
     val uiState = _uiState.asStateFlow()
 
     init {
+        // Earlier builds switched cover art off when Show App Icon was enabled, which
+        // made the large image show the app logo instead of the track thumbnail. Repair
+        // that saved state: cover art is the primary large image, the icon is a fallback.
+        if (_uiState.value.showAppIcon && !_uiState.value.showCoverArt) {
+            Prefs[key(Prefs.MANUAL_RPC_SHOW_COVER_ART)] = true
+            _uiState.update { it.copy(showCoverArt = true) }
+        }
         loadInstalledApps()
     }
 
@@ -251,12 +258,19 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleShowCoverArt -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_COVER_ART)] = event.enabled
-                _uiState.update { it.copy(showCoverArt = event.enabled) }
+                // Only one image source can own a slot: enabling cover art turns the
+                // app icon off, otherwise the icon never reaches the presence.
+                if (event.enabled) Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                _uiState.update {
+                    it.copy(showCoverArt = event.enabled, showAppIcon = if (event.enabled) false else it.showAppIcon)
+                }
                 restartServiceIfRunning()
             }
 
             is UiEvent.ToggleShowAppIcon -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = event.enabled
+                // Cover art stays on: it is the large image. The app icon is only a
+                // fallback there (or the small thumbnail), so it must not disable it.
                 if (event.enabled) {
                     Prefs[key(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE)] = false
                 }
@@ -283,9 +297,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleShowPlaybackState -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE)] = event.enabled
-                if (event.enabled) {
-                    Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
-                }
+                if (event.enabled) Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
                 _uiState.update {
                     it.copy(
                         showPlaybackState = event.enabled,
@@ -399,7 +411,10 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleShowChannelIcon -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON)] = event.enabled
-                _uiState.update { it.copy(showChannelIcon = event.enabled) }
+                if (event.enabled) Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                _uiState.update {
+                    it.copy(showChannelIcon = event.enabled, showAppIcon = if (event.enabled) false else it.showAppIcon)
+                }
                 restartServiceIfRunning()
             }
 
