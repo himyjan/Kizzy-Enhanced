@@ -1769,10 +1769,17 @@ class MediaRpcService : Service(), RpcTargetHost {
         sessionApplyJob?.cancel()
 
         if (mediaSessions?.isNotEmpty() == true) {
-            val selectedSession = mediaSessions.firstOrNull {
-                it.playbackState?.state == PlaybackState.STATE_PLAYING && it.metadata != null
-            } ?: mediaSessions.firstOrNull { it.metadata != null }
-                ?: mediaSessions.firstOrNull()
+            // Prefer actively playing/buffering/connecting sessions over paused or idle ones.
+            // When multiple sessions are paused/stopped (none actively playing), prefer the
+            // most recently updated one so switching media apps (e.g. Edge -> Spotify) updates
+            // the presence instead of staying pinned to the first session in the list.
+            val sortedSessions = mediaSessions.sortedWith(
+                compareBy<MediaController>(
+                    { it.playbackState?.state == PlaybackState.STATE_PLAYING },
+                    { it.playbackState?.lastPositionUpdateTime ?: 0L },
+                ).reversed()
+            )
+            val selectedSession = sortedSessions.firstOrNull { it.metadata != null }
 
             currentMediaController = selectedSession
             selectedSession?.registerCallback(mediaControllerCallback)
