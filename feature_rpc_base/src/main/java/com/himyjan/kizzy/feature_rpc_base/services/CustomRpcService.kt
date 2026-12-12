@@ -482,12 +482,15 @@ class CustomRpcService : Service(), RpcTargetHost {
         rpc.setDetails(data.details.ifEmpty { null })
         rpc.setState(data.state.ifEmpty { null })
 
-        if (Prefs[Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, false]) {
-            Prefs[Prefs.MANUAL_RPC_APPLICATION_ID, ""].takeIf { it.isNotBlank() }?.let { customAppId ->
+        // App ID and timestamps are per-instance overrides stored in this config, not in
+        // global Manual RPC preferences. Reading the shared keys made every custom clone
+        // inherit whatever the built-in instance (or another clone) last saved.
+        if (data.useCustomAppId) {
+            data.applicationId.takeIf { it.isNotBlank() }?.let { customAppId ->
                 rpc.setApplicationId(customAppId)
             }
         }
-        if (Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) {
+        if (data.enableTimestamps) {
             val startOffsetDuration: Duration? = data.timestampsStart.trim().toLongOrNull()
                 ?.takeIf { it > 0L }
                 ?.milliseconds
@@ -526,6 +529,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
+        rpc.applyDefaultButtons()
         rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
         lastSentConfigs[instanceId] = data
 
