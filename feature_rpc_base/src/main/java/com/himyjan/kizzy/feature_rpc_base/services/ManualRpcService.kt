@@ -67,6 +67,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "ManualRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
@@ -138,6 +139,21 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var isMediaSessionActive = false
     private var lastSentPresenceKey: List<String?>? = null
     private var lastHadPresence: Boolean = false
+
+    /**
+     * Cache for channel-avatar resolution, keyed by the channel URL + media identity.
+     *
+     * [resolveChannelAvatar] is called on every presence tick (~1-3s). Without this cache,
+     * an unchanged song re-runs the avatar lookup each tick — including downloading a
+     * 56KB page for non-YouTube channel URLs (e.g. streetvoice.com/zumi). Cache both
+     * positive results and misses so an unchanged session resolves the avatar once.
+     */
+    private data class CachedChannelAvatar(val url: String?, val timestamp: Long)
+    private val channelAvatarCache = ConcurrentHashMap<String, CachedChannelAvatar>()
+
+    /** Cached avatar is trusted for 10 min; misses expire quickly so retries can succeed. */
+    private val channelAvatarCacheTtlMs = 10L * 60L * 1_000L
+    private val channelAvatarNegativeTtlMs = 30L * 1_000L
     /** Last battery level included in a sent presence, used to debounce {{battery}} template updates. */
     private var lastBatteryLevelForPresence: Int? = null
     /** Last rendered lyric line included in a sent presence, used to debounce {{lyrics}} template updates. */
@@ -352,9 +368,9 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun fetchPlayingMediaWithRetry(): RichMediaMetadata {
-        var richMediaData = withContext(Dispatchers.IO) {
-            getCurrentPlayingMediaAll.invoke()
-        }
+        var richMediaData = runCatching {
+            withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
+        }.getOrNull() ?: RichMediaMetadata()
         var attempt = 1
         while (richMediaData.appName == null && attempt < MAX_MEDIA_RETRY_ATTEMPTS) {
             logger.d(
@@ -362,9 +378,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 "fetchPlayingMediaWithRetry attempt $attempt: appName=${richMediaData.appName}, title=${richMediaData.title}, pkg=${richMediaData.packageName}",
             )
             delay(MEDIA_RETRY_BASE_DELAY * attempt)
-            richMediaData = withContext(Dispatchers.IO) {
-                getCurrentPlayingMediaAll.invoke()
-            }
+            richMediaData = runCatching {
+                withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
+            }.getOrNull() ?: RichMediaMetadata()
             attempt++
         }
         return richMediaData
@@ -918,8 +934,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
 
         val mediaUrl = rawMediaMetadata?.let {
-            metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
-                ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+            runCatching {
+                metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
+                    ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+            }.getOrNull()
         } ?: richMediaInfo?.mediaUrl
         val songLink = YouTubeResolver.primaryMediaUrl(
             mediaUrl,
@@ -1065,9 +1083,11 @@ class ManualRpcService : Service(), RpcTargetHost {
             appPackage = effectivePackageName ?: "",
             appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
-            mediaUrl = rawMediaMetadata?.let {
-                metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-            },
+            mediaUrl = runCatching {
+                rawMediaMetadata?.let {
+                    metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+                }
+            }.getOrNull(),
             partyCurrentSize = currentPartyCurrentSize.toIntOrNull(),
             partyMaxSize = currentPartyMaxSize.toIntOrNull(),
         )
@@ -1089,9 +1109,11 @@ class ManualRpcService : Service(), RpcTargetHost {
                 b2Url = button2Url
             }
         } else {
-            val buttonMediaUrl = rawMediaMetadata?.let {
-                metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-            } ?: MediaServiceResolver.mediaSearchUrl(
+            val buttonMediaUrl = runCatching {
+                rawMediaMetadata?.let {
+                    metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+                }
+            }.getOrNull() ?: MediaServiceResolver.mediaSearchUrl(
                 effectivePackageName,
                 finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails,
             ) ?: MediaServiceResolver.browserSearchUrl(
@@ -1106,9 +1128,11 @@ class ManualRpcService : Service(), RpcTargetHost {
                 b1Url = url
             }
             rawMediaMetadata?.let { metadata ->
-                metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
-                    b2Label = MediaServiceResolver.artistButtonLabel(effectivePackageName)
-                    b2Url = url
+                runCatching {
+                    metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
+                        b2Label = MediaServiceResolver.artistButtonLabel(effectivePackageName)
+                        b2Url = url
+                    }
                 }
             }
         }
@@ -1190,23 +1214,50 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun resolveChannelAvatar(richMediaInfo: RichMediaMetadata): RpcImage.ExternalImage? {
-        val byChannel = richMediaInfo.channelUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { channelUrl ->
-            withContext(Dispatchers.IO) {
-                YouTubeResolver.lookupChannelAvatarByChannelUrl(channelUrl)
+        // YouTube-specific resolvers only work on YouTube URLs. For other providers
+        // (e.g. streetvoice.com/zumi) we would download a large page and never find a
+        // yt3 avatar, so skip entirely and let the caller fall back to smallImage.
+        val channelUrl = richMediaInfo.channelUrl?.trim()?.takeIf {
+            it.isNotEmpty() && YouTubeResolver.isYoutubeFamilyUrl(it)
+        }
+        val videoId = richMediaInfo.mediaUrl?.trim()?.let { url ->
+            YouTubeResolver.extractVideoId(url)?.trim()?.takeIf(YouTubeResolver::isValidVideoId)
+        }
+        // If neither source is a resolvable YouTube URL, there is nothing to look up.
+        if (channelUrl == null && videoId == null) return null
+
+        // Cache key identifies the avatar source. An unchanged song/channel resolves once;
+        // positive results live 10 min, misses 30 s so transient failures can recover.
+        val key = listOf(channelUrl, videoId).joinToString("|")
+        val now = System.currentTimeMillis()
+        channelAvatarCache[key]?.let { cached ->
+            val ttl = if (cached.url == null) channelAvatarNegativeTtlMs else channelAvatarCacheTtlMs
+            if (now - cached.timestamp <= ttl) {
+                return cached.url?.takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
             }
-        }?.trim()?.takeIf { it.isNotEmpty() }
-        if (byChannel != null) {
-            return RpcImage.ExternalImage(byChannel)
+            channelAvatarCache.remove(key, cached)
         }
 
-        val validVideoId = richMediaInfo.mediaUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { url ->
-            YouTubeResolver.extractVideoId(url)?.trim()?.takeIf(YouTubeResolver::isValidVideoId)
-        } ?: return null
+        val resolved = resolveChannelAvatarUncached(channelUrl, videoId)
+        channelAvatarCache[key] = CachedChannelAvatar(resolved, System.currentTimeMillis())
+        return resolved?.let { RpcImage.ExternalImage(it) }
+    }
 
-        val byVideo = withContext(Dispatchers.IO) {
-            YouTubeResolver.lookupChannelAvatar(validVideoId)
+    private suspend fun resolveChannelAvatarUncached(
+        channelUrl: String?,
+        videoId: String?,
+    ): String? {
+        val byChannel = channelUrl?.let { url ->
+            withContext(Dispatchers.IO) {
+                YouTubeResolver.lookupChannelAvatarByChannelUrl(url)
+            }
         }?.trim()?.takeIf { it.isNotEmpty() }
-        return byVideo?.let { RpcImage.ExternalImage(it) }
+        if (byChannel != null) return byChannel
+
+        if (videoId == null) return null
+        return withContext(Dispatchers.IO) {
+            YouTubeResolver.lookupChannelAvatar(videoId)
+        }?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     private fun activeSessionsListener(
@@ -1293,9 +1344,13 @@ class ManualRpcService : Service(), RpcTargetHost {
 
             launchPresenceUpdate {
                 delay(METADATA_CALLBACK_DEBOUNCE)
-                val richMediaData = withContext(Dispatchers.IO) {
-                    getCurrentPlayingMediaAll.invoke()
-                }
+                // MediaSessionManager.getActiveSessions() can throw TransactionTooLargeException
+                // when many sessions are active or during rapid song changes. Swallow the
+                // failure so a transient binder error doesn't freeze the presence on the
+                // previous song — the next media event or periodic refresh retries.
+                val richMediaData = runCatching {
+                    withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() }
+                }.getOrNull() ?: return@launchPresenceUpdate
                 // When the media app changes, getCurrentPlayingMediaAll reports the new app
                 // while currentMediaController still points at the previous session, so the
                 // resolved metadata stays stale. Re-select the controller that matches the
@@ -1417,6 +1472,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         manualCloneInstanceIds.forEach { CloneNotificationHelper.cancel(notificationManager, it) }
         manualCloneInstanceIds.clear()
+        channelAvatarCache.clear()
         super.onDestroy()
     }
 
