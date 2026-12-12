@@ -728,7 +728,7 @@ class MultiRpcManager @Inject constructor(
 
         val token = Prefs.formatIdentifyToken(credential.token)
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM] ?: DEFAULT_PLATFORM
+        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM]
 
         val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
             val (browser, os, _) = PlatformIcons.spoofIdentifyProperties(platformValue)

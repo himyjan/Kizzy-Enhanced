@@ -323,9 +323,9 @@ class ExternalAssetResolver(
                             ?.externalAssetPath
                     rawBody.startsWith("{") ->
                         json.decodeFromString<DiscordExternalAssetItem>(rawBody)
-                            ?.externalAssetPath
+                            .externalAssetPath
                             ?: json.decodeFromString<DiscordExternalAssetIdResponse>(rawBody)
-                                ?.id
+                                .id
                     else -> rawBody.trim('"')
                 }
             }.getOrNull()?.trim()

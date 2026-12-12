@@ -70,9 +70,7 @@ private class BoundedLruCache<K, V>(private val maxSize: Int) {
      */
     fun trimMemory(level: Int) {
         if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
-            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             evictAll()
         }
     }
@@ -214,9 +212,7 @@ class DiscordAssetKeyResolver(
      */
     override fun onTrimMemory(level: Int) {
         if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
-            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             cache.evictAll()
         }
     }

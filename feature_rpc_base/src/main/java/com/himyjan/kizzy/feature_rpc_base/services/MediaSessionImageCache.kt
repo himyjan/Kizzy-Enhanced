@@ -82,10 +82,6 @@ class MediaSessionImageCache(
 
         if (shouldClearAll) {
             clear()
-        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            synchronized(lock) {
-                pruneExpiredLocked(System.currentTimeMillis())
-            }
         }
     }
 
