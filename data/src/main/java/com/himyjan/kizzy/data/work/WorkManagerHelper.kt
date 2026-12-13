@@ -3,6 +3,7 @@ package com.himyjan.kizzy.data.work
 import android.content.Context
 import android.os.Build
 import androidx.work.Constraints
+import com.himyjan.kizzy.preference.Prefs
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -106,6 +107,13 @@ object WorkManagerHelper {
      * Schedules immediate RPC recovery after process death or task removal.
      */
     fun scheduleRpcRecovery(context: Context) {
+        // Do not resurrect RPC presence while a logout is tearing services down.
+        // Service onDestroy/onTaskRemoved run asynchronously after logout's stop, so
+        // without this guard the recovery worker rebuilds the token-less local IPC
+        // session and the app appears to auto re-login right after logout.
+        if (Prefs[Prefs.RPC_LOGOUT_SUPPRESSED, false]) {
+            return
+        }
         val request = OneTimeWorkRequestBuilder<RpcRecoveryHiltWorker>().apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

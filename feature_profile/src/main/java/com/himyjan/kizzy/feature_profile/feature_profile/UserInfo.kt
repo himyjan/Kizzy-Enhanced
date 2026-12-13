@@ -202,9 +202,10 @@ suspend fun fetchDiscordUserProfile(token: String): String? {
             }
         }
     }.use { client ->
+        val url = "https://discord.com/api/v10/users/@me/profile"
         for (auth in authHeaders) {
             val body = try {
-                val response = client.get("https://discord.com/api/v10/users/@me/profile") {
+                val response = client.get(url) {
                     header("Authorization", auth)
                     header("Accept", "application/json")
                 }
