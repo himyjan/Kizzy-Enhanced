@@ -23,6 +23,7 @@ import com.himyjan.kizzy.domain.model.update.UpdateCacheCleanupMode
 import com.himyjan.kizzy.domain.model.update.UpdateCacheCleanupSummary
 import com.himyjan.kizzy.domain.model.update.UpdateCheckResult
 import com.himyjan.kizzy.domain.model.update.UpdateDownloadState
+import com.himyjan.kizzy.domain.model.update.UpdateMethod
 import com.himyjan.kizzy.domain.repository.ReleaseUpdateRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.himyjan.kizzy.data.di.ApplicationScope
@@ -234,6 +235,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         matchedAbi: String,
         delta: DeltaPatchInfo?,
         fullApk: ApkAssetInfo,
+        forcedMethod: UpdateMethod?,
     ): Flow<UpdateDownloadState> = flow {
         val targetApkFile = File(stagingDir, fullApk.file)
 
@@ -255,8 +257,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
 
         // 1. Try entry-level (archive-aware) delta bundle first — smallest download,
         //    patches only changed entries, lower peak memory than full-archive binary diff.
+        //    Skipped when the user explicitly requested DELTA or FULL_APK.
         val entryDelta = fullApk.entryDelta
-        if (entryDelta != null) {
+        val tryEntry = forcedMethod == null || forcedMethod == UpdateMethod.ENTRY
+        if (tryEntry && entryDelta != null) {
             val installedApk = File(context.applicationInfo.sourceDir)
             if (installedApk.isFile) {
                 emit(
@@ -302,8 +306,10 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         }
 
         // 2. Try per-ABI .hdiff binary diff second — handles structural changes better
-        //    at the cost of a larger download and more CPU/memory.
-        if (delta != null) {
+        //    at the cost of a larger download and more CPU/memory. Skipped when the user
+        //    explicitly requested ENTRY or FULL_APK.
+        val tryDelta = forcedMethod == null || forcedMethod == UpdateMethod.DELTA
+        if (tryDelta && delta != null) {
             emit(
                 UpdateDownloadState.Progress(
                     stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA,
@@ -331,6 +337,16 @@ class GitHubReleaseUpdateRepository @Inject constructor(
 
         // 3. Fallback to downloading and verifying the full APK when both deltas are
         //    absent or fail — guaranteed to work but largest download.
+        //    When the user forced ENTRY or DELTA, do NOT silently fall back: report the
+        //    failure so the explicit method selection is honest.
+        if (forcedMethod == UpdateMethod.ENTRY || forcedMethod == UpdateMethod.DELTA) {
+            emit(
+                UpdateDownloadState.Failed(
+                    reason = "Selected ${forcedMethod.name} update method failed or is unavailable",
+                ),
+            )
+            return@flow
+        }
         emit(
             UpdateDownloadState.Progress(
                 stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK,
