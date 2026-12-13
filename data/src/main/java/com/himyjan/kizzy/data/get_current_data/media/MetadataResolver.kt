@@ -815,7 +815,7 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        val normalizedWatchUrl = trimmed.substringBefore(#).let { noFrag -> val qIdx = noFrag.indexOf("?v=", ignoreCase = true).takeIf { it >= 0 } ?: noFrag.indexOf("&v=", ignoreCase = true).takeIf { it >= 0 }; if (qIdx != null && (noFrag.contains("/watch", ignoreCase = true) || noFrag.contains("music.youtube.com", ignoreCase = true) || noFrag.contains("youtube.com", ignoreCase = true))) { val vVal = YouTubeResolver.extractVideoId(noFrag); if (vVal != null) "https://youtu.be/$vVal" else noFrag } else noFrag }; YouTubeResolver.toRpcUrl(normalizedWatchUrl)?.takeIf { it.isUsableDirectUrl() }?.let { return it }; YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        val normalizedWatchUrl = trimmed.substringBefore("#").let { noFrag -> val qIdx = noFrag.indexOf("?v=", ignoreCase = true).takeIf { it >= 0 } ?: noFrag.indexOf("&v=", ignoreCase = true).takeIf { it >= 0 }; if (qIdx != null && (noFrag.contains("/watch", ignoreCase = true) || noFrag.contains("music.youtube.com", ignoreCase = true) || noFrag.contains("youtube.com", ignoreCase = true))) { val vVal = YouTubeResolver.extractVideoId(noFrag); if (vVal != null) "https://youtu.be/$vVal" else noFrag } else noFrag }; YouTubeResolver.toRpcUrl(normalizedWatchUrl)?.takeIf { it.isUsableDirectUrl() }?.let { return it }; YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
 
         val listParam = (uri.query ?: "")
             .split("&")
@@ -1114,7 +1114,7 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             } ?: return@lookupTrackUrlWithCache null
 
-            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html)
+            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html, artist = artist, title = title)
             logger.d("StreetVoice", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}")
             resolvedTrack
         }
@@ -1348,24 +1348,36 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private fun extractFirstStreetVoiceTrackUrlFromHtml(html: String): String? {
+    private fun extractFirstStreetVoiceTrackUrlFromHtml(
+        html: String,
+        artist: String = "",
+        title: String = "",
+    ): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&")
+        val artistTokens = Regex("[a-z0-9]+").findAll(artist.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet()
+        val titleTokens = Regex("[a-z0-9]+").findAll(title.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet()
         val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
             .findAll(cleaned)
             .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
             .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it }
 
+        val ranked = linkedMapOf<String, Int>()
         for (candidate in matches) {
             if (!candidate.isUsableDirectUrl()) continue
             val uri = parseSafeUri(candidate) ?: continue
             val segments = pathSegments(uri)
-            if (segments.size < 2) continue
+            if (segments.size < 3 || !segments[1].equals("songs", ignoreCase = true)) continue
             val channelId = segments[0].lowercase()
-            val songSlug = segments[1].lowercase()
+            val songSlug = segments[2].lowercase()
             if (channelId in NON_PROFILE_SECTION_SLUGS || songSlug in NON_MEDIA_SUBPAGE_SLUGS) continue
-            return "https://streetvoice.com/$channelId/songs/$songSlug"
+            val canonical = "https://streetvoice.com/$channelId/songs/$songSlug"
+            var score = 0
+            if (artistTokens.any { token -> channelId.contains(token) }) score += 2
+            if (titleTokens.any { token -> songSlug.contains(token) }) score += 2
+            val prev = ranked[canonical]
+            if (prev == null || score > prev) ranked[canonical] = score
         }
-        return null
+        return ranked.entries.maxByOrNull { it.value }?.key
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
