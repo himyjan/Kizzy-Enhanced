@@ -768,28 +768,37 @@ class ManualRpcService : Service(), RpcTargetHost {
             ) ?: metadataResolver.lookupSoundCloudArtworkUrl(it, richMediaInfo.packageName)
         }?.trim()?.takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) };
         val finalLargeImage = when {
-            showCoverArt -> resolvedCoverArt
-                ?: richMediaInfo.appIcon; showAppIcon -> richMediaInfo.appIcon; else -> null
-        };
-        var finalSmallImageChannelUrl: String? = null;
+            showCoverArt -> resolvedCoverArt ?: richMediaInfo.appIcon
+            showAppIcon -> richMediaInfo.appIcon
+            else -> null
+        }
+        var finalSmallImageChannelUrl: String? = null
         val finalSmallImage = when {
             showChannelIcon -> {
                 val channelAvatar = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
-                    ?: richMediaInfo.smallImage; if (channelAvatar != null) {
+                    ?: richMediaInfo.smallImage
+                if (channelAvatar != null) {
                     finalSmallImageChannelUrl = richMediaInfo.channelUrl
-                }; channelAvatar
-            }; showPlaybackState -> richMediaInfo.playbackStateIcon; showAppIcon && finalLargeImage != richMediaInfo.appIcon -> richMediaInfo.appIcon; else -> null
-        };
+                }
+                channelAvatar
+            }
+            showPlaybackState -> richMediaInfo.playbackStateIcon
+            showAppIcon && finalLargeImage != richMediaInfo.appIcon -> richMediaInfo.appIcon
+            else -> null
+        }
         val finalLargeText = richMediaInfo.largeText ?: richMediaInfo.playlistName;
         val finalSmallText = when {
-            finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName; finalSmallImageChannelUrl != null -> richMediaInfo.state?.takeIf { it.isNotEmpty() }; else -> null
-        };
-        val rawStartOffset = (richMediaInfo.startOffset ?: positionDuration).coerceAtLeast(Duration.ZERO);
-        val finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset) else null;
+            finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
+            finalSmallImageChannelUrl != null -> richMediaInfo.state?.takeIf { it.isNotEmpty() }
+            else -> null
+        }
+        val rawStartOffset = (richMediaInfo.startOffset ?: positionDuration).coerceAtLeast(Duration.ZERO)
+        val finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset) else null
         val finalEndOffset =
             if (!isPaused && finalTimestamps != null && totalDuration > Duration.ZERO) (totalDuration - finalTimestamps).coerceAtLeast(
                 Duration.ZERO
-            ) else null; return MediaPresenceFields(
+            ) else null
+        return MediaPresenceFields(
             effectivePackageName,
             totalDuration,
             positionDuration,
@@ -843,7 +852,8 @@ class ManualRpcService : Service(), RpcTargetHost {
                         null
                     }
             }
-                ?: MediaServiceResolver.mediaSearchUrl(
+                // Prefer resolved detailsUrl before title-based search URLs.
+                  ?: commonRpc.detailsUrl?.takeIf { !it.contains("youtube.com/results?search_query=") } ?: MediaServiceResolver.mediaSearchUrl(
                     effectivePackageName,
                     finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails) ?: MediaServiceResolver.browserSearchUrl(
                     finalName.takeIf { !it.isNullOrBlank() }
@@ -1050,7 +1060,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.albumUrl,
             richMediaInfo?.playlistUrl,
         )
-        val smallUrl = MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
+        // Use direct channel or artist URL for small_url when available before falling back to app download URL.
+        val smallUrl = richMediaInfo?.channelUrl?.takeIf { it.isNotBlank() } ?: richMediaInfo?.artistUrl?.takeIf { it.isNotBlank() } ?: MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
         val finalLargeUrl = largeUrl ?: smallUrl
 
         if (currentLargeImageStr.isNotBlank()) {
@@ -1062,7 +1073,8 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
         val button1Text = Prefs[Prefs.MANUAL_RPC_BUTTON1_TEXT, ""]
-        val button1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""]
+        // Prefer resolved direct track URL over blank or search-query button1Url when available.
+        val rawButton1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""].trim(); val button1Url = if (rawButton1Url.isEmpty() || rawButton1Url.contains("youtube.com/results?search_query=")) (songLink ?: mediaUrl ?: rawButton1Url) else rawButton1Url
         val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
         val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]

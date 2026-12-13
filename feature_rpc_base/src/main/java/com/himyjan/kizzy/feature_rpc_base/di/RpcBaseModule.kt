@@ -21,6 +21,9 @@ import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.services.NotificationListener
 import com.himyjan.kizzy.resources.R
 import dagger.Module
+import dagger.hilt.components.SingletonComponent
+import com.himyjan.kizzy.data.di.MediaListenerComponent
+import javax.inject.Singleton
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ServiceComponent
@@ -57,4 +60,15 @@ object RpcBaseModule {
         return Notification.Builder(context, Constants.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_apps)
     }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object MediaListenerComponentModule {
+    @Provides
+    @Singleton
+    @MediaListenerComponent
+    fun providesMediaListenerComponentName(
+        @ApplicationContext context: Context,
+    ): ComponentName = ComponentName(context, NotificationListener::class.java)
 }

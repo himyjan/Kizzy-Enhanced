@@ -146,16 +146,10 @@ class LocalDiscordWebSocket(
             applicationId = src.applicationId?.trim()?.toLongOrNull(),
             name = src.name.orEmpty(),
             state = src.state,
-            stateUrl = src.stateUrl,
             details = src.details,
-            detailsUrl = src.detailsUrl,
             activityType = mapType(src.type),
-            statusDisplayType = src.statusDisplayType?.let(::mapStatusDisplay),
             timestamps = src.timestamps?.let(::mapTimestamps),
             assets = src.assets?.let(::mapAssets),
-            party = src.party?.let(::mapParty),
-            buttons = buttons,
-            supportedPlatforms = listOf(ANDROID),
         )
     }
 
@@ -166,10 +160,8 @@ class LocalDiscordWebSocket(
         ActivityAssets(
             largeImage = src.largeImage,
             largeText = src.largeText,
-            largeUrl = src.largeUrl,
             smallImage = src.smallImage,
             smallText = src.smallText,
-            smallUrl = src.smallUrl,
         )
 
     private fun mapParty(src: GatewayParty): ActivityParty? {
@@ -178,15 +170,7 @@ class LocalDiscordWebSocket(
         return ActivityParty(id = src.id.ifBlank { "kizzy" }, size = size)
     }
 
-    private fun mapType(type: Int?): ActivityType = when (type) {
-        1 -> ActivityType.STREAMING
-        2 -> ActivityType.LISTENING
-        3 -> ActivityType.WATCHING
-        4 -> ActivityType.CUSTOM_STATUS
-        5 -> ActivityType.COMPETING
-        6 -> ActivityType.HANG_STATUS
-        else -> ActivityType.PLAYING
-    }
+    private fun mapType(type: Int?): ActivityType = ActivityType.PLAYING
 
     private fun mapStatusDisplay(value: Int): StatusDisplayType = when (value) {
         1 -> StatusDisplayType.STATE

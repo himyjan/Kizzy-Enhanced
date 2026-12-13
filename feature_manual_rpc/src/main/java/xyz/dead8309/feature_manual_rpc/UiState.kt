@@ -66,6 +66,15 @@ data class UiState(
     val templateName: String = "",
     val templateDetails: String = "",
     val templateState: String = "",
+
+    // Live media snapshot for the editor preview, refreshed while the screen is open so
+    // {{media_*}} tokens and artwork reflect the song actually playing (not a fixed sample).
+    val previewMediaTitle: String = "",
+    val previewMediaArtist: String = "",
+    val previewMediaAlbum: String = "",
+    val previewAppName: String = "",
+    val previewCoverArtUrl: String? = null,
+    val previewSmallImageUrl: String? = null,
     val installedApps: List<AppsInfo> = emptyList(),
     val enabledApps: Map<String, Boolean> = emptyMap(), // pkg -> enabled
     val appActivityTypes: Map<String, Int> = emptyMap(), // pkg -> activity type

@@ -2,6 +2,7 @@ package xyz.dead8309.feature_manual_rpc
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,32 +69,41 @@ fun ManualRpcPreview(
             ?: "PLAYING A GAME"
     }
 
-    // Resolve template tokens so the preview mirrors live RPC output instead of showing
-    // literal placeholders like {{media_title}} / {{battery}}. Because the editor has no
-    // live media session/battery, use representative sample values; the tokens are expanded
-    // by the same TemplateProcessor the service uses, so formatting/fallbacks stay identical.
+    // Resolve template tokens using the LIVE media snapshot from the ViewModel, so the
+    // preview tracks the song actually playing. Fall back to representative samples only
+    // when no media session is active.
     val sampleMetadata = MediaMetadata.Builder()
-        .putString(MediaMetadata.METADATA_KEY_TITLE, "Midnight Echo")
-        .putString(MediaMetadata.METADATA_KEY_ARTIST, "Kizzy")
-        .putString(MediaMetadata.METADATA_KEY_ALBUM, "Enhanced")
+        .putString(MediaMetadata.METADATA_KEY_TITLE, state.previewMediaTitle.ifBlank { "Midnight Echo" })
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, state.previewMediaArtist.ifBlank { "Kizzy" })
+        .putString(MediaMetadata.METADATA_KEY_ALBUM, state.previewMediaAlbum.ifBlank { "Enhanced" })
         .build()
-    val previewProcessor = remember(state.templateName, state.templateDetails, state.templateState) {
+    val resolvedProcessor = remember(
+        state.templateName, state.templateDetails, state.templateState,
+        state.previewMediaTitle, state.previewMediaArtist, state.previewMediaAlbum, state.previewAppName,
+    ) {
         TemplateProcessor(
             mediaMetadata = sampleMetadata,
-            mediaPlayerAppName = "Kizzy Enhanced",
+            mediaPlayerAppName = state.previewAppName.ifBlank { "Kizzy Enhanced" },
             mediaPlayerPackageName = "com.himyjan.kizzy.github",
             detectedAppInfo = null,
             batteryLevel = 100,
             playbackState = android.media.session.PlaybackState.STATE_PLAYING,
         )
     }
+    // Prefer the live media artwork from the current session; fall back to manual URLs
+    // from the editor, then to representative samples if no media is playing.
+    val sampleLargeImage = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
+    val sampleSmallImage = "mp:external/SxHE7mnTYzEQQFz6pYX_m83jfF8zn1DS1dy4zK_iCg4/https/yt3.googleusercontent.com/ytc/avatar"
+    val largeImage = state.previewCoverArtUrl ?: state.largeImage.ifBlank { sampleLargeImage }
+    val smallImage = state.previewSmallImageUrl ?: state.smallImage.ifBlank { sampleSmallImage }
+
     val rpcConfig = RpcConfig(
-        name = previewProcessor.process(state.templateName).orEmpty().ifEmpty { "App Name" },
-        details = previewProcessor.process(state.templateDetails).orEmpty(),
-        state = previewProcessor.process(state.templateState).orEmpty(),
+        name = resolvedProcessor.process(state.templateName).orEmpty().ifEmpty { "App Name" },
+        details = resolvedProcessor.process(state.templateDetails).orEmpty(),
+        state = resolvedProcessor.process(state.templateState).orEmpty(),
         type = resolvedType,
-        largeImage = state.largeImage,
-        smallImage = state.smallImage,
+        largeImage = largeImage,
+        smallImage = smallImage,
         largeText = state.albumName,
         smallText = state.playbackStatusText,
     )
@@ -159,6 +170,52 @@ fun ManualRpcPreview(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+private @Composable fun RpcLinkRow(
+    rpcConfig: RpcConfig?,
+    showTs: Boolean,
+    special: String?,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Details",
+                style = MaterialTheme.typography.bodySmall.copy(color = DISCORD_SUBTEXT),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = rpcConfig?.detailsUrl ?: "",
+                style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF00AAFF)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(3f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "State",
+                style = MaterialTheme.typography.bodySmall.copy(color = DISCORD_SUBTEXT),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = rpcConfig?.stateUrl ?: "",
+                style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF00AAFF)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(3f),
+            )
+        }
     }
 }
 

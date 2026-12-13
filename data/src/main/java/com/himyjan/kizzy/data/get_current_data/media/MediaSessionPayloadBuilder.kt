@@ -35,7 +35,8 @@ import kotlinx.coroutines.withContext
  */
 class MediaSessionPayloadBuilder @Inject constructor(
     private val metadataResolver: MetadataResolver,
-    private val componentName: ComponentName,
+    // Qualified nullable listener ComponentName avoids duplicate bindings with ServiceComponent.
+    @com.himyjan.kizzy.data.di.MediaListenerComponent private val componentName: ComponentName? = null,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
 ) {
@@ -207,6 +208,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             pkg = pkg,
             title = title,
             resolvedYouTubeVideoId = resolvedVideoId,
+            resolvedYouTubeVideo = resolvedYouTubeVideo,
         )
 
         val showChannelIcon = if (instanceId != null) {
@@ -386,6 +388,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         pkg: String,
         title: String,
         resolvedYouTubeVideoId: String?,
+        resolvedYouTubeVideo: YouTubeResolver.Video? = null,
     ): RpcImage? {
         if (!showCoverArt) {
             logger.v("MediaImage", "'$title': cover art disabled by preference")
@@ -399,6 +402,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedVideoId = resolvedYouTubeVideoId,
         ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
             ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
+            ?: resolvedYouTubeVideo?.thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }
             ?: metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
