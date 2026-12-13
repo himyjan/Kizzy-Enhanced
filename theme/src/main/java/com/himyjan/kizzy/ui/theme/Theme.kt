@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.dynamicColorScheme
@@ -276,10 +277,25 @@ fun KizzyTheme(
         AppTypography.withCustomFontFamily(customFontFamily)
     }
 
+    // Provide the frosted-glass spec once at the app root so every popup/dialog/sheet/banner
+    // inherits theme-matched dials. The preference toggle (default ON) can disable the
+    // native backdrop effect globally without touching any call site.
+    val frostedSpec = com.himyjan.kizzy.ui.frosted.FrostedGlassSpec(
+        blurRadiusPx = 28f,
+        surfaceAlpha = if (darkTheme) 0.60f else 0.56f,
+        borderAlpha = if (darkTheme) 0.20f else 0.16f,
+        cornerRadius = 24.dp,
+        borderWidth = 1.dp,
+        nativeBackdropEnabled = LocalFrostedGlassEnabled.current,
+    )
+
     MaterialTheme(
         colorScheme = effectiveColorScheme,
         typography = typography,
     ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.himyjan.kizzy.ui.frosted.LocalFrostedGlassSpec provides frostedSpec,
+        ) {
         val bitmap = backgroundBitmap
         if (bitmap != null) {
             // Edge-to-edge is already enabled in the Activity; this Box covers the full
@@ -297,6 +313,7 @@ fun KizzyTheme(
             }
         } else {
             content()
+        }
         }
     }
 }
