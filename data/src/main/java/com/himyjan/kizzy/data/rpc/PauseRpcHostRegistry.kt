@@ -49,7 +49,8 @@ internal class CompositeRpcTargetHost(
     }
 
     override suspend fun resumeMediaRpcAfterPause() {
-        delegates.forEach { it.resumeMediaRpcAfterPause() }
+        // Skip delegates that are already running so idle hosts are not resumed redundantly.
+        delegates.forEach { if (!it.isMediaRpcRunning()) it.resumeMediaRpcAfterPause() }
     }
 
     override fun isManualRpcRunning(): Boolean =
@@ -60,7 +61,8 @@ internal class CompositeRpcTargetHost(
     }
 
     override suspend fun resumeManualRpcAfterMedia() {
-        delegates.forEach { it.resumeManualRpcAfterMedia() }
+        // Skip delegates that are already running so idle hosts are not resumed redundantly.
+        delegates.forEach { if (!it.isManualRpcRunning()) it.resumeManualRpcAfterMedia() }
     }
 
     override fun getActiveClonedInstanceIds(): Set<String> =

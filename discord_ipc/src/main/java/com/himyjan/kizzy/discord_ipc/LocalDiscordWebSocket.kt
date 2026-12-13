@@ -44,6 +44,7 @@ class LocalDiscordWebSocket(
 
     @Volatile
     private var firstActivityPushed = false
+    private var activityDispatchSeq = 0L
 
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
@@ -95,12 +96,13 @@ class LocalDiscordWebSocket(
 
         // Discord's local client can delay registering an initial activity until a follow-up
         // frame arrives; push a single delayed duplicate on the first non-null activity.
+        val dispatchSeq = ++activityDispatchSeq
         if (sent && activity != null && !firstActivityPushed) {
             firstActivityPushed = true
             scope.launch {
                 try {
                     delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
-                    if (isWebSocketConnected()) {
+                    if (isWebSocketConnected() && activityDispatchSeq == dispatchSeq) {
                         client.setActivity(activity)
                     }
                 } catch (e: CancellationException) {

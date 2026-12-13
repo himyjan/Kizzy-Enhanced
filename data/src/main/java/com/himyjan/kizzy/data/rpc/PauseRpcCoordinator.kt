@@ -151,36 +151,49 @@ class PauseRpcCoordinator private constructor(
 
     private suspend fun applyHideInternal(expectedGeneration: Long) {
         withContext(NonCancellable) {
-            stateMutex.withLock {
+            // Snapshot target sessions under lock to avoid holding stateMutex across IPC calls.
+            val targets = stateMutex.withLock {
                 if (expectedGeneration != hideGeneration.get()) {
                     logger.d(LOG_TAG, "Skipping stale hide generation=$expectedGeneration")
-                    return@withLock
+                    return@withLock emptyList()
                 }
                 if (!isPausedTracked) {
                     logger.d(LOG_TAG, "Skipping hide: playback is no longer paused")
-                    return@withLock
+                    return@withLock emptyList()
                 }
-
-                try {
-                    // Clear built-in media RPC and any active media_rpc clones while leaving
-                    // other RPC slots (such as Manual or Custom RPC) running.
-                    multiRpcManager.sessionWithoutBuiltIn(SLOT_MEDIA)?.clearPresence()
-
+                buildList {
+                    multiRpcManager.sessionWithoutBuiltIn(SLOT_MEDIA)?.let { add(it) }
                     val activeIds = Prefs.getActiveRpcInstanceIds()
                     val mediaClones = Prefs.getHomeRpcInstances()
                         .filter { it.type == "media_rpc" && it.id in activeIds && it.id != RPC_INSTANCE_MEDIA }
-
                     for (clone in mediaClones) {
-                        multiRpcManager.customSession(clone.id)?.clearPresence()
+                        multiRpcManager.customSession(clone.id)?.let { add(it) }
                     }
-
-                    isHiddenOnPause = true
-                    logger.d(LOG_TAG, "Media RPC presence cleared on pause")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e(LOG_TAG, "Failed to clear Media RPC presence on pause: ${e.message}")
                 }
+            }
+
+            try {
+                for (session in targets) {
+                    // Re-verify generation before clearing in case resume or release happened concurrently.
+                    val stillValid = stateMutex.withLock {
+                        expectedGeneration == hideGeneration.get() && isPausedTracked
+                    }
+                    if (!stillValid) {
+                        logger.d(LOG_TAG, "Aborting clearPresence: hide generation=$expectedGeneration superseded")
+                        return@withContext
+                    }
+                    session.clearPresence()
+                }
+                stateMutex.withLock {
+                    if (expectedGeneration == hideGeneration.get() && isPausedTracked) {
+                        isHiddenOnPause = true
+                        logger.d(LOG_TAG, "Media RPC presence cleared on pause")
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(LOG_TAG, "Failed to clear Media RPC presence on pause: ${e.message}")
             }
         }
     }
