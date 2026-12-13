@@ -24,6 +24,7 @@ import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.DiscordOAuth2RpcService
 import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService
+import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
@@ -285,6 +286,23 @@ class UserViewModel @Inject constructor(
         scope.launch {
             logger.info("Logging out user")
 
+            // Local IPC login is token-less: the only persisted marker is the
+            // LOCAL_DISCORD_LOGGED_IN flag. Clear it FIRST so the identity observer
+            // cannot re-read a stale "logged in" snapshot while services tear down,
+            // and cancel any queued RPC recovery before stopping services (their
+            // onDestroy otherwise schedules RpcRecoveryWorker, which rebuilds the
+            // local presence/socket and makes logout look like an auto re-login).
+            Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
+            // Durable guard read by WorkManagerHelper.scheduleRpcRecovery: service
+            // onDestroy/onTaskRemoved fire asynchronously after the stop below, so a
+            // simple cancel() is not enough — the guard keeps them from re-enqueuing.
+            Prefs[Prefs.RPC_LOGOUT_SUPPRESSED] = true
+            try {
+                WorkManagerHelper.cancelRpcRecovery(ctx.applicationContext)
+            } catch (e: Exception) {
+                logger.warn("Failed to cancel RPC recovery on logout: ${e.message}")
+            }
+
             // Stop all RPC services via RpcManager (handles MediaRpc stop action,
             // instance cleanup, and presence config clearing).
             rpcManager.stopAllRpcServices()
@@ -294,6 +312,11 @@ class UserViewModel @Inject constructor(
             // OAuth2/Gateway login reuses those stale local sessions and RPC never
             // switches to the new token.
             multiRpc.stopAllSessions()
+
+            // Give the asynchronous onDestroy recovery-scheduling a brief window to
+            // observe the guard, then release it so future explicit RPC starts work.
+            kotlinx.coroutines.delay(500L)
+            Prefs.remove(Prefs.RPC_LOGOUT_SUPPRESSED)
 
             // Clear OAuth2 and legacy auth keys. OAUTH2_APPS is Tink-encrypted
             // and holds tokens for all three RPC app slots, so it must be
@@ -367,6 +390,10 @@ class UserViewModel @Inject constructor(
      */
     suspend fun startLocalLogin() {
         logger.info("Starting local Discord RPC login")
+
+        // A previous logout may still have the recovery-suppression guard set; a
+        // fresh explicit login must lift it so RPC recovery works normally again.
+        Prefs.remove(Prefs.RPC_LOGOUT_SUPPRESSED)
 
         // Ensure local connection method is selected.
         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL

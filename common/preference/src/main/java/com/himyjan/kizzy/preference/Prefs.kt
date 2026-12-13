@@ -561,6 +561,12 @@ object Prefs {
     const val RPC_CONNECTION_METHOD_LOCAL = "local"
     /** True after a successful local Discord IPC login; keeps the UI logged in without a token. */
     const val LOCAL_DISCORD_LOGGED_IN = "local_discord_logged_in"
+    /**
+     * Set during logout until RPC services have fully torn down. RPC services schedule
+     * recovery in onDestroy/onTaskRemoved; without this guard that recovery rebuilds the
+     * token-less local session and makes logout appear to auto re-login.
+     */
+    const val RPC_LOGOUT_SUPPRESSED = "rpc_logout_suppressed"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID = "discord_oauth2_client_id"
     const val LAST_OTA_CHECK_MILLIS = "last_ota_check_millis"
         const val RPC_DEFAULT_BUTTON1_LABEL = "rpc_default_button1_label"
