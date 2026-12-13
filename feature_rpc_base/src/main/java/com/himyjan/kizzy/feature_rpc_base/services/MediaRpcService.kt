@@ -1964,25 +1964,15 @@ class MediaRpcService : Service(), RpcTargetHost {
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         serviceScope.cancel()
 
-        val rpc = kizzyRPC
         kizzyRPC = null
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
 
-        if (rpc != null) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    rpc.clearPresence()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-                try {
-                    rpc.closeRPC()
-                } catch (_: Exception) {
-                }
-            }
-        }
+        // Invalidate cached sessions with the manager. Closing the websocket while
+        // leaving the KizzyRPC cached gives the next service start a permanently-closed
+        // local client whose connect() throws and crashes the service. stopSession()
+        // removes slot "1" from the cache and closes each session safely.
+        multiRpc.stopSession("1")
 
         stateRepository.setConnected(false)
         stateRepository.setPaused(false)

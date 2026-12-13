@@ -1430,22 +1430,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         presenceUpdateJob = null
         serviceScope.cancel()
 
-        val rpc = kizzyRPC
         kizzyRPC = null
-        if (rpc != null) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    rpc.clearPresence()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-                try {
-                    rpc.closeRPC()
-                } catch (_: Exception) {
-                }
-            }
-        }
+        // Invalidate the cached sessions together with the manager. Closing the
+        // websocket while leaving the KizzyRPC cached would hand the next service
+        // start a permanently-closed local client (connect() then throws and crashes
+        // the service). stopSession() removes slot "3" from the cache and closes each
+        // session safely via the manager's non-cancellable teardown.
+        multiRpc.stopSession("3")
         val manualStillEnabled = RpcManager.RpcType.ManualRpc in rpcManager.activeRpc.value
         if (!explicitStop && manualStillEnabled) {
             WorkManagerHelper.scheduleRpcRecovery(this)

@@ -604,7 +604,15 @@ class KizzyRPC @Inject constructor(
         }
 
         if (!discordWebSocket.isWebSocketConnected()) {
-            discordWebSocket.connect()
+            // A cached session can hold a websocket that was closed by an earlier service
+            // teardown. connect() throws for a closed local client; never let that escape
+            // and crash the presence caller (which runs on the service main thread).
+            try {
+                discordWebSocket.connect()
+            } catch (e: Exception) {
+                logger.w(logTag, "Failed to reconnect Discord RPC: ${e.message}")
+                return
+            }
             if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
                 val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
                 if (warmupMs > 0L) delay(warmupMs)
@@ -660,7 +668,15 @@ class KizzyRPC @Inject constructor(
 
         val wasConnected = discordWebSocket.isWebSocketConnected()
         if (!wasConnected) {
-            discordWebSocket.connect()
+            // Local IPC sockets are permanently closed on service teardown. If a stale,
+            // cached session is reused, connect() throws LocalRpcException - catch it so a
+            // presence update can never take down the foreground service.
+            try {
+                discordWebSocket.connect()
+            } catch (e: Exception) {
+                logger.w(logTag, "Failed to reconnect Discord RPC: ${e.message}")
+                return
+            }
             if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
                 logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
             } else {
