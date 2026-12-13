@@ -144,16 +144,17 @@ class MediaSessionImageCache(
     suspend fun getOrResolve(
         key: SessionKey,
         nowMs: Long = System.currentTimeMillis(),
+        forceRefresh: Boolean = false,
         loader: suspend () -> Pair<String?, String?>,
     ): CachedMediaVisuals {
-        get(key, nowMs)?.let { return it }
+        if (!forceRefresh) get(key, nowMs)?.let { return it }
 
         val sharedDeferred: CompletableDeferred<CachedMediaVisuals>
         val isOwner: Boolean
 
         synchronized(lock) {
             val cached = cache[key]
-            if (cached != null && !isExpired(cached, nowMs)) {
+            if (!forceRefresh && cached != null && !isExpired(cached, nowMs)) {
                 return cached
             }
 

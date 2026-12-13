@@ -213,11 +213,13 @@ class MediaRpcService : Service(), RpcTargetHost {
     private suspend fun withWakeLock(block: suspend () -> Unit) {
         val lock = wakeLock
         val acquired = if (lock != null) {
-            try {
-                lock.acquire(WAKELOCK_LEASE_DURATION.inWholeMilliseconds)
-                true
-            } catch (_: Exception) {
-                false
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    lock.acquire(WAKELOCK_LEASE_DURATION.inWholeMilliseconds)
+                    true
+                } catch (_: Exception) {
+                    false
+                }
             }
         } else {
             false
@@ -225,10 +227,12 @@ class MediaRpcService : Service(), RpcTargetHost {
         try {
             block()
         } finally {
-            if (acquired && lock?.isHeld == true) {
-                try {
-                    lock.release()
-                } catch (_: Exception) {
+            if (acquired && lock != null) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        if (lock.isHeld) lock.release()
+                    } catch (_: Exception) {
+                    }
                 }
             }
         }
@@ -1215,8 +1219,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                     ?.takeIf { it.isNotBlank() },
             )
 
+            val shouldRefreshChannel = sessionImageCache.get(sessionKey)?.smallImageChannelUrl == null && playingMedia.smallImageChannelUrl != null
             val cachedVisuals = try {
-                sessionImageCache.getOrResolve(key = sessionKey) {
+                sessionImageCache.getOrResolve(key = sessionKey, forceRefresh = shouldRefreshChannel) {
                     playingMedia.smallImage?.resolveImage(kizzyRepository) to playingMedia.smallImageChannelUrl
                 }
             } catch (e: CancellationException) {

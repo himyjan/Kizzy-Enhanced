@@ -158,7 +158,8 @@ class MetadataResolver @Inject constructor(
             "music.apple.com", "itunes.apple.com", "open.spotify.com", "play.spotify.com",
             "youtube.com", "youtu.be", "ymusicapp.com",
             "music.youtube.com", "deezer.com", "soundcloud.com", "on.soundcloud.com",
-            "music.amazon.com", "music.amazon.co.jp", "amazon.com/music",
+            // Keep host-only entries in MEDIA_HOSTS; handle /music paths in URL canonicalizers.
+            "music.amazon.com", "music.amazon.co.jp", "amazon.com",
             "tidal.com", "bandcamp.com", "qobuz.com", "play.qobuz.com",
             "nicovideo.jp", "sp.nicovideo.jp", "bilibili.com", "m.bilibili.com",
             "twitch.tv", "netflix.com", "disneyplus.com",
@@ -814,7 +815,7 @@ class MetadataResolver @Inject constructor(
             }
         }
 
-        YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        val normalizedWatchUrl = trimmed.substringBefore(#).let { noFrag -> val qIdx = noFrag.indexOf("?v=", ignoreCase = true).takeIf { it >= 0 } ?: noFrag.indexOf("&v=", ignoreCase = true).takeIf { it >= 0 }; if (qIdx != null && (noFrag.contains("/watch", ignoreCase = true) || noFrag.contains("music.youtube.com", ignoreCase = true) || noFrag.contains("youtube.com", ignoreCase = true))) { val vVal = YouTubeResolver.extractVideoId(noFrag); if (vVal != null) "https://youtu.be/$vVal" else noFrag } else noFrag }; YouTubeResolver.toRpcUrl(normalizedWatchUrl)?.takeIf { it.isUsableDirectUrl() }?.let { return it }; YouTubeResolver.toRpcUrl(trimmed)?.takeIf { it.isUsableDirectUrl() }?.let { return it }
 
         val listParam = (uri.query ?: "")
             .split("&")
