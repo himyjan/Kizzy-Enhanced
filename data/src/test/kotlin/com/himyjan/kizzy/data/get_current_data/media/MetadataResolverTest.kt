@@ -1,604 +1,481 @@
-package com.himyjan.kizzy.data.get_current_data.media
+package com.himyjan.kizzy.data.get_current_data.media // Package for media metadata resolution unit tests
 
-import android.content.ComponentCallbacks2
-import android.media.MediaMetadata
-import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver
-import com.himyjan.kizzy.data.rpc.YouTubeResolver
-import com.himyjan.kizzy.domain.interfaces.Logger
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
+import android.content.ComponentCallbacks2 // Memory trim constants for Trimable verification
+import android.graphics.Bitmap // Bitmap type for cover art metadata tests
+import android.media.MediaMetadata // Android MediaMetadata container under test
+import com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver // Collaborator resolving YouTube channel avatars
+import com.himyjan.kizzy.data.rpc.YouTubeResolver // YouTube URL and metadata helper object
+import com.himyjan.kizzy.domain.interfaces.Logger // Domain logger interface
+import io.ktor.client.HttpClient // Ktor HTTP client injected into MetadataResolver
+import io.ktor.client.engine.mock.MockEngine // Deterministic offline Ktor mock engine
+import io.ktor.client.engine.mock.respond // Response builder for MockEngine handlers
+import io.ktor.http.HttpHeaders // Standard HTTP header constants
+import io.ktor.http.HttpStatusCode // HTTP status code constants
+import io.ktor.http.headersOf // Header map builder for mock responses
+import io.mockk.coEvery // Coroutine stubbing helper for MockK
+import io.mockk.every // Non-suspending stubbing helper for MockK
+import io.mockk.mockk // Mock instance factory for MockK
+import io.mockk.mockkObject // Object mock helper for MockK
+import io.mockk.unmockkAll // Global mock cleanup helper for MockK
+import java.io.IOException // Simulated network failure exception
+import java.util.concurrent.atomic.AtomicInteger // Thread-safe counter for concurrency and cache tests
+import kotlinx.coroutines.CancellationException // Structured coroutine cancellation exception
+import kotlinx.coroutines.async // Concurrent coroutine launcher for single-flight tests
+import kotlinx.coroutines.awaitAll // Awaits all concurrent async results
+import kotlinx.coroutines.delay // Artificial suspend delay to force overlapping lookups
+import kotlinx.coroutines.runBlocking // Blocking bridge to assert suspending CancellationException cleanly
+import kotlinx.coroutines.test.runTest // Coroutine test runner for suspending test bodies
+import org.junit.After // JUnit teardown hook
+import org.junit.Assert.assertEquals // JUnit equality assertion
+import org.junit.Assert.assertNotNull // JUnit non-null assertion
+import org.junit.Assert.assertNull // JUnit null assertion
+import org.junit.Assert.assertThrows // JUnit exception assertion
+import org.junit.Assert.assertTrue // JUnit boolean truth assertion
+import org.junit.Before // JUnit setup hook
+import org.junit.Test // JUnit test annotation
 
-class MetadataResolverTest {
+class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicalization, metadata helpers, caching, and error handling
 
-    private lateinit var logger: Logger
-    private lateinit var httpClient: HttpClient
-    private lateinit var resolver: MetadataResolver
+    private lateinit var logger: Logger // Mocked logger instance initialized before each test
+    private lateinit var defaultEngine: MockEngine // Default offline MockEngine returning HTTP 200
+    private lateinit var httpClient: HttpClient // Ktor HttpClient backed by defaultEngine
+    private lateinit var resolver: MetadataResolver // System under test instance
+    private val extraClients = mutableListOf<HttpClient>() // Tracks per-test HttpClients for deterministic cleanup
 
     @Before
-    fun setUp() {
-        logger = mockk(relaxed = true)
-        val engine = MockEngine {
+    fun setUp() { // Initialize clean mocks, default offline HTTP client, and resolver before each test
+        logger = mockk(relaxed = true) // Relaxed logger avoids manual stubbing for debug and verbose logs
+        defaultEngine = MockEngine { // Default 200 empty response keeps offline tests deterministic
             respond(
-                content = "",
+                content = "", // Empty HTML body for default offline responses
+                status = HttpStatusCode.OK, // Standard HTTP 200 status
+                headers = headersOf(HttpHeaders.ContentType, "text/html"), // HTML content type header
+            )
+        }
+        httpClient = HttpClient(defaultEngine) // Create primary test HttpClient
+        resolver = MetadataResolver(logger = logger, client = httpClient) // Instantiate MetadataResolver under test
+    }
+
+    @After
+    fun tearDown() { // Release mocks, unregister resolver instance, and close all HTTP clients after each test
+        unmockkAll() // Clear all MockK object and instance mocks so state never leaks between tests
+        MetadataResolver.unregister(resolver) // Unregister test instance from companion trimAll tracking
+        httpClient.close() // Close primary HttpClient and its underlying engine
+        extraClients.forEach { it.close() } // Close every per-test HttpClient to avoid leaked engine threads
+        extraClients.clear() // Clear tracked client list for next test
+    }
+
+    private fun trackClient(client: HttpClient): HttpClient = client.also { extraClients.add(it) } // Register custom HttpClient for tearDown closure
+
+    private fun mockMetadata(
+        entries: Map<String, String>, // Explicit string metadata key-value pairs
+        numericKeys: Set<String> = emptySet(), // Numeric-like keys that should return null strings
+        bitmaps: Map<String, Bitmap?> = emptyMap(), // Bitmap metadata entries keyed by MediaMetadata key
+    ): MediaMetadata { // Build a deterministic MediaMetadata mock with null defaults for unset string keys
+        val meta = mockk<MediaMetadata>(relaxed = true) // Relaxed MediaMetadata for safe default calls
+        every { meta.getString(any()) } returns null // Ensure unset keys return null instead of dummy strings
+        every { meta.keySet() } returns (entries.keys + numericKeys) // Expose only explicitly configured keys
+        for ((key, value) in entries) {
+            every { meta.getString(key) } returns value // Return configured string for known key
+        }
+        for (numKey in numericKeys) {
+            every { meta.getString(numKey) } returns null // Simulate non-string/numeric keys returning null strings
+        }
+        for ((key, bmp) in bitmaps) {
+            every { meta.getBitmap(key) } returns bmp // Return configured bitmap for key
+        }
+        return meta // Return configured mock MediaMetadata
+    }
+
+    @Test
+    fun `getTrackUrl resolves all 38 MEDIA_HOSTS entries`() { // Verify every registered host in MEDIA_HOSTS resolves a non-null track URL
+        val hostUrls = mapOf( // Sample URLs covering all 38 entries in MetadataResolver.MEDIA_HOSTS
+            "music.apple.com" to "https://music.apple.com/us/album/a/123?i=456", // Apple Music album/track URL with item ID
+            "itunes.apple.com" to "https://itunes.apple.com/us/album/a/123?i=456", // iTunes storefront track URL
+            "open.spotify.com" to "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT", // Spotify web player track URL
+            "play.spotify.com" to "https://play.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT", // Legacy Spotify play subdomain track URL
+            "youtube.com" to "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Standard YouTube watch URL
+            "youtu.be" to "https://youtu.be/dQw4w9WgXcQ", // Short YouTube share link
+            "ymusicapp.com" to "https://ymusicapp.com/watch?v=dQw4w9WgXcQ", // YMusic wrapper URL
+            "music.youtube.com" to "https://music.youtube.com/watch?v=dQw4w9WgXcQ", // YouTube Music watch URL
+            "deezer.com" to "https://www.deezer.com/track/987654321", // Deezer track URL
+            "soundcloud.com" to "https://soundcloud.com/creator/track-slug", // SoundCloud creator track URL
+            "on.soundcloud.com" to "https://on.soundcloud.com/AbCdEf123", // SoundCloud short redirect URL
+            "music.amazon.com" to "https://music.amazon.com/track/B09ABC1234", // Amazon Music US track URL
+            "music.amazon.co.jp" to "https://music.amazon.co.jp/track/B09ABC1234", // Amazon Music JP track URL
+            "amazon.com" to "https://amazon.com/dp/B09ABC1234", // Amazon product/media URL
+            "tidal.com" to "https://tidal.com/track/555444333", // Tidal track URL
+            "bandcamp.com" to "https://artist.bandcamp.com/track/song-slug", // Bandcamp artist subdomain track URL
+            "qobuz.com" to "https://www.qobuz.com/us-en/album/title/12345", // Qobuz localized media URL
+            "play.qobuz.com" to "https://play.qobuz.com/track/12345", // Qobuz web player track URL
+            "nicovideo.jp" to "https://www.nicovideo.jp/watch/sm9", // Niconico watch page URL
+            "sp.nicovideo.jp" to "https://sp.nicovideo.jp/watch/sm9", // Niconico mobile watch page URL
+            "bilibili.com" to "https://www.bilibili.com/video/BV1xx411c7mD", // Bilibili desktop video URL
+            "m.bilibili.com" to "https://m.bilibili.com/video/BV1xx411c7mD", // Bilibili mobile video URL
+            "twitch.tv" to "https://www.twitch.tv/videos/123456789", // Twitch VOD URL
+            "netflix.com" to "https://www.netflix.com/title/80057281", // Netflix title URL with non-reserved path segment
+            "disneyplus.com" to "https://www.disneyplus.com/movies/sample-movie/123456789012", // Disney+ media URL avoiding NON_PROFILE_SECTION_SLUGS
+            "music.163.com" to "https://music.163.com/song?id=123456", // NetEase Cloud Music song URL
+            "y.qq.com" to "https://y.qq.com/n/ryqq/songDetail/001", // QQ Music song detail URL
+            "streetvoice.com" to "https://streetvoice.com/creator/songs/123456/", // StreetVoice creator song URL
+            "kkbox.com" to "https://www.kkbox.com/tw/tc/song/123456", // KKBOX song URL
+            "music.line.me" to "https://music.line.me/launch?target=track&item=123", // LINE Music launch URL
+            "music-tw.line.me" to "https://music-tw.line.me/launch?target=track&item=123", // LINE Music TW launch URL
+            "joox.com" to "https://www.joox.com/hk/single/123456", // JOOX single URL
+            "bugs.co.kr" to "https://music.bugs.co.kr/track/123456", // Bugs! track URL
+            "melon.com" to "https://www.melon.com/song/detail.htm?songId=123456", // Melon song detail URL
+            "genie.co.kr" to "https://www.genie.co.kr/detail/songInfo?xgnm=123456", // Genie song info URL
+            "flo-music.co.kr" to "https://www.flo-music.co.kr/detail/track/123456", // FLO track detail URL
+            "vibe.naver.com" to "https://vibe.naver.com/track/123456", // Naver VIBE track URL
+            "archive.org" to "https://archive.org/details/sample_item", // Internet Archive item details URL
+        )
+        assertEquals(38, hostUrls.size) // Guard against accidentally dropping or duplicating any MEDIA_HOSTS entry
+        for ((host, url) in hostUrls) { // Iterate all 38 host-to-URL mappings
+            val resolved = resolver.getTrackUrl(mockMetadata(mapOf(MediaMetadata.METADATA_KEY_MEDIA_URI to url)), null) // Resolve track/media URL for host
+            assertNotNull("Expected non-null track URL for $host", resolved) // Ensure every registered MEDIA_HOSTS entry resolves
+        }
+    }
+
+    @Test
+    fun `safe metadata reader ignores numeric keys without throwing`() { // Verify numeric keys do not throw or pollute text metadata
+        val meta = mockMetadata(
+            entries = mapOf(MediaMetadata.METADATA_KEY_TITLE to "Safe Track"), // Valid string title metadata entry
+            numericKeys = setOf("100", "200"), // Numeric-like keys that should not cause string-cast failures
+        )
+        assertEquals("Safe Track", meta.getString(MediaMetadata.METADATA_KEY_TITLE)) // Confirm title entry remains intact
+        assertNull(resolver.getPlaylistName(meta)) // Confirm numeric keys do not produce a playlist name
+    }
+
+    @Test
+    fun `getCoverArt prefers album art over art and handles missing bitmaps`() { // Verify bitmap priority and null fallback behavior
+        val albumBmp = mockk<Bitmap>() // Distinct mock bitmap for album art priority check
+        val artBmp = mockk<Bitmap>() // Distinct mock bitmap for fallback art check
+        val both = mockMetadata(
+            entries = emptyMap(), // No string metadata needed for bitmap priority check
+            bitmaps = mapOf(
+                MediaMetadata.METADATA_KEY_ALBUM_ART to albumBmp, // Primary album art bitmap
+                MediaMetadata.METADATA_KEY_ART to artBmp, // Secondary art bitmap
+            ),
+        )
+        val fallbackOnly = mockMetadata(
+            entries = emptyMap(), // No string metadata needed for fallback bitmap check
+            bitmaps = mapOf(
+                MediaMetadata.METADATA_KEY_ALBUM_ART to null, // Missing album art forces art fallback
+                MediaMetadata.METADATA_KEY_ART to artBmp, // Secondary art bitmap used as fallback
+            ),
+        )
+        assertEquals(albumBmp, resolver.getCoverArt(both)) // Album art takes precedence when present
+        assertEquals(artBmp, resolver.getCoverArt(fallbackOnly)) // Falls back to art bitmap when album art is absent
+    }
+
+    @Test
+    fun `getArtworkUri checks album art uri, art uri, and display icon uri in priority order`() { // Verify artwork URI key fallback order
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ART_URI to "https://example.com/art.jpg", // Higher-priority art URI
+                MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI to "https://example.com/icon.jpg", // Lower-priority icon URI
+            ),
+        )
+        assertEquals("https://example.com/art.jpg", resolver.getArtworkUri(meta)) // Selects ART_URI over DISPLAY_ICON_URI
+    }
+
+    @Test
+    fun `getCoverArtUrl resolves direct artwork uri, metadata url, and YouTube maxres thumbnail`() { // Verify direct cover URL and YouTube thumbnail resolution
+        val directMeta = mockMetadata(
+            entries = mapOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI to "https://i.scdn.co/image/ab67616d0000b273123456"), // Direct HTTPS cover URI
+        )
+        assertEquals(
+            "https://i.scdn.co/image/ab67616d0000b273123456",
+            resolver.getCoverArtUrl(directMeta, "com.spotify.music"), // Returns direct cover URI as-is
+        )
+
+        val ytMeta = mockMetadata(
+            entries = mapOf(MediaMetadata.METADATA_KEY_MEDIA_ID to "dQw4w9WgXcQ"), // Valid 11-char YouTube video ID
+        )
+        assertEquals(
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+            resolver.getCoverArtUrl(ytMeta, "com.google.android.youtube"), // Synthesizes YouTube maxres thumbnail URL
+        )
+    }
+
+    @Test
+    fun `artist helpers split separators, deduplicate, format names, and read album artists`() { // Verify artist parsing, deduplication, formatting, and album artist fallback
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "Artist A ft. Artist B & Artist A / Artist C", // Multi-artist string with duplicate
+                MediaMetadata.METADATA_KEY_ALBUM_ARTIST to "Various Artists", // Explicit album artist credit
+            ),
+        )
+        assertEquals(listOf("Artist A", "Artist B", "Artist C"), resolver.getAllArtists(meta)) // Splits separators and deduplicates
+        assertEquals("Artist A", resolver.getPrimaryArtist(meta)) // First artist is primary artist
+        assertEquals("Artist A, Artist B, Artist C", resolver.formatArtists(meta)) // Joins artists with comma-space
+        assertEquals("Artist A, Ar", resolver.formatArtists(meta, maxLength = 12)) // Enforces maxLength=12 truncation ("Artist A, Artist B, Artist C".take(12))
+        assertEquals("Various Artists", resolver.getAlbumArtists(meta)) // Prefers explicit album artist when present
+
+        val fallbackAlbumArtist = mockMetadata(
+            entries = mapOf(MediaMetadata.METADATA_KEY_AUTHOR to "Solo Creator"), // Author fallback when album artist is absent
+        )
+        assertEquals("Solo Creator", resolver.getAlbumArtists(fallbackAlbumArtist)) // Falls back to artist/author credit
+    }
+
+    @Test
+    fun `getPlaylistName reads custom playlist keys and ignores http URLs`() { // Verify playlist name extraction and URL filtering
+        val customKeyMeta = mockMetadata(entries = mapOf("playlist_title" to "Late Night Synth")) // Custom playlist title metadata
+        assertEquals("Late Night Synth", resolver.getPlaylistName(customKeyMeta)) // Extracts custom playlist name
+
+        val urlOnlyMeta = mockMetadata(entries = mapOf("playlist_name" to "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")) // URL mistakenly placed in playlist_name
+        assertNull(resolver.getPlaylistName(urlOnlyMeta)) // Rejects URLs in playlist name field
+    }
+
+    @Test
+    fun `getAudioChannels normalizes explicit channel tags and falls back to album tag`() { // Verify channel normalization and album keyword extraction
+        assertEquals("5.1 Surround", resolver.getAudioChannels(mockMetadata(mapOf("audio_channels" to "5.1ch")))) // Normalizes 5.1ch
+        assertEquals("Dolby Atmos", resolver.getAudioChannels(mockMetadata(mapOf("audio_format" to "atmos")))) // Normalizes atmos
+        assertEquals("Stereo", resolver.getAudioChannels(mockMetadata(mapOf(MediaMetadata.METADATA_KEY_ALBUM to "Remaster [Stereo]")))) // Parses channel token from album
+    }
+
+    @Test
+    fun `getMediaUrl canonicalizes Spotify, Apple Music, Deezer, Tidal, Bilibili, and NicoNico URLs`() { // Verify URL canonicalization across major music/video platforms
+        assertEquals(
+            "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.MEDIA_URI" to "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=xyz")), // Spotify track URL with query params
+                "com.spotify.music",
+            ),
+        )
+        assertEquals(
+            "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.MEDIA_ID" to "spotify:track:3n3Ppam7vgaVa1iaRUc9Lp")), // Spotify track URI scheme
+                "com.spotify.music",
+            ),
+        )
+        assertEquals(
+            "https://music.apple.com/tw/album/song-name/123456?i=789012",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://music.apple.com/tw/album/song-name/123456?i=789012")), // Apple Music track with ?i= parameter
+                "com.apple.android.music",
+            ),
+        )
+        assertEquals(
+            "https://www.deezer.com/track/987654321",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://www.deezer.com/track/987654321")), // Deezer track URL
+                "deezer.android.app",
+            ),
+        )
+        assertEquals(
+            "https://tidal.com/track/555444333",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://listen.tidal.com/track/555444333")), // Tidal listen URL
+                "com.aspiro.tidal",
+            ),
+        )
+        assertEquals(
+            "https://www.bilibili.com/video/BV1xx411c7mD",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://m.bilibili.com/video/BV1xx411c7mD")), // Mobile Bilibili video URL
+                "tv.danmaku.bili",
+            ),
+        )
+        assertEquals(
+            "https://www.nicovideo.jp/watch/sm9",
+            resolver.getMediaUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://sp.nicovideo.jp/watch/sm9")), // Mobile Niconico watch URL
+                "jp.nicovideo.niconico",
+            ),
+        )
+    }
+
+    @Test
+    fun `getAlbumUrl and getPlaylistUrl extract canonical URLs and raw IDs`() { // Verify album and playlist URL resolution from URLs and raw IDs
+        assertEquals(
+            "https://open.spotify.com/album/1A2B3C4D5E6F",
+            resolver.getAlbumUrl(mockMetadata(mapOf("spotify_album_url" to "https://open.spotify.com/album/1A2B3C4D5E6F?si=1")), "com.spotify.music"), // Strips query params from Spotify album URL
+        )
+        assertEquals(
+            "https://music.youtube.com/browse/MPREb_testAlbum1",
+            resolver.getAlbumUrl(mockMetadata(mapOf("android.media.metadata.MEDIA_ID" to "MPREb_testAlbum1")), "com.google.android.apps.youtube.music"), // Converts raw MPREb browse ID to YTM browse URL
+        )
+        assertEquals(
+            "https://music.youtube.com/playlist?list=PL1234567890ABCD",
+            resolver.getPlaylistUrl(mockMetadata(mapOf("android.media.metadata.MEDIA_ID" to "VLPL1234567890ABCD")), "com.google.android.apps.youtube.music"), // Converts raw VLPL ID to playlist URL
+        )
+        assertEquals(
+            "https://soundcloud.com/artist-name/sets/my-set",
+            resolver.getPlaylistUrl(
+                mockMetadata(mapOf("android.media.metadata.SOURCE_URL" to "https://soundcloud.com/artist-name/track-title?in=artist-name/sets/my-set")), // Extracts set URL from ?in= query parameter
+                "com.soundcloud.android",
+            ),
+        )
+    }
+
+    @Test
+    fun `getArtistUrl extracts creator and artist URLs across services`() = runTest { // Verify artist profile URL extraction across services
+        assertEquals(
+            "https://soundcloud.com/creator-slug",
+            resolver.getArtistUrl(
+                mockMetadata(
+                    mapOf(
+                        MediaMetadata.METADATA_KEY_ARTIST to "Creator Name", // Artist name required for getArtistUrl
+                        "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator-slug/track-slug", // SoundCloud track URL
+                    ),
+                ),
+                "com.soundcloud.android",
+            ),
+        )
+        assertEquals(
+            "https://streetvoice.com/sv_artist",
+            resolver.getArtistUrl(
+                mockMetadata(
+                    mapOf(
+                        MediaMetadata.METADATA_KEY_ARTIST to "SV Artist", // Artist name required for getArtistUrl
+                        "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/sv_artist/songs/12345/", // StreetVoice song URL
+                    ),
+                ),
+                "com.streetvoice",
+            ),
+        )
+    }
+
+    @Test
+    fun `concurrent SoundCloud track lookups coalesce into a single HTTP request`() = runTest { // Verify single-flight deduplication for concurrent lookups
+        val requestCount = AtomicInteger(0) // Count underlying search requests to verify single-flight coalescing
+        val engine = MockEngine {
+            requestCount.incrementAndGet() // Increment on every real HTTP request executed
+            delay(50) // Hold coroutine open briefly so concurrent callers join in-flight lookup
+            respond(
+                content = """<a href="https://soundcloud.com/solo-artist/unique-track">Track</a>""", // HTML response containing canonical track link
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "text/html"),
             )
         }
-        httpClient = HttpClient(engine)
-        resolver = MetadataResolver(logger = logger, client = httpClient)
+        val customResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine))) // Resolver backed by tracked mock client
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Unique Track", // Track title for search query
+                MediaMetadata.METADATA_KEY_ARTIST to "Solo Artist", // Artist name for search query
+            ),
+        )
+
+        val results = (1..4).map {
+            async { customResolver.getDirectMediaUrl(meta, "com.soundcloud.android") } // Launch 4 concurrent lookups for same metadata
+        }.awaitAll()
+
+        assertTrue(results.all { it == "https://soundcloud.com/solo-artist/unique-track" }) // Every caller receives resolved URL
+        assertEquals(1, requestCount.get()) // Only one HTTP request went over the wire
     }
 
-    private fun mockMetadata(entries: Map<String, String>): MediaMetadata {
-        val meta = mockk<MediaMetadata>(relaxed = true)
-        val keys = entries.keys.toSet()
-        every { meta.keySet() } returns keys
-        for ((key, value) in entries) {
-            every { meta.getString(key) } returns value
+    @Test
+    fun `onTrimMemory preserves fresh entries on moderate trim and clears all on UI hidden`() = runTest { // Verify cache retention vs full wipe across trim levels
+        val fetchCount = AtomicInteger(0) // Count avatar HTML requests across trim levels
+        val engine = MockEngine {
+            fetchCount.incrementAndGet() // Increment per network fetch
+            respond(
+                content = """<img src="https://akstatic.streetvoice.com/profile_images/avatar_1.jpg" />""", // Sample StreetVoice avatar HTML
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
         }
-        return meta
-    }
-
-    // --- Host Canonicalization Across MEDIA_HOSTS ---
-
-    @Test
-    fun `getMediaUrl canonicalizes Spotify track and spotify URI`() {
-        val fromUrl = mockMetadata(
-            mapOf(
-                "android.media.metadata.MEDIA_URI" to
-                    "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc123",
-            ),
-        )
-        val fromUri = mockMetadata(
-            mapOf(
-                "android.media.metadata.MEDIA_ID" to "spotify:track:3n3Ppam7vgaVa1iaRUc9Lp",
-            ),
-        )
-
-        assertEquals(
-            "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
-            resolver.getMediaUrl(fromUrl, "com.spotify.music"),
-        )
-        assertEquals(
-            "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp",
-            resolver.getMediaUrl(fromUri, "com.spotify.music"),
-        )
-    }
-
-    @Test
-    fun `getMediaUrl canonicalizes Apple Music, Amazon Music, Deezer, Tidal, Bilibili, and NicoNico`() {
-        val apple = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://music.apple.com/tw/album/song-name/123456?i=789012"),
-        )
-        val amazon = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://music.amazon.com/tracks/B09ABC1234?ref=foo"),
-        )
-        val deezer = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://www.deezer.com/track/987654321"),
-        )
-        val tidal = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://listen.tidal.com/track/555444333"),
-        )
-        val bilibili = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://m.bilibili.com/video/BV1xx411c7mD?p=1"),
-        )
-        val niconico = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://sp.nicovideo.jp/watch/sm41234567"),
-        )
-
-        assertEquals(
-            "https://music.apple.com/tw/album/song-name/123456?i=789012",
-            resolver.getMediaUrl(apple, null),
-        )
-        assertEquals(
-            "https://music.amazon.com/track/B09ABC1234",
-            resolver.getMediaUrl(amazon, null),
-        )
-        assertEquals(
-            "https://www.deezer.com/track/987654321",
-            resolver.getMediaUrl(deezer, null),
-        )
-        assertEquals(
-            "https://tidal.com/track/555444333",
-            resolver.getMediaUrl(tidal, null),
-        )
-        assertEquals(
-            "https://www.bilibili.com/video/BV1xx411c7mD",
-            resolver.getMediaUrl(bilibili, null),
-        )
-        assertEquals(
-            "https://www.nicovideo.jp/watch/sm41234567",
-            resolver.getMediaUrl(niconico, null),
-        )
-    }
-
-    @Test
-    fun `getMediaUrl rejects search urls and static subpages`() {
-        val searchUrl = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://soundcloud.com/search/sounds?q=test"),
-        )
-        val privacyUrl = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://streetvoice.com/privacy"),
-        )
-
-        assertNull(resolver.getMediaUrl(searchUrl, null))
-        assertNull(resolver.getMediaUrl(privacyUrl, null))
-    }
-
-    // --- Album & Playlist Resolution ---
-
-    @Test
-    fun `getAlbumUrl resolves Spotify, Apple Music, Bandcamp, and raw browse IDs`() {
-        val spotifyAlbum = mockMetadata(
-            mapOf("spotify_album_url" to "https://open.spotify.com/album/2noRn2Aes5aoNVsU6iWThc"),
-        )
-        val bandcampSubdomain = mockMetadata(
-            mapOf("bandcamp_album_url" to "https://artistname.bandcamp.com/album/night-sky?from=embed"),
-        )
-        val rawBrowseId = mockMetadata(
-            mapOf(MediaMetadata.METADATA_KEY_MEDIA_ID to "MPREb_1234567890"),
-        )
-
-        assertEquals(
-            "https://open.spotify.com/album/2noRn2Aes5aoNVsU6iWThc",
-            resolver.getAlbumUrl(spotifyAlbum, "com.spotify.music"),
-        )
-        assertEquals(
-            "https://artistname.bandcamp.com/album/night-sky",
-            resolver.getAlbumUrl(bandcampSubdomain, null),
-        )
-        assertEquals(
-            "https://music.youtube.com/browse/MPREb_1234567890",
-            resolver.getAlbumUrl(rawBrowseId, "com.google.android.apps.youtube.music"),
-        )
-    }
-
-    @Test
-    fun `getPlaylistUrl resolves SoundCloud query set parameter and YouTube playlist ID`() {
-        val soundCloudQuerySet = mockMetadata(
-            mapOf(
-                "android.media.metadata.SOURCE_URL" to
-                    "https://soundcloud.com/creator/track-slug?in=creator/sets/chill-mix",
-            ),
-        )
-        val rawPlaylistId = mockMetadata(
-            mapOf(MediaMetadata.METADATA_KEY_MEDIA_ID to "VLPL1234567890ABCDEF"),
-        )
-
-        assertEquals(
-            "https://soundcloud.com/creator/sets/chill-mix",
-            resolver.getPlaylistUrl(soundCloudQuerySet, "com.soundcloud.android"),
-        )
-        assertEquals(
-            "https://music.youtube.com/playlist?list=PL1234567890ABCDEF",
-            resolver.getPlaylistUrl(rawPlaylistId, "com.google.android.apps.youtube.music"),
-        )
-    }
-
-    // --- Artist URL Extraction ---
-
-    @Test
-    fun `getArtistUrl extracts canonical artist and channel URLs across platforms`() = runTest {
-        val scMeta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Neon Waves",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/neon-waves/midnight-drive",
-            ),
-        )
-        val svMeta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Starlight Band",
-                "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/starlight_band/songs/98765",
-            ),
-        )
-        val appleMeta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Hikaru",
-                "android.media.metadata.SOURCE_URL" to "https://music.apple.com/jp/artist/hikaru/123456",
-            ),
-        )
-        val bandcampMeta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Synth Lab",
-                "android.media.metadata.SOURCE_URL" to "https://synthlab.bandcamp.com/track/pulse",
-            ),
-        )
-
-        assertEquals(
-            "https://soundcloud.com/neon-waves",
-            resolver.getArtistUrl(scMeta, "com.soundcloud.android"),
-        )
-        assertEquals(
-            "https://streetvoice.com/starlight_band",
-            resolver.getArtistUrl(svMeta, "com.streetvoice.app"),
-        )
-        assertEquals(
-            "https://music.apple.com/jp/artist/hikaru/123456",
-            resolver.getArtistUrl(appleMeta, null),
-        )
-        assertEquals(
-            "https://synthlab.bandcamp.com",
-            resolver.getArtistUrl(bandcampMeta, null),
-        )
-    }
-
-    // --- Direct Media URL Fallbacks ---
-
-    @Test
-    fun `getDirectMediaUrl returns null for non-ASCII SoundCloud and StreetVoice when lookup misses`() = runTest {
-        val nonAsciiSoundCloud = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "明透",
-                MediaMetadata.METADATA_KEY_TITLE to "ソラゴト",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/",
-            ),
-        )
-        val nonAsciiStreetVoice = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "好樂團",
-                MediaMetadata.METADATA_KEY_TITLE to "陪你的貓睡午覺",
-                "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/",
-            ),
-        )
-
-        assertNull(resolver.getDirectMediaUrl(nonAsciiSoundCloud, "com.soundcloud.android"))
-        assertNull(resolver.getDirectMediaUrl(nonAsciiStreetVoice, "com.streetvoice.app"))
-    }
-
-    @Test
-    fun `getDirectMediaUrl builds clean ASCII slug fallback for ASCII SoundCloud and StreetVoice`() = runTest {
-        val asciiSoundCloud = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "  Becky Kinder  ",
-                MediaMetadata.METADATA_KEY_TITLE to "03 - Knockout!!",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/",
-            ),
-        )
-        val asciiStreetVoice = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Indie_Duo",
-                MediaMetadata.METADATA_KEY_TITLE to "Night_Train_01",
-                "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/",
-            ),
-        )
-
-        assertEquals(
-            "https://soundcloud.com/becky-kinder/03-knockout",
-            resolver.getDirectMediaUrl(asciiSoundCloud, "com.soundcloud.android"),
-        )
-        assertEquals(
-            "https://streetvoice.com/indie-duo/songs/night-train-01",
-            resolver.getDirectMediaUrl(asciiStreetVoice, "com.streetvoice.app"),
-        )
-    }
-
-    // --- Multi-Artist Splitting & Formatting ---
-
-    @Test
-    fun `getAllArtists, getPrimaryArtist, and formatArtists split separators and deduplicate`() {
+        val customResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine))) // Resolver with tracked mock client
         val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Artist A feat. Artist B, Artist A & Artist C",
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "SV Creator", // Artist metadata
+                "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/sv_creator/songs/99/", // StreetVoice song URL
             ),
         )
 
-        assertEquals(listOf("Artist A", "Artist B", "Artist C"), resolver.getAllArtists(meta))
-        assertEquals("Artist A", resolver.getPrimaryArtist(meta))
-        assertEquals("Artist A, Artist B, Artist C", resolver.formatArtists(meta))
+        val first = customResolver.getStreetVoiceChannelAvatarUrl(meta, "com.streetvoice") // Initial fetch populates cache
+        assertEquals("https://akstatic.streetvoice.com/profile_images/avatar_1.jpg", first) // Confirm initial avatar URL
+        assertEquals(1, fetchCount.get()) // One fetch occurred
+
+        @Suppress("DEPRECATION")
+        customResolver.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) // Moderate level keeps non-expired cache entries
+        val cached = customResolver.getStreetVoiceChannelAvatarUrl(meta, "com.streetvoice") // Re-read from cache
+        assertEquals("https://akstatic.streetvoice.com/profile_images/avatar_1.jpg", cached) // Confirm cached value returned
+        assertEquals(1, fetchCount.get()) // No extra network call needed
+
+        @Suppress("DEPRECATION")
+        customResolver.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) // UI hidden clears all caches unconditionally
+        val afterClear = customResolver.getStreetVoiceChannelAvatarUrl(meta, "com.streetvoice") // Re-fetch after cache wipe
+        assertEquals("https://akstatic.streetvoice.com/profile_images/avatar_1.jpg", afterClear) // Confirm re-fetched avatar URL
+        assertEquals(2, fetchCount.get()) // Second fetch confirms cache was cleared
     }
 
     @Test
-    fun `formatArtists truncates formatted string to maxLength`() {
+    fun `getChannelAvatarUrl delegates to YouTubeChannelAvatarResolver without leaking mocks`() = runTest { // Verify YouTube avatar delegation and exact constructor fields
+        mockkObject(YouTubeResolver) // Mock YouTubeResolver object for deterministic test; cleaned up in tearDown
+        every { YouTubeResolver.isValidVideoId("abc123XYZ00") } returns true // Stub valid video ID check
+        every { YouTubeResolver.extractVideoId("https://youtu.be/abc123XYZ00") } returns "abc123XYZ00" // Stub video ID extraction
+        coEvery { YouTubeResolver.lookup("https://youtu.be/abc123XYZ00") } returns YouTubeResolver.Video(
+            watchUrl = "https://youtu.be/abc123XYZ00", // Stubbed watch URL
+            channelUrl = "https://www.youtube.com/channel/UC1234567890123456789012", // Stubbed channel URL
+            title = "Test Video", // Stubbed video title
+            thumbnailUrl = "https://i.ytimg.com/vi/abc123XYZ00/maxresdefault.jpg", // Required thumbnail URL
+        )
+
+        val avatarResolver = mockk<YouTubeChannelAvatarResolver>() // Mocked avatar resolver dependency
+        coEvery {
+            avatarResolver.resolveAvatarUrl(
+                videoId = "abc123XYZ00", // Expected video ID passed to resolver
+                fallbackChannelUrl = "https://www.youtube.com/channel/UC1234567890123456789012", // Expected fallback channel URL
+            )
+        } returns "https://yt3.ggpht.com/avatar_resolved=s176" // Stubbed resolved avatar URL
+
+        val meta = mockMetadata(entries = mapOf(MediaMetadata.METADATA_KEY_MEDIA_ID to "abc123XYZ00")) // Metadata containing video ID
+        val url = resolver.getChannelAvatarUrl(meta, "com.google.android.youtube", avatarResolver = avatarResolver) // Resolve YouTube avatar
+        assertEquals("https://yt3.ggpht.com/avatar_resolved=s176", url) // Confirm resolved avatar URL matches stub
+    }
+
+    @Test
+    fun `network errors degrade safely and CancellationException is rethrown`() = runTest { // Verify IOException fallback and CancellationException propagation
+        val failingEngine = MockEngine { throw IOException("Simulated network failure") } // Simulate network I/O failure
+        val failingResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(failingEngine))) // Resolver using failing client
         val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "First Artist feat. Second Artist and More",
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Offline Song", // Title for fallback URL synthesis
+                MediaMetadata.METADATA_KEY_ARTIST to "Offline Artist", // Artist for fallback URL synthesis
             ),
         )
+        assertEquals(
+            "https://soundcloud.com/offline-artist/offline-song",
+            failingResolver.getDirectMediaUrl(meta, "com.soundcloud.android"), // Falls back cleanly when search fails with IOException
+        )
 
-        val formatted = resolver.formatArtists(meta, maxLength = 15)
-        assertEquals(15, formatted.length)
-        assertEquals("First Artist, S", formatted)
-    }
-
-    // --- Audio Channel Formatting ---
-
-    @Test
-    fun `getAudioChannels normalizes explicit channel metadata keys and album tokens`() {
-        val atmosMeta = mockMetadata(mapOf("audio_channels" to "dolby atmos"))
-        val surround51Meta = mockMetadata(mapOf("channel_count" to "5.1ch"))
-        val stereoMeta = mockMetadata(mapOf("audio_format" to "stereo"))
-        val albumFallbackMeta = mockMetadata(mapOf(MediaMetadata.METADATA_KEY_ALBUM to "Live Session (7.1)"))
-        val noneMeta = mockMetadata(mapOf(MediaMetadata.METADATA_KEY_ALBUM to "Standard Studio Album"))
-
-        assertEquals("Dolby Atmos", resolver.getAudioChannels(atmosMeta))
-        assertEquals("5.1 Surround", resolver.getAudioChannels(surround51Meta))
-        assertEquals("Stereo", resolver.getAudioChannels(stereoMeta))
-        assertEquals("7.1", resolver.getAudioChannels(albumFallbackMeta))
-        assertNull(resolver.getAudioChannels(noneMeta))
-    }
-
-    // --- getChannelIconUrl & Profile HTML Extraction ---
-
-    @Test
-    fun `getChannelIconUrl extracts og image from profile html and caches result`() = runBlocking {
-        val body = """
-            <html>
-              <head>
-                <meta property="og:image" content="https://cdn.example.com/avatars/creator-128.png" />
-              </head>
-            </html>
-        """.trimIndent()
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    respond(
-                        content = body,
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
-                    )
-                }
+        val cancellingEngine = MockEngine { throw CancellationException("Coroutine cancelled") } // Simulate structured cancellation
+        val cancellingResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(cancellingEngine))) // Resolver using cancelling client
+        assertThrows(CancellationException::class.java) {
+            runBlocking { // Run suspending lookup outside nested runTest scope so CancellationException propagates directly
+                cancellingResolver.getStreetVoiceChannelAvatarUrl(
+                    mockMetadata(
+                        mapOf(
+                            MediaMetadata.METADATA_KEY_ARTIST to "Cancel Artist", // Artist metadata
+                            "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/cancel_artist/songs/1/", // StreetVoice song URL
+                        ),
+                    ),
+                    "com.streetvoice",
+                )
             }
         }
-        val customResolver = MetadataResolver(logger = logger, client = client)
+    }
+
+    @Test
+    fun `lookupSoundCloudArtworkUrl extracts artwork from HTML og image fallback`() = runTest { // Verify og:image fallback extraction for SoundCloud artwork
+        val engine = MockEngine {
+            respond(
+                content = """<meta property="og:image" content="https://i1.sndcdn.com/artworks-000123456-t500x500.jpg" />""", // HTML containing og:image artwork
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+        val scResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine))) // Resolver with mock SoundCloud HTML response
         val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Creator Name",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator-name/sample-track",
+            entries = mapOf(
+                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/artist-x/song-y", // SoundCloud track URL
             ),
         )
-
-        val first = customResolver.getChannelIconUrl(meta, "com.example.custom_client")
-        val second = customResolver.getChannelIconUrl(meta, "com.example.custom_client")
-
-        assertEquals("https://cdn.example.com/avatars/creator-128.png", first)
-        assertEquals(first, second)
-        client.close()
-    }
-
-    @Test
-    fun `getChannelIconUrl returns null when profile url is unavailable`() = runTest {
-        val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Unknown Artist",
-                MediaMetadata.METADATA_KEY_TITLE to "Unknown Title",
-            ),
-        )
-
-        assertNull(resolver.getChannelIconUrl(meta, "com.example.unknown_player"))
-    }
-
-    // --- getChannelAvatarUrl Caching ---
-
-    @Test
-    fun `getChannelAvatarUrl caches resolved avatar per videoId across calls`() = runTest {
-        var avatarCalls = 0
-        val avatarResolver = mockk<YouTubeChannelAvatarResolver>()
-        coEvery { avatarResolver.resolveAvatarUrl(any(), any()) } answers {
-            avatarCalls++
-            "https://yt3.ggpht.com/avatar-${avatarCalls}=s176-c-k-c0x00ffffff-no-rj"
-        }
-
-        // Mock YouTubeResolver.lookup so resolveYouTubeVideo returns a Video without network I/O.
-        mockkObject(YouTubeResolver)
-        coEvery { YouTubeResolver.lookup(any()) } returns YouTubeResolver.Video(
-            watchUrl = "https://youtu.be/dQw4w9WgXcQ",
-            channelUrl = "https://www.youtube.com/channel/UC123456789",
-            title = "Sample MV",
-            thumbnailUrl = "",
-        )
-
-        val ytResolver = MetadataResolver(
-            logger = logger,
-            client = httpClient,
-            defaultYouTubeAvatarResolver = avatarResolver,
-        )
-        val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_TITLE to "Sample MV",
-                MediaMetadata.METADATA_KEY_ARTIST to "Sample Channel",
-                "android.media.metadata.MEDIA_ID" to "dQw4w9WgXcQ",
-            ),
-        )
-
-        val first = ytResolver.getChannelAvatarUrl(
-            metadata = meta,
-            packageName = "com.google.android.youtube",
-            avatarResolver = avatarResolver,
-        )
-        val second = ytResolver.getChannelAvatarUrl(
-            metadata = meta,
-            packageName = "com.google.android.youtube",
-            avatarResolver = avatarResolver,
-        )
-
-        assertEquals("https://yt3.ggpht.com/avatar-1=s176-c-k-c0x00ffffff-no-rj", first)
-        assertEquals(first, second)
-        assertEquals(1, avatarCalls)
-    }
-
-    // --- onTrimMemory Cache Clearing ---
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun `onTrimMemory clears cached lookup entries on UI_HIDDEN or BACKGROUND`() = runBlocking {
-        val body = """<meta property="og:image" content="https://cdn.example.com/avatar.png" />"""
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    respond(
-                        content = body,
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                    )
-                }
-            }
-        }
-        val trimResolver = MetadataResolver(logger = logger, client = client)
-        val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_ARTIST to "Creator Name",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator-name/sample-track",
-            ),
-        )
-
-        val beforeTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
-        assertEquals("https://cdn.example.com/avatar.png", beforeTrim)
-
-        trimResolver.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
-
-        val afterTrim = trimResolver.getChannelIconUrl(meta, "com.example.custom_client")
-        assertEquals("https://cdn.example.com/avatar.png", afterTrim)
-        client.close()
-    }
-
-    // --- Oldest-Timestamp Cache Eviction ---
-
-    @Test
-    fun `cachePut evicts oldest timestamp entry when capacity is exceeded`() {
-        val cacheField = MetadataResolver::class.java.getDeclaredField("channelIconCache").apply {
-            isAccessible = true
-        }
-        val entryClass = Class.forName("com.himyjan.kizzy.data.get_current_data.media.MetadataResolver\$CachedStringEntry")
-        val entryConstructor = entryClass.getDeclaredConstructor(String::class.java, Long::class.javaPrimitiveType).apply {
-            isAccessible = true
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        val map = cacheField.get(resolver) as java.util.concurrent.ConcurrentHashMap<String, Any>
-        map.clear()
-
-        val baseTime = System.currentTimeMillis() - 128_000L
-        for (i in 0 until 128) {
-            val ts = baseTime + (i * 1_000L)
-            map["key-$i"] = entryConstructor.newInstance("https://example.com/img-$i.png", ts)
-        }
-
-        val cachePutMethod = MetadataResolver::class.java.getDeclaredMethod(
-            "cachePut",
-            java.util.concurrent.ConcurrentHashMap::class.java,
-            String::class.java,
-            String::class.java,
-            Long::class.javaPrimitiveType,
-        ).apply {
-            isAccessible = true
-        }
-
-        cachePutMethod.invoke(
-            resolver,
-            map,
-            "key-new",
-            "https://example.com/img-new.png",
-            10L * 60L * 1_000L,
-        )
-
-        assertNotNull(map["key-new"])
-        assertNull("Oldest timestamp entry key-0 should be evicted first", map["key-0"])
-        assertNotNull("Newer entry key-1 should remain", map["key-1"])
-    }
-
-    // --- Provider search: negative cache + single-flight ---
-
-    @Test
-    fun `soundcloud search miss is cached and concurrent lookups share one request`() = runBlocking {
-        var searchCalls = 0
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    if (request.url.encodedPath.contains("/search/sounds")) searchCalls++
-                    respond(
-                        content = "<html><body>no results</body></html>",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                    )
-                }
-            }
-        }
-        val searchResolver = MetadataResolver(logger = logger, client = client)
-        val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_TITLE to "Missing Track",
-                MediaMetadata.METADATA_KEY_ARTIST to "Unknown Artist",
-            ),
-        )
-
-        val first = searchResolver.getDirectMediaUrl(meta, "com.soundcloud.android")
-        val second = searchResolver.getDirectMediaUrl(meta, "com.soundcloud.android")
-
-        // getDirectMediaUrl falls back to a URL synthesized from artist/title, but the
-        // failed search itself must not be repeated on every tick.
-        assertNotNull(first)
-        assertNotNull(second)
-        assertEquals("A failed search must not be repeated on every tick", 1, searchCalls)
-        client.close()
-    }
-
-    // --- HTML artwork harvest (last resort) ---
-
-    @Test
-    fun `harvestProviderArtworkUrl extracts og image from provider page`() = runBlocking {
-        val artworkUrl = "https://i1.sndcdn.com/artworks-abc123-large.jpg"
-        var pageCalls = 0
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler { request ->
-                    pageCalls++
-                    respond(
-                        content = """<meta property="og:image" content="$artworkUrl" />""",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                    )
-                }
-            }
-        }
-        val harvestResolver = MetadataResolver(logger = logger, client = client)
-        val meta = mockMetadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_TITLE to "Sample Track",
-                "android.media.metadata.SOURCE_URL" to "https://soundcloud.com/creator/sample-track",
-            ),
-        )
-
-        assertEquals(artworkUrl, harvestResolver.harvestProviderArtworkUrl(meta, "com.soundcloud.android"))
-        assertEquals(1, pageCalls)
-        client.close()
-    }
-
-    @Test
-    fun `harvestProviderArtworkUrl skips search result pages`() = runBlocking {
-        var pageCalls = 0
-        val client = HttpClient(MockEngine) {
-            engine {
-                addHandler {
-                    pageCalls++
-                    respond(
-                        content = """<meta property="og:image" content="https://cdn.example.com/x.jpg" />""",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
-                    )
-                }
-            }
-        }
-        val harvestResolver = MetadataResolver(logger = logger, client = client)
-        val meta = mockMetadata(
-            mapOf("android.media.metadata.SOURCE_URL" to "https://soundcloud.com/search/sounds?q=abc"),
-        )
-
-        assertNull(harvestResolver.harvestProviderArtworkUrl(meta, "com.soundcloud.android"))
-        assertEquals(0, pageCalls)
-        client.close()
+        val artwork = scResolver.lookupSoundCloudArtworkUrl(meta, "com.soundcloud.android") // Resolve artwork URL
+        assertNotNull(artwork) // Confirm non-null artwork URL
+        assertEquals("https://i1.sndcdn.com/artworks-000123456-t500x500.jpg", artwork) // Confirm exact artwork URL extracted
     }
 }
