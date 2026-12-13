@@ -82,6 +82,19 @@ fun Long.formatSize(): String =
 private enum class DownloadState { IDLE, DOWNLOADING, DONE, ERROR }
 
 /**
+ * Manual OTA update method shown as a button in the updater popup. Mirrors the domain
+ * `UpdateMethod`; kept local so common:components has no dependency on domain.
+ */
+enum class UpdateMethod {
+    /** Smallest download: per-entry archive-aware delta bundle. */
+    ENTRY,
+    /** Whole-APK `.hdiff` binary patch. */
+    DELTA,
+    /** Full APK download — guaranteed but largest. */
+    FULL_APK,
+}
+
+/**
  * MD3-style wavy progress indicator drawn with Canvas.
  * - determinate: flat bar up to [progress], wavy tail beyond
  * - indeterminate: full wavy animation
@@ -175,8 +188,15 @@ fun UpdateDialog(
     playStoreUrl: String? = null,
     /** Release page shown next to the Play Store link for those builds. */
     releasePageUrl: String? = null,
+    /** Optional manual update method callbacks. When supplied, 3 buttons (Entry, Delta,
+     * Full APK) are shown so the user can explicitly pick the OTA strategy. */
+    onUpdateByMethod: ((method: UpdateMethod) -> Unit)? = null,
     onDismissRequest: () -> Unit = {},
 ) {
+    // Import resolved below via fully-qualified type to avoid a wildcard import cycle.
+    fun startMethod(method: UpdateMethod) {
+        onUpdateByMethod?.invoke(method)
+    }
     val context = LocalContext.current
     var showDownloadDialog by remember { mutableStateOf(false) }
 
@@ -216,11 +236,37 @@ fun UpdateDialog(
             }
         },
         text = {
-            SelectionContainer {
-                Text(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    text = newVersionLog,
-                )
+            Column {
+                if (onUpdateByMethod != null && playStoreUrl == null && apkUrl == null) {
+                    // Manual OTA method selection: entry-delta / delta / full APK.
+                    Text(
+                        text = stringResource(R.string.ota_update_method_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TextButton(onClick = { startMethod(UpdateMethod.ENTRY) }) {
+                            Text(stringResource(R.string.ota_method_entry))
+                        }
+                        TextButton(onClick = { startMethod(UpdateMethod.DELTA) }) {
+                            Text(stringResource(R.string.ota_method_delta))
+                        }
+                        TextButton(onClick = { startMethod(UpdateMethod.FULL_APK) }) {
+                            Text(stringResource(R.string.ota_method_full_apk))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                SelectionContainer {
+                    Text(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        text = newVersionLog,
+                    )
+                }
             }
         },
         confirmButton = {

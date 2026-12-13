@@ -16,6 +16,7 @@ import com.himyjan.kizzy.domain.model.update.DeltaPatchInfo
 import com.himyjan.kizzy.domain.model.update.EntryDeltaInfo
 import com.himyjan.kizzy.domain.model.update.ReleaseManifest
 import com.himyjan.kizzy.domain.model.update.StagedInstallCandidate
+import com.himyjan.kizzy.domain.model.update.UpdateMethod
 import com.himyjan.kizzy.domain.model.update.UpdateCacheCleanupMode
 import com.himyjan.kizzy.domain.model.update.UpdateCacheCleanupSummary
 import com.himyjan.kizzy.domain.model.update.UpdateCheckResult
@@ -70,6 +71,11 @@ interface ReleaseUpdateRepository {
         matchedAbi: String,
         delta: DeltaPatchInfo?,
         fullApk: ApkAssetInfo,
+        /**
+         * When set, only this method is used with no fallback to the others. When null,
+         * methods are tried in order: entry-delta → .hdiff delta → full APK.
+         */
+        forcedMethod: UpdateMethod? = null,
     ): Flow<UpdateDownloadState>
 
     /**

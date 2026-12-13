@@ -328,6 +328,14 @@ internal fun Kizzy(
                         onDismissOtaState = {
                             viewModel.dismissUpdateState()
                         },
+                        onStartUpdateByMethod = { release, method, activity ->
+                            viewModel.downloadAndPrepareUpdate(
+                                release = release,
+                                hostActivity = activity,
+                                force = true,
+                                forcedMethod = method,
+                            )
+                        },
                         useStoreUpgradeLinks = !BuildConfig.ENABLE_DIRECT_APK_INSTALL,
                         onInstallApk = { apkFile, activity ->
                             // Play Store variant must not call direct APK install.

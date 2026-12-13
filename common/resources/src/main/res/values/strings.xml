@@ -593,6 +593,10 @@
     <string name="ota_stage_rebuilding_apk">Rebuilding APK</string>
     <string name="ota_stage_downloading_update">Downloading Update</string>
     <string name="ota_stage_verifying_checksum">Verifying Checksum</string>
+    <string name="ota_update_method_title">Update method</string>
+    <string name="ota_method_entry">Entry</string>
+    <string name="ota_method_delta">Delta</string>
+    <string name="ota_method_full_apk">Full APK</string>
     <string name="ota_update_ready">Update Ready</string>
     <string name="ota_ready_to_install">%1$s (%2$d) is ready to install.</string>
     <string name="ota_reconstructed_delta">Reconstructed via ABI delta patch &amp; verified.</string>

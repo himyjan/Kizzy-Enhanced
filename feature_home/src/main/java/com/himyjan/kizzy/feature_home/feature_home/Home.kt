@@ -162,6 +162,12 @@ fun Home(
     checkForUpdates: () -> Unit,
     updateState: StateFlow<UpdateDownloadState> = MutableStateFlow(UpdateDownloadState.Idle),
     onStartDeltaUpdate: (Release, Activity?) -> Unit = { _, _ -> },
+    /** Starts an update using an explicit method (Entry delta / Delta / Full APK). */
+    onStartUpdateByMethod: (
+        release: Release,
+        method: com.himyjan.kizzy.domain.model.update.UpdateMethod,
+        activity: Activity?,
+    ) -> Unit = { _, _, _ -> },
     onInstallApk: (File, Activity?) -> Unit = { _, _ -> },
     onDismissOtaState: () -> Unit = {},
     /** True for distributions that must upgrade via store/release links instead of APK install. */
@@ -775,6 +781,20 @@ fun Home(
                             apkUrl = null,
                             playStoreUrl = if (useStoreUpgradeLinks) PLAY_STORE_APP_URL else null,
                             releasePageUrl = GITHUB_RELEASES_URL,
+                            // Manual OTA method buttons: map the components-local enum to the
+                            // domain enum and dispatch through the host callback.
+                            onUpdateByMethod = { method ->
+                                val domainMethod = when (method) {
+                                    com.himyjan.kizzy.ui.components.UpdateMethod.ENTRY ->
+                                        com.himyjan.kizzy.domain.model.update.UpdateMethod.ENTRY
+                                    com.himyjan.kizzy.ui.components.UpdateMethod.DELTA ->
+                                        com.himyjan.kizzy.domain.model.update.UpdateMethod.DELTA
+                                    com.himyjan.kizzy.ui.components.UpdateMethod.FULL_APK ->
+                                        com.himyjan.kizzy.domain.model.update.UpdateMethod.FULL_APK
+                                }
+                                onStartUpdateByMethod(this@with, domainMethod, hostActivity)
+                                showUpdateDialog = false
+                            },
                             onDismissRequest = { showUpdateDialog = false },
                         )
                     }

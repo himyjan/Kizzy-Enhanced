@@ -155,6 +155,11 @@ class HomeScreenViewModel @Inject constructor(
         autoLaunchInstaller: Boolean = false,
         hostActivity: Activity? = null,
         force: Boolean = false,
+        /**
+         * When set, only this update method is attempted (no fallback). Wired to the
+         * updater popup's manual Entry / Delta / Full APK buttons.
+         */
+        forcedMethod: com.himyjan.kizzy.domain.model.update.UpdateMethod? = null,
     ) {
         activeOtaJob?.cancel()
         activeOtaJob = viewModelScope.launch {
@@ -191,6 +196,7 @@ class HomeScreenViewModel @Inject constructor(
                             matchedAbi = selectedAbi,
                             delta = result.delta,
                             fullApk = result.fullApk,
+                            forcedMethod = forcedMethod,
                         ).onEach { state ->
                             when (state) {
                                 is UpdateDownloadState.Progress -> {

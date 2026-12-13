@@ -141,6 +141,21 @@ enum class PreparedApkSource {
 }
 
 /**
+ * Update preparation method that can be explicitly selected by the user from the updater
+ * popup. When null (auto), the repository tries methods in order: entry-delta → hdiff
+ * delta → full APK, falling back on each failure. When a value is supplied, only that
+ * method is attempted and no fallback occurs.
+ */
+enum class UpdateMethod {
+    /** Smallest download: archive-aware per-entry delta bundle. */
+    ENTRY,
+    /** Whole-APK binary `.hdiff` patch. */
+    DELTA,
+    /** Full APK download — guaranteed but largest. */
+    FULL_APK,
+}
+
+/**
  * Candidate APK staged for installation, with metadata about how it was produced
  * and what SHA-256 it must match.
  */
