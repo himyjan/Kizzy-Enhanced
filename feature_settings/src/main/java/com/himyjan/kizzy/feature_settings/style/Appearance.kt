@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -152,14 +153,10 @@ fun Appearance(
 
     // Photo Picker grants only temporary read access. Copy the selected image into
     // app-owned storage on IO and auto-save the durable path immediately.
-    val backgroundPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch(Dispatchers.IO) {
-                ThemeBackgroundStore.import(context, uri)?.let { path ->
-                    modifyThemeBackground(path, backgroundAlpha)
-                }
+    val backgroundPicker = rememberPhotoPickerWithCamera { uri ->
+        scope.launch(Dispatchers.IO) {
+            ThemeBackgroundStore.import(context, uri)?.let { path ->
+                modifyThemeBackground(path, backgroundAlpha)
             }
         }
     }
@@ -313,9 +310,7 @@ fun Appearance(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = {
-                                backgroundPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
+                                backgroundPicker.launchGallery()
                             }
                         ) {
                             Text(stringResource(id = R.string.theme_background_pick))

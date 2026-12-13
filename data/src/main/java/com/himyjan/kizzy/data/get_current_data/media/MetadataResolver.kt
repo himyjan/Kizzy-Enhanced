@@ -177,7 +177,7 @@ class MetadataResolver @Inject constructor(
         private val AVATAR_URL_MARKERS = listOf(
             "yt3.ggpht.com", "yt3.googleusercontent.com", "ggpht.com/",
             "sndcdn.com/avatars", "profile_images", "avatar", "/profiles/",
-            "akstatic.streetvoice.com/profile_images", "cdn-icons", "user.jpg",
+            "akstatic.streetvoice.com/profile_images", "i.scdn.co/image", "cdn-icons", "user.jpg",
         ) // Substrings indicating avatar/profile image URLs
 
         private const val DESKTOP_USER_AGENT =
@@ -1066,7 +1066,7 @@ class MetadataResolver @Inject constructor(
             logger.d("SoundCloud", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}") // Log lookup result
             resolvedTrack // Return resolved track URL
         }
-        if (primary != null || title.isEmpty() || title.equals(query, ignoreCase = true)) return primary // Stop if found or no fallback needed
+        if (primary != null || title.isEmpty() || artist.isNotEmpty() || title.equals(query, ignoreCase = true)) return primary // Stop if found or no fallback needed
 
         return lookupTrackUrlWithCache(soundCloudSearchTrackCache, soundCloudSearchInFlight, title) {
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
@@ -1340,7 +1340,7 @@ class MetadataResolver @Inject constructor(
                 hostHint.contains("streetvoice", ignoreCase = true) ->
                     "https://streetvoice.com/search/?q=$encoded" // StreetVoice search URL
                 hostHint.contains("spotify", ignoreCase = true) ->
-                    "https://open.spotify.com/search/$encoded" // Spotify search URL
+                    "https://html.duckduckgo.com/html/?q=$encoded" // Spotify search URL
                 hostHint.contains("deezer", ignoreCase = true) ->
                     "https://www.deezer.com/search/$encoded" // Deezer search URL
                 hostHint.contains("apple.com", ignoreCase = true) ->
@@ -1403,17 +1403,19 @@ class MetadataResolver @Inject constructor(
             val uri = parseSafeUri(candidate) ?: continue // Parse URI
             val segments = pathSegments(uri) // Extract path segments
             if (segments.size < 3 || !segments[1].equals("songs", ignoreCase = true)) continue // Require /<channel>/songs/<slug>
-            val channelId = segments[0].lowercase() // Channel slug
-            val songSlug = segments[2].lowercase() // Song slug
-            if (channelId in NON_PROFILE_SECTION_SLUGS || songSlug in NON_MEDIA_SUBPAGE_SLUGS) continue // Skip reserved slugs
+            val channelId = segments[0] // Channel slug
+            val songSlug = segments[2] // Song slug
+            if (channelId.lowercase() in NON_PROFILE_SECTION_SLUGS || songSlug.lowercase() in NON_MEDIA_SUBPAGE_SLUGS) continue // Skip reserved slugs
             val canonical = "https://streetvoice.com/$channelId/songs/$songSlug" // Canonical StreetVoice song URL
+            val anchorPattern = "<a[^>]*href=[\"'][^\"']*" + Regex.escape("$channelId/songs/$songSlug") + "[^\"']*[\"'][^>]*>(.*?)</a>"
+            val anchorText = Regex(anchorPattern, setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).find(cleaned)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), " ")?.lowercase().orEmpty()
             var score = 0 // Score candidate against artist and title tokens
-            if (artistTokens.any { token -> channelId.contains(token) }) score += 2 // Artist match bonus
-            if (titleTokens.any { token -> songSlug.contains(token) }) score += 2 // Title match bonus
+            if (artistTokens.any { token -> channelId.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Artist match bonus
+            if (titleTokens.any { token -> songSlug.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Title match bonus
             val prev = ranked[canonical] // Existing score if seen before
             if (prev == null || score > prev) ranked[canonical] = score // Retain highest score for URL
         }
-        return ranked.entries.maxByOrNull { it.value }?.key // Return top-scored StreetVoice song URL
+        return ranked.entries.filter { it.value > 0 }.maxByOrNull { it.value }?.key // Return top-scored StreetVoice song URL
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {

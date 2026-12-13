@@ -244,6 +244,10 @@ class MediaSessionPayloadBuilderTest {
             artist = "Artist",
             state = PlaybackState.STATE_PLAYING,
         )
+        session.metadata?.let { meta ->
+            every { meta.getBitmap(any()) } returns null
+            every { meta.getBitmap(any<String>()) } returns null
+        }
         every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
 
         val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)

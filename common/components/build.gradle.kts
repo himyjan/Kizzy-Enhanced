@@ -25,8 +25,8 @@ dependencies {
     implementation(projects.color)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
+    implementation(libs.activity.compose)
 
     implementation(projects.common.resources)
     implementation(projects.common.preference)
-
 }
