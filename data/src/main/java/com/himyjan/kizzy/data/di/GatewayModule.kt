@@ -53,13 +53,19 @@ object GatewayModule {
 
         // Play builds disable Gateway WebSocket connections (ENABLE_GATEWAY_RPC=false) and
         // always use local binder IPC; non-Play builds also honor explicit Local IPC selection.
+        // The connection-method guard MUST stay here: without it the local socket is returned
+        // unconditionally, so OAuth2/Gateway (the transports that publish presence to the real
+        // Discord account) become unreachable and presence appears only in the local client with
+        // a placeholder user — i.e. logs look healthy but nothing shows on the Discord profile.
+        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        if (!BuildConfig.ENABLE_GATEWAY_RPC || connectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL) {
             return LocalDiscordWebSocket(
                 context = context,
                 applicationId = resolveLocalApplicationId(),
                 logTag = socketLogTag("primary", Prefs.RPC_CONNECTION_METHOD_LOCAL),
             )
+        }
 
-        val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
         val token = resolveFormattedToken()
         val profile = buildIdentityProfile(connectionMethod)
 
