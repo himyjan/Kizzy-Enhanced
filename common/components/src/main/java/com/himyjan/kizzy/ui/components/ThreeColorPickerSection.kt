@@ -32,12 +32,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.himyjan.kizzy.preference.AppSettingsStateFlow
+import com.himyjan.kizzy.preference.WideColor
 import com.himyjan.kizzy.preference.modifyCustomThreeColors
+import com.himyjan.kizzy.preference.modifyCustomThreeWideColors
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.theme.ParsedColorResult
 import com.himyjan.kizzy.ui.theme.parseColorInput
@@ -56,6 +60,7 @@ private enum class ColorSlot(val labelRes: Int) {
 @Composable
 fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
     val settings by AppSettingsStateFlow.collectAsState()
+    val clipboardManager = LocalClipboardManager.current
     var activeSlot by remember { mutableIntStateOf(0) }
     var showColorPickerDialog by remember { mutableStateOf(false) }
     val selectedSlot = ColorSlot.entries[activeSlot]
@@ -73,21 +78,43 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
         )
     }
 
-    val activeColorInt = when (selectedSlot) {
-        ColorSlot.PRIMARY -> settings.customPrimaryColor
-        ColorSlot.SECONDARY -> settings.customSecondaryColor
-        ColorSlot.TERTIARY -> settings.customTertiaryColor
-    }
-    val hsv = remember(activeColorInt) {
-        FloatArray(3).also { android.graphics.Color.colorToHSV(activeColorInt, it) }
+    // Lossless active color. Prefer the wide-gamut value so a P3 / Extended-sRGB / HLG
+    // pick survives in the picker; fall back to the Int ARGB for legacy values.
+    val activeWide = when (selectedSlot) {
+        ColorSlot.PRIMARY -> settings.customPrimaryWide
+        ColorSlot.SECONDARY -> settings.customSecondaryWide
+        ColorSlot.TERTIARY -> settings.customTertiaryWide
+    } ?: WideColor.fromArgb(
+        when (selectedSlot) {
+            ColorSlot.PRIMARY -> settings.customPrimaryColor
+            ColorSlot.SECONDARY -> settings.customSecondaryColor
+            ColorSlot.TERTIARY -> settings.customTertiaryColor
+        }
+    )
+    val activeColor = activeWide.toComposeColor()
+
+    // HSV math needs 8-bit sRGB channels; convert wide-gamut colors into sRGB first so
+    // out-of-gamut P3/HLG channels never feed colorToHSV incorrectly.
+    val hsv = remember(activeWide) {
+        FloatArray(3).also {
+            android.graphics.Color.colorToHSV(activeColor.convert(ColorSpaces.Srgb).toArgb(), it)
+        }
     }
 
     fun updateActiveSlotColor(newColor: Color) {
-        val argb = newColor.toArgb()
+        val wide = WideColor.from(newColor)
         when (selectedSlot) {
-            ColorSlot.PRIMARY -> modifyCustomThreeColors(primaryArgb = argb)
-            ColorSlot.SECONDARY -> modifyCustomThreeColors(secondaryArgb = argb)
-            ColorSlot.TERTIARY -> modifyCustomThreeColors(tertiaryArgb = argb)
+            ColorSlot.PRIMARY -> modifyCustomThreeWideColors(primary = wide)
+            ColorSlot.SECONDARY -> modifyCustomThreeWideColors(secondary = wide)
+            ColorSlot.TERTIARY -> modifyCustomThreeWideColors(tertiary = wide)
+        }
+    }
+
+    fun updateActiveSlotWide(wide: WideColor) {
+        when (selectedSlot) {
+            ColorSlot.PRIMARY -> modifyCustomThreeWideColors(primary = wide)
+            ColorSlot.SECONDARY -> modifyCustomThreeWideColors(secondary = wide)
+            ColorSlot.TERTIARY -> modifyCustomThreeWideColors(tertiary = wide)
         }
     }
 
@@ -117,11 +144,18 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ColorSlot.entries.forEachIndexed { index, slot ->
-                    val slotColor = when (slot) {
-                        ColorSlot.PRIMARY -> Color(settings.customPrimaryColor)
-                        ColorSlot.SECONDARY -> Color(settings.customSecondaryColor)
-                        ColorSlot.TERTIARY -> Color(settings.customTertiaryColor)
+                    val slotWide = when (slot) {
+                        ColorSlot.PRIMARY -> settings.customPrimaryWide
+                        ColorSlot.SECONDARY -> settings.customSecondaryWide
+                        ColorSlot.TERTIARY -> settings.customTertiaryWide
                     }
+                    val slotColor = slotWide?.toComposeColor() ?: Color(
+                        when (slot) {
+                            ColorSlot.PRIMARY -> settings.customPrimaryColor
+                            ColorSlot.SECONDARY -> settings.customSecondaryColor
+                            ColorSlot.TERTIARY -> settings.customTertiaryColor
+                        }
+                    )
                     FilterChip(
                         selected = activeSlot == index,
                         onClick = { activeSlot = index },
@@ -149,7 +183,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 swatches.forEach { swatch ->
-                    val isSelected = swatch.toArgb() == activeColorInt
+                    val isSelected = swatch.toArgb() == activeWide.toArgb()
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -197,15 +231,19 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
             )
 
             PasteColorInputSection(
-                onColorParsedAndAutoSave = { color, _ ->
-                    updateActiveSlotColor(color)
+                onColorParsedAndAutoSave = { _, parsed ->
+                    // Persist the lossless wide color (space + channels), not toArgb(),
+                    // so a P3/Extended-sRGB/HLG paste renders in-gamut immediately.
+                    updateActiveSlotWide(parsed.wide)
                 },
+                currentColor = activeWide,
+                onCopySerialized = { clipboardManager.setText(AnnotatedString(activeWide.serialize())) },
             )
 
             ColorPickerPopupDialog(
                 show = showColorPickerDialog,
                 onDismissRequest = { showColorPickerDialog = false },
-                initialColor = Color(activeColorInt),
+                initialColor = activeColor,
                 onColorChanged = ::updateActiveSlotColor,
             )
         }
@@ -224,29 +262,41 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
 fun PasteColorInputSection(
     onColorParsedAndAutoSave: (Color, ParsedColorResult) -> Unit,
     modifier: Modifier = Modifier,
+    currentColor: WideColor? = null,
+    onCopySerialized: (() -> Unit)? = null,
 ) {
     val clipboardManager = LocalClipboardManager.current
     var text by remember { mutableStateOf<String>("") }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var parsedResult by remember { mutableStateOf<ParsedColorResult?>(null) }
     var isError by remember { mutableStateOf<Boolean>(false) }
 
     fun applyText(raw: String) {
         text = raw
         if (raw.isBlank()) {
-            statusMessage = null
+            parsedResult = null
             isError = false
             return
         }
         val parsed = parseColorInput(raw)
         if (parsed != null) {
             isError = false
-            statusMessage = parsed.note?.let { "${parsed.formatLabel} • $it" }
-                ?: "Applied ${parsed.formatLabel} (auto-saved)"
+            parsedResult = parsed
             onColorParsedAndAutoSave(parsed.color, parsed)
         } else {
             isError = true
-            statusMessage = "Unsupported format. Try #RRGGBB, rgb(...), cmyk(C,M,Y,K), or PANTONE 185 C"
+            parsedResult = null
         }
+    }
+
+    // Build status in composable context so stringResource is legal.
+    val statusMessage: String? = if (isError) {
+        stringResource(R.string.color_unsupported_format)
+    } else parsedResult?.let { parsed ->
+        val gamutNote = if (parsed.outOfGamutForSrgb) {
+            " · ${stringResource(R.string.color_out_of_gamut_notice)}"
+        } else ""
+        "${parsed.formatLabel} · ${parsed.colorSpaceLabel}$gamutNote" +
+            (parsed.note?.let { " · $it" } ?: "")
     }
 
     Column(
@@ -275,6 +325,25 @@ fun PasteColorInputSection(
             ) {
                 Text(stringResource(R.string.paste))
             }
+            if (onCopySerialized != null) {
+                OutlinedButton(onClick = onCopySerialized) {
+                    Text(stringResource(R.string.color_copy_value))
+                }
+            }
+        }
+
+        // Active color space + clamping notice (best practice for wide-gamut pickers).
+        currentColor?.let { wide ->
+            Text(
+                text = stringResource(R.string.color_active_space, wide.colorSpaceLabel) +
+                    if (wide.isOutOfSrgbGamut) " · ${stringResource(R.string.color_out_of_gamut_notice)}" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (wide.isOutOfSrgbGamut) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
 
         statusMessage?.let { msg ->
