@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
@@ -267,7 +267,7 @@ fun UserScreen(
     val logoutLabel = stringResource(R.string.logout)
 
     if (showLogoutDialog) {
-        AlertDialog(
+        FrostedAlertDialog(
             onDismissRequest = {
                 showLogoutDialog = false
                 clearScrobblingOnLogout = false

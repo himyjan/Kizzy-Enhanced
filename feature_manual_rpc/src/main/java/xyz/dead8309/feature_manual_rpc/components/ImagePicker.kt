@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -125,7 +125,7 @@ fun UploadDialog(
     onPicked: (uri: Uri) -> Unit
 ) {
     val selectedUri = image.value
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.padding(20.dp),

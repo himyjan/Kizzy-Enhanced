@@ -90,6 +90,9 @@ import com.himyjan.kizzy.preference.modifyThemeSeedColor
 import com.himyjan.kizzy.preference.modifyThemeStyle
 import com.himyjan.kizzy.preference.palettesMap
 import com.himyjan.kizzy.preference.switchDynamicColor
+import com.himyjan.kizzy.preference.MAX_FROSTED_GLASS_ALPHA
+import com.himyjan.kizzy.preference.MIN_FROSTED_GLASS_ALPHA
+import com.himyjan.kizzy.preference.modifyFrostedGlassAlpha
 import com.himyjan.kizzy.preference.switchFrostedGlass
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
@@ -101,6 +104,7 @@ import com.himyjan.kizzy.ui.components.preference.PreferenceSingleChoiceItem
 import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
 import com.himyjan.kizzy.ui.theme.LocalDarkTheme
 import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
+import com.himyjan.kizzy.ui.theme.LocalFrostedGlassAlpha
 import com.himyjan.kizzy.ui.theme.LocalFrostedGlassEnabled
 import com.himyjan.kizzy.ui.frosted.FrostedGlassToggleRow
 import com.himyjan.kizzy.ui.theme.LocalPaletteStyleIndex
@@ -276,6 +280,21 @@ fun Appearance(
                 title = stringResource(id = R.string.frosted_glass),
                 description = stringResource(id = R.string.frosted_glass_desc),
             )
+            if (LocalFrostedGlassEnabled.current) {
+                val frostedAlpha = LocalFrostedGlassAlpha.current
+                Text(
+                    text = "${stringResource(id = R.string.frosted_glass_intensity)}: " +
+                        "${(frostedAlpha * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Slider(
+                    value = frostedAlpha,
+                    onValueChange = { modifyFrostedGlassAlpha(it) },
+                    valueRange = MIN_FROSTED_GLASS_ALPHA..MAX_FROSTED_GLASS_ALPHA,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
 
             Subtitle(text = stringResource(id = R.string.theme_background_image))
             Surface(

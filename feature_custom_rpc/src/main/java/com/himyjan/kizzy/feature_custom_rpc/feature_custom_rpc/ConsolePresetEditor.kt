@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -106,7 +106,7 @@ fun ConsolePresetEditorDialog(
             ?: R.string.status_online
     )
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -245,7 +245,7 @@ fun ConsolePresetEditorDialog(
     )
 
     if (confirmDelete && onDelete != null) {
-        AlertDialog(
+        FrostedAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(text = stringResource(R.string.console_preset_delete_title)) },
             text = { Text(text = stringResource(R.string.console_preset_delete_desc)) },

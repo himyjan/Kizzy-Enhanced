@@ -35,6 +35,10 @@ const val DEFAULT_THEME_BACKGROUND_ALPHA = 0.25f
 const val MIN_THEME_BACKGROUND_ALPHA = 0.05f
 const val MAX_THEME_BACKGROUND_ALPHA = 1f
 
+/** Bounds for the frosted-glass surface tint alpha. */
+const val MIN_FROSTED_GLASS_ALPHA = 0.15f
+const val MAX_FROSTED_GLASS_ALPHA = 0.90f
+
 /**
  * Single canonical theme state. Every change is persisted immediately by the
  * `modifyTheme*` helpers, so there is no separate "Save" tap.
@@ -44,6 +48,8 @@ data class AppSettings(
     val isDynamicColorEnabled: Boolean = false,
     /** Frosted-glass surfaces enabled app-wide; defaults to true. */
     val isFrostedGlassEnabled: Boolean = true,
+    /** Frosted-glass surface tint alpha (0.15f..0.90f); defaults to 0.58f. */
+    val frostedGlassAlpha: Float = 0.58f,
     val seedColor: Int = DEFAULT_SEED_COLOR,
     val paletteStyleIndex: Int = 0,
     val themeStyle: Int = ThemeStyle.KIZZY,
@@ -96,6 +102,8 @@ suspend fun initializeThemePrefs() {
                 ),
                 isDynamicColorEnabled = Prefs[Prefs.DYNAMIC_COLOR, false],
                 isFrostedGlassEnabled = Prefs[Prefs.FROSTED_GLASS, true],
+                frostedGlassAlpha = Prefs[Prefs.FROSTED_GLASS_ALPHA, 0.58f]
+                    .coerceIn(MIN_FROSTED_GLASS_ALPHA, MAX_FROSTED_GLASS_ALPHA),
                 seedColor = Prefs[Prefs.THEME_COLOR, DEFAULT_SEED_COLOR],
                 paletteStyleIndex = Prefs[Prefs.PALETTE_STYLE, 0],
                 themeStyle = Prefs[Prefs.THEME_STYLE, ThemeStyle.KIZZY],
@@ -157,6 +165,17 @@ fun switchFrostedGlass(enabled: Boolean = !mutableAppSettingsStateFlow.value.isF
             it.copy(isFrostedGlassEnabled = enabled)
         }
         Prefs[Prefs.FROSTED_GLASS] = enabled
+    }
+}
+
+/** Sets the frosted-glass tint alpha, clamped to [MIN_FROSTED_GLASS_ALPHA..MAX_FROSTED_GLASS_ALPHA]. */
+fun modifyFrostedGlassAlpha(alpha: Float) {
+    val safe = alpha.coerceIn(MIN_FROSTED_GLASS_ALPHA, MAX_FROSTED_GLASS_ALPHA)
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        mutableAppSettingsStateFlow.update {
+            it.copy(frostedGlassAlpha = safe)
+        }
+        Prefs[Prefs.FROSTED_GLASS_ALPHA] = safe
     }
 }
 

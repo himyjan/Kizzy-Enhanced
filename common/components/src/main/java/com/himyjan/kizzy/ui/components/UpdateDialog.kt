@@ -38,7 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -66,7 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedDialog
 import androidx.compose.ui.window.DialogProperties
 import com.himyjan.kizzy.resources.R
 import kotlinx.coroutines.delay
@@ -194,7 +194,7 @@ fun UpdateDialog(
         )
     }
 
-    AlertDialog(
+    FrostedAlertDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
         icon = {
@@ -346,7 +346,7 @@ private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    Dialog(
+    FrostedDialog(
         onDismissRequest = { if (downloadState != DownloadState.DOWNLOADING) onDismiss() },
         properties = DialogProperties(dismissOnBackPress = downloadState != DownloadState.DOWNLOADING),
     ) {

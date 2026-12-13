@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -187,7 +187,7 @@ fun Features(
             selectedRpcType = null
         }
 
-        AlertDialog(
+        FrostedAlertDialog(
             onDismissRequest = dismissAddDialog,
             title = { Text(text = stringResource(R.string.home_add_rpc)) },
             text = {

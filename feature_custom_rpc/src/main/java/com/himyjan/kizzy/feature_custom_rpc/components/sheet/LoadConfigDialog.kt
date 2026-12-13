@@ -19,7 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -46,7 +46,7 @@ fun LoadConfig(
             onConfigSelected(it.stringToData())
         }
     }
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {},
         title = { Text(text = stringResource(id = R.string.select_a_config)) },

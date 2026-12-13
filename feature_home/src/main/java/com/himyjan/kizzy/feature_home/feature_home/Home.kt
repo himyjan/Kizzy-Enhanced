@@ -49,7 +49,8 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
+import com.himyjan.kizzy.ui.frosted.frostedBackdrop
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerValue
@@ -358,15 +359,32 @@ fun Home(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
+            val frostedEnabled = com.himyjan.kizzy.ui.theme.LocalFrostedGlassEnabled.current
+            val frostedSpec = com.himyjan.kizzy.ui.frosted.LocalFrostedGlassSpec.current
             ModalDrawerSheet(
-                modifier = Modifier.width(300.dp),
-                // The default drawer container is opaque `surface`; keep it slightly
-                // transparent while a custom background is active so the image shows
-                // through but list items still have a light backing for readability.
-                drawerContainerColor = if (hasThemeBackground) {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
-                } else {
-                    MaterialTheme.colorScheme.surface
+                modifier = Modifier
+                    .width(300.dp)
+                    // Frosted glass: blur content behind the drawer and clip to the sheet edge.
+                    .then(
+                        if (frostedEnabled) {
+                            Modifier.frostedBackdrop(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                                    topEnd = frostedSpec.cornerRadius,
+                                    bottomEnd = frostedSpec.cornerRadius,
+                                ),
+                                blurRadiusPx = frostedSpec.blurRadiusPx,
+                                enabled = true,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                // Translucent when frosted so the blurred backdrop reads through; keep the
+                // previous near-opaque tint when a custom background is active but glass is off.
+                drawerContainerColor = when {
+                    frostedEnabled -> MaterialTheme.colorScheme.surface.copy(alpha = frostedSpec.surfaceAlpha)
+                    hasThemeBackground -> MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
+                    else -> MaterialTheme.colorScheme.surface
                 },
             ) {
                 SettingsDrawer(
@@ -650,7 +668,7 @@ fun Home(
                     nameState.setTextAndPlaceCursorAtEnd(target.title)
                 }
 
-                AlertDialog(
+                FrostedAlertDialog(
                     onDismissRequest = { renamingTarget = null },
                     title = { Text(text = "Rename RPC") },
                     text = {
@@ -688,7 +706,7 @@ fun Home(
                     selectedRpcType = null
                 }
 
-                AlertDialog(
+                FrostedAlertDialog(
                     onDismissRequest = dismissAddDialog,
                     title = { Text(text = stringResource(R.string.home_add_rpc)) },
                     text = {
@@ -780,7 +798,7 @@ fun Home(
                         UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK -> stringResource(R.string.ota_stage_downloading_update)
                         UpdateDownloadState.Progress.Stage.VERIFYING_CHECKSUM -> stringResource(R.string.ota_stage_verifying_checksum)
                     }
-                    AlertDialog(
+                    FrostedAlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false
@@ -824,7 +842,7 @@ fun Home(
                 }
 
                 is UpdateDownloadState.ReadyToInstall -> {
-                    AlertDialog(
+                    FrostedAlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false
@@ -874,7 +892,7 @@ fun Home(
                 }
 
                 is UpdateDownloadState.Failed -> {
-                    AlertDialog(
+                    FrostedAlertDialog(
                         onDismissRequest = {
                             onDismissOtaState()
                             showUpdateDialog = false

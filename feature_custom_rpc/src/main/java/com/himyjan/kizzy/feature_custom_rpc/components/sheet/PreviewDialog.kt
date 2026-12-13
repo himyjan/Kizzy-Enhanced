@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedDialog
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.model.user.User
 import com.himyjan.kizzy.feature_profile.ui.component.ProfileCard
@@ -32,7 +32,7 @@ fun PreviewDialog(
     onDismiss: () -> Unit
 ) {
     val ctx = LocalContext.current
-    Dialog(onDismissRequest = {
+    FrostedDialog(onDismissRequest = {
         onDismiss()
     }) {
         ProfileCard(

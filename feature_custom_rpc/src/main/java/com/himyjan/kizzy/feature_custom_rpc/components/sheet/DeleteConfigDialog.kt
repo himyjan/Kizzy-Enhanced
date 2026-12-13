@@ -17,7 +17,7 @@ import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,7 +48,7 @@ fun DeleteConfigDialog(
     val dir = context.dir()
     dir.mkdirs()
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {
             Button(

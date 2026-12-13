@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,7 +71,7 @@ internal fun RequestStoragePermissionDialog(
     )
     if (!storagePermissionGranted) {
         if (shouldShowRationale.value) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = onDismiss,
                 title = {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -95,7 +95,7 @@ internal fun RequestStoragePermissionDialog(
                 },
             )
         } else {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = onDismiss,
                 title = {
                     Column(modifier = Modifier.fillMaxWidth()) {
