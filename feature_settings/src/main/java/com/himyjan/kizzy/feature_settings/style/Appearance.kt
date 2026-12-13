@@ -90,6 +90,7 @@ import com.himyjan.kizzy.preference.modifyThemeSeedColor
 import com.himyjan.kizzy.preference.modifyThemeStyle
 import com.himyjan.kizzy.preference.palettesMap
 import com.himyjan.kizzy.preference.switchDynamicColor
+import com.himyjan.kizzy.preference.switchFrostedGlass
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SettingItem
@@ -100,6 +101,8 @@ import com.himyjan.kizzy.ui.components.preference.PreferenceSingleChoiceItem
 import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
 import com.himyjan.kizzy.ui.theme.LocalDarkTheme
 import com.himyjan.kizzy.ui.theme.LocalDynamicColorSwitch
+import com.himyjan.kizzy.ui.theme.LocalFrostedGlassEnabled
+import com.himyjan.kizzy.ui.frosted.FrostedGlassToggleRow
 import com.himyjan.kizzy.ui.theme.LocalPaletteStyleIndex
 import com.himyjan.kizzy.ui.theme.LocalSeedColor
 import com.himyjan.kizzy.ui.theme.LocalThemeStyle
@@ -267,6 +270,12 @@ fun Appearance(
                     onClick = { switchDynamicColor() }
                 )
             }
+            FrostedGlassToggleRow(
+                checked = LocalFrostedGlassEnabled.current,
+                onCheckedChange = { switchFrostedGlass(it) },
+                title = stringResource(id = R.string.frosted_glass),
+                description = stringResource(id = R.string.frosted_glass_desc),
+            )
 
             Subtitle(text = stringResource(id = R.string.theme_background_image))
             Surface(

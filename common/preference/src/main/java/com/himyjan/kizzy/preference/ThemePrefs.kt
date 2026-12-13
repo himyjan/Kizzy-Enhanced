@@ -42,6 +42,8 @@ const val MAX_THEME_BACKGROUND_ALPHA = 1f
 data class AppSettings(
     val darkTheme: DarkThemePreference = DarkThemePreference(),
     val isDynamicColorEnabled: Boolean = false,
+    /** Frosted-glass surfaces enabled app-wide; defaults to true. */
+    val isFrostedGlassEnabled: Boolean = true,
     val seedColor: Int = DEFAULT_SEED_COLOR,
     val paletteStyleIndex: Int = 0,
     val themeStyle: Int = ThemeStyle.KIZZY,
@@ -93,6 +95,7 @@ suspend fun initializeThemePrefs() {
                     isHighContrastModeEnabled = Prefs[Prefs.HIGH_CONTRAST, false]
                 ),
                 isDynamicColorEnabled = Prefs[Prefs.DYNAMIC_COLOR, false],
+                isFrostedGlassEnabled = Prefs[Prefs.FROSTED_GLASS, true],
                 seedColor = Prefs[Prefs.THEME_COLOR, DEFAULT_SEED_COLOR],
                 paletteStyleIndex = Prefs[Prefs.PALETTE_STYLE, 0],
                 themeStyle = Prefs[Prefs.THEME_STYLE, ThemeStyle.KIZZY],
@@ -144,6 +147,16 @@ fun switchDynamicColor(enabled: Boolean = !mutableAppSettingsStateFlow.value.isD
             it.copy(isDynamicColorEnabled = enabled)
         }
         Prefs[Prefs.DYNAMIC_COLOR] = enabled
+    }
+}
+
+/** Toggles frosted-glass surfaces app-wide. Defaults to true. */
+fun switchFrostedGlass(enabled: Boolean = !mutableAppSettingsStateFlow.value.isFrostedGlassEnabled) {
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        mutableAppSettingsStateFlow.update {
+            it.copy(isFrostedGlassEnabled = enabled)
+        }
+        Prefs[Prefs.FROSTED_GLASS] = enabled
     }
 }
 
