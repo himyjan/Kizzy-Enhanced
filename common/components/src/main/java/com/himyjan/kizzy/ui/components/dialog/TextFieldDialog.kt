@@ -14,7 +14,7 @@ package com.himyjan.kizzy.ui.components.dialog
 
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +49,7 @@ fun TextFieldDialog(
 ) {
     val focusManager = LocalFocusManager.current
     if (visible) {
-        AlertDialog(
+        FrostedAlertDialog(
             modifier = modifier,
             onDismissRequest = onDismissRequest,
             icon = {

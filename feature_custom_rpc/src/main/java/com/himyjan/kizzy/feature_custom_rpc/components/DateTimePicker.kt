@@ -47,7 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedDialog
 import androidx.compose.ui.window.DialogProperties
 import java.util.Calendar
 import java.util.TimeZone
@@ -138,7 +138,7 @@ fun TimePickerDialog(
         is24Hour = is24HourFormat(ctx)
     )
 
-    Dialog(
+    FrostedDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {

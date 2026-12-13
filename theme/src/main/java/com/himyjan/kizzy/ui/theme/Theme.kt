@@ -282,7 +282,9 @@ fun KizzyTheme(
     // native backdrop effect globally without touching any call site.
     val frostedSpec = com.himyjan.kizzy.ui.frosted.FrostedGlassSpec(
         blurRadiusPx = 28f,
-        surfaceAlpha = if (darkTheme) 0.60f else 0.56f,
+        // User-controlled intensity from settings (default 0.58f). The theme adds a small
+        // dark-mode offset so dark surfaces stay legible over bright highlights.
+        surfaceAlpha = (LocalFrostedGlassAlpha.current + if (darkTheme) 0.02f else 0f).coerceIn(0.15f, 0.90f),
         borderAlpha = if (darkTheme) 0.20f else 0.16f,
         cornerRadius = 24.dp,
         borderWidth = 1.dp,

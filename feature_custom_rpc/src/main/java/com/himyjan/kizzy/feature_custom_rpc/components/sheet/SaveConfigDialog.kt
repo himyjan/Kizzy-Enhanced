@@ -16,7 +16,7 @@ import com.himyjan.kizzy.resources.R
 import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -63,7 +63,7 @@ fun SaveConfigDialog(
             }
     }
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {
             OutlinedButton(

@@ -38,7 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1651,7 +1651,7 @@ private fun RpcTextFieldsColumn(
     }
 
     if (showGamesImportDialog) {
-        AlertDialog(
+        FrostedAlertDialog(
             onDismissRequest = { showGamesImportDialog = false },
             confirmButton = {},
             title = { Text(text = stringResource(R.string.select_a_games_file)) },
@@ -1683,7 +1683,7 @@ private fun RpcTextFieldsColumn(
     // Hoist the composable string read into composable scope; onClick is not composable.
     val gamesFileName = stringResource(R.string.console_games_file_name)
     if (showGamesExportDialog) {
-        AlertDialog(
+        FrostedAlertDialog(
             onDismissRequest = { showGamesExportDialog = false },
             confirmButton = {
                 OutlinedButton(
@@ -1758,7 +1758,7 @@ private fun CopyRpcPickerDialog(
         val index = instances.indexOfFirst { it.id == id }
         if (index >= 0) index else Int.MAX_VALUE
     }
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
         dismissButton = {

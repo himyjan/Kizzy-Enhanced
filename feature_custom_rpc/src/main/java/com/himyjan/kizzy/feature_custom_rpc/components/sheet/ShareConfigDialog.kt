@@ -16,7 +16,7 @@ import com.himyjan.kizzy.resources.R
 import androidx.compose.ui.res.vectorResource
 
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -32,7 +32,7 @@ fun ShareConfig(
     val ctx = LocalContext.current
     val dir = ctx.dir()
     dir.mkdirs()
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {},
         title = { Text(text = stringResource(id = R.string.select_a_config)) },
