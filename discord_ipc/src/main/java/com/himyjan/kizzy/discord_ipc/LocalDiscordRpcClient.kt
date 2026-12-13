@@ -150,7 +150,6 @@ class LocalDiscordRpcClient(
                     } else {
                         rpcConnection = connection
                         _state.value = RpcConnectionState.CONNECTING
-                        Log.d(logTag, "RPC handshake accepted, state=CONNECTING")
                         true
                     }
                 }
@@ -194,7 +193,6 @@ class LocalDiscordRpcClient(
                             }
                         }
                         if (shouldNotifyReady) {
-                            Log.d(logTag, "RPC READY - Discord local connection established")
                             notifyReady()
                             flushPendingFramesAsync()
                         }
@@ -273,7 +271,6 @@ class LocalDiscordRpcClient(
             // Tear down any leftover binding from a prior disconnected attempt.
             if (isBound) {
                 unbindSafelyLocked()
-                Log.d(logTag, "Unbound stale connection before reconnect")
             }
 
             connectionGeneration++
@@ -566,7 +563,6 @@ class LocalDiscordRpcClient(
             Log.w(logTag, "Service already unbound: ${e.message}")
         } finally {
             isBound = false
-            Log.d(logTag, "Unbound from Discord RPC service")
         }
     }
 
@@ -574,13 +570,23 @@ class LocalDiscordRpcClient(
         callbacks.complete(nonce, result)
     }
 
+    // Cache last resolved Discord package to avoid repeated PackageManager queries and log spam.
+    @Volatile
+    private var cachedDiscordPackage: String? = null
+
     private fun resolveServiceIntent(): Intent? {
+        val cachedPkg = cachedDiscordPackage
+        if (cachedPkg != null) {
+            val cachedIntent = Intent(SocialSdkConsts.INTENT_ACTION).apply { setPackage(cachedPkg) }
+            if (appContext.packageManager.resolveService(cachedIntent, 0) != null) {
+                return cachedIntent
+            }
+            cachedDiscordPackage = null
+        }
         for (pkg in SocialSdkConsts.DISCORD_PACKAGES) {
             val intent = Intent(SocialSdkConsts.INTENT_ACTION).apply { setPackage(pkg) }
-            val service = appContext.packageManager.resolveService(intent, 0)
-            Log.d(logTag, "Checking Discord package: $pkg, service found: ${service != null}")
-            if (service != null) {
-                Log.d(logTag, "Using Discord package: $pkg")
+            if (appContext.packageManager.resolveService(intent, 0) != null) {
+                cachedDiscordPackage = pkg
                 return intent
             }
         }

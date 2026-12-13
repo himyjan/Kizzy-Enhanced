@@ -1,9 +1,5 @@
 package com.himyjan.kizzy.feature_custom_rpc
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.himyjan.kizzy.resources.R
-import androidx.compose.ui.res.vectorResource
 
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.PhotoPickerWithCameraState
 import com.himyjan.kizzy.ui.components.SwitchBar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -58,8 +58,8 @@ fun ConsolePresetEditorDialog(
     onDismiss: () -> Unit,
     onSave: (ConsolePreset) -> Unit,
     onDelete: (() -> Unit)? = null,
-    pickLargeImage: ((PickVisualMediaRequest) -> Unit)? = null,
-    pickSmallImage: ((PickVisualMediaRequest) -> Unit)? = null,
+    pickLargeImage: PhotoPickerWithCameraState? = null,
+    pickSmallImage: PhotoPickerWithCameraState? = null,
 ) {
     var name by remember(initial.id, initial.name) { mutableStateOf(initial.name) }
     val nameState = rememberTextFieldState(initialText = initial.name)
@@ -163,13 +163,11 @@ fun ConsolePresetEditorDialog(
                         .fillMaxWidth()
                         .padding(bottom = 8.dp, top = 8.dp),
                     trailingIcon = {
-                        pickLargeImage?.let { launcher ->
+                        pickLargeImage?.let { pickerState ->
                             IconButton(
                                 onClick = {
-                                    launcher(
-                                        PickVisualMediaRequest(
-                                            ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")
-                                        )
+                                    pickerState.launchGallery(
+                                        ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")
                                     )
                                 }
                             ) {
@@ -189,13 +187,11 @@ fun ConsolePresetEditorDialog(
                         .fillMaxWidth()
                         .padding(bottom = 8.dp),
                     trailingIcon = {
-                        pickSmallImage?.let { launcher ->
+                        pickSmallImage?.let { pickerState ->
                             IconButton(
                                 onClick = {
-                                    launcher(
-                                        PickVisualMediaRequest(
-                                            ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")
-                                        )
+                                    pickerState.launchGallery(
+                                        ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")
                                     )
                                 }
                             ) {

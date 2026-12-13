@@ -88,7 +88,7 @@ import kotlinx.serialization.json.Json
 
 private const val MEDIA_RPC = "MediaRPC"
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
-private val MAX_RPC_IDLE_INTERVAL: Duration = 1_000.milliseconds
+private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
 private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.seconds
 private val TIMELINE_JUMP_TOLERANCE: Duration = 3.seconds
 private val WAKELOCK_LEASE_DURATION: Duration = 10.seconds
@@ -251,6 +251,21 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentSmallImageUrl: String? = null
     private var lastSentPackageName: String? = null
     private var lastPresenceUpdateTime: Long = 0L
+    private data class DispatchedPresenceSnapshot(
+        val name: String,
+        val type: Int,
+        val details: String?,
+        val state: String?,
+        val largeImage: String?,
+        val smallImage: String?,
+        val largeText: String?,
+        val smallText: String?,
+        val startMs: Long?,
+        val endMs: Long?,
+        val enableTimestamps: Boolean,
+        val dispatchedAtMs: Long,
+    )
+    private val lastDispatchedByInstance = mutableMapOf<String, DispatchedPresenceSnapshot>()
 
     private var detectedAppPackage: String? = null
     private var detectedAppStartMs: Long? = null
@@ -1190,8 +1205,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 currentDetails != lastSentDetails ||
                 currentState != lastSentState ||
                 currentLargeImageUrl != lastSentLargeImageUrl ||
-                currentSmallImageUrl != lastSentSmallImageUrl ||
-                currentMediaProgressSec != lastSentProgressSec
+                currentSmallImageUrl != lastSentSmallImageUrl
 
             val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
             if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
@@ -1520,7 +1534,31 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
         }
 
-        targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+        val dispatchedNowMs = System.currentTimeMillis()
+        val nextSnapshot = DispatchedPresenceSnapshot(
+            name = commonRpc.name,
+            type = commonRpc.type,
+            details = commonRpc.details,
+            state = commonRpc.state,
+            largeImage = commonRpc.largeImage?.toString(),
+            smallImage = commonRpc.smallImage?.toString(),
+            largeText = commonRpc.largeText,
+            smallText = commonRpc.smallText,
+            startMs = commonRpc.startOffset?.inWholeMilliseconds,
+            endMs = commonRpc.endOffset?.inWholeMilliseconds,
+            enableTimestamps = enableTimestamps,
+            dispatchedAtMs = dispatchedNowMs,
+        )
+        val prevSnapshot = lastDispatchedByInstance[instanceKey]
+        val isDuplicateBurst = prevSnapshot != null &&
+            (dispatchedNowMs - prevSnapshot.dispatchedAtMs) < 3_000L &&
+            prevSnapshot.copy(dispatchedAtMs = nextSnapshot.dispatchedAtMs) == nextSnapshot
+        if (isDuplicateBurst) {
+            logger.d(MEDIA_RPC, "Skipping duplicate SET_ACTIVITY burst for instance=$instanceKey")
+        } else {
+            lastDispatchedByInstance[instanceKey] = nextSnapshot
+            targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+        }
         updateNotificationPauseButton()
     }
 

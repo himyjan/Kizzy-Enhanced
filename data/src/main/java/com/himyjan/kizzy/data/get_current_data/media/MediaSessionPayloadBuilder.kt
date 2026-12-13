@@ -191,14 +191,16 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         // Resolve artist URL first so it can assist YouTube / channel lookups.
-        val artistUrl = metadataResolver.getArtistUrl(metadata, pkg)
+        val rawArtistUrl = metadataResolver.getArtistUrl(metadata, pkg)
 
         // Resolve YouTube video metadata once per session build so watch URL, ID, and thumbnail are shared.
         val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg)) {
-            metadataResolver.resolveYouTubeVideo(metadata, listOfNotNull(artistUrl))
+            metadataResolver.resolveYouTubeVideo(metadata, listOfNotNull(rawArtistUrl))
         } else {
             null
         }
+        val artistUrl = rawArtistUrl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: resolvedYouTubeVideo?.channelUrl?.trim()?.takeIf { it.isNotEmpty() }
         val resolvedVideoId = resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
@@ -396,14 +398,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
             return null
         }
 
-        // Pass resolvedYouTubeVideoId so YouTube / Morphe thumbnails resolve immediately when available.
+        // Prefer explicit YouTube thumbnailUrl or metadata cover art before guessing maxresdefault.jpg.
         val remoteCoverUrl = metadataResolver.getCoverArtUrl(
             metadata = metadata,
             packageName = pkg,
             resolvedVideoId = resolvedYouTubeVideoId,
-        ) ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
-            ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
-            ?: resolvedYouTubeVideo?.thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }
+        ) ?: resolvedYouTubeVideo?.thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
+                ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
             ?: metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()

@@ -702,7 +702,7 @@ class KizzyRPC @Inject constructor(
         val buttonsSnapshot = snapshotButtons()
         val hash = presenceHash(payload, buttonsSnapshot)
 
-        val waitMs: Long = presenceSendMutex.withLock {
+        val dispatchPlan: Pair<Long, Timestamps?> = presenceSendMutex.withLock {
             val currentOwner = activeRpcPriority
             if (currentOwner != null && priority > currentOwner) {
                 logger.d(
@@ -716,18 +716,29 @@ class KizzyRPC @Inject constructor(
             val contentChanged = hash != lastPresenceHash
             val timelineJumped = isTimelineJump(resolvedStartOffset, resolvedEndOffset)
             val isFirstRun = lastPresenceTimeMs == 0L
+            // Reuse prior timestamps when content and timeline stay within tolerance.
+            val canReuseTimestamps = !forceRefresh && !isFirstRun && !contentChanged && !timelineJumped
+            val cachedTimestamps = if (canReuseTimestamps) {
+                lastPresence?.activities?.firstOrNull()?.timestamps
+            } else {
+                null
+            }
 
             if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
                 logger.d(logTag, "Skipping presence update (content unchanged) hash=$hash")
                 return@withLock null
             }
 
-            if (!forceRefresh && !isFirstRun) {
+            val delayMs = if (!forceRefresh && !isFirstRun) {
                 (PRESENCE_MIN_INTERVAL_MS - (System.currentTimeMillis() - lastPresenceTimeMs)).coerceAtLeast(0L)
             } else {
                 0L
             }
+            // Return both delay and cached timestamps so dispatch uses consistent anchors.
+            delayMs to cachedTimestamps
         } ?: return
+
+        val (waitMs, previousTimestamps) = dispatchPlan
 
         if (waitMs > 0L) {
             delay(waitMs)
@@ -782,8 +793,12 @@ class KizzyRPC @Inject constructor(
             ?: commonRpc.stateUrl?.takeIf { it.isNotEmpty() }
 
         val nowMs = System.currentTimeMillis()
-        val gatewayStartMs = resolvedStartOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
-        val gatewayEndMs = resolvedEndOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
+        // Keep existing start anchor across minor offset jitter to prevent clock drift.
+        val gatewayStartMs = previousTimestamps?.start
+            ?: resolvedStartOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
+        // Keep existing end anchor across minor offset jitter to prevent clock drift.
+        val gatewayEndMs = previousTimestamps?.end
+            ?: resolvedEndOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
 
         val builtPresence = Presence(
             activities = listOf(

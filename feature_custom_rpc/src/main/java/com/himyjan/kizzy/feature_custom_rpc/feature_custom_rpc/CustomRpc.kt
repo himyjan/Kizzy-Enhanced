@@ -10,6 +10,7 @@
  *
  */
 package com.himyjan.kizzy.feature_custom_rpc
+import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.himyjan.kizzy.resources.R
 import androidx.compose.ui.res.vectorResource
@@ -17,9 +18,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import com.himyjan.kizzy.ui.components.PhotoPickerActionButtons
-import com.himyjan.kizzy.ui.components.PhotoPickerWithCameraState
-import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -519,17 +517,19 @@ private fun RpcTextFieldsColumn(
             .collect { consoleSearchText = it }
     }
 
-    val photoPickerLarge = rememberPhotoPickerWithCamera { pickedUri ->
-        consolePresetBeingEdited?.let { edited ->
+    val largeCoverArtPickerState = rememberPhotoPickerWithCamera { uri ->
+        val edited = consolePresetBeingEdited
+        if (edited != null) {
             consolePresetBeingEdited = edited.copy(
-                largeCoverArtUrl = pickedUri.toString()
+                largeCoverArtUrl = uri.toString(),
             )
         }
     }
-    val photoPickerSmall = rememberPhotoPickerWithCamera { pickedUri ->
-        consolePresetBeingEdited?.let { edited ->
+    val smallCoverArtPickerState = rememberPhotoPickerWithCamera { uri ->
+        val edited = consolePresetBeingEdited
+        if (edited != null) {
             consolePresetBeingEdited = edited.copy(
-                smallCoverArtUrl = pickedUri.toString()
+                smallCoverArtUrl = uri.toString(),
             )
         }
     }
@@ -1725,8 +1725,8 @@ private fun RpcTextFieldsColumn(
                     consoleSelectedPresetId = ""
                 }
             }),
-            pickLargeImage = { pickLargeCoverArt.launch(it) },
-            pickSmallImage = { pickSmallCoverArt.launch(it) },
+            pickLargeImage = largeCoverArtPickerState,
+            pickSmallImage = smallCoverArtPickerState,
         )
     }
 
