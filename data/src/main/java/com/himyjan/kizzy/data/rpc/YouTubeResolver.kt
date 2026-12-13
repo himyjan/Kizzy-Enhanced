@@ -241,14 +241,14 @@ object YouTubeResolver {
 
         val unwrapped = unwrapYmusicUrl(trimmed)
 
+        if (isMalformedShortUrl(trimmed) || isMalformedShortUrl(unwrapped)) {
+            return null
+        }
         extractVideoId(unwrapped)?.let { id ->
             if (isValidVideoId(id)) return "$SHORT_URL_PREFIX$id"
         }
         extractVideoId(trimmed)?.let { id ->
             if (isValidVideoId(id)) return "$SHORT_URL_PREFIX$id"
-        }
-        if (isMalformedShortUrl(trimmed) || isMalformedShortUrl(unwrapped)) {
-            return null
         }
 
         extractChannelUrl(unwrapped)?.let { return it }
