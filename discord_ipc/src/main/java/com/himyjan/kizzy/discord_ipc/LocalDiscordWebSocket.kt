@@ -170,7 +170,8 @@ class LocalDiscordWebSocket(
         return ActivityParty(id = src.id.ifBlank { "kizzy" }, size = size)
     }
 
-    private fun mapType(type: Int?): ActivityType = ActivityType.PLAYING
+    private fun mapType(type: Int?): ActivityType =
+        ActivityType.entries.firstOrNull { it.value == type } ?: ActivityType.PLAYING
 
     private fun mapStatusDisplay(value: Int): StatusDisplayType = when (value) {
         1 -> StatusDisplayType.STATE
