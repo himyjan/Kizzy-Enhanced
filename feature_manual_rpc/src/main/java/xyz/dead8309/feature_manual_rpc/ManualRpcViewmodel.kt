@@ -1,10 +1,15 @@
 package xyz.dead8309.feature_manual_rpc
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaSessionManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.himyjan.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.utils.getInstalledApps
 import com.himyjan.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
@@ -17,6 +22,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -64,6 +70,7 @@ import kotlinx.coroutines.launch
 class ManualRpcViewmodel @AssistedInject constructor(
     @ApplicationContext private val context: Context,
     private val uploadGalleryImageUseCase: UploadGalleryImageUseCase,
+    private val getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll,
     @Assisted private val instanceId: String?,
 ) : ViewModel() {
     @AssistedFactory
@@ -133,6 +140,84 @@ class ManualRpcViewmodel @AssistedInject constructor(
             _uiState.update { it.copy(showCoverArt = true) }
         }
         loadInstalledApps()
+        startPreviewMediaPolling()
+    }
+
+    /**
+     * Periodically refreshes a live media snapshot so the editor preview's {{media_*}}
+     * tokens and artwork track the song actually playing. Uses the same Notification
+     * Listener component as the RPC services so active sessions are visible.
+     */
+    private fun startPreviewMediaPolling() {
+        viewModelScope.launch(Dispatchers.IO) {
+            while (true) {
+                try {
+                    if (!kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!.isActive) break
+                    val snapshot = readLivePreviewMedia()
+                    _uiState.update {
+                        it.copy(
+                            previewMediaTitle = snapshot.title,
+                            previewMediaArtist = snapshot.artist,
+                            previewMediaAlbum = snapshot.album,
+                            previewAppName = snapshot.appName,
+                            previewCoverArtUrl = snapshot.coverArtUrl,
+                            previewSmallImageUrl = snapshot.smallImageUrl,
+                        )
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Media access can be revoked; keep the last snapshot rather than crash.
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    private data class PreviewMediaSnapshot(
+        val title: String = "",
+        val artist: String = "",
+        val album: String = "",
+        val appName: String = "",
+        val coverArtUrl: String? = null,
+        val smallImageUrl: String? = null,
+    )
+
+    private suspend fun readLivePreviewMedia(): PreviewMediaSnapshot {
+        val rich = getCurrentPlayingMediaAll.invoke()
+        val rawMetadata = readActiveSessionMetadata()
+        return PreviewMediaSnapshot(
+            title = rich.title.orEmpty().ifBlank {
+                rawMetadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+            },
+            artist = rich.artist.orEmpty().ifBlank {
+                rawMetadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+            },
+            album = rich.album.orEmpty().ifBlank {
+                rawMetadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
+            },
+            appName = rich.appName.orEmpty(),
+            coverArtUrl = rawMetadata?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                ?: rich.coverArt?.let { imageUrl(it) },
+            smallImageUrl = rich.smallImage?.let { imageUrl(it) },
+        )
+    }
+
+    private fun imageUrl(image: RpcImage): String? = when (image) {
+        is RpcImage.ExternalImage -> image.image
+        is RpcImage.DiscordImage -> image.image
+        else -> null
+    }
+
+    private fun readActiveSessionMetadata(): MediaMetadata? = try {
+        val manager = context.getSystemService(MediaSessionManager::class.java)
+        val component = ComponentName(context, com.himyjan.kizzy.feature_rpc_base.services.NotificationListener::class.java)
+        manager?.getActiveSessions(component)
+            ?.firstOrNull { it.metadata != null }
+            ?.metadata
+    } catch (_: Exception) {
+        null
     }
 
     private fun loadInstalledApps() {

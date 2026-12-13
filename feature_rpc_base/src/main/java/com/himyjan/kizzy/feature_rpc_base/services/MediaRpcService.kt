@@ -1411,8 +1411,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             playingMedia.albumUrl,
             playingMedia.playlistUrl,
         )
-        val smallUrl = playingMedia.smallImageChannelUrl
-            ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
+        // Use direct channel or artist URL from CommonRpc for small_url before falling back.
+        val smallUrl = playingMedia.channelUrl?.takeIf { it.isNotBlank() } ?: playingMedia.stateUrl?.takeIf { it.isNotBlank() } ?: playingMedia.smallImageChannelUrl ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
         val finalLargeUrl = largeUrl ?: smallUrl
 
         val resolvedStartOffset: Duration? = if (enableTimestamps && !isPaused) {
