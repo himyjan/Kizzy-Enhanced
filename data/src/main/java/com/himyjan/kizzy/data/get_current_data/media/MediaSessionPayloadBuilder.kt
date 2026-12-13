@@ -266,6 +266,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val commonRpc = CommonRpc(
             name = rpcName,
+            type = if (isMusic) 2 else 0,
             details = title,
             state = stateLine,
             detailsUrl = detailsUrl,
