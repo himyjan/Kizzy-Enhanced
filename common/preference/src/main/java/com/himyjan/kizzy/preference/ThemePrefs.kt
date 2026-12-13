@@ -58,6 +58,15 @@ data class AppSettings(
     val customPrimaryColor: Int = DEFAULT_CUSTOM_PRIMARY_COLOR,
     val customSecondaryColor: Int = DEFAULT_CUSTOM_SECONDARY_COLOR,
     val customTertiaryColor: Int = DEFAULT_CUSTOM_TERTIARY_COLOR,
+    /**
+     * Lossless wide-gamut colors for the three roles, or null when the role still uses
+     * its legacy 8-bit sRGB Int above. Display/persistence are separate layers: these
+     * carry the explicit ColorSpace + float channels so a P3/Extended-sRGB/HLG pick is
+     * never clipped before it reaches the screen or the picker.
+     */
+    val customPrimaryWide: WideColor? = null,
+    val customSecondaryWide: WideColor? = null,
+    val customTertiaryWide: WideColor? = null,
     /** Absolute path in app-private filesDir of a user-picked .ttf/.otf, or null. */
     val customFontPath: String? = null,
     /** Absolute path in app-private filesDir, or null when no background is selected. */
@@ -111,6 +120,9 @@ suspend fun initializeThemePrefs() {
                 customPrimaryColor = Prefs[Prefs.CUSTOM_PRIMARY_COLOR, DEFAULT_CUSTOM_PRIMARY_COLOR],
                 customSecondaryColor = Prefs[Prefs.CUSTOM_SECONDARY_COLOR, DEFAULT_CUSTOM_SECONDARY_COLOR],
                 customTertiaryColor = Prefs[Prefs.CUSTOM_TERTIARY_COLOR, DEFAULT_CUSTOM_TERTIARY_COLOR],
+                customPrimaryWide = WideColor.parse(Prefs[Prefs.CUSTOM_PRIMARY_WIDE, ""]),
+                customSecondaryWide = WideColor.parse(Prefs[Prefs.CUSTOM_SECONDARY_WIDE, ""]),
+                customTertiaryWide = WideColor.parse(Prefs[Prefs.CUSTOM_TERTIARY_WIDE, ""]),
                 customFontPath = Prefs[Prefs.CUSTOM_FONT_PATH, ""].trim().ifEmpty { null },
                 backgroundImagePath = Prefs[Prefs.THEME_BACKGROUND_IMAGE_PATH, ""]
                     .trim().ifEmpty { null },
@@ -193,26 +205,89 @@ fun modifyThemeStyle(style: Int) {
 /**
  * Auto-saves one or all of the three custom role colors. The canonical state is
  * updated synchronously (instant recompose) and DataStore is written on IO.
+ *
+ * Int overload: kept for legacy callers. The value is an 8-bit sRGB ARGB, so the
+ * lossless wide fields for the touched slots are cleared (they no longer describe
+ * the persisted color).
  */
 fun modifyCustomThreeColors(
-    primaryArgb: Int = mutableAppSettingsStateFlow.value.customPrimaryColor,
-    secondaryArgb: Int = mutableAppSettingsStateFlow.value.customSecondaryColor,
-    tertiaryArgb: Int = mutableAppSettingsStateFlow.value.customTertiaryColor,
+    primaryArgb: Int? = null,
+    secondaryArgb: Int? = null,
+    tertiaryArgb: Int? = null,
     enabled: Boolean = true,
 ) {
+    val current = mutableAppSettingsStateFlow.value
+    val p = primaryArgb ?: current.customPrimaryColor
+    val s = secondaryArgb ?: current.customSecondaryColor
+    val t = tertiaryArgb ?: current.customTertiaryColor
     mutableAppSettingsStateFlow.update {
         it.copy(
             useCustomThreeColors = enabled,
-            customPrimaryColor = primaryArgb,
-            customSecondaryColor = secondaryArgb,
-            customTertiaryColor = tertiaryArgb,
+            customPrimaryColor = p,
+            customSecondaryColor = s,
+            customTertiaryColor = t,
+            customPrimaryWide = if (primaryArgb != null) null else it.customPrimaryWide,
+            customSecondaryWide = if (secondaryArgb != null) null else it.customSecondaryWide,
+            customTertiaryWide = if (tertiaryArgb != null) null else it.customTertiaryWide,
         )
     }
     PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
         Prefs[Prefs.USE_CUSTOM_THREE_COLORS] = enabled
-        Prefs[Prefs.CUSTOM_PRIMARY_COLOR] = primaryArgb
-        Prefs[Prefs.CUSTOM_SECONDARY_COLOR] = secondaryArgb
-        Prefs[Prefs.CUSTOM_TERTIARY_COLOR] = tertiaryArgb
+        if (primaryArgb != null) {
+            Prefs[Prefs.CUSTOM_PRIMARY_COLOR] = p
+            Prefs[Prefs.CUSTOM_PRIMARY_WIDE] = ""
+        }
+        if (secondaryArgb != null) {
+            Prefs[Prefs.CUSTOM_SECONDARY_COLOR] = s
+            Prefs[Prefs.CUSTOM_SECONDARY_WIDE] = ""
+        }
+        if (tertiaryArgb != null) {
+            Prefs[Prefs.CUSTOM_TERTIARY_COLOR] = t
+            Prefs[Prefs.CUSTOM_TERTIARY_WIDE] = ""
+        }
+    }
+}
+
+/**
+ * Lossless variant used by the color picker. Each provided [WideColor] is persisted in
+ * its own color space (CSS `color(...)` / `#RRGGBB` string) alongside a clamped Int ARGB
+ * fallback for legacy consumers. A null argument leaves that slot unchanged.
+ */
+fun modifyCustomThreeWideColors(
+    primary: WideColor? = null,
+    secondary: WideColor? = null,
+    tertiary: WideColor? = null,
+    enabled: Boolean = true,
+) {
+    val current = mutableAppSettingsStateFlow.value
+    val p = primary ?: current.customPrimaryWide ?: WideColor.fromArgb(current.customPrimaryColor)
+    val s = secondary ?: current.customSecondaryWide ?: WideColor.fromArgb(current.customSecondaryColor)
+    val t = tertiary ?: current.customTertiaryWide ?: WideColor.fromArgb(current.customTertiaryColor)
+    mutableAppSettingsStateFlow.update {
+        it.copy(
+            useCustomThreeColors = enabled,
+            customPrimaryColor = p.toArgb(),
+            customSecondaryColor = s.toArgb(),
+            customTertiaryColor = t.toArgb(),
+            customPrimaryWide = p,
+            customSecondaryWide = s,
+            customTertiaryWide = t,
+        )
+    }
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        Prefs[Prefs.USE_CUSTOM_THREE_COLORS] = enabled
+        if (primary != null) {
+            Prefs[Prefs.CUSTOM_PRIMARY_COLOR] = p.toArgb()
+            Prefs[Prefs.CUSTOM_PRIMARY_WIDE] = p.serialize()
+        }
+        if (secondary != null) {
+            Prefs[Prefs.CUSTOM_SECONDARY_COLOR] = s.toArgb()
+            Prefs[Prefs.CUSTOM_SECONDARY_WIDE] = s.serialize()
+        }
+        if (tertiary != null) {
+            Prefs[Prefs.CUSTOM_TERTIARY_COLOR] = t.toArgb()
+            Prefs[Prefs.CUSTOM_TERTIARY_WIDE] = t.serialize()
+        }
     }
 }
 

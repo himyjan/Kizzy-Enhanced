@@ -48,6 +48,10 @@ val LocalUseCustomThreeColors = compositionLocalOf { false }
 val LocalCustomPrimaryColor = compositionLocalOf { DEFAULT_CUSTOM_PRIMARY_COLOR }
 val LocalCustomSecondaryColor = compositionLocalOf { DEFAULT_CUSTOM_SECONDARY_COLOR }
 val LocalCustomTertiaryColor = compositionLocalOf { DEFAULT_CUSTOM_TERTIARY_COLOR }
+/** Lossless wide-gamut role colors; null means use the legacy sRGB Int above. */
+val LocalCustomPrimaryWide = compositionLocalOf<com.himyjan.kizzy.preference.WideColor?> { null }
+val LocalCustomSecondaryWide = compositionLocalOf<com.himyjan.kizzy.preference.WideColor?> { null }
+val LocalCustomTertiaryWide = compositionLocalOf<com.himyjan.kizzy.preference.WideColor?> { null }
 /** App-private path of the selected transparent background image, or null. */
 val LocalThemeBackgroundPath = compositionLocalOf<String?> { null }
 /** Opacity applied to the background image (0.05f..1f). */
@@ -99,6 +103,9 @@ fun SettingsProvider(
         LocalCustomPrimaryColor provides appSettingsState.customPrimaryColor,
         LocalCustomSecondaryColor provides appSettingsState.customSecondaryColor,
         LocalCustomTertiaryColor provides appSettingsState.customTertiaryColor,
+        LocalCustomPrimaryWide provides appSettingsState.customPrimaryWide,
+        LocalCustomSecondaryWide provides appSettingsState.customSecondaryWide,
+        LocalCustomTertiaryWide provides appSettingsState.customTertiaryWide,
         LocalThemeBackgroundPath provides appSettingsState.backgroundImagePath,
         LocalThemeBackgroundAlpha provides appSettingsState.backgroundAlpha,
         LocalHasThemeBackground provides (appSettingsState.backgroundImagePath != null),

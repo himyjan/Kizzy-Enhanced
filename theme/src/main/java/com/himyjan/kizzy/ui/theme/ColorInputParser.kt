@@ -14,19 +14,27 @@ package com.himyjan.kizzy.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import com.himyjan.kizzy.preference.WideColor
 import java.util.Locale
 
 /**
- * Result of parsing a pasted color string into a canonical sRGB [Color].
+ * Result of parsing a pasted color string into a lossless [WideColor].
  *
- * @property color the parsed sRGB color, ready to be applied and [toArgb]() persisted.
+ * @property color the parsed color with its explicit color space preserved, ready to be
+ *   rendered in-gamut. Persist [wide] instead of packing this with [toArgb].
  * @property formatLabel short human-readable format name (e.g. "sRGB Hex", "CMYK → sRGB").
  * @property note optional status hint (e.g. "Unlisted Pantone code: using fallback sRGB preview").
+ * @property wide the lossless color (space + float channels) for persistence.
+ * @property colorSpaceLabel human-readable color space of [color] (shown in the picker).
+ * @property outOfGamutForSrgb true when the value would be clipped by 8-bit sRGB storage.
  */
 data class ParsedColorResult(
     val color: Color,
     val formatLabel: String,
     val note: String? = null,
+    val wide: WideColor = WideColor.from(color),
+    val colorSpaceLabel: String = wide.colorSpaceLabel,
+    val outOfGamutForSrgb: Boolean = wide.isOutOfSrgbGamut,
 )
 
 /**
@@ -63,6 +71,8 @@ private val KNOWN_PANTONE_RGB: Map<String, Long> = mapOf(
  * - sRGB function: `rgb(103, 80, 164)`, `rgba(103, 80, 164, 0.5)`, `rgb(40%, 31%, 64%)`
  * - CMYK: `cmyk(37%, 51%, 0%, 36%)` or `37, 51, 0, 36` (0..100% or 0.0..1.0)
  * - Pantone: `PANTONE 185 C`, `PMS 286 C`, `185 C`, `185 U`
+ * - CSS wide gamut: `color(display-p3 0.96 0.24 0.18)`, `color(srgb ...)`,
+ *   `color(--extended-srgb 1.25 0.4 0.1)`, `color(bt2020-hlg ...)`
  *
  * Returns null for empty or unparsable input; never throws on malformed text.
  */
@@ -72,10 +82,35 @@ fun parseColorInput(rawInput: String): ParsedColorResult? {
 
     parseHexSrgb(text)?.let { return it }
     parseRgbFunction(text)?.let { return it }
+    parseCssWideColor(text)?.let { return it }
     parseCmyk(text)?.let { return it }
     parsePantone(text)?.let { return it }
 
     return null
+}
+
+/**
+ * CSS `color(...)` in an explicit space. Parsing stays lossless: the float channels and
+ * the space are kept in [WideColor] so a P3/Extended-sRGB/HLG value is never clipped into
+ * 8-bit sRGB before it reaches the preview. A clamping note is surfaced when the value
+ * cannot round-trip through the Int fallback.
+ */
+private fun parseCssWideColor(input: String): ParsedColorResult? {
+    if (!input.lowercase(Locale.ROOT).startsWith("color(")) return null
+    val wide = WideColor.parse(input) ?: return null
+    val note = if (wide.isOutOfSrgbGamut) {
+        "Outside 8-bit sRGB — kept losslessly in ${wide.colorSpaceLabel}"
+    } else {
+        null
+    }
+    return ParsedColorResult(
+        color = wide.toComposeColor(),
+        formatLabel = "CSS ${wide.colorSpaceLabel}",
+        note = note,
+        wide = wide,
+        colorSpaceLabel = wide.colorSpaceLabel,
+        outOfGamutForSrgb = wide.isOutOfSrgbGamut,
+    )
 }
 
 /** #RRGGBB or #AARRGGBB → sRGB. */

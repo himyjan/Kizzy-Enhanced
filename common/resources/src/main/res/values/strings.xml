@@ -244,6 +244,8 @@
     <string name="small_text">Small Image Text</string>
     <string name="browse_files">Browse files</string>
     <string name="upload_image">Upload Image</string>
+    <string name="take_photo">Take photo</string>
+    <string name="choose_from_gallery">Choose from gallery</string>
     <string name="show_cover_art">Show Cover Art</string>
     <string name="show_cover_art_desc">Display cover art on Rich Presence.</string>
     <string name="rpc_hide_cover_art">Hide Cover Art Images</string>
@@ -484,8 +486,12 @@
     <string name="color_primary" tools:ignore="MissingTranslation">Primary</string>
     <string name="color_secondary" tools:ignore="MissingTranslation">Secondary</string>
     <string name="color_tertiary" tools:ignore="MissingTranslation">Tertiary</string>
-    <string name="paste_color_input_label" tools:ignore="MissingTranslation">Paste sRGB, CMYK, or Pantone</string>
-    <string name="paste_color_input_hint" tools:ignore="MissingTranslation">#6750A4 / rgb(103, 80, 164) / cmyk(37,51,0,36) / PANTONE 185 C</string>
+    <string name="paste_color_input_label" tools:ignore="MissingTranslation">Paste color</string>
+    <string name="paste_color_input_hint" tools:ignore="MissingTranslation">color(display-p3 0.96 0.24 0.18) / #6750A4 / cmyk(37,51,0,36) / PANTONE 185 C</string>
+    <string name="color_copy_value" tools:ignore="MissingTranslation">Copy value</string>
+    <string name="color_active_space" tools:ignore="MissingTranslation">Color space: %1$s</string>
+    <string name="color_out_of_gamut_notice" tools:ignore="MissingTranslation">out of 8-bit sRGB gamut (saved losslessly)</string>
+    <string name="color_unsupported_format" tools:ignore="MissingTranslation">Unsupported format. Try color(display-p3 …), color(srgb …), color(--extended-srgb …), color(bt2020-hlg …), #RRGGBB, rgb(...), cmyk(...), or PANTONE 185 C</string>
 
     <!-- Color picker popup dialog (color wheel) -->
     <string name="color_picker_title" tools:ignore="MissingTranslation">Color Picker</string>

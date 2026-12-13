@@ -38,10 +38,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.himyjan.kizzy.preference.WideColor
 import com.himyjan.kizzy.resources.R
-import com.himyjan.kizzy.ui.theme.parseColorInput
 
 /**
  * A popup color picker built around an interactive HSV color [ColorWheelPie].
@@ -63,6 +65,7 @@ fun ColorPickerPopupDialog(
     initialColor: Color,
     onColorChanged: (Color) -> Unit,
 ) {
+    val clipboardManager = LocalClipboardManager.current
     val swatches = remember {
         listOf(
             Color(0xFF6750A4),
@@ -147,10 +150,16 @@ fun ColorPickerPopupDialog(
                         }
                     }
 
-                    // --- Paste sRGB / CMYK / Pantone ---
+                    // --- Paste Display P3 / Extended sRGB / BT.2020 HLG / sRGB / CMYK / Pantone ---
                     PasteColorInputSection(
                         onColorParsedAndAutoSave = { parsedColor, _ ->
+                            // Keep the parsed wide color lossless; HSV math in the wheel
+                            // converts to sRGB before touching 8-bit channels.
                             pick(parsedColor)
+                        },
+                        currentColor = WideColor.from(color),
+                        onCopySerialized = {
+                            clipboardManager.setText(AnnotatedString(WideColor.from(color).serialize()))
                         },
                     )
                 }

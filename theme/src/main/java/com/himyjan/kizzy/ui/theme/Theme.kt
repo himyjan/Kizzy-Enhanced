@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -140,9 +141,16 @@ private val DiscordLight = lightColorScheme(
     surfaceContainerLowest = Color.White,
 )
 
-/** Dark text on light swatches, white text on dark ones — keeps role text readable. */
-private fun readableOnColor(role: Color): Color =
-    if (role.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
+/**
+ * Dark text on light swatches, white text on dark ones — keeps role text readable.
+ *
+ * Convert to sRGB before measuring luminance: wide-gamut channels (P3 / Extended sRGB /
+ * HLG) are not comparable to the 0..1 luminance thresholds otherwise, so an in-gamut
+ * accent could get the wrong on* role.
+ */
+private fun readableOnColor(role: Color): Color = role.convert(ColorSpaces.Srgb).let { srgb ->
+    if (srgb.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
+}
 
 /**
  * Decodes the background image off the main thread. ImageDecoder preserves PNG/WebP
@@ -172,9 +180,12 @@ fun getColorScheme(
     isDynamicColorEnabled: Boolean = LocalDynamicColorSwitch.current,
     themeStyle: Int = LocalThemeStyle.current,
     useCustomThreeColors: Boolean = LocalUseCustomThreeColors.current,
-    customPrimary: Color = Color(LocalCustomPrimaryColor.current),
-    customSecondary: Color = Color(LocalCustomSecondaryColor.current),
-    customTertiary: Color = Color(LocalCustomTertiaryColor.current),
+    customPrimary: Color = LocalCustomPrimaryWide.current?.toComposeColor()
+        ?: Color(LocalCustomPrimaryColor.current),
+    customSecondary: Color = LocalCustomSecondaryWide.current?.toComposeColor()
+        ?: Color(LocalCustomSecondaryColor.current),
+    customTertiary: Color = LocalCustomTertiaryWide.current?.toComposeColor()
+        ?: Color(LocalCustomTertiaryColor.current),
 ): ColorScheme {
     val colorScheme = when (themeStyle) {
         // The Discord styles ignore seed/dynamic color and dark-mode: the

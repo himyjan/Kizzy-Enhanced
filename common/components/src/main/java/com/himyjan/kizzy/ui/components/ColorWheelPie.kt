@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,8 +57,12 @@ fun ColorWheelPie(
     modifier: Modifier = Modifier,
     wheelSize: Dp = 210.dp,
 ) {
-    val hsv = remember(selectedColor.toArgb()) {
-        FloatArray(3).also { android.graphics.Color.colorToHSV(selectedColor.toArgb(), it) }
+    // colorToHSV expects standard 8-bit sRGB channels. Convert wide-gamut selections
+    // (P3 / Extended sRGB / HLG) into sRGB first so the wheel thumb is positioned right.
+    val hsv = remember(selectedColor) {
+        FloatArray(3).also {
+            android.graphics.Color.colorToHSV(selectedColor.convert(ColorSpaces.Srgb).toArgb(), it)
+        }
     }
     val hue = hsv[0]
     val saturation = hsv[1].coerceIn(0f, 1f)
