@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -774,7 +774,7 @@ fun RpcSettings(
         }
 
         if (showDirConfigDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showDirConfigDialog = false },
                 confirmButton = {},
                 icon = {
@@ -805,7 +805,7 @@ fun RpcSettings(
         }
 
         if (showConnectionMethodDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showConnectionMethodDialog = false },
                 confirmButton = {},
                 title = { Text(stringResource(R.string.rpc_connection_method)) },
@@ -893,7 +893,7 @@ fun RpcSettings(
         }
 
         if (showButtonsConfigDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 properties = DialogProperties(usePlatformDefaultWidth = false),
                 modifier = Modifier.padding(20.dp),
                 onDismissRequest = { showButtonsConfigDialog = false },
@@ -949,7 +949,7 @@ fun RpcSettings(
         }
 
         if (showActivityTypeDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showActivityTypeDialog = false },
                 text = {
                     var activityTypeExpanded by remember { mutableStateOf(false) }
@@ -1007,7 +1007,7 @@ fun RpcSettings(
         }
 
         if (showActivityStatusDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showActivityStatusDialog = false },
                 confirmButton = {},
                 text = {
@@ -1030,7 +1030,7 @@ fun RpcSettings(
         }
 
         if (showApplicationIdDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showApplicationIdDialog = false },
                 title = { Text(stringResource(R.string.application_id)) },
                 text = {
@@ -1076,7 +1076,7 @@ fun RpcSettings(
         }
 
         if (showImgurClientIdDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = {
                     imgurClientId = Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID]
                     showImgurClientIdDialog = false
@@ -1108,7 +1108,7 @@ fun RpcSettings(
         }
 
         if (showClientIdDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showClientIdDialog = false },
                 title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
                 text = {
@@ -1135,7 +1135,7 @@ fun RpcSettings(
         }
 
         if (showClientIdDialog2) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showClientIdDialog2 = false },
                 title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
                 text = {
@@ -1162,7 +1162,7 @@ fun RpcSettings(
         }
 
         if (showClientIdDialog3) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showClientIdDialog3 = false },
                 title = { Text(stringResource(R.string.discord_oauth2_client_id)) },
                 text = {
@@ -1219,7 +1219,7 @@ fun RpcSettings(
         }
 
         if (showLastFmDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showLastFmDialog = false },
                 confirmButton = {
                     TextButton(onClick = {
@@ -1508,7 +1508,7 @@ fun RpcSettings(
         }
 
         if (showLibreFmDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showLibreFmDialog = false },
                 confirmButton = {
                     TextButton(onClick = {
@@ -1680,7 +1680,7 @@ fun RpcSettings(
         }
 
         if (showListenBrainzDialog) {
-            AlertDialog(
+            FrostedAlertDialog(
                 onDismissRequest = { showListenBrainzDialog = false },
                 confirmButton = {
                     TextButton(onClick = {
