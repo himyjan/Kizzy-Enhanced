@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.AlertDialog
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +47,7 @@ fun DiscordUserLoginDialog(
         }
     }
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.advanced_account_token_login)) },
         text = {
