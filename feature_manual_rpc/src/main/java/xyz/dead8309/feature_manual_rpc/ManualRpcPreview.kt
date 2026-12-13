@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.himyjan.kizzy.data.rpc.Constants
+import com.himyjan.kizzy.data.rpc.TemplateProcessor
+import android.media.MediaMetadata
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.feature_profile.ui.component.ActivityRow
@@ -65,10 +67,29 @@ fun ManualRpcPreview(
             ?: "PLAYING A GAME"
     }
 
+    // Resolve template tokens so the preview mirrors live RPC output instead of showing
+    // literal placeholders like {{media_title}} / {{battery}}. Because the editor has no
+    // live media session/battery, use representative sample values; the tokens are expanded
+    // by the same TemplateProcessor the service uses, so formatting/fallbacks stay identical.
+    val sampleMetadata = MediaMetadata.Builder()
+        .putString(MediaMetadata.METADATA_KEY_TITLE, "Midnight Echo")
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, "Kizzy")
+        .putString(MediaMetadata.METADATA_KEY_ALBUM, "Enhanced")
+        .build()
+    val previewProcessor = remember(state.templateName, state.templateDetails, state.templateState) {
+        TemplateProcessor(
+            mediaMetadata = sampleMetadata,
+            mediaPlayerAppName = "Kizzy Enhanced",
+            mediaPlayerPackageName = "com.himyjan.kizzy.github",
+            detectedAppInfo = null,
+            batteryLevel = 100,
+            playbackState = android.media.session.PlaybackState.STATE_PLAYING,
+        )
+    }
     val rpcConfig = RpcConfig(
-        name = state.templateName.ifEmpty { "App Name" },
-        details = state.templateDetails,
-        state = state.templateState,
+        name = previewProcessor.process(state.templateName).orEmpty().ifEmpty { "App Name" },
+        details = previewProcessor.process(state.templateDetails).orEmpty(),
+        state = previewProcessor.process(state.templateState).orEmpty(),
         type = resolvedType,
         largeImage = state.largeImage,
         smallImage = state.smallImage,
