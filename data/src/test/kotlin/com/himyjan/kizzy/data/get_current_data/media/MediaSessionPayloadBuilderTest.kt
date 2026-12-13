@@ -78,12 +78,9 @@ class MediaSessionPayloadBuilderTest {
             if (artist.isNullOrBlank()) emptyList() else listOf(artist)
         }
         every { metadataResolver.getCoverArt(any()) } returns null
-        // resolveCoverArt() now prefers local notification/session artwork via
-        // getLocalCoverArt(). A relaxed mock would return a dummy Bitmap here and
-        // produce a BitmapImage, so explicitly disable it — these tests exercise the
-        // remote-URL path. (Cover-art-reading tests override this stub themselves.)
-        every { metadataResolver.getLocalCoverArt(any(), any(), any(), any()) } returns null
-        every { metadataResolver.getLocalCoverArt(any(), any(), any(), any(), any()) } returns null
+        // resolveCoverArt() checks remote cover URLs first and falls back to
+        // metadata bitmaps when none are available.
+        every { metadataResolver.getCoverArtUrl(any(), any(), any()) } returns null
         every { metadataResolver.getArtworkUri(any()) } returns null
         coEvery { metadataResolver.getArtistUrl(any(), any()) } returns null
         coEvery { metadataResolver.getChannelIconUrl(any(), any(), any()) } returns null

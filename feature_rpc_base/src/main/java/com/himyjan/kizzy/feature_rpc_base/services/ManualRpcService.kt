@@ -141,6 +141,13 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
     private var usageAccessWarned = false
 
+    /** Reads a Manual RPC pref scoped to the current instance (built-in or a clone). */
+    private fun manualPref(key: String, default: String): String =
+        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+
+    private fun manualPref(key: String, default: Boolean): Boolean =
+        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+
     private fun readEnabledExperimentalApps(): List<String> = try {
         val raw = Prefs[Prefs.ENABLED_EXPERIMENTAL_APPS, "[]"]
         if (raw.isBlank()) emptyList() else json.decodeFromString(raw)
@@ -718,21 +725,37 @@ class ManualRpcService : Service(), RpcTargetHost {
         val positionDuration = richMediaInfo.position.milliseconds.coerceAtLeast(Duration.ZERO)
             .let { pos -> if (totalDuration > Duration.ZERO) pos.coerceAtMost(totalDuration) else pos };
         val isPaused =
-            richMediaInfo.playbackState != PlaybackState.STATE_PLAYING && richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING && richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING; val (finalName, finalDetails, finalState) = if (Prefs[Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false]) {
-            val titleSource = Prefs[Prefs.MANUAL_RPC_TITLE_SOURCE, "title"]; Triple(
-                if (titleSource == "artist") richMediaInfo.artist else richMediaInfo.title,
-                resolveTemplateValue(processor.process(currentTemplateDetails), richMediaInfo.appName),
-                resolveTemplateValue(
-                    processor.process(currentTemplateState),
-                    richMediaInfo.state.takeIf { titleSource != "artist" })
-            )
-        } else {
-            Triple(
-                resolveTemplateValue(processor.process(currentTemplateName), richMediaInfo.appName),
-                resolveTemplateValue(processor.process(currentTemplateDetails), richMediaInfo.details),
-                resolveTemplateValue(processor.process(currentTemplateState), richMediaInfo.state)
-            )
-        };
+            richMediaInfo.playbackState != PlaybackState.STATE_PLAYING && richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING && richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
+
+        val showSongAsTitle = manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false)
+        val titleSource = manualPref(Prefs.MANUAL_RPC_TITLE_SOURCE, "title")
+        // The raw song/artist value is the fallback for the name template when "show song as
+        // title" is on. Crucially we still PROCESS the name template in that mode, so a custom
+        // override like {{media_title}} {{battery}} is honored instead of being replaced by the
+        // bare title (which is what previously dropped the battery token).
+        val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else richMediaInfo.title
+        val nameFallback = if (showSongAsTitle) songTitleFallback else richMediaInfo.appName
+
+        // TemplateProcessor can only resolve {{media_*}} tokens from rawMediaMetadata. When the
+        // controller exposes no metadata (common for some apps / cloned instances), substituted
+        // values are empty and the token is stripped. Seed the tokens from the resolved
+        // RichMediaMetadata first so a name override like {{media_title}} {{battery}} still works.
+        fun String.resolveMediaTokens(): String = this
+            .replace(TemplateKeys.MEDIA_TITLE, songTitleFallback.orEmpty())
+            .replace(TemplateKeys.MEDIA_ARTIST, richMediaInfo.artist.orEmpty())
+            .replace(TemplateKeys.MEDIA_ALBUM, richMediaInfo.album.orEmpty())
+
+        val (finalName, finalDetails, finalState) = Triple(
+            resolveTemplateValue(processor.process(currentTemplateName.resolveMediaTokens()), nameFallback),
+            resolveTemplateValue(
+                processor.process(currentTemplateDetails.resolveMediaTokens()),
+                if (showSongAsTitle) richMediaInfo.appName else richMediaInfo.details,
+            ),
+            resolveTemplateValue(
+                processor.process(currentTemplateState.resolveMediaTokens()),
+                if (showSongAsTitle && titleSource == "artist") null else richMediaInfo.state,
+            ),
+        );
         val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false];
         val showCoverArt = Prefs[Prefs.MANUAL_RPC_SHOW_COVER_ART, true] && !hideCoverArt;
         val showAppIcon = Prefs[Prefs.MANUAL_RPC_SHOW_APP_ICON, false] && !hideCoverArt;
@@ -879,11 +902,12 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentStreamUrl = Prefs[Prefs.MANUAL_RPC_STREAM_URL, ""]
         val currentPartyCurrentSize = Prefs[Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, ""]
         val currentPartyMaxSize = Prefs[Prefs.MANUAL_RPC_PARTY_MAX_SIZE, ""]
-        val currentTemplateName = Prefs[Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME]
-        val currentTemplateDetails = Prefs[Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE]
-        val currentTemplateState = Prefs[Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST]
-        val currentUseAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
-        val currentUseMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
+        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME)
+        val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE)
+        val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST)
+        val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
+        val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
+        val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
 
         if (richMediaInfo != null &&
             Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, RPC_INSTANCE_MANUAL), false] &&
@@ -969,6 +993,21 @@ class ManualRpcService : Service(), RpcTargetHost {
             effectivePackageName = null
         }
 
+        // Append " • <app name>" to the details line when the toggle is on, matching Media RPC.
+        // Derive the app name from the context actually displayed so a clone never leaks a
+        // stale name from another instance.
+        val detailsAppName = when {
+            currentContextIsMedia -> richMediaInfo.appName
+            currentContextIsApp -> appInfo.name
+            else -> null
+        }?.takeIf { it.isNotBlank() }
+        val presenceDetails = if (showAppNameInDetails && detailsAppName != null) {
+            listOfNotNull(finalDetails?.takeIf { it.isNotBlank() }, detailsAppName)
+                .joinToString(" • ")
+        } else {
+            finalDetails
+        }
+
         val rpcDataIsEmpty =
             finalName.isNullOrEmpty() && finalDetails.isNullOrEmpty() && finalState.isNullOrEmpty()
 
@@ -1033,7 +1072,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val resolvedSmallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText
         val presenceKey = buildPresenceKey(
             finalName,
-            finalDetails,
+            presenceDetails,
             finalState,
             resolvedLargeText,
             resolvedSmallText,
@@ -1089,7 +1128,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
-            details = finalDetails,
+            details = presenceDetails,
             state = finalState,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
@@ -1118,7 +1157,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             rawMediaMetadata = rawMediaMetadata,
             effectivePackageName = effectivePackageName,
             finalName = finalName,
-            finalDetails = finalDetails,
+            finalDetails = presenceDetails,
             useButtons = useButtons,
             button1Text = button1Text,
             button1Url = button1Url,
@@ -1136,7 +1175,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         val rpcConfig = RpcConfig(
             name = finalName.orEmpty(),
-            details = finalDetails.orEmpty(),
+            details = presenceDetails.orEmpty(),
             state = finalState.orEmpty(),
             type = commonRpc.type.toString(),
             timestampsStart = finalTimestamps?.inWholeMilliseconds?.toString().orEmpty(),
@@ -1165,10 +1204,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         val notifText = if (totalDuration > Duration.ZERO) {
             val currentStr = formatDuration(positionDuration)
             val totalStr = formatDuration(totalDuration)
-            val label = listOfNotNull(finalDetails, finalState).joinToString(" · ")
+            val label = listOfNotNull(presenceDetails, finalState).joinToString(" · ")
             if (label.isEmpty()) "$currentStr / $totalStr" else "$label ($currentStr / $totalStr)"
         } else {
-            listOfNotNull(finalDetails, finalState).joinToString(" · ")
+            listOfNotNull(presenceDetails, finalState).joinToString(" · ")
                 .ifEmpty { getString(R.string.idling_notification) }
         }
 
