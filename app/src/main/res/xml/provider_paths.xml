@@ -19,4 +19,9 @@
     <cache-path
         name="install_ready"
         path="install_ready/" />
+
+    <!-- Temporary camera captures staging directory -->
+    <cache-path
+        name="camera_captures"
+        path="camera_captures/" />
 </paths>

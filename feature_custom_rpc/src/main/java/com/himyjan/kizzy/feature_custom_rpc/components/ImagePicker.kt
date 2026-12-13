@@ -7,18 +7,11 @@
  *  *  * permission of yzziK(Vaibhav)
  *  *  *****************************************************************
  *
- *
  */
 
 package com.himyjan.kizzy.feature_custom_rpc.components
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.himyjan.kizzy.resources.R
-import androidx.compose.ui.res.vectorResource
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,12 +28,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.himyjan.kizzy.ui.components.BrowseFilesButton
+import com.himyjan.kizzy.resources.R
+import com.himyjan.kizzy.ui.components.PhotoPickerActionButtons
+import com.himyjan.kizzy.ui.components.PhotoPickerWithCameraState
+import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 
 @Composable
 fun ImagePicker(
@@ -51,28 +49,21 @@ fun ImagePicker(
     onImageSelected: (uri: Uri) -> Unit,
 ) {
     val imageUri = remember { mutableStateOf<Uri?>(null) }
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) {
-        imageUri.value = it
+    val photoPickerState = rememberPhotoPickerWithCamera { uri ->
+        imageUri.value = uri
     }
+
     if (visible) {
         UploadDialog(
             image = imageUri,
-            onBrowse = {
-                launcher.launch(
-                    PickVisualMediaRequest(
-                        ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")
-                    )
-                )
-            },
-            onPicked = {
-                onImageSelected(it)
+            pickerState = photoPickerState,
+            onPicked = { uri ->
+                onImageSelected(uri)
             },
             onDismiss = {
                 onDismiss()
             },
-            showProgress = showProgress
+            showProgress = showProgress,
         )
     }
 }
@@ -80,21 +71,22 @@ fun ImagePicker(
 @Composable
 fun UploadDialog(
     image: MutableState<Uri?>,
-    onBrowse: () -> Unit,
+    pickerState: PhotoPickerWithCameraState,
     onDismiss: () -> Unit,
     showProgress: Boolean,
-    onPicked: (uri: Uri) -> Unit
+    onPicked: (uri: Uri) -> Unit,
 ) {
+    val selectedUri = image.value
     FrostedAlertDialog(
         onDismissRequest = { onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.padding(20.dp),
         confirmButton = {
-            if (image.value != null) {
+            if (selectedUri != null) {
                 TextButton(
                     shape = RoundedCornerShape(8.dp),
                     onClick = {
-                        onPicked(image.value!!)
+                        onPicked(selectedUri)
                     },
                 ) {
                     Text(text = stringResource(R.string.confirm))
@@ -109,24 +101,24 @@ fun UploadDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                BrowseFilesButton(
+                PhotoPickerActionButtons(
+                    pickerState = pickerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(15.dp)
-                ) {
-                    onBrowse()
-                }
-                if (image.value != null) {
+                        .padding(15.dp),
+                )
+                if (selectedUri != null) {
+                    Spacer(modifier = Modifier.size(12.dp))
                     AsyncImage(
-                        model = image.value,
+                        model = selectedUri,
                         contentDescription = "",
                         modifier = Modifier.size(200.dp),
-                        error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
+                        error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image)),
                     )
                 }
             }
-        }
+        },
     )
 }

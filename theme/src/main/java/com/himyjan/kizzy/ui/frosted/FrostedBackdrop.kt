@@ -53,7 +53,7 @@ fun Modifier.frostedBackdrop(
         Build.VERSION.SDK_INT >= 37 &&
         blurRadiusPx > 0f
 
-    val backdropNode = remember { RenderNode("KizzyFrostedBackdrop") }
+    val backdropNode: Any? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) remember { android.graphics.RenderNode("KizzyFrostedBackdrop") } else null
     val backdropEffect = remember(blurRadiusPx, supportsNativeBackdrop) {
         if (supportsNativeBackdrop) {
             AndroidRenderEffect.createBlurEffect(
@@ -72,17 +72,17 @@ fun Modifier.frostedBackdrop(
             if (backdropEffect == null || Build.VERSION.SDK_INT < 37) return@drawBehind
             val w = size.width.toInt().coerceAtLeast(1)
             val h = size.height.toInt().coerceAtLeast(1)
-            backdropNode.setPosition(0, 0, w, h)
-            backdropNode.setBackdropRenderEffect(backdropEffect)
+            (backdropNode as? android.graphics.RenderNode)?.setPosition(0, 0, w, h)
+            if (android.os.Build.VERSION.SDK_INT >= 38) (backdropNode as? android.graphics.RenderNode)?.setBackdropRenderEffect(backdropEffect)
             // Record a transparent fill so the node has drawable bounds; its backdrop effect
             // then blurs the content already drawn behind it in this window.
-            val canvas = backdropNode.beginRecording()
-            canvas.drawColor(android.graphics.Color.TRANSPARENT)
-            backdropNode.endRecording()
+            val canvas = (backdropNode as? android.graphics.RenderNode)?.beginRecording()
+            canvas?.drawColor(android.graphics.Color.TRANSPARENT)
+            (backdropNode as? android.graphics.RenderNode)?.endRecording()
             // Compose's Canvas wrapper hides drawRenderNode; use the native framework canvas.
             drawIntoCanvas { composeCanvas ->
                 val nativeCanvas = composeCanvas.nativeCanvas
-                nativeCanvas.drawRenderNode(backdropNode)
+                (backdropNode as? android.graphics.RenderNode)?.let { rn -> nativeCanvas.drawRenderNode(rn) }
             }
         }
 }

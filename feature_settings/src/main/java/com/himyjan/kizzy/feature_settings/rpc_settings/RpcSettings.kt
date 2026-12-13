@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -453,34 +454,30 @@ fun RpcSettings(
             }
             item(key = "rpc_default_cover_art_large") {
                 var defaultLargeCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""]) }
-                val pickLargeCoverArt = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.PickVisualMedia(),
-                ) { uri ->
-                    uri?.let { pickedUri ->
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
-                            try {
-                                val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
-                                if (!uploaded.isNullOrBlank()) {
-                                    defaultLargeCoverArt = uploaded
-                                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = uploaded
-                                    Toast.makeText(
-                                        context,
-                                        R.string.default_cover_art_uploaded,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                } else {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.default_cover_art_upload_failed,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } finally {
-                                file?.delete()
+                val photoPickerLarge = rememberPhotoPickerWithCamera { pickedUri ->
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
+                        try {
+                            val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
+                            if (!uploaded.isNullOrBlank()) {
+                                defaultLargeCoverArt = uploaded
+                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = uploaded
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_uploaded,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_upload_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } finally {
+                            file?.delete()
                         }
                     }
                 }
@@ -490,9 +487,7 @@ fun RpcSettings(
                     trailingIcon = {
                         IconButton(
                             onClick = {
-                                pickLargeCoverArt.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")),
-                                )
+                                photoPickerLarge.launchGallery()
                             },
                         ) {
                             Icon(
@@ -508,34 +503,30 @@ fun RpcSettings(
             }
             item(key = "rpc_default_cover_art_small") {
                 var defaultSmallCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""]) }
-                val pickSmallCoverArt = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.PickVisualMedia(),
-                ) { uri ->
-                    uri?.let { pickedUri ->
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
-                            try {
-                                val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
-                                if (!uploaded.isNullOrBlank()) {
-                                    defaultSmallCoverArt = uploaded
-                                    Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = uploaded
-                                    Toast.makeText(
-                                        context,
-                                        R.string.default_cover_art_uploaded,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                } else {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.default_cover_art_upload_failed,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } finally {
-                                file?.delete()
+                val photoPickerSmall = rememberPhotoPickerWithCamera { pickedUri ->
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { context.uriToFile(pickedUri) }
+                        try {
+                            val uploaded = file?.let { f -> kizzyRepository.uploadImage(f) }
+                            if (!uploaded.isNullOrBlank()) {
+                                defaultSmallCoverArt = uploaded
+                                Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = uploaded
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_uploaded,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    R.string.default_cover_art_upload_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } finally {
+                            file?.delete()
                         }
                     }
                 }
@@ -545,9 +536,7 @@ fun RpcSettings(
                     trailingIcon = {
                         IconButton(
                             onClick = {
-                                pickSmallCoverArt.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/*")),
-                                )
+                                photoPickerSmall.launchGallery()
                             },
                         ) {
                             Icon(

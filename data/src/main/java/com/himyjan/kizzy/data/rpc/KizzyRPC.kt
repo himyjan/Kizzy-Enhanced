@@ -77,9 +77,11 @@ internal fun String.safeDiscordAsset(): String? {
 
     return when {
         trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> null
 
-        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed
+        trimmed.matches(Regex("""^app-assets/\d+/[A-Za-z0-9._-]+$""")) -> trimmed
+
+        trimmed.startsWith("mp:attachments/", ignoreCase = true) -> trimmed.takeIf { Regex("""^mp:attachments/\d+/\d+/\S+""").matches(it) }
 
         // Discord's canonical external key embeds the source URL
         // (`mp:external/<id>/<source-url>`), so "/https/..." is valid here.

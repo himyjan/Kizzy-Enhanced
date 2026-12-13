@@ -1,23 +1,24 @@
+/*
+ *
+ *  ******************************************************************
+ *  *  * Copyright (C) 2022
+ *  *  * ImagePicker.kt is part of Kizzy
+ *  *  *  and can not be copied and/or distributed without the express
+ *  *  * permission of yzziK(Vaibhav)
+ *  *  *****************************************************************
+ *
+ */
+
 package xyz.dead8309.feature_manual_rpc.components
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.collectAsState
-import com.himyjan.kizzy.feature_rpc_base.RpcManager
-import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
-import com.himyjan.kizzy.ui.components.RpcField
-import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,42 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.himyjan.kizzy.resources.R
-import com.himyjan.kizzy.ui.components.BrowseFilesButton
-
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * ImagePicker.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- */
-
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * ImagePicker.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- */
-
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * ImagePicker.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- */
-
-
+import com.himyjan.kizzy.ui.components.PhotoPickerActionButtons
+import com.himyjan.kizzy.ui.components.PhotoPickerWithCameraState
+import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 
 @Composable
 fun ImagePicker(
@@ -81,12 +50,8 @@ fun ImagePicker(
     onImageSelected: (uri: Uri) -> Unit,
 ) {
     val imageUri = remember { mutableStateOf<Uri?>(null) }
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            imageUri.value = uri
-        }
+    val photoPickerState = rememberPhotoPickerWithCamera { uri ->
+        imageUri.value = uri
     }
 
     LaunchedEffect(visible) {
@@ -98,11 +63,7 @@ fun ImagePicker(
     if (visible) {
         UploadDialog(
             image = imageUri,
-            onBrowse = {
-                launcher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
+            pickerState = photoPickerState,
             onPicked = { uri ->
                 onImageSelected(uri)
             },
@@ -119,10 +80,10 @@ fun ImagePicker(
 @Composable
 fun UploadDialog(
     image: MutableState<Uri?>,
-    onBrowse: () -> Unit,
+    pickerState: PhotoPickerWithCameraState,
     onDismiss: () -> Unit,
     showProgress: Boolean,
-    onPicked: (uri: Uri) -> Unit
+    onPicked: (uri: Uri) -> Unit,
 ) {
     val selectedUri = image.value
     FrostedAlertDialog(
@@ -156,24 +117,24 @@ fun UploadDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                BrowseFilesButton(
+                PhotoPickerActionButtons(
+                    pickerState = pickerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(15.dp)
-                ) {
-                    onBrowse()
-                }
+                        .padding(15.dp),
+                )
                 if (selectedUri != null) {
+                    Spacer(modifier = Modifier.size(12.dp))
                     AsyncImage(
                         model = selectedUri,
                         contentDescription = null,
                         modifier = Modifier.size(200.dp),
-                        error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image))
+                        error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image)),
                     )
                 }
             }
-        }
+        },
     )
 }
