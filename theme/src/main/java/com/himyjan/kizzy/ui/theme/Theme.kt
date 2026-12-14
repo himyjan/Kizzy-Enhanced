@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
@@ -49,6 +50,8 @@ import androidx.core.view.WindowCompat
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.dynamicColorScheme
 import com.himyjan.kizzy.preference.ThemeStyle
+import com.himyjan.kizzy.preference.WideColor
+import com.himyjan.kizzy.preference.WideColorSpaceKey
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -148,9 +151,9 @@ private val DiscordLight = lightColorScheme(
  * HLG) are not comparable to the 0..1 luminance thresholds otherwise, so an in-gamut
  * accent could get the wrong on* role.
  */
-private fun readableOnColor(role: Color): Color = role.convert(ColorSpaces.Srgb).let { srgb ->
-    if (srgb.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
-}
+// Picks dark or light ink from linear luminance so wide-gamut accent roles stay legible.
+private fun readableOnColor(role: Color): Color =
+    if (role.convert(ColorSpaces.LinearSrgb).luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
 
 /**
  * Decodes the background image off the main thread. ImageDecoder preserves PNG/WebP
@@ -173,6 +176,28 @@ private suspend fun decodeBackgroundBitmap(path: String): ImageBitmap? = withCon
     }.getOrNull()
 }
 
+fun resolveCustomRoleColor(
+    wide: WideColor?,
+    fallbackArgb: Int,
+    useWideGamut: Boolean,
+    isWideGamutDisplay: Boolean,
+    allowHlg: Boolean = false,
+): Color {
+    if (!useWideGamut || !isWideGamutDisplay || wide == null) {
+        return Color(fallbackArgb)
+    }
+    return when (wide.space) {
+        WideColorSpaceKey.BT2020_HLG -> if (allowHlg) {
+            wide.toComposeColor()
+        } else {
+            wide.toComposeColor().convert(ColorSpaces.DisplayP3)
+        }
+        WideColorSpaceKey.DISPLAY_P3,
+        WideColorSpaceKey.EXTENDED_SRGB,
+        WideColorSpaceKey.SRGB -> wide.toComposeColor()
+    }
+}
+
 @Composable
 fun getColorScheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -180,12 +205,36 @@ fun getColorScheme(
     isDynamicColorEnabled: Boolean = LocalDynamicColorSwitch.current,
     themeStyle: Int = LocalThemeStyle.current,
     useCustomThreeColors: Boolean = LocalUseCustomThreeColors.current,
-    customPrimary: Color = LocalCustomPrimaryWide.current?.toComposeColor()
-        ?: Color(LocalCustomPrimaryColor.current),
-    customSecondary: Color = LocalCustomSecondaryWide.current?.toComposeColor()
-        ?: Color(LocalCustomSecondaryColor.current),
-    customTertiary: Color = LocalCustomTertiaryWide.current?.toComposeColor()
-        ?: Color(LocalCustomTertiaryColor.current),
+    customPrimary: Color = run {
+        val isWideDisplay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            LocalConfiguration.current.isScreenWideColorGamut
+        resolveCustomRoleColor(
+            wide = LocalCustomPrimaryWide.current,
+            fallbackArgb = LocalCustomPrimaryColor.current,
+            useWideGamut = LocalWideGamutAccentsEnabled.current,
+            isWideGamutDisplay = isWideDisplay,
+        )
+    },
+    customSecondary: Color = run {
+        val isWideDisplay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            LocalConfiguration.current.isScreenWideColorGamut
+        resolveCustomRoleColor(
+            wide = LocalCustomSecondaryWide.current,
+            fallbackArgb = LocalCustomSecondaryColor.current,
+            useWideGamut = LocalWideGamutAccentsEnabled.current,
+            isWideGamutDisplay = isWideDisplay,
+        )
+    },
+    customTertiary: Color = run {
+        val isWideDisplay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            LocalConfiguration.current.isScreenWideColorGamut
+        resolveCustomRoleColor(
+            wide = LocalCustomTertiaryWide.current,
+            fallbackArgb = LocalCustomTertiaryColor.current,
+            useWideGamut = LocalWideGamutAccentsEnabled.current,
+            isWideGamutDisplay = isWideDisplay,
+        )
+    },
 ): ColorScheme {
     val colorScheme = when (themeStyle) {
         // The Discord styles ignore seed/dynamic color and dark-mode: the

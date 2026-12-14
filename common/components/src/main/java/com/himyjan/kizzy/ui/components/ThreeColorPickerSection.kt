@@ -212,7 +212,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 onValueChange = { newHue ->
                     val sat = hsv[1].coerceIn(0.25f, 0.95f)
                     val value = hsv[2].coerceIn(0.25f, 0.95f)
-                    updateActiveSlotColor(Color.hsv(newHue, sat, value))
+                    updateActiveSlotColor(Color.hsv(newHue, sat, value).convert(activeWide.space.composeColorSpace).copy(alpha = activeWide.alpha))
                 },
                 valueRange = 0f..360f,
             )
@@ -225,7 +225,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 value = hsv[1].coerceIn(0.25f, 0.95f),
                 onValueChange = { newSat ->
                     val value = hsv[2].coerceIn(0.25f, 0.95f)
-                    updateActiveSlotColor(Color.hsv(hsv[0], newSat, value))
+                    updateActiveSlotColor(Color.hsv(hsv[0], newSat, value).convert(activeWide.space.composeColorSpace).copy(alpha = activeWide.alpha))
                 },
                 valueRange = 0.25f..0.95f,
             )
@@ -244,6 +244,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 show = showColorPickerDialog,
                 onDismissRequest = { showColorPickerDialog = false },
                 initialColor = activeColor,
+                // Commit only when Apply is clicked so Cancel or dismissal discards draft edits.
                 onColorChanged = ::updateActiveSlotColor,
             )
         }
