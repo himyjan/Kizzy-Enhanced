@@ -165,6 +165,7 @@ object MediaMetadataReader {
 
         // Fallback: numeric value exposed as String / CharSequence (Edge, browsers).
         try {
+            @Suppress("WrongConstant") // Numeric duration keys may be exposed as text by browsers/players.
             metadata.getText(key)?.toString()?.trim()?.toLongOrNull()
                 ?.takeIf { it > 0L }
                 ?.let { return it }
