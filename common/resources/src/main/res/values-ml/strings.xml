@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">പൂർണ്ണ APK</string>
     <string name="update_open_play_store">Google Play-ൽ തുറക്കുക</string>
     <string name="update_view_github_release">GitHub റിലീസ് കാണുക</string>
+    <string name="color_hue">നിറച്ചായ</string>
+    <string name="color_saturation">പരിപൂരിതത്വം</string>
+    <string name="color_picker_current">നിലവിലുള്ളത്</string>
+    <string name="color_picker_selected">തിരഞ്ഞെടുത്തത്</string>
+    <string name="color_copy_selected_color">തിരഞ്ഞെടുത്ത നിറം പകർത്തുക</string>
 </resources>

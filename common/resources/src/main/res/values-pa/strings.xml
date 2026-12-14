@@ -740,4 +740,9 @@
     <string name="ota_method_full_apk">ਪੂਰੀ APK</string>
     <string name="update_open_play_store">Google Play ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
     <string name="update_view_github_release">GitHub ਰਿਲੀਜ਼ ਵੇਖੋ</string>
+    <string name="color_hue">ਰੰਗਛਟਾ</string>
+    <string name="color_saturation">ਪਰਿਪੂਰਨਤਾ</string>
+    <string name="color_picker_current">ਮੌਜੂਦਾ</string>
+    <string name="color_picker_selected">ਚੁਣਿਆ ਹੋਇਆ</string>
+    <string name="color_copy_selected_color">ਚੁਣਿਆ ਰੰਗ ਕਾਪੀ ਕਰੋ</string>
 </resources>

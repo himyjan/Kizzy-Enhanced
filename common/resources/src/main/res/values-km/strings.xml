@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">APK ពេញលេញ</string>
     <string name="update_open_play_store">បើកក្នុង Google Play</string>
     <string name="update_view_github_release">ការចេញផ្សាយ GitHub</string>
+    <string name="color_hue">ពណ៌រង្វាស់</string>
+    <string name="color_saturation">ភាពរឹងមាំ</string>
+    <string name="color_picker_current">បច្ចុប្បន្ន</string>
+    <string name="color_picker_selected">បានជ្រើសរើស</string>
+    <string name="color_copy_selected_color">ចម្លងពណ៌ដែលបានជ្រើស</string>
 </resources>

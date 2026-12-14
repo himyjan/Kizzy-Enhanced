@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">முழு APK</string>
     <string name="update_open_play_store">Google Play-ல் திறக்கவும்</string>
     <string name="update_view_github_release">GitHub வெளியீட்டைக் காண்க</string>
+    <string name="color_hue">நிற வேறுபாடு</string>
+    <string name="color_saturation">செறிவு</string>
+    <string name="color_picker_current">தற்போதைய</string>
+    <string name="color_picker_selected">தேர்ந்தெடுக்கப்பட்ட</string>
+    <string name="color_copy_selected_color">தேர்ந்தெடுக்கப்பட்ட நிறத்தை நகலெடு</string>
 </resources>

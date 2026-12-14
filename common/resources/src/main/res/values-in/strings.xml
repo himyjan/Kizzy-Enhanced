@@ -749,4 +749,9 @@
     <string name="ota_method_full_apk">APK Lengkap</string>
     <string name="update_open_play_store">Buka di Google Play</string>
     <string name="update_view_github_release">Rilis GitHub</string>
+    <string name="color_hue">Rona</string>
+    <string name="color_saturation">Saturasi</string>
+    <string name="color_picker_current">Saat ini</string>
+    <string name="color_picker_selected">Dipilih</string>
+    <string name="color_copy_selected_color">Salin warna yang dipilih</string>
 </resources>

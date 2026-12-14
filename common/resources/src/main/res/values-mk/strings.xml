@@ -739,4 +739,9 @@
     <string name="ota_method_full_apk">Целосен APK</string>
     <string name="update_open_play_store">Отвори во Google Play</string>
     <string name="update_view_github_release">Издание на GitHub</string>
+    <string name="color_hue">Нијанса</string>
+    <string name="color_saturation">Наситеност</string>
+    <string name="color_picker_current">Тековно</string>
+    <string name="color_picker_selected">Избрано</string>
+    <string name="color_copy_selected_color">Копирај избрана боја</string>
 </resources>

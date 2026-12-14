@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">Visas APK</string>
     <string name="update_open_play_store">Atidaryti Google Play</string>
     <string name="update_view_github_release">GitHub laidas</string>
+    <string name="color_hue">Atspalvis</string>
+    <string name="color_saturation">Sodrumas</string>
+    <string name="color_picker_current">Dabartinis</string>
+    <string name="color_picker_selected">Pasirinkta</string>
+    <string name="color_copy_selected_color">Kopijuoti pasirinktą spalvą</string>
 </resources>

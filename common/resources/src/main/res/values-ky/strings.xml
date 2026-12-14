@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">Толук APK</string>
     <string name="update_open_play_store">Google Playде ачуу</string>
     <string name="update_view_github_release">GitHub чыгарылышы</string>
+    <string name="color_hue">Реңк</string>
+    <string name="color_saturation">Толуктуу</string>
+    <string name="color_picker_current">Азыркы</string>
+    <string name="color_picker_selected">Тандалган</string>
+    <string name="color_copy_selected_color">Тандалган түстү көчүрүү</string>
 </resources>

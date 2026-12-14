@@ -749,4 +749,9 @@
     <string name="ota_method_full_apk">Поўны APK</string>
     <string name="update_open_play_store">Адкрыць у Google Play</string>
     <string name="update_view_github_release">Рэліз на GitHub</string>
+    <string name="color_hue">Адценне</string>
+    <string name="color_saturation">Насычанасць</string>
+    <string name="color_picker_current">Бягучы</string>
+    <string name="color_picker_selected">Выбраны</string>
+    <string name="color_copy_selected_color">Капіяваць выбраны колер</string>
 </resources>

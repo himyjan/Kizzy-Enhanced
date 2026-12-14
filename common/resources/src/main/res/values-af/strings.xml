@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">Volledige APK</string>
     <string name="update_open_play_store">Open in Google Play</string>
     <string name="update_view_github_release">GitHub-vrystelling</string>
+    <string name="color_hue">Kleurtoon</string>
+    <string name="color_saturation">Versadiging</string>
+    <string name="color_picker_current">Huidig</string>
+    <string name="color_picker_selected">Geselekteer</string>
+    <string name="color_copy_selected_color">Geselekteerde kleur kopieer</string>
 </resources>

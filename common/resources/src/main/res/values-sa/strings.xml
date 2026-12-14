@@ -749,4 +749,9 @@
     <string name="ota_method_full_apk">पूर्ण-APK</string>
     <string name="update_open_play_store">Play Store मध्ये उद्घाटयतु</string>
     <string name="update_view_github_release">GitHub-प्रकाशनं पश्यतु</string>
+    <string name="color_hue">वर्णः</string>
+    <string name="color_saturation">सान्द्रता</string>
+    <string name="color_picker_current">वर्तमानम्</string>
+    <string name="color_picker_selected">चिन्नीतम्</string>
+    <string name="color_copy_selected_color">चिन्नीतं वर्णं प्रतिलिखतु</string>
 </resources>

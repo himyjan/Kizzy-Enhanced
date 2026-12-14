@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">完整 APK</string>
     <string name="update_open_play_store">在 Google Play 中打开</string>
     <string name="update_view_github_release">查看 GitHub Release</string>
+    <string name="color_hue">色相</string>
+    <string name="color_saturation">饱和度</string>
+    <string name="color_picker_current">当前</string>
+    <string name="color_picker_selected">已选择</string>
+    <string name="color_copy_selected_color">复制所选颜色</string>
 </resources>

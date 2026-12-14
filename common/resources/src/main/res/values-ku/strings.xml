@@ -747,4 +747,9 @@
     <string name="ota_method_full_apk">APK-ya temam</string>
     <string name="update_open_play_store">Di Google Play de vekin</string>
     <string name="update_view_github_release">Guhertoya GitHub-ê</string>
+    <string name="color_hue">Hêza reng</string>
+    <string name="color_saturation">Tijûsariya reng</string>
+    <string name="color_picker_current">Niha</string>
+    <string name="color_picker_selected">Hilbijartî</string>
+    <string name="color_copy_selected_color">Renga hilbijartî kopî bike</string>
 </resources>

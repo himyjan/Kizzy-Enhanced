@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">Повний APK</string>
     <string name="update_open_play_store">Відкрити в Google Play</string>
     <string name="update_view_github_release">Реліз на GitHub</string>
+    <string name="color_hue">Відтінок</string>
+    <string name="color_saturation">Насиченість</string>
+    <string name="color_picker_current">Поточний</string>
+    <string name="color_picker_selected">Вибраний</string>
+    <string name="color_copy_selected_color">Копіювати вибраний колір</string>
 </resources>

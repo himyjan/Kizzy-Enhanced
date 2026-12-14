@@ -740,4 +740,9 @@
     <string name="ota_method_full_apk">Celý APK</string>
     <string name="update_open_play_store">Otevřít v Google Play</string>
     <string name="update_view_github_release">Vydání na GitHub</string>
+    <string name="color_hue">Odstín</string>
+    <string name="color_saturation">Sytost</string>
+    <string name="color_picker_current">Aktuální</string>
+    <string name="color_picker_selected">Vybraná</string>
+    <string name="color_copy_selected_color">Zkopírovat vybranou barvu</string>
 </resources>

@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">Fullt APK</string>
     <string name="update_open_play_store">Opna í Google Play</string>
     <string name="update_view_github_release">GitHub-útgáfa</string>
+    <string name="color_hue">Litatón</string>
+    <string name="color_saturation">Litmetni</string>
+    <string name="color_picker_current">Núverandi</string>
+    <string name="color_picker_selected">Valið</string>
+    <string name="color_copy_selected_color">Afrita valda lit</string>
 </resources>

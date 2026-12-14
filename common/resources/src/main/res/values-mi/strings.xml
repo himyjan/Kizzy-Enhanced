@@ -739,4 +739,9 @@
     <string name="ota_method_full_apk">APK Katoa</string>
     <string name="update_open_play_store">Tuwhera i te Google Play</string>
     <string name="update_view_github_release">Tirohia te Putanga GitHub</string>
+    <string name="color_hue">Āhua tae</string>
+    <string name="color_saturation">Te kaha o te tae</string>
+    <string name="color_picker_current">O tēnei wā</string>
+    <string name="color_picker_selected">Kua tīkina</string>
+    <string name="color_copy_selected_color">Tāruatia te tae kua tīkina</string>
 </resources>

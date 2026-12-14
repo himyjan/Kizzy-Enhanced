@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">სრული APK</string>
     <string name="update_open_play_store">Google Play-ში გახსნა</string>
     <string name="update_view_github_release">GitHub-ის გამოშვების ნახვა</string>
+    <string name="color_hue">ელფერი</string>
+    <string name="color_saturation">სავსებითობა</string>
+    <string name="color_picker_current">მიმდინარე</string>
+    <string name="color_picker_selected">შერჩეული</string>
+    <string name="color_copy_selected_color">შერჩეული ფერის კოპირება</string>
 </resources>
