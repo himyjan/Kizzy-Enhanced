@@ -179,11 +179,10 @@ private suspend fun decodeBackgroundBitmap(path: String): ImageBitmap? = withCon
 fun resolveCustomRoleColor(
     wide: WideColor?,
     fallbackArgb: Int,
-    useWideGamut: Boolean,
     isWideGamutDisplay: Boolean,
     allowHlg: Boolean = false,
 ): Color {
-    if (!useWideGamut || !isWideGamutDisplay || wide == null) {
+    if (!isWideGamutDisplay || wide == null) {
         return Color(fallbackArgb)
     }
     return when (wide.space) {
@@ -211,7 +210,6 @@ fun getColorScheme(
         resolveCustomRoleColor(
             wide = LocalCustomPrimaryWide.current,
             fallbackArgb = LocalCustomPrimaryColor.current,
-            useWideGamut = LocalWideGamutAccentsEnabled.current,
             isWideGamutDisplay = isWideDisplay,
         )
     },
@@ -221,7 +219,6 @@ fun getColorScheme(
         resolveCustomRoleColor(
             wide = LocalCustomSecondaryWide.current,
             fallbackArgb = LocalCustomSecondaryColor.current,
-            useWideGamut = LocalWideGamutAccentsEnabled.current,
             isWideGamutDisplay = isWideDisplay,
         )
     },
@@ -231,7 +228,6 @@ fun getColorScheme(
         resolveCustomRoleColor(
             wide = LocalCustomTertiaryWide.current,
             fallbackArgb = LocalCustomTertiaryColor.current,
-            useWideGamut = LocalWideGamutAccentsEnabled.current,
             isWideGamutDisplay = isWideDisplay,
         )
     },
