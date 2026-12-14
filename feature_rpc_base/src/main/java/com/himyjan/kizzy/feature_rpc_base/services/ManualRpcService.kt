@@ -118,6 +118,8 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private var isMediaSessionActive = false
     private var lastSentPresenceKey: List<String?>? = null
+    // Cache the last non-blank media title per package so transient blank ticks do not drop the song title.
+    private val lastNonBlankTitleByPkg = mutableMapOf<String, String>()
     private var lastHadPresence: Boolean = false
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
@@ -733,7 +735,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         // title" is on. Crucially we still PROCESS the name template in that mode, so a custom
         // override like {{media_title}} {{battery}} is honored instead of being replaced by the
         // bare title (which is what previously dropped the battery token).
-        val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else richMediaInfo.title
+        // Retain the last valid title per package when current metadata title is temporarily blank.
+        val mediaPkg = richMediaInfo.packageName.orEmpty()
+        val stableTitle = richMediaInfo.title?.takeIf { it.isNotBlank() }?.also {
+            if (mediaPkg.isNotEmpty()) lastNonBlankTitleByPkg[mediaPkg] = it
+        } ?: lastNonBlankTitleByPkg[mediaPkg]
+        // Stabilize title fallback before template resolution so brief blank ticks do not flip presenceName or presenceKey.
+        val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else stableTitle
         val nameFallback = if (showSongAsTitle) songTitleFallback else richMediaInfo.appName
 
         // TemplateProcessor can only resolve {{media_*}} tokens from rawMediaMetadata. When the
