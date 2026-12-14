@@ -509,6 +509,11 @@ open class DiscordWebSocketImpl(
             return
         }
         logger.d(logTag, "SESSIONS_REPLACE missing activity; sentAppId=$lastSentActivityApplicationId sentName=$lastSentActivityName raw=${jsonString.take(1500)}")
+        // Bearer OAuth2 tokens do not publish user presence into SESSIONS_REPLACE; skip re-apply to prevent a loop.
+        if (token.trim().startsWith("Bearer ", ignoreCase = true)) {
+            logger.d(logTag, "Skipping SESSIONS_REPLACE presence re-apply for Bearer token")
+            return
+        }
         val now = System.currentTimeMillis()
         if (now - lastPresenceDropReapplyMs >= PRESENCE_DROP_REAPPLY_COOLDOWN_MS) {
             lastPresenceDropReapplyMs = now

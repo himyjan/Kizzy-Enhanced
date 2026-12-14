@@ -81,6 +81,16 @@ class AppDetectionRpcService : Service() {
     private var lastSentPresenceKey: String? = null
     private var lastHadPresence: Boolean = false
     private var lastPublishedAppRpc: CommonRpc? = null
+    // Tracks last elapsed-only PRESENCE_UPDATE to avoid 4s background churn while keeping timers fresh.
+    private var lastElapsedRefreshMs: Long = 0L
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!explicitStop) {
+            // Schedule WorkManager recovery when swiped from Recents without an explicit stop.
+            WorkManagerHelper.scheduleRpcRecovery(this)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -121,6 +131,10 @@ class AppDetectionRpcService : Service() {
             ?.takeIf { it > 0 }
             ?: Constants.NOTIFICATION_ID_APP_DETECTION
 
+        // Clear explicitStop on non-stop commands so task removal can recover unexpected kills.
+        if (intent?.action != Constants.ACTION_STOP_SERVICE) {
+            explicitStop = false
+        }
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
                 explicitStop = true
@@ -352,7 +366,8 @@ class AppDetectionRpcService : Service() {
         }
         val startMs = detectedAppStartMs ?: nowMs
         val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
-        val presenceKey = "$currentInstanceId|${runningApp.packageName}|$presenceName|$details|$state|$startMs"
+        // Exclude startMs from presenceKey so unchanged-app ticks do not re-trigger asset resolution.
+        val presenceKey = "$currentInstanceId|${runningApp.packageName}|$presenceName|$details|$state"
 
         if (appChanged || presenceKey != lastSentPresenceKey) {
             val commonRpc = CommonRpc(
@@ -377,6 +392,7 @@ class AppDetectionRpcService : Service() {
             )
 
             lastSentPresenceKey = presenceKey
+            lastElapsedRefreshMs = nowMs
             lastHadPresence = true
             lastPublishedAppRpc = commonRpc
 
@@ -394,16 +410,21 @@ class AppDetectionRpcService : Service() {
             rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
         } else if (lastHadPresence) {
             if (rpc.isRpcRunning()) {
-                lastPublishedAppRpc?.let { cached ->
-                    val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
-                    rpc.updateRPC(
-                        commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
-                        enableTimestamps = true,
-                        forceRefresh = false,
-                        priority = APP_DETECTION_PRIORITY,
-                    )
+                // Throttle elapsed-time refreshes on unchanged apps to reduce gateway traffic and jitter.
+                if (nowMs - lastElapsedRefreshMs >= ELAPSED_REFRESH_INTERVAL.inWholeMilliseconds) {
+                    lastPublishedAppRpc?.let { cached ->
+                        val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
+                        rpc.updateRPC(
+                            commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
+                            enableTimestamps = true,
+                            forceRefresh = false,
+                            priority = APP_DETECTION_PRIORITY,
+                        )
+                        lastElapsedRefreshMs = nowMs
+                    }
                 }
             } else {
+                // Force re-apply on a future tick once the RPC socket reconnects.
                 lastSentPresenceKey = null
             }
         }
@@ -594,6 +615,7 @@ class AppDetectionRpcService : Service() {
 
     companion object {
         private val POLL_INTERVAL: Duration = 2.seconds
+        private val ELAPSED_REFRESH_INTERVAL: Duration = 30.seconds
         private const val DEFAULT_INSTANCE_ID = "app_detection_rpc"
         private const val APP_DETECTION_PRIORITY = 4
         val EXCLUDED_APPS: Set<String> = emptySet()
