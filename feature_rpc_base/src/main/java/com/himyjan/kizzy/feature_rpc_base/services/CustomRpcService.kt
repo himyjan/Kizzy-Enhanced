@@ -88,6 +88,8 @@ class CustomRpcService : Service(), RpcTargetHost {
     private val customConfigs = ConcurrentHashMap<String, RpcConfig>()
     private val lastSentConfigs = ConcurrentHashMap<String, RpcConfig>()
     private val instancePacers = ConcurrentHashMap<String, RpcPacer>()
+    // Tracks recent presence signature and send timestamp per instance to suppress 1ms duplicate bursts.
+    private val lastSentPresenceMeta = ConcurrentHashMap<String, Pair<Int, Long>>()
 
     private var foregroundNotificationId: Int = Constants.NOTIFICATION_ID_CUSTOM_RPC
     private var explicitStop = false
@@ -113,7 +115,8 @@ class CustomRpcService : Service(), RpcTargetHost {
             CloneNotificationHelper.notificationIdFor(instanceId)
         }
 
-    private suspend fun <T> withWakeLock(block: suspend () -> T): T {
+    private suspend fun <T> withWakeLock(block: suspend () -> T): T = withContext(Dispatchers.IO) {
+        // Acquire/release WakeLock on Dispatchers.IO to avoid StrictMode main-thread violations.
         val lock = wakeLock
         val acquired = if (lock != null) {
             try {
@@ -125,7 +128,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         } else {
             false
         }
-        return try {
+        try {
             block()
         } finally {
             if (acquired && lock?.isHeld == true) {
@@ -205,6 +208,8 @@ class CustomRpcService : Service(), RpcTargetHost {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Reset explicitStop on start/restart so task-removal recovery works again after a prior stop.
+        explicitStop = false
         val requestedInstanceId = intent?.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             ?.takeIf { it.isNotBlank() }
         val targetId = requestedInstanceId ?: RPC_INSTANCE_CUSTOM
@@ -424,6 +429,14 @@ class CustomRpcService : Service(), RpcTargetHost {
         } else {
             config
         }
+        // Skip identical duplicate payloads sent within 2s unless explicitly forced after a real change.
+        val signature = baseData.hashCode()
+        val nowMs = System.currentTimeMillis()
+        val prevMeta = lastSentPresenceMeta[instanceId]
+        if (!forceRefresh && prevMeta != null && prevMeta.first == signature && nowMs - prevMeta.second < 2_000L) {
+            return
+        }
+        lastSentPresenceMeta[instanceId] = signature to nowMs
         val previousConfig = lastSentConfigs[instanceId]
 
         val timestampsChanged = previousConfig != null &&
@@ -729,7 +742,9 @@ class CustomRpcService : Service(), RpcTargetHost {
             foregroundStarted = false
         }
 
-        val rpcs = (customRpcs.values.toList() + listOfNotNull(kizzyRPC)).distinct()
+        // Track RPCs already closed via MultiRpcManager.closeCustomSession (which calls launchCloseSafely) to avoid double-closing.
+        val closedViaMultiRpc = customRpcs.values.toSet()
+        val fallbackRpcs = (listOfNotNull(kizzyRPC) - closedViaMultiRpc).distinct()
         customRpcs.keys.toList().forEach { multiRpc.closeCustomSession(it) }
         (customRpcs.keys + listOfNotNull(kizzyRPC?.let { RPC_INSTANCE_CUSTOM }))
             .distinct()
@@ -747,8 +762,9 @@ class CustomRpcService : Service(), RpcTargetHost {
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            rpcs.forEach { rpc ->
+        // Only close fallback RPC handles not managed by closeCustomSession, using a SupervisorJob scope.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            fallbackRpcs.forEach { rpc ->
                 try {
                     rpc.clearPresence()
                 } catch (e: CancellationException) {
