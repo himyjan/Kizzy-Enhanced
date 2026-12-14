@@ -196,7 +196,8 @@ class MetadataResolver @Inject constructor(
     private val streetVoiceSearchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>() // Cache of StreetVoice search avatar results
     private val searchAvatarCache = ConcurrentHashMap<String, CachedStringEntry>() // Cache of fallback search avatar results
 
-    private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>() // Single-flight map for SoundCloud track searches
+    private val soundCloudSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val soundCloudAvatarInFlight = ConcurrentHashMap<String, kotlinx.coroutines.Deferred<String?>>() // Single-flight map for SoundCloud track searches
     private val soundCloudArtworkInFlight = ConcurrentHashMap<String, Deferred<String?>>() // Single-flight map for SoundCloud artwork lookups
     private val streetVoiceSearchInFlight = ConcurrentHashMap<String, Deferred<String?>>() // Single-flight map for StreetVoice track searches
     private val streetVoiceSearchAvatarInFlight = ConcurrentHashMap<String, Deferred<String?>>() // Single-flight map for StreetVoice avatar searches
@@ -1956,25 +1957,39 @@ class MetadataResolver @Inject constructor(
     }
 
     private suspend fun lookupSoundCloudAvatar(username: String): String? {
-        if (username.isBlank() || username.lowercase() in NON_PROFILE_SECTION_SLUGS) return null // Reject invalid usernames
-        cacheGet(soundCloudAvatarCache, username)?.let { return it } // Return cached avatar by username
-        val profileUrl = "https://soundcloud.com/$username" // Build SoundCloud profile URL
-        return try {
-            val response = client.get(profileUrl) {
-                headers.append("User-Agent", DESKTOP_USER_AGENT) // Desktop User-Agent
-                headers.append("Accept-Language", "en-US,en;q=0.9") // Preferred language header
-            }
-            if (response.status.value !in 200..299) return null // Ignore non-2xx responses
-            val matched = extractSoundCloudAvatarFromHtml(response.bodyAsText()) // Extract avatar URL from profile HTML
-            if (matched != null) {
-                cachePut(soundCloudAvatarCache, username, matched) // Cache avatar by username
-            }
-            matched // Return avatar URL or null
-        } catch (e: CancellationException) {
-            throw e // Rethrow coroutine cancellation
-        } catch (_: Exception) {
-            null // Return null on non-cancellation errors
+        val key = username.trim().lowercase()
+        if (key.isEmpty() || key in NON_PROFILE_SECTION_SLUGS) return null
+        cacheGet(soundCloudAvatarCache, key)?.let { cached ->
+            return if (cached == "__NONE__") null else cached
         }
+        val deferred = soundCloudAvatarInFlight.computeIfAbsent(key) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).async {
+                try {
+                    val profileUrl = "https://soundcloud.com/$username"
+                    val response = client.get(profileUrl) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT)
+                        headers.append("Accept-Language", "en-US,en;q=0.9")
+                    }
+                    val matched = if (response.status.value in 200..299) {
+                        extractSoundCloudAvatarFromHtml(response.bodyAsText())
+                    } else null
+                    if (matched != null) {
+                        cachePut(soundCloudAvatarCache, key, matched)
+                    } else {
+                        cachePut(soundCloudAvatarCache, key, "__NONE__", 30_000L)
+                    }
+                    matched
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    cachePut(soundCloudAvatarCache, key, "__NONE__", 30_000L)
+                    null
+                } finally {
+                    soundCloudAvatarInFlight.remove(key)
+                }
+            }
+        }
+        return deferred.await()
     }
 
     private fun extractSoundCloudAvatarFromHtml(html: String): String? {

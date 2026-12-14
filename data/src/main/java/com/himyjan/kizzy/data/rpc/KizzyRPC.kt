@@ -76,10 +76,8 @@ internal fun String.safeDiscordAsset(): String? {
     if (trimmed.isEmpty()) return null
 
     return when {
-        trimmed.startsWith("https://", ignoreCase = true) ->
-            trimmed.takeIf { it.length <= 2048 } // Allow direct HTTPS external image URLs without dropping them
-        trimmed.startsWith("http://", ignoreCase = true) ->
-            "https://${trimmed.removePrefix("http://")}".takeIf { it.length <= 2048 } // Upgrade HTTP external URLs to HTTPS
+        trimmed.startsWith("https://", ignoreCase = true) ||
+            trimmed.startsWith("http://", ignoreCase = true) -> null // Reject raw un-resolved HTTP(S) URLs for Discord asset keys
 
         trimmed.matches(Regex("""^app-assets/\d+/[A-Za-z0-9._-]+$""")) -> trimmed
 
