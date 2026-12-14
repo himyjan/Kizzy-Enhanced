@@ -44,6 +44,7 @@ import com.himyjan.kizzy.widget.KizzyWidget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -76,9 +77,10 @@ class MainActivity : AppCompatActivity() {
         // so that system bars (status bar / navigation bar) do not overlap interactive UI.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        usageAccessStatus = mutableStateOf(this.hasUsageAccess())
-        notificationListenerAccess = mutableStateOf(this.hasNotificationAccess())
-        batteryOptimizationStatus = mutableStateOf(this.isIgnoringBatteryOptimizations())
+        usageAccessStatus = mutableStateOf(false)
+        notificationListenerAccess = mutableStateOf(false)
+        batteryOptimizationStatus = mutableStateOf(false)
+        refreshPermissionStatesAsync()
         // Apply locales off-main thread to avoid blocking UI
         if (Build.VERSION.SDK_INT < 33) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -190,9 +192,21 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        notificationListenerAccess.value = hasNotificationAccess()
-        usageAccessStatus.value = hasUsageAccess()
-        batteryOptimizationStatus.value = isIgnoringBatteryOptimizations()
+        refreshPermissionStatesAsync()
+    }
+
+    private fun refreshPermissionStatesAsync() {
+        val appCtx = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            val notif = appCtx.hasNotificationAccess()
+            val usage = appCtx.hasUsageAccess()
+            val battery = appCtx.isIgnoringBatteryOptimizations()
+            withContext(Dispatchers.Main) {
+                if (::notificationListenerAccess.isInitialized) notificationListenerAccess.value = notif
+                if (::usageAccessStatus.isInitialized) usageAccessStatus.value = usage
+                if (::batteryOptimizationStatus.isInitialized) batteryOptimizationStatus.value = battery
+            }
+        }
     }
 
     override fun onDestroy() {

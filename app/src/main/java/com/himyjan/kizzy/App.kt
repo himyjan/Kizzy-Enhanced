@@ -194,6 +194,7 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 withContext(Dispatchers.IO) {
                     runCatching { dynamicActivityDetectionEngine.refreshPresets(force = false) }
                 }
+                kotlinx.coroutines.delay(1500L)
                 withContext(Dispatchers.Main) {
                     RpcManager.getInstance(appContext).restoreActiveRpc()
                     Log.d(LogTags.APP, "Restored RPC state after cold start")
