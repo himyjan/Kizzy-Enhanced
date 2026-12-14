@@ -41,7 +41,6 @@ val LocalSeedColor = compositionLocalOf { DEFAULT_SEED_COLOR }
 val LocalDynamicColorSwitch = compositionLocalOf { false }
 /** True when frosted-glass surfaces are enabled app-wide (default on). */
 val LocalFrostedGlassEnabled = compositionLocalOf { true }
-val LocalWideGamutAccentsEnabled = compositionLocalOf { true }
 /** Frosted-glass tint alpha (0.15f..0.90f), default 0.58f. */
 val LocalFrostedGlassAlpha = compositionLocalOf { 0.58f }
 val LocalThemeStyle = compositionLocalOf { ThemeStyle.KIZZY }
@@ -98,7 +97,6 @@ fun SettingsProvider(
         LocalFoldingState provides foldingState,
         LocalDynamicColorSwitch provides appSettingsState.isDynamicColorEnabled,
         LocalFrostedGlassEnabled provides appSettingsState.isFrostedGlassEnabled,
-        LocalWideGamutAccentsEnabled provides appSettingsState.isWideGamutAccentsEnabled,
         LocalFrostedGlassAlpha provides appSettingsState.frostedGlassAlpha,
         LocalThemeStyle provides appSettingsState.themeStyle,
         LocalUseCustomThreeColors provides appSettingsState.useCustomThreeColors,

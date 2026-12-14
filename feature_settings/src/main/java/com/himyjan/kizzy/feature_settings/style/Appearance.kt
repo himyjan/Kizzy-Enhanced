@@ -7,7 +7,6 @@ import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
  */
 
 import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -97,7 +95,6 @@ import com.himyjan.kizzy.preference.MAX_FROSTED_GLASS_ALPHA
 import com.himyjan.kizzy.preference.MIN_FROSTED_GLASS_ALPHA
 import com.himyjan.kizzy.preference.modifyFrostedGlassAlpha
 import com.himyjan.kizzy.preference.switchFrostedGlass
-import com.himyjan.kizzy.preference.switchWideGamutAccents
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SettingItem
@@ -279,19 +276,6 @@ fun Appearance(
                 onCheckedChange = { switchFrostedGlass(it) },
                 title = stringResource(id = R.string.frosted_glass),
                 description = stringResource(id = R.string.frosted_glass_desc),
-            )
-            val isWideGamutDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                LocalConfiguration.current.isScreenWideColorGamut
-            PreferenceSwitch(
-                title = "Wide-Gamut Display P3 Accents",
-                description = if (isWideGamutDevice) {
-                    "Preserve Display P3 / extended color space in theme accents"
-                } else {
-                    "Requires wide-gamut display support (sRGB fallback active)"
-                },
-                icon = ImageVector.vectorResource(R.drawable.ic_palette),
-                isChecked = appearance.isWideGamutAccentsEnabled && isWideGamutDevice,
-                onClick = { if (isWideGamutDevice) switchWideGamutAccents() },
             )
             if (LocalFrostedGlassEnabled.current) {
                 val frostedAlpha = LocalFrostedGlassAlpha.current
