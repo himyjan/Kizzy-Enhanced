@@ -1491,6 +1491,12 @@ class MetadataResolver @Inject constructor(
                 ?: buildStreetVoiceSongUrl(metadata) // Search StreetVoice by metadata or synthesize slug URL fallback
         }
 
+        if (MediaServiceResolver.isBrowser(packageName)) {
+            resolveYouTubeVideo(metadata)?.watchUrl?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to YouTube metadata lookup for URL-less browser sessions
+            lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to SoundCloud metadata lookup for URL-less browser sessions
+            lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to StreetVoice metadata lookup for URL-less browser sessions
+        }
+
         logger.d("MetadataResolver", "No direct media URL resolved for pkg=$packageName") // Log unresolved media session
         return null // No direct media URL found
     }
@@ -2213,8 +2219,8 @@ class MetadataResolver @Inject constructor(
         }
         if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl // Return valid artist URL
 
-        if (MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) {
-            val video = resolveYouTubeVideo(metadata) // Resolve YouTube video for single-artist fallback
+        if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
+            val video = resolveYouTubeVideo(metadata) // Resolve YouTube video for artist/channel fallback
             if (video != null && video.channelUrl.isNotBlank() && video.channelUrl.isUsableDirectUrl()) {
                 return video.channelUrl // Return channel URL from resolved YouTube video
             }
