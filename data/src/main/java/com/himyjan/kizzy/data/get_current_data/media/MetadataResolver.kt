@@ -1578,8 +1578,32 @@ class MetadataResolver @Inject constructor(
             if (fromProfile != null) return fromProfile // Return profile icon when found
         }
 
+        val hostHint = detectHostHint(metadata, extraValues) // Detect any matching host among the 38 supported MEDIA_HOSTS
         if (query.isNotEmpty()) {
-            return lookupAvatarBySearch(query, detectHostHint(metadata, extraValues)) // Fallback to search-based avatar lookup
+            lookupAvatarBySearch(query, hostHint)?.let { return it } // Search avatar using title/artist and detected media host
+        }
+        if (hostHint != null) {
+            val hostRootUrl = "https://$hostHint" // Root media host URL for browser/38-host icon fallback
+            cacheGet(channelIconCache, hostRootUrl.lowercase(), AVATAR_CACHE_TTL_MS)?.let { cached ->
+                if (cached.isUsableDirectUrl()) return cached // Return cached host icon when available
+            }
+            val fromHostRoot = try {
+                val iconUrl = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                    client.get(hostRootUrl) {
+                        headers.append("User-Agent", DESKTOP_USER_AGENT) // Desktop User-Agent for host root page
+                        headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8") // Preferred languages
+                    }.bodyAsText()
+                }?.let { html -> extractChannelIconUrlFromHtml(html, hostRootUrl) } // Extract icon/og:image from host root HTML
+                if (iconUrl != null) {
+                    cachePut(channelIconCache, hostRootUrl.lowercase(), iconUrl, AVATAR_CACHE_TTL_MS) // Cache host icon URL
+                }
+                iconUrl // Return extracted host icon or null
+            } catch (e: CancellationException) {
+                throw e // Rethrow coroutine cancellation
+            } catch (_: Exception) {
+                null // Ignore host root fetch failure
+            }
+            if (fromHostRoot != null) return fromHostRoot // Return host-level channel/source icon
         }
         return null // No channel icon found
     }
@@ -1832,10 +1856,11 @@ class MetadataResolver @Inject constructor(
                 safeGetString(metadata, METADATA_KEY_MEDIA_URI)?.contains("soundcloud.com", ignoreCase = true) == true // Detect SoundCloud session
         if (!isSoundCloudSession) return null // Return null for non-SoundCloud sessions
 
-        // Get SoundCloud URL from metadata - could be track URL or profile URL
+        // Resolve SoundCloud track/profile URL from metadata or fall back to title/artist search when absent.
         val trackUrl = getTrackUrl(metadata, packageName)?.takeIf { it.isUsableDirectUrl() }
             ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("soundcloud.com", ignoreCase = true) && it.isUsableDirectUrl() }
-            ?: return null // Resolve SoundCloud URL from metadata
+            ?: lookupSoundCloudTrackUrlByMetadata(metadata)?.takeIf { it.isUsableDirectUrl() }
+            ?: return null // Return null only when no SoundCloud URL can be resolved
 
 
         // Determine if this is a profile URL (soundcloud.com/username) or track URL (soundcloud.com/artist/track)
