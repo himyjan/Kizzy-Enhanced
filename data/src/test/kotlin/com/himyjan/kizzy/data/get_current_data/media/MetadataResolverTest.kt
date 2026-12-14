@@ -478,4 +478,55 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         assertNotNull(artwork) // Confirm non-null artwork URL
         assertEquals("https://i1.sndcdn.com/artworks-000123456-t500x500.jpg", artwork) // Confirm exact artwork URL extracted
     }
+
+    @Test
+    fun `browser session resolves direct media URL and 38-host query parameters`() {
+        val edgeWatchMeta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "aLIEz",
+                MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION to "Watching on https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s",
+            ),
+        )
+        assertEquals(
+            "https://youtu.be/dQw4w9WgXcQ",
+            resolver.getMediaUrl(edgeWatchMeta, "com.microsoft.emmx"),
+        )
+
+        val queryHostMeta = mockMetadata(
+            entries = mapOf(
+                "android.media.metadata.SOURCE_URL" to "https://www.twitch.tv/videos/123456789?filter=archives",
+            ),
+        )
+        assertEquals(
+            "https://twitch.tv/videos/123456789?filter=archives",
+            resolver.getMediaUrl(queryHostMeta, "com.microsoft.emmx"),
+        )
+    }
+
+    @Test
+    fun `getChannelIconUrl delegates browser SoundCloud URL to channel avatar lookup`() = runTest {
+        val engine = MockEngine { request ->
+            val url = request.url.toString()
+            when {
+                url.contains("soundcloud.com/test-creator", ignoreCase = true) -> respond(
+                    content = """<img class="profile-avatar" src="https://i1.sndcdn.com/avatars-000999888-t500x500.jpg" />""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                )
+                else -> respond(content = "", status = HttpStatusCode.NotFound)
+            }
+        }
+        val browserResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine)))
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "Test Creator",
+            ),
+        )
+        val iconUrl = browserResolver.getChannelIconUrl(
+            metadata = meta,
+            packageName = "com.microsoft.emmx",
+            extraValues = listOf("https://soundcloud.com/test-creator/sample-track"),
+        )
+        assertEquals("https://i1.sndcdn.com/avatars-000999888-t500x500.jpg", iconUrl)
+    }
 }
