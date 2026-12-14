@@ -1499,11 +1499,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         val targetRpc = if (instanceKey == RPC_INSTANCE_MEDIA) {
             kizzyRPC ?: multiRpc.session("1")
         } else {
-            multiRpc.customSession(instanceKey) ?: multiRpc.session("1")
+            multiRpc.customSession(instanceKey) ?: return
         }
 
-        val mediaButtonEnabled = Prefs[MEDIA_RPC_MEDIA_BUTTON, false]
-        val artistLinkEnabled = Prefs[MEDIA_RPC_ARTIST_LINK, false]
+        val mediaButtonEnabled = readInstanceBool(instanceKey, MEDIA_RPC_MEDIA_BUTTON, false)
+        val artistLinkEnabled = readInstanceBool(instanceKey, MEDIA_RPC_ARTIST_LINK, false)
         targetRpc?.clearButtons()
         if (mediaButtonEnabled) {
             val candidateUrl = playingMedia.mediaUrl
@@ -1535,7 +1535,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
         }
 
-        if (Prefs[Prefs.USE_RPC_BUTTONS, false]) {
+        if (readInstanceBool(instanceKey, Prefs.USE_RPC_BUTTONS, false)) {
             val saved = runCatching {
                 rpcButtonsJson.decodeFromString<RpcButtons>(
                     Prefs[Prefs.RPC_BUTTONS_DATA, "{}"],
@@ -2082,7 +2082,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         val targetRpc = if (instanceId == RPC_INSTANCE_MEDIA) {
             kizzyRPC ?: multiRpc.session("1")
         } else {
-            multiRpc.customSession(instanceId) ?: multiRpc.session("1")
+            multiRpc.customSession(instanceId) ?: return
         }
         try {
             targetRpc?.clearPresence()
@@ -2096,7 +2096,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         val targetRpc = if (instanceId == RPC_INSTANCE_MEDIA) {
             kizzyRPC ?: multiRpc.session("1")
         } else {
-            multiRpc.customSession(instanceId) ?: multiRpc.session("1")
+            multiRpc.customSession(instanceId) ?: return
         }
         try {
             targetRpc?.build(forceRefresh = true, priority = 1)
