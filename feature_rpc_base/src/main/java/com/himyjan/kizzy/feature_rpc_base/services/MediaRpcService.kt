@@ -1150,13 +1150,17 @@ class MediaRpcService : Service(), RpcTargetHost {
                 return
             }
 
-            val trackName = playingMedia.name.takeIf { it.isNotBlank() }
+            val rawTrackTitle = playingMedia.name.takeIf { it.isNotBlank() }
+            // Retain the last non-blank title across brief blank metadata ticks without leaking across sessions.
+            if (rawTrackTitle != null) {
+                lastKnownTrackTitle = rawTrackTitle
+            }
+            val trackName = rawTrackTitle ?: lastKnownTrackTitle
             stateRepository.setTrackInfo(
                 title = trackName,
                 artist = playingMedia.state,
                 album = null,
             )
-            lastKnownTrackTitle = trackName
             lastKnownTrackArtist = playingMedia.state
             updateScrobblers(playingMedia)
 
@@ -1170,7 +1174,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 stopTimelineUpdates()
             }
 
-            val currentName = playingMedia.name.takeIf { it.isNotBlank() }
+            val currentName = trackName
             val currentDetails = playingMedia.details
             val currentState = playingMedia.state
             val currentLargeImageUrl = if (showCoverArt) {
