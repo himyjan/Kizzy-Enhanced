@@ -156,8 +156,15 @@ fun ListenBrainzTokenSetupSection(
         )
 
         uiState.errorMessage?.let { error ->
+            // The ViewModel has no Context, so it reports an English fallback
+            // sentinel; map it to the localized string at the display layer.
+            val errorText = if (error == "Token validation failed") {
+                stringResource(id = R.string.token_validation_failed)
+            } else {
+                error
+            }
             Text(
-                text = error,
+                text = errorText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )

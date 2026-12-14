@@ -335,7 +335,7 @@ fun PasteColorInputSection(
         // Active color space + clamping notice (best practice for wide-gamut pickers).
         currentColor?.let { wide ->
             Text(
-                text = stringResource(R.string.color_active_space, wide.colorSpaceLabel) +
+                text = stringResource(R.string.color_active_space) +
                     if (wide.isOutOfSrgbGamut) " · ${stringResource(R.string.color_out_of_gamut_notice)}" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (wide.isOutOfSrgbGamut) {

@@ -236,7 +236,7 @@ fun RpcSettings(
         if (isAuthorizingOAuth) return
         val currentActivity = activity
         if (currentActivity == null) {
-            oauth2Error = "No active Activity context"
+            oauth2Error = context.getString(R.string.oauth_no_activity_error)
             return
         }
         isAuthorizingOAuth = true
@@ -329,15 +329,16 @@ fun RpcSettings(
             }
             item(key = "oauth2_authorize") {
                 val oauthStatus = when {
-                    discordAuth.hasValidToken() -> "Authorized (OAuth2 + account token)"
-                    Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty() -> "Account token only"
-                    else -> "Not authorized"
+                    discordAuth.hasValidToken() -> stringResource(id = R.string.oauth_status_authorized)
+                    Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotEmpty() ->
+                        stringResource(id = R.string.oauth_status_token_only)
+                    else -> stringResource(id = R.string.oauth_status_not_authorized)
                 }
                 AnimatedVisibility(visible = connectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2) {
                     SettingItem(
                         title = stringResource(id = R.string.discord_oauth2_authorize),
                         description = stringResource(id = R.string.discord_oauth2_authorize_desc) +
-                                if (oauth2Error.isNotEmpty()) "  •  Error: $oauth2Error" else "  •  $oauthStatus",
+                                if (oauth2Error.isNotEmpty()) "  •  ${stringResource(id = R.string.error_label)}: $oauth2Error" else "  •  $oauthStatus",
                         icon = ImageVector.vectorResource(R.drawable.ic_info),
                     ) {
                         launchOAuthSlot(slot = "1") {
@@ -345,7 +346,7 @@ fun RpcSettings(
                             showUserLogin = true
                             Toast.makeText(
                                 context,
-                                "Discord OAuth2 authorized. Now log in to capture your account token.",
+                                context.getString(R.string.oauth_authorized_toast),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
@@ -377,7 +378,7 @@ fun RpcSettings(
                 }
             }
             item(key = "multi_rpc_header") {
-                Subtitle(text = "Multiple RPC Applications")
+                Subtitle(text = stringResource(id = R.string.multiple_rpc_applications))
             }
             item(key = "custom_rpc_board_section") {
                 Subtitle(text = stringResource(id = R.string.custom_rpc_board))
@@ -703,13 +704,21 @@ fun RpcSettings(
                 ) {
                     Prefs.removeAsync(Prefs.SAVED_IMAGES)
                     Prefs.removeAsync(Prefs.SAVED_ARTWORK)
-                    Toast.makeText(context, "Done", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.toast_done), Toast.LENGTH_SHORT).show()
                 }
             }
             item(key = "lastfm_settings") {
                 val sessionKey = Prefs[Prefs.LASTFM_SESSION_KEY, ""]
-                val lastFmAuthStatus = if (sessionKey.isNotBlank()) "Authenticated" else "Not authenticated"
-                val lastFmStatus = if (isLastFmEnabled) "Enabled  •  $lastFmAuthStatus" else "Disabled"
+                val lastFmAuthStatus = if (sessionKey.isNotBlank()) {
+                    stringResource(id = R.string.lastfm_authenticated)
+                } else {
+                    stringResource(id = R.string.lastfm_not_authenticated)
+                }
+                val lastFmStatus = if (isLastFmEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $lastFmAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
                 SettingItem(
                     title = stringResource(id = R.string.lastfm_settings_title),
                     description = stringResource(id = R.string.lastfm_enabled) + "  •  $lastFmStatus",
@@ -727,8 +736,16 @@ fun RpcSettings(
             }
             item(key = "librefm_settings") {
                 val sessionKey = Prefs[Prefs.LIBREFM_SESSION_KEY, ""]
-                val libreFmAuthStatus = if (sessionKey.isNotBlank()) "Authenticated" else "Not authenticated"
-                val libreFmStatus = if (isLibreFmEnabled) "Enabled  •  $libreFmAuthStatus" else "Disabled"
+                val libreFmAuthStatus = if (sessionKey.isNotBlank()) {
+                    stringResource(id = R.string.lastfm_authenticated)
+                } else {
+                    stringResource(id = R.string.lastfm_not_authenticated)
+                }
+                val libreFmStatus = if (isLibreFmEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $libreFmAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
                 SettingItem(
                     title = stringResource(id = R.string.librefm_settings_title),
                     description = stringResource(id = R.string.librefm_enabled) + "  •  $libreFmStatus",
@@ -744,8 +761,16 @@ fun RpcSettings(
             }
             item(key = "listenbrainz_settings") {
                 val listenbrainzToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
-                val listenbrainzAuthStatus = if (listenbrainzToken.isNotBlank()) "Authenticated" else "Not authenticated"
-                val listenbrainzStatus = if (listenbrainzEnabled) "Enabled  •  $listenbrainzAuthStatus" else "Disabled"
+                val listenbrainzAuthStatus = if (listenbrainzToken.isNotBlank()) {
+                    stringResource(id = R.string.lastfm_authenticated)
+                } else {
+                    stringResource(id = R.string.lastfm_not_authenticated)
+                }
+                val listenbrainzStatus = if (listenbrainzEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $listenbrainzAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
                 SettingItem(
                     title = stringResource(id = R.string.listenbrainz_settings_title),
                     description = stringResource(id = R.string.listenbrainz_enabled) + "  •  $listenbrainzStatus",
@@ -1189,12 +1214,12 @@ fun RpcSettings(
                         Prefs[Prefs.TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                        Toast.makeText(context, "Discord gateway account token saved", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.gateway_token_saved_toast), Toast.LENGTH_SHORT).show()
                     } else {
                         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
-                        Toast.makeText(context, "Discord account connected", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.discord_account_connected_toast), Toast.LENGTH_SHORT).show()
                     }
                     showUserLogin = false
                     gatewayTokenMode = false
@@ -1325,7 +1350,7 @@ fun RpcSettings(
                                             if (lastfmApiKey.isBlank() || lastfmSecret.isBlank()) {
                                                 Toast.makeText(
                                                     context,
-                                                    "Enter API key and secret first",
+                                                    context.getString(R.string.enter_api_key_secret_first),
                                                     Toast.LENGTH_SHORT,
                                                 ).show()
                                             } else {
@@ -1338,7 +1363,7 @@ fun RpcSettings(
                                                     } catch (e: Exception) {
                                                         Toast.makeText(
                                                             context,
-                                                            "Last.fm get token failed: ${e.message}",
+                                                            context.getString(R.string.lastfm_get_token_failed, e.message),
                                                             Toast.LENGTH_LONG,
                                                         ).show()
                                                         null
@@ -1612,7 +1637,7 @@ fun RpcSettings(
                                         if (key.isBlank() || secret.isBlank() || user.isBlank() || pass.isBlank()) {
                                             Toast.makeText(
                                                 context,
-                                                "Enter API key, secret, username and password first",
+                                                context.getString(R.string.enter_librefm_credentials_first),
                                                 Toast.LENGTH_SHORT,
                                             ).show()
                                         } else {
@@ -1625,7 +1650,7 @@ fun RpcSettings(
                                                 } catch (e: Exception) {
                                                     Toast.makeText(
                                                         context,
-                                                        "Libre.fm login failed: ${e.message}",
+                                                        context.getString(R.string.librefm_login_failed_detail, e.message),
                                                         Toast.LENGTH_LONG,
                                                     ).show()
                                                     null
@@ -1636,15 +1661,15 @@ fun RpcSettings(
                                                     Prefs[Prefs.LIBREFM_USERNAME] = user
                                                     Prefs[Prefs.LIBREFM_PASSWORD] = pass
                                                     isLibreFmEnabled = true
-                                                    Toast.makeText(
+Toast.makeText(
                                                         context,
-                                                        "Logged in to Libre.fm",
+                                                        context.getString(R.string.librefm_logged_in),
                                                         Toast.LENGTH_SHORT,
                                                     ).show()
                                                 } else {
-                                                    Toast.makeText(
+Toast.makeText(
                                                         context,
-                                                        "Libre.fm login failed",
+                                                        context.getString(R.string.librefm_login_failed),
                                                         Toast.LENGTH_SHORT,
                                                     ).show()
                                                 }

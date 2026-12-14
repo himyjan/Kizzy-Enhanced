@@ -288,9 +288,15 @@ private fun BoardCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 val desc = buildString {
-                    if (board.applicationId.isNotBlank()) append("App ID: ${board.applicationId}  ")
-                    if (board.name.isNotBlank()) append("• Name: ${board.name}  ")
-                    if (board.details.isNotBlank()) append("• Details: ${board.details}")
+                    if (board.applicationId.isNotBlank()) {
+                        append("${stringResource(id = R.string.board_field_app_id)}: ${board.applicationId}  ")
+                    }
+                    if (board.name.isNotBlank()) {
+                        append("• ${stringResource(id = R.string.board_field_name)}: ${board.name}  ")
+                    }
+                    if (board.details.isNotBlank()) {
+                        append("• ${stringResource(id = R.string.board_field_details)}: ${board.details}")
+                    }
                 }
                 if (desc.isNotBlank()) {
                     Text(
@@ -423,8 +429,8 @@ private fun CustomRpcBoardEditorDialog(
                 TextFieldRow(label = stringResource(R.string.button1_url), state = button1UrlState)
                 TextFieldRow(label = stringResource(R.string.button2_label), state = button2LabelState)
                 TextFieldRow(label = stringResource(R.string.button2_url), state = button2UrlState)
-                TextFieldRow(label = "Timestamp Mode", state = timestampModeState)
-                TextFieldRow(label = "Custom Start (ms)", state = customStartMsState)
+                TextFieldRow(label = stringResource(id = R.string.timestamp_mode), state = timestampModeState)
+                TextFieldRow(label = stringResource(id = R.string.custom_start_ms), state = customStartMsState)
             }
         },
         confirmButton = {
