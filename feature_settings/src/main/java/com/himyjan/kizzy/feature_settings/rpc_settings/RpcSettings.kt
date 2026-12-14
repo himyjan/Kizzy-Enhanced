@@ -231,12 +231,23 @@ fun RpcSettings(
     var listenbrainzShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]) }
 
     val listenBrainzViewModel = hiltViewModel<ListenBrainzViewModel>()
+    val oauthNoActivityErrorText = stringResource(R.string.oauth_no_activity_error)
+    val oauthAuthorizedToastText = stringResource(R.string.oauth_authorized_toast)
+    val toastDoneText = stringResource(R.string.toast_done)
+    val gatewayTokenSavedToastText = stringResource(R.string.gateway_token_saved_toast)
+    val discordAccountConnectedToastText = stringResource(R.string.discord_account_connected_toast)
+    val enterApiKeySecretFirstText = stringResource(R.string.enter_api_key_secret_first)
+    val enterLibreFmCredentialsFirstText = stringResource(R.string.enter_librefm_credentials_first)
+    val libreFmLoggedInText = stringResource(R.string.librefm_logged_in)
+    val libreFmLoginFailedText = stringResource(R.string.librefm_login_failed)
+    val lastfmGetTokenFailedPattern = stringResource(R.string.lastfm_get_token_failed, "__ERR__")
+    val libreFmLoginFailedDetailPattern = stringResource(R.string.librefm_login_failed_detail, "__ERR__")
 
     fun launchOAuthSlot(slot: String, onSuccessToast: (() -> Unit)? = null) {
         if (isAuthorizingOAuth) return
         val currentActivity = activity
         if (currentActivity == null) {
-            oauth2Error = context.getString(R.string.oauth_no_activity_error)
+            oauth2Error = oauthNoActivityErrorText
             return
         }
         isAuthorizingOAuth = true
@@ -346,7 +357,7 @@ fun RpcSettings(
                             showUserLogin = true
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.oauth_authorized_toast),
+                                oauthAuthorizedToastText,
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
@@ -704,7 +715,7 @@ fun RpcSettings(
                 ) {
                     Prefs.removeAsync(Prefs.SAVED_IMAGES)
                     Prefs.removeAsync(Prefs.SAVED_ARTWORK)
-                    Toast.makeText(context, context.getString(R.string.toast_done), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, toastDoneText, Toast.LENGTH_SHORT).show()
                 }
             }
             item(key = "lastfm_settings") {
@@ -1214,12 +1225,12 @@ fun RpcSettings(
                         Prefs[Prefs.TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
-                        Toast.makeText(context, context.getString(R.string.gateway_token_saved_toast), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, gatewayTokenSavedToastText, Toast.LENGTH_SHORT).show()
                     } else {
                         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
-                        Toast.makeText(context, context.getString(R.string.discord_account_connected_toast), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, discordAccountConnectedToastText, Toast.LENGTH_SHORT).show()
                     }
                     showUserLogin = false
                     gatewayTokenMode = false
@@ -1350,7 +1361,7 @@ fun RpcSettings(
                                             if (lastfmApiKey.isBlank() || lastfmSecret.isBlank()) {
                                                 Toast.makeText(
                                                     context,
-                                                    context.getString(R.string.enter_api_key_secret_first),
+                                                    enterApiKeySecretFirstText,
                                                     Toast.LENGTH_SHORT,
                                                 ).show()
                                             } else {
@@ -1363,7 +1374,7 @@ fun RpcSettings(
                                                     } catch (e: Exception) {
                                                         Toast.makeText(
                                                             context,
-                                                            context.getString(R.string.lastfm_get_token_failed, e.message),
+                                                            lastfmGetTokenFailedPattern.replace("__ERR__", e.message.orEmpty()),
                                                             Toast.LENGTH_LONG,
                                                         ).show()
                                                         null
@@ -1637,7 +1648,7 @@ fun RpcSettings(
                                         if (key.isBlank() || secret.isBlank() || user.isBlank() || pass.isBlank()) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.enter_librefm_credentials_first),
+                                                enterLibreFmCredentialsFirstText,
                                                 Toast.LENGTH_SHORT,
                                             ).show()
                                         } else {
@@ -1650,7 +1661,7 @@ fun RpcSettings(
                                                 } catch (e: Exception) {
                                                     Toast.makeText(
                                                         context,
-                                                        context.getString(R.string.librefm_login_failed_detail, e.message),
+                                                        libreFmLoginFailedDetailPattern.replace("__ERR__", e.message.orEmpty()),
                                                         Toast.LENGTH_LONG,
                                                     ).show()
                                                     null
@@ -1663,13 +1674,13 @@ fun RpcSettings(
                                                     isLibreFmEnabled = true
 Toast.makeText(
                                                         context,
-                                                        context.getString(R.string.librefm_logged_in),
+                                                        libreFmLoggedInText,
                                                         Toast.LENGTH_SHORT,
                                                     ).show()
                                                 } else {
 Toast.makeText(
                                                         context,
-                                                        context.getString(R.string.librefm_login_failed),
+                                                        libreFmLoginFailedText,
                                                         Toast.LENGTH_SHORT,
                                                     ).show()
                                                 }
