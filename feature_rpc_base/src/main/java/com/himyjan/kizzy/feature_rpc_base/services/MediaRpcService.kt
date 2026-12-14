@@ -2019,10 +2019,12 @@ class MediaRpcService : Service(), RpcTargetHost {
         clearAllMediaSessionCallbacks()
         serviceScope.cancel()
 
+        kizzyRPC?.closeRPC()
         kizzyRPC = null
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
 
+        rpcManager.stopAllInstancesOfType(RpcManager.RpcType.MediaRpc)
         multiRpc.stopSession("1")
 
         stateRepository.setConnected(false)

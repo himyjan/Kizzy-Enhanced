@@ -1447,7 +1447,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         presenceUpdateJob = null
         serviceScope.cancel()
 
+        kizzyRPC?.closeRPC()
         kizzyRPC = null
+        rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
         multiRpc.stopSession("3")
         val manualStillEnabled = RpcManager.RpcType.ManualRpc in rpcManager.activeRpc.value
         if (!explicitStop && manualStillEnabled) {

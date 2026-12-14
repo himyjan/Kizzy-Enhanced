@@ -21,6 +21,7 @@ import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.LastPresence
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.interfaces.LogTags
+import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.feature_rpc_base.Constants
@@ -60,6 +61,7 @@ class AppDetectionRpcService : Service() {
     @Inject lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
     @Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
 
+    private var explicitStop = false
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
@@ -121,16 +123,36 @@ class AppDetectionRpcService : Service() {
 
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
+                explicitStop = true
+                pollJob?.cancel()
+                pollJob = null
+                WorkManagerHelper.cancelRpcRecovery(this)
                 serviceScope.launch {
                     stateMutex.withLock {
                         clearPresenceAcrossAllSessionsLocked()
-                        pollJob?.cancel()
-                        pollJob = null
                     }
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
                 }
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
                 return START_NOT_STICKY
+            }
+
+            Constants.ACTION_RESTART_SERVICE -> {
+                explicitStop = false
+                activeNotificationId = requestedNotificationId
+                startForegroundNotification(activeNotificationId)
+                serviceScope.launch {
+                    stateMutex.withLock {
+                        clearPresenceAcrossAllSessionsLocked()
+                        val session = resolveSessionForInstance(currentInstanceId)
+                        if (session != null) {
+                            instanceSessions[currentInstanceId] = session
+                            activeRpc = session
+                        }
+                        startDetectionLoopLocked()
+                    }
+                }
+                return START_STICKY
             }
 
             Constants.ACTION_ADD_INSTANCE -> {
@@ -483,6 +505,16 @@ class AppDetectionRpcService : Service() {
             stopIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val restartIntent = Intent(this, AppDetectionRpcService::class.java).apply {
+            action = Constants.ACTION_RESTART_SERVICE
+            putExtra(Constants.EXTRA_NOTIFICATION_ID, notificationId)
+        }
+        val pendingRestart = PendingIntent.getService(
+            this,
+            notificationId + 1000,
+            restartIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, Constants.CHANNEL_ID)
@@ -495,6 +527,22 @@ class AppDetectionRpcService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText("App detection RPC active")
             .setSmallIcon(R.drawable.ic_app_detection)
+            .addAction(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Notification.Action.Builder(
+                        Icon.createWithResource(this, android.R.drawable.ic_menu_rotate),
+                        getString(R.string.restart),
+                        pendingRestart,
+                    ).build()
+                } else {
+                    @Suppress("DEPRECATION")
+                    Notification.Action(
+                        android.R.drawable.ic_menu_rotate,
+                        getString(R.string.restart),
+                        pendingRestart,
+                    )
+                },
+            )
             .addAction(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Notification.Action.Builder(
@@ -529,6 +577,7 @@ class AppDetectionRpcService : Service() {
         pollJob?.cancel()
         pollJob = null
         serviceScope.cancel()
+        (instanceSessions.values.toList() + listOfNotNull(activeRpc)).distinct().forEach { it.closeRPC() }
         instanceSessions.clear()
         activeRpc = null
 
