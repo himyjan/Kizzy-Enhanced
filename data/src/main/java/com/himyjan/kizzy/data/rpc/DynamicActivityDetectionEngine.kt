@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 private const val CACHE_TTL_MS = 6L * 60L * 60L * 1000L
+private const val EMPTY_OR_ERROR_BACKOFF_MS = 5L * 60L * 1000L
 private val WHITESPACE_REGEX = Regex("""\s+""")
 
 /**
@@ -109,6 +110,7 @@ class DynamicActivityDetectionEngine @Inject constructor(
     private val cacheMutex = Mutex()
     private var cachedGamesByNormalizedTitle: Map<String, GamePresetEntry> = emptyMap()
     private var lastFetchMs: Long = 0L
+    private var lastFetchSucceeded: Boolean = false
 
     private val knownAiApps = mapOf(
         "com.openai.chatgpt" to "ChatGPT",
@@ -159,7 +161,13 @@ class DynamicActivityDetectionEngine @Inject constructor(
     private suspend fun getGamePresetsCached(force: Boolean = false): Map<String, GamePresetEntry> =
         cacheMutex.withLock {
             val now = System.currentTimeMillis()
-            if (!force && cachedGamesByNormalizedTitle.isNotEmpty() && (now - lastFetchMs) < CACHE_TTL_MS) {
+            val ttlMs = if (lastFetchSucceeded && cachedGamesByNormalizedTitle.isNotEmpty()) {
+                CACHE_TTL_MS
+            } else {
+                // Back off on empty or failed fetches so a 2s app-detection loop never hammers games.json.
+                EMPTY_OR_ERROR_BACKOFF_MS
+            }
+            if (!force && lastFetchMs != 0L && (now - lastFetchMs) < ttlMs) {
                 return@withLock cachedGamesByNormalizedTitle
             }
 
@@ -171,6 +179,8 @@ class DynamicActivityDetectionEngine @Inject constructor(
                 null
             }
 
+            // Record lastFetchMs on every attempt so empty or failed responses obey EMPTY_OR_ERROR_BACKOFF_MS.
+            lastFetchMs = now
             if (!fetched.isNullOrEmpty()) {
                 val updated = LinkedHashMap<String, GamePresetEntry>()
                 for (entry in fetched) {
@@ -180,7 +190,9 @@ class DynamicActivityDetectionEngine @Inject constructor(
                     }
                 }
                 cachedGamesByNormalizedTitle = updated
-                lastFetchMs = now
+                lastFetchSucceeded = true
+            } else {
+                lastFetchSucceeded = false
             }
             cachedGamesByNormalizedTitle
         }
