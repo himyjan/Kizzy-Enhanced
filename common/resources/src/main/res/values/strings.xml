@@ -517,6 +517,11 @@
     <string name="board_field_app_id">App ID</string>
     <string name="board_field_name">Name</string>
     <string name="board_field_details">Details</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Saturation</string>
+    <string name="color_picker_current">Current</string>
+    <string name="color_picker_selected">Selected</string>
+    <string name="color_copy_selected_color">Copy Selected Color</string>
     <string name="color_out_of_gamut_notice" tools:ignore="MissingTranslation">out of 8-bit sRGB gamut (saved losslessly)</string>
     <string name="color_unsupported_format" tools:ignore="MissingTranslation">Unsupported format. Try color(display-p3 …), color(srgb …), color(--extended-srgb …), color(bt2020-hlg …), #RRGGBB, rgb(...), cmyk(...), or PANTONE 185 C</string>
 

@@ -204,7 +204,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
             }
 
             Text(
-                text = "${stringResource(selectedSlot.labelRes)} Hue (${hsv[0].toInt()}°)",
+                text = "${stringResource(selectedSlot.labelRes)} ${stringResource(R.string.color_hue)} (${hsv[0].toInt()}°)",
                 style = MaterialTheme.typography.labelLarge,
             )
             Slider(
@@ -218,7 +218,7 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
             )
 
             Text(
-                text = "${stringResource(selectedSlot.labelRes)} Saturation (${(hsv[1] * 100).toInt()}%)",
+                text = "${stringResource(selectedSlot.labelRes)} ${stringResource(R.string.color_saturation)} (${(hsv[1] * 100).toInt()}%)",
                 style = MaterialTheme.typography.labelLarge,
             )
             Slider(
