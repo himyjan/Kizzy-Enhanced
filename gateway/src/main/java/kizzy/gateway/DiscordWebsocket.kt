@@ -41,4 +41,6 @@ interface DiscordWebSocket : CoroutineScope {
      * or a `SESSIONS_REPLACE` dispatch where our activity is no longer present.
      */
     var onPresenceDropped: (() -> Unit)?
+
+    var onLoginRejected: (() -> Unit)?
 }

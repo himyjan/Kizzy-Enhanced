@@ -28,6 +28,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kizzy.gateway.ClientIdentityProfile
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
@@ -74,6 +75,8 @@ class MultiRpcManager @Inject constructor(
 
     // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.
     private val connectJobs = ConcurrentHashMap<String, Job>()
+    private val quarantinedIndices = ConcurrentHashMap<Int, Long>()
+    private val roundRobinCounter = AtomicInteger(0)
 
     // Activity titles claimed by each instance. Discord merges activities that share a title,
     // so a collision gets an instance-specific suffix to keep the cards separate.
@@ -483,7 +486,12 @@ class MultiRpcManager @Inject constructor(
             appId
         }
         val formattedToken = Prefs.formatIdentifyToken(credential.token)
-        val socket = createSocket(credential, instanceId, resolvedAppId)
+        val socket = createSocket(credential, instanceId, resolvedAppId).apply {
+            onLoginRejected = {
+                logger.w("MultiRpcManager", "4004 LOGIN_REJECTED on $instanceId (credential index=${credential.index}), quarantining")
+                quarantineCredential(credential.index)
+            }
+        }
         val rpc = KizzyRPC(
             token = formattedToken,
             kizzyRepository = kizzyRepository,
@@ -591,13 +599,25 @@ class MultiRpcManager @Inject constructor(
      * Token-free sessions are permitted ONLY when the connection method is LOCAL and a
      * valid appId is present. Gateway/OAuth2 modes require a non-blank token.
      */
+    private fun selectRoundRobinCredential(candidates: List<OAuthAppCredential>): OAuthAppCredential? {
+        val now = System.currentTimeMillis()
+        quarantinedIndices.entries.removeIf { it.value <= now }
+        val healthy = candidates.filter { !quarantinedIndices.containsKey(it.index) }
+        val pool = healthy.ifEmpty { candidates }
+        if (pool.isEmpty()) return null
+        val idx = Math.floorMod(roundRobinCounter.getAndIncrement(), pool.size)
+        return pool[idx]
+    }
+
+    fun quarantineCredential(index: Int, cooldownMs: Long = 300_000L) {
+        quarantinedIndices[index] = System.currentTimeMillis() + cooldownMs
+    }
+
     private fun firstConfiguredCredential(): OAuthAppCredential? {
         val localAppId = resolveLocalAppId()
 
-        // OAuth2 apps first (token-based).
-        Prefs.getConfiguredOAuthApps().firstOrNull()?.let {
-            return OAuthAppCredential(index = it.index, token = it.token, appId = it.appId)
-        }
+        // OAuth2 apps first (token-based) with quarantine-aware round-robin.
+        selectRoundRobinCredential(Prefs.getConfiguredOAuthApps())?.let { return it }
 
         // Local mode: token-free credential with the configured appId.
         if (isLocalMode() && localAppId.isNotBlank()) {

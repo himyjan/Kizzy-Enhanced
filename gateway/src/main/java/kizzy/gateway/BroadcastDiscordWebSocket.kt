@@ -48,6 +48,8 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    override var onLoginRejected: (() -> Unit)? = null
+
     /**
      * Registers or replaces a child [socket] for [instanceId], closing any previous socket
      * for that same instance outside the lock to avoid holding locks during I/O[cite: 3].

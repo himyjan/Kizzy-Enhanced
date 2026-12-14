@@ -42,6 +42,8 @@ class LocalDiscordWebSocket(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    override var onLoginRejected: (() -> Unit)? = null
+
     @Volatile
     private var firstActivityPushed = false
     private var activityDispatchSeq = 0L

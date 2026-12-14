@@ -153,6 +153,8 @@ open class DiscordWebSocketImpl(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    override var onLoginRejected: (() -> Unit)? = null
+
     /** Last time a dropped activity triggered a re-apply, guarded by cooldown. */
     @Volatile
     internal var lastPresenceDropReapplyMs = 0L
@@ -689,6 +691,12 @@ open class DiscordWebSocketImpl(
 
     override fun close() {
         deliberateClose = true
+        connected = false
+        cancelHeartbeatJob()
+        cancelReconnectJob()
+        connectionJob?.cancel()
+        connectionJob = null
+        _connectionState.value = ConnectionState.Disconnected
         launch {
             try {
                 connectionMutex.withLock {
@@ -864,5 +872,8 @@ open class DiscordWebSocketImpl(
 
     private fun emitEvent(event: RpcEvent, message: String) {
         logger.i(logTag, "$event: $message")
+        if (event == RpcEvent.LOGIN_REJECTED) {
+            onLoginRejected?.invoke()
+        }
     }
 }
