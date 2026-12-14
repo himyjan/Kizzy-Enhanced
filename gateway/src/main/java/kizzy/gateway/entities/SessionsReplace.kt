@@ -42,4 +42,6 @@ data class SessionActivity(
     val type: Int? = null,
     @SerialName("application_id")
     val applicationId: String? = null,
+    @SerialName("state")
+    val state: String? = null,
 )

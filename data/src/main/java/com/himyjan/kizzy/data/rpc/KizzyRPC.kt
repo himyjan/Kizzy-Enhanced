@@ -500,8 +500,10 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    private fun effectiveStatus(explicit: String?): String? =
-        explicit?.takeIf { it.isNotBlank() } ?: status?.takeIf { it.isNotBlank() }
+    private fun effectiveStatus(explicit: String?): String =
+        explicit?.trim()?.takeIf { it.isNotEmpty() }
+            ?: status?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "online"
 
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
         val effectiveName = activityName?.takeIf { it.isNotBlank() }
@@ -560,7 +562,7 @@ class KizzyRPC @Inject constructor(
             ),
             afk = false,
             since = null,
-            status = effectiveStatus(null),
+            status = effectiveStatus(status),
         )
 
         presenceSendMutex.withLock {

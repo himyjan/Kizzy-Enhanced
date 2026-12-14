@@ -38,6 +38,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -72,6 +75,9 @@ class MultiRpcManager @Inject constructor(
     private val customSessions = LinkedHashMap<String, BuiltSession>()
     private val appIdAssignments = LinkedHashMap<String, String>()
     private val instanceNameSuffixes = LinkedHashMap<String, String>()
+
+    private val _liveCustomStatus = MutableStateFlow<String?>(null)
+    val liveCustomStatus: StateFlow<String?> = _liveCustomStatus.asStateFlow()
 
     // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.
     private val connectJobs = ConcurrentHashMap<String, Job>()
@@ -442,6 +448,7 @@ class MultiRpcManager @Inject constructor(
 
     /** Stops all slot and custom sessions. */
     fun stopAllSessions() {
+        _liveCustomStatus.value = null
         val toClose = synchronized(lock) {
             val allGroupRpcs = groups.values.flatMap { it.instances.values }
             val allCustomRpcs = customSessions.values.map { it.rpc }
@@ -736,6 +743,9 @@ class MultiRpcManager @Inject constructor(
             trackAsPrimaryInstance = false,
             logTag = socketLogTag(instanceId, connectionMethod),
         ).apply {
+            onCustomStatusChanged = { status ->
+                _liveCustomStatus.value = status?.takeIf { it.isNotBlank() }
+            }
             refreshIdentifyProperties(token, profile)
         }
     }

@@ -42,5 +42,7 @@ interface DiscordWebSocket : CoroutineScope {
      */
     var onPresenceDropped: (() -> Unit)?
 
+    var onCustomStatusChanged: ((String?) -> Unit)?
+
     var onLoginRejected: (() -> Unit)?
 }
