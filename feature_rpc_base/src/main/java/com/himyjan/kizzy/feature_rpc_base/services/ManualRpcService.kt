@@ -95,8 +95,6 @@ class ManualRpcService : Service(), RpcTargetHost {
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
-    // Serializes presence updates and state transitions so concurrent session callbacks,
-    // app-detection ticks, and intent actions never race or overwrite one another.
     private val presenceMutex = Mutex()
 
     private var kizzyRPC: KizzyRPC? = null
@@ -113,12 +111,16 @@ class ManualRpcService : Service(), RpcTargetHost {
             activeSessionsListener(sessions)
         }
 
+    private data class TrackIdentity(val title: String?, val artist: String?, val durationMs: Long)
+
     private var currentMediaController: MediaController? = null
-    private val mediaControllerCallback = MediaControllerCallback()
+    private val mediaControllersByToken = mutableMapOf<String, MediaController>()
+    private val mediaControllerCallbacks = mutableMapOf<String, MediaController.Callback>()
+    private val lastTrackIdentityByPkg = mutableMapOf<String, TrackIdentity>()
+    private val lastFinalNameByKey = mutableMapOf<String, String>()
 
     private var isMediaSessionActive = false
     private var lastSentPresenceKey: List<String?>? = null
-    // Cache the last non-blank media title per package so transient blank ticks do not drop the song title.
     private val lastNonBlankTitleByPkg = mutableMapOf<String, String>()
     private var lastHadPresence: Boolean = false
     private var currentMediaProgressSec: Int = 0
@@ -731,30 +733,35 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val showSongAsTitle = manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false)
         val titleSource = manualPref(Prefs.MANUAL_RPC_TITLE_SOURCE, "title")
-        // The raw song/artist value is the fallback for the name template when "show song as
-        // title" is on. Crucially we still PROCESS the name template in that mode, so a custom
-        // override like {{media_title}} {{battery}} is honored instead of being replaced by the
-        // bare title (which is what previously dropped the battery token).
-        // Retain the last valid title per package when current metadata title is temporarily blank.
         val mediaPkg = richMediaInfo.packageName.orEmpty()
-        val stableTitle = richMediaInfo.title?.takeIf { it.isNotBlank() }?.also {
+        val rawTitle = richMediaInfo.title?.takeIf { it.isNotBlank() }
+        val artistVal = richMediaInfo.artist?.takeIf { it.isNotBlank() }
+        val durationMs = richMediaInfo.duration.coerceAtLeast(0L)
+        if (mediaPkg.isNotEmpty()) {
+            val prev = lastTrackIdentityByPkg[mediaPkg]
+            val trackChanged = prev != null && ((rawTitle != null && prev.title != null && rawTitle != prev.title) || (artistVal != null && prev.artist != null && artistVal != prev.artist && rawTitle == null))
+            if (trackChanged) lastNonBlankTitleByPkg.remove(mediaPkg)
+            lastTrackIdentityByPkg[mediaPkg] = TrackIdentity(title = rawTitle ?: prev?.title, artist = artistVal ?: prev?.artist, durationMs = if (durationMs > 0L) durationMs else (prev?.durationMs ?: 0L))
+        }
+        val stableTitle = rawTitle?.also {
             if (mediaPkg.isNotEmpty()) lastNonBlankTitleByPkg[mediaPkg] = it
         } ?: lastNonBlankTitleByPkg[mediaPkg]
-        // Stabilize title fallback before template resolution so brief blank ticks do not flip presenceName or presenceKey.
         val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else stableTitle
         val nameFallback = if (showSongAsTitle) songTitleFallback else richMediaInfo.appName
 
-        // TemplateProcessor can only resolve {{media_*}} tokens from rawMediaMetadata. When the
-        // controller exposes no metadata (common for some apps / cloned instances), substituted
-        // values are empty and the token is stripped. Seed the tokens from the resolved
-        // RichMediaMetadata first so a name override like {{media_title}} {{battery}} still works.
         fun String.resolveMediaTokens(): String = this
             .replace(TemplateKeys.MEDIA_TITLE, songTitleFallback.orEmpty())
             .replace(TemplateKeys.MEDIA_ARTIST, richMediaInfo.artist.orEmpty())
             .replace(TemplateKeys.MEDIA_ALBUM, richMediaInfo.album.orEmpty())
 
+        val rawFinalName = resolveTemplateValue(processor.process(currentTemplateName.resolveMediaTokens()), nameFallback)
+        val nameCacheKey = if (mediaPkg.isNotEmpty()) "$mediaPkg|$currentTemplateName" else null
+        val prevIdentity = if (mediaPkg.isNotEmpty()) lastTrackIdentityByPkg[mediaPkg] else null
+        val sameTrack = prevIdentity != null && (rawTitle == null || rawTitle == prevIdentity.title) && (artistVal == null || artistVal == prevIdentity.artist)
+        val stabilizedName = if (nameCacheKey != null && sameTrack && !rawFinalName.isNullOrBlank()) lastFinalNameByKey[nameCacheKey] ?: rawFinalName else rawFinalName
+        if (nameCacheKey != null && !stabilizedName.isNullOrBlank()) lastFinalNameByKey[nameCacheKey] = stabilizedName
         val (finalName, finalDetails, finalState) = Triple(
-            resolveTemplateValue(processor.process(currentTemplateName.resolveMediaTokens()), nameFallback),
+            stabilizedName,
             resolveTemplateValue(
                 processor.process(currentTemplateDetails.resolveMediaTokens()),
                 if (showSongAsTitle) richMediaInfo.appName else richMediaInfo.details,
@@ -860,7 +867,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                         null
                     }
             }
-                // Prefer resolved detailsUrl before title-based search URLs.
                   ?: commonRpc.detailsUrl?.takeIf { !it.contains("youtube.com/results?search_query=") } ?: MediaServiceResolver.mediaSearchUrl(
                     effectivePackageName,
                     finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails) ?: MediaServiceResolver.browserSearchUrl(
@@ -1011,9 +1017,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             effectivePackageName = null
         }
 
-        // Append " • <app name>" to the details line when the toggle is on, matching Media RPC.
-        // Derive the app name from the context actually displayed so a clone never leaks a
-        // stale name from another instance.
         val detailsAppName = when {
             currentContextIsMedia -> richMediaInfo.appName
             currentContextIsApp -> appInfo.name
@@ -1068,7 +1071,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.albumUrl,
             richMediaInfo?.playlistUrl,
         )
-        // Use direct channel or artist URL for small_url when available before falling back to app download URL.
         val smallUrl = richMediaInfo?.channelUrl?.takeIf { it.isNotBlank() } ?: richMediaInfo?.artistUrl?.takeIf { it.isNotBlank() } ?: MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
         val finalLargeUrl = largeUrl ?: smallUrl
 
@@ -1081,7 +1083,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
         val button1Text = Prefs[Prefs.MANUAL_RPC_BUTTON1_TEXT, ""]
-        // Prefer resolved direct track URL over blank or search-query button1Url when available.
         val rawButton1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""].trim(); val button1Url = if (rawButton1Url.isEmpty() || rawButton1Url.contains("youtube.com/results?search_query=")) (songLink ?: mediaUrl ?: rawButton1Url) else rawButton1Url
         val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
@@ -1297,18 +1298,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
 
-        currentMediaController?.unregisterCallback(mediaControllerCallback)
-        currentMediaController = null
-
-        if (!mediaSessions.isNullOrEmpty()) {
-            currentMediaController = mediaSessions.firstOrNull {
-                enabledExperimentalApps.contains(it.packageName) || Prefs.isMediaAppEnabled(it.packageName)
-            }
-            currentMediaController?.registerCallback(mediaControllerCallback)
-            isMediaSessionActive = currentMediaController != null
-        } else {
-            isMediaSessionActive = false
-        }
+        syncMediaSessionCallbacks(mediaSessions)
 
         launchPresenceUpdate {
             val richMediaData = fetchPlayingMediaWithRetry()
@@ -1324,7 +1314,22 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
-    private inner class MediaControllerCallback : MediaController.Callback() {
+    private fun syncMediaSessionCallbacks(mediaSessions: List<MediaController>?) {
+        val matching = mediaSessions.orEmpty().filter { c -> val pkg = c.packageName.orEmpty(); pkg.isNotEmpty() && (enabledExperimentalApps.contains(pkg) || Prefs.isMediaAppEnabled(pkg)) }.associateBy { "${it.packageName}:${it.sessionToken.hashCode()}" }
+        for (k in mediaControllersByToken.keys - matching.keys) { mediaControllerCallbacks.remove(k)?.let { cb -> mediaControllersByToken[k]?.unregisterCallback(cb) }; mediaControllersByToken.remove(k) }
+        for ((k, c) in matching) { if (!mediaControllersByToken.containsKey(k)) { val cb = MediaControllerCallback(c); mediaControllersByToken[k] = c; mediaControllerCallbacks[k] = cb; c.registerCallback(cb) } }
+        currentMediaController = matching.values.firstOrNull()
+        isMediaSessionActive = matching.isNotEmpty()
+    }
+
+    private fun clearAllMediaSessionCallbacks() {
+        mediaControllersByToken.forEach { (k, c) -> mediaControllerCallbacks[k]?.let { cb -> c.unregisterCallback(cb) } }
+        mediaControllersByToken.clear(); mediaControllerCallbacks.clear(); lastTrackIdentityByPkg.clear(); lastFinalNameByKey.clear(); currentMediaController = null; isMediaSessionActive = false
+    }
+
+    private inner class MediaControllerCallback(
+        private val boundController: MediaController? = null,
+    ) : MediaController.Callback() {
         private fun handleMediaUpdate() {
             if (!Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) return
 
@@ -1371,9 +1376,10 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         override fun onSessionDestroyed() {
             super.onSessionDestroyed()
-            currentMediaController?.unregisterCallback(this)
-            currentMediaController = null
-            isMediaSessionActive = false
+            val key = boundController?.let { "${it.packageName}:${it.sessionToken.hashCode()}" }
+            if (key != null) { mediaControllerCallbacks.remove(key)?.let { cb -> mediaControllersByToken[key]?.unregisterCallback(cb) }; mediaControllersByToken.remove(key); lastTrackIdentityByPkg.remove(boundController.packageName.orEmpty()) } else { clearAllMediaSessionCallbacks() }
+            currentMediaController = mediaControllersByToken.values.firstOrNull()
+            isMediaSessionActive = mediaControllersByToken.isNotEmpty()
 
             launchPresenceUpdate {
                 if (Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]) {
@@ -1431,7 +1437,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 logger.e(TAG, "removeOnActiveSessionsChangedListener failed: ${e.message}")
             }
         }
-        currentMediaController?.unregisterCallback(mediaControllerCallback)
+        clearAllMediaSessionCallbacks()
         stopPeriodicRefresh()
         stopAppDetectionCoroutine()
         presenceUpdateJob?.cancel()
@@ -1439,11 +1445,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         serviceScope.cancel()
 
         kizzyRPC = null
-        // Invalidate the cached sessions together with the manager. Closing the
-        // websocket while leaving the KizzyRPC cached would hand the next service
-        // start a permanently-closed local client (connect() then throws and crashes
-        // the service). stopSession() removes slot "3" from the cache and closes each
-        // session safely via the manager's non-cancellable teardown.
         multiRpc.stopSession("3")
         val manualStillEnabled = RpcManager.RpcType.ManualRpc in rpcManager.activeRpc.value
         if (!explicitStop && manualStillEnabled) {
