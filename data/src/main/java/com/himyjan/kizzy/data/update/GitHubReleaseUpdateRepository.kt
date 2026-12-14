@@ -160,21 +160,52 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         if (!force && lastCheck != 0L && (now - lastCheck) < UPDATE_CHECK_COOLDOWN_MS) {
             val cached = Prefs.getSavedLatestRelease()
             if (cached != null && cached.versionCode > currentVersionCode) {
+                val matchedAbi = supportedAbis.firstOrNull { cached.apks.containsKey(it) }
+                    ?: cached.apks.keys.firstOrNull()
+                    ?: supportedAbis.firstOrNull()
+                    ?: "universal"
+                val cachedApk = cached.apks[matchedAbi] ?: cached.apks["universal"]
+                val cachedDelta = cached.deltas.firstOrNull {
+                    it.fromVersionCode == currentVersionCode &&
+                        it.toVersionCode == cached.versionCode &&
+                        it.abi.equals(matchedAbi, ignoreCase = true)
+                }?.let { d ->
+                    DeltaPatchInfo(
+                        fromVersionCode = d.fromVersionCode,
+                        toVersionCode = d.toVersionCode,
+                        abi = d.abi,
+                        file = d.file,
+                        url = d.url,
+                        size = d.size,
+                        patchSha256 = d.patchSha256,
+                        targetApkSha256 = d.targetApkSha256,
+                    )
+                }
                 return@withContext UpdateCheckResult.UpdateAvailable(
                     manifest = ReleaseManifest(
                         versionCode = cached.versionCode,
                         versionName = cached.versionName,
-                        apks = emptyMap(),
-                        deltas = emptyList(),
+                        apks = cached.apks.mapValues { (_, v) ->
+                            ApkAssetInfo(file = v.file, url = v.url, size = v.size, sha256 = v.sha256)
+                        },
+                        deltas = cached.deltas.map { d ->
+                            DeltaPatchInfo(
+                                fromVersionCode = d.fromVersionCode,
+                                toVersionCode = d.toVersionCode,
+                                abi = d.abi,
+                                file = d.file,
+                                url = d.url,
+                                size = d.size,
+                                patchSha256 = d.patchSha256,
+                                targetApkSha256 = d.targetApkSha256,
+                            )
+                        },
                     ),
-                    matchedAbi = supportedAbis.firstOrNull() ?: "universal",
-                    delta = null,
-                    fullApk = ApkAssetInfo(
-                        file = "",
-                        url = "",
-                        size = 0L,
-                        sha256 = "",
-                    ),
+                    matchedAbi = matchedAbi,
+                    delta = cachedDelta,
+                    fullApk = cachedApk?.let {
+                        ApkAssetInfo(file = it.file, url = it.url, size = it.size, sha256 = it.sha256)
+                    } ?: ApkAssetInfo(file = "", url = "", size = 0L, sha256 = ""),
                 )
             }
             return@withContext UpdateCheckResult.UpToDate(
@@ -258,7 +289,29 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         // 1. Try entry-level (archive-aware) delta bundle first — smallest download,
         //    patches only changed entries, lower peak memory than full-archive binary diff.
         //    Skipped when the user explicitly requested DELTA or FULL_APK.
-        val entryDelta = fullApk.entryDelta
+        val installedVersionCode = runCatching {
+            val pkgInfo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                pkgInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pkgInfo.versionCode
+            }
+        }.getOrDefault(0)
+        val entryDelta = manifest.entryDeltas.firstOrNull {
+            it.fromVersionCode == installedVersionCode &&
+                it.toVersionCode == manifest.versionCode &&
+                it.abi.equals(matchedAbi, ignoreCase = true)
+        } ?: fullApk.entryDelta
+        if (forcedMethod == UpdateMethod.ENTRY && entryDelta == null) {
+            emit(UpdateDownloadState.Failed("Entry delta is not available for ABI $matchedAbi"))
+            return@flow
+        }
         val tryEntry = forcedMethod == null || forcedMethod == UpdateMethod.ENTRY
         if (tryEntry && entryDelta != null) {
             val installedApk = File(context.applicationInfo.sourceDir)
@@ -301,13 +354,23 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                         return@flow
                     }
                 }
-                // Entry delta failed; fall through to .hdiff below.
+                if (forcedMethod == UpdateMethod.ENTRY) {
+                    emit(UpdateDownloadState.Failed("Entry delta failed for ABI $matchedAbi"))
+                    return@flow
+                }
             }
+        } else if (forcedMethod == UpdateMethod.ENTRY) {
+            emit(UpdateDownloadState.Failed("Installed APK not found for entry delta"))
+            return@flow
         }
 
         // 2. Try per-ABI .hdiff binary diff second — handles structural changes better
         //    at the cost of a larger download and more CPU/memory. Skipped when the user
         //    explicitly requested ENTRY or FULL_APK.
+        if (forcedMethod == UpdateMethod.DELTA && delta == null) {
+            emit(UpdateDownloadState.Failed("Delta patch is not available for ABI $matchedAbi"))
+            return@flow
+        }
         val tryDelta = forcedMethod == null || forcedMethod == UpdateMethod.DELTA
         if (tryDelta && delta != null) {
             emit(

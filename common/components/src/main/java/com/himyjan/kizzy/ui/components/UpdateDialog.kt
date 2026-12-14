@@ -190,6 +190,8 @@ fun UpdateDialog(
     releasePageUrl: String? = null,
     /** Optional manual update method callbacks. When supplied, 3 buttons (Entry, Delta,
      * Full APK) are shown so the user can explicitly pick the OTA strategy. */
+    hasEntryDelta: Boolean = false,
+    hasDelta: Boolean = false,
     onUpdateByMethod: ((method: UpdateMethod) -> Unit)? = null,
     onDismissRequest: () -> Unit = {},
 ) {
@@ -249,11 +251,15 @@ fun UpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TextButton(onClick = { startMethod(UpdateMethod.ENTRY) }) {
-                            Text(stringResource(R.string.ota_method_entry))
+                        if (hasEntryDelta) {
+                            TextButton(onClick = { startMethod(UpdateMethod.ENTRY) }) {
+                                Text(stringResource(R.string.ota_method_entry))
+                            }
                         }
-                        TextButton(onClick = { startMethod(UpdateMethod.DELTA) }) {
-                            Text(stringResource(R.string.ota_method_delta))
+                        if (hasDelta) {
+                            TextButton(onClick = { startMethod(UpdateMethod.DELTA) }) {
+                                Text(stringResource(R.string.ota_method_delta))
+                            }
                         }
                         TextButton(onClick = { startMethod(UpdateMethod.FULL_APK) }) {
                             Text(stringResource(R.string.ota_method_full_apk))
