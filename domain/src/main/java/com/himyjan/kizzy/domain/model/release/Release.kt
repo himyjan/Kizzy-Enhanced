@@ -65,6 +65,7 @@ data class Release(
      * Per-ABI binary delta patches published in this release.
      */
     val deltas: List<ReleaseDeltaAsset> = emptyList(),
+    val entryDeltas: List<ReleaseDeltaAsset> = emptyList(),
 ) {
     /**
      * Parses the version code from [tagName] (e.g., "v2026112901" -> 2026112901)

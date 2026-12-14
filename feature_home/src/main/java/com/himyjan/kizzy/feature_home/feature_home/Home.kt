@@ -781,6 +781,22 @@ fun Home(
                             apkUrl = null,
                             playStoreUrl = if (useStoreUpgradeLinks) PLAY_STORE_APP_URL else null,
                             releasePageUrl = GITHUB_RELEASES_URL,
+                            hasEntryDelta = entryDeltas.any { entry ->
+                                val candidateAbis = android.os.Build.SUPPORTED_ABIS.orEmpty().toList()
+                                val matchedAbi = candidateAbis.firstOrNull { apks.containsKey(it) }
+                                    ?: apks.keys.firstOrNull()
+                                    ?: candidateAbis.firstOrNull()
+                                    ?: "universal"
+                                entry.toVersionCode == versionCode && entry.abi.equals(matchedAbi, ignoreCase = true)
+                            },
+                            hasDelta = deltas.any { delta ->
+                                val candidateAbis = android.os.Build.SUPPORTED_ABIS.orEmpty().toList()
+                                val matchedAbi = candidateAbis.firstOrNull { apks.containsKey(it) }
+                                    ?: apks.keys.firstOrNull()
+                                    ?: candidateAbis.firstOrNull()
+                                    ?: "universal"
+                                delta.toVersionCode == versionCode && delta.abi.equals(matchedAbi, ignoreCase = true)
+                            },
                             // Manual OTA method buttons: map the components-local enum to the
                             // domain enum and dispatch through the host callback.
                             onUpdateByMethod = { method ->
