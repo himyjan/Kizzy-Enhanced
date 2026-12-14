@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">APK osoa</string>
     <string name="update_open_play_store">Ireki Google Play-n</string>
     <string name="update_view_github_release">Ikusi GitHub argitalpena</string>
+    <string name="color_hue">Ñabardura</string>
+    <string name="color_saturation">Asetasuna</string>
+    <string name="color_picker_current">Oraingoa</string>
+    <string name="color_picker_selected">Hautatutakoa</string>
+    <string name="color_copy_selected_color">Hautatutako kolorea kopiatu</string>
 </resources>

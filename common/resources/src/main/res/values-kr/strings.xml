@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">전체 APK</string>
     <string name="update_open_play_store">Google Play에서 열기</string>
     <string name="update_view_github_release">GitHub Release 보기</string>
+    <string name="color_hue">색상</string>
+    <string name="color_saturation">채도</string>
+    <string name="color_picker_current">현재</string>
+    <string name="color_picker_selected">선택됨</string>
+    <string name="color_copy_selected_color">선택한 색 복사</string>
 </resources>

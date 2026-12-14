@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">APK เต็ม</string>
     <string name="update_open_play_store">เปิดใน Google Play</string>
     <string name="update_view_github_release">รีลีส GitHub</string>
+    <string name="color_hue">ระยะสี</string>
+    <string name="color_saturation">ความอิ่มตัว</string>
+    <string name="color_picker_current">ปัจจุบัน</string>
+    <string name="color_picker_selected">ที่เลือก</string>
+    <string name="color_copy_selected_color">คัดลอกสีที่เลือก</string>
 </resources>

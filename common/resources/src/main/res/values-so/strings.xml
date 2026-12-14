@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">APK Buuxa</string>
     <string name="update_open_play_store">Fur Google Play</string>
     <string name="update_view_github_release">Sii-daynta GitHub</string>
+    <string name="color_hue">Nooca midabka</string>
+    <string name="color_saturation">Dhererka</string>
+    <string name="color_picker_current">Hadda</string>
+    <string name="color_picker_selected">La doortay</string>
+    <string name="color_copy_selected_color">Koobi midabka la doortay</string>
 </resources>

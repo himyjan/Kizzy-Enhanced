@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">Пун APK</string>
     <string name="update_open_play_store">Отвори у Google Play</string>
     <string name="update_view_github_release">GitHub издање</string>
+    <string name="color_hue">Нијанса</string>
+    <string name="color_saturation">Засићеност</string>
+    <string name="color_picker_current">Текуће</string>
+    <string name="color_picker_selected">Изабрано</string>
+    <string name="color_copy_selected_color">Копирај изабрану боју</string>
 </resources>

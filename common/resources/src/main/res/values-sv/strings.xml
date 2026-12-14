@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">Fullständig APK</string>
     <string name="update_open_play_store">Öppna i Google Play</string>
     <string name="update_view_github_release">GitHub-release</string>
+    <string name="color_hue">Färgton</string>
+    <string name="color_saturation">Mättnad</string>
+    <string name="color_picker_current">Aktuell</string>
+    <string name="color_picker_selected">Vald</string>
+    <string name="color_copy_selected_color">Kopiera vald färg</string>
 </resources>

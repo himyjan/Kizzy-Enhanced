@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">ཆ་ཚང་པའི་ APK།</string>
     <string name="update_open_play_store">Play Store ནས་ཁ་ཕྱེ།</string>
     <string name="update_view_github_release">GitHub Release</string>
+    <string name="color_hue">ཚོན་མདོག</string>
+    <string name="color_saturation">ཚོན་ཁྲ</string>
+    <string name="color_picker_current">ད་ལྟའི</string>
+    <string name="color_picker_selected">བདམས་ཟིན་པ</string>
+    <string name="color_copy_selected_color">བདམས་ཟིན་པའི་ཚོན་མདོག་བཤུས་འགོད།</string>
 </resources>

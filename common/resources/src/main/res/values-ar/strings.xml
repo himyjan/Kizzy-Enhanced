@@ -735,4 +735,9 @@
     <string name="ota_method_full_apk">APK الكامل</string>
     <string name="update_open_play_store">فتح في Google Play</string>
     <string name="update_view_github_release">إصدار GitHub</string>
+    <string name="color_hue">تدرج لوني</string>
+    <string name="color_saturation">تشبّع</string>
+    <string name="color_picker_current">الحالي</string>
+    <string name="color_picker_selected">المحدد</string>
+    <string name="color_copy_selected_color">نسخ اللون المحدد</string>
 </resources>

@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">Plena APK</string>
     <string name="update_open_play_store">Malfermi en Google Play</string>
     <string name="update_view_github_release">GitHub-versio</string>
+    <string name="color_hue">Nuanco</string>
+    <string name="color_saturation">Saturiteco</string>
+    <string name="color_picker_current">Aktuala</string>
+    <string name="color_picker_selected">Elektita</string>
+    <string name="color_copy_selected_color">Kopi elektitan koloron</string>
 </resources>

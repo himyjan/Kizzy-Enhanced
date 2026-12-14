@@ -749,4 +749,9 @@
     <string name="ota_method_full_apk">بشپړ APK</string>
     <string name="update_open_play_store">په Google Play کې پرانیزئ</string>
     <string name="update_view_github_release">د GitHub ریلیس</string>
+    <string name="color_hue">رنګي کمیت</string>
+    <string name="color_saturation">اشباع</string>
+    <string name="color_picker_current">اوس</string>
+    <string name="color_picker_selected">وټاکل شوی</string>
+    <string name="color_copy_selected_color">وټاکل شوی رنګ کاپي کړئ</string>
 </resources>

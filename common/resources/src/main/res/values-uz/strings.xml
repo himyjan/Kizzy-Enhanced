@@ -737,4 +737,9 @@
     <string name="ota_method_full_apk">To\'liq APK</string>
     <string name="update_open_play_store">Google Play\'da ochish</string>
     <string name="update_view_github_release">GitHub chiqarilishi</string>
+    <string name="color_hue">Ton</string>
+    <string name="color_saturation">Toʻyinganlik</string>
+    <string name="color_picker_current">Joriy</string>
+    <string name="color_picker_selected">Tanlangan</string>
+    <string name="color_copy_selected_color">Tanlangan rangni nusxalash</string>
 </resources>

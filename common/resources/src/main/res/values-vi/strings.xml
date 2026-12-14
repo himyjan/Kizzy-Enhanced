@@ -739,4 +739,9 @@
     <string name="ota_method_full_apk">APK đầy đủ</string>
     <string name="update_open_play_store">Mở trong Google Play</string>
     <string name="update_view_github_release">Xem GitHub Release</string>
+    <string name="color_hue">Sắc độ</string>
+    <string name="color_saturation">Độ bão hòa</string>
+    <string name="color_picker_current">Hiện tại</string>
+    <string name="color_picker_selected">Đã chọn</string>
+    <string name="color_copy_selected_color">Sao chép màu đã chọn</string>
 </resources>

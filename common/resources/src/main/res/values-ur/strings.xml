@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">مکمل APK</string>
     <string name="update_open_play_store">Google Play میں کھولیں</string>
     <string name="update_view_github_release">GitHub ریلیز دیکھیں</string>
+    <string name="color_hue">رنگ کی جھلک</string>
+    <string name="color_saturation">اشباع</string>
+    <string name="color_picker_current">موجودہ</string>
+    <string name="color_picker_selected">منتخب</string>
+    <string name="color_copy_selected_color">منتخب رنگ کاپی کریں</string>
 </resources>

@@ -771,4 +771,9 @@
     <string name="ota_method_full_apk">I-APK Ephelele</string>
     <string name="update_open_play_store">Vula ku-Google Play</string>
     <string name="update_view_github_release">Ukukhululwa kwe-GitHub</string>
+    <string name="color_hue">Umbala</string>
+    <string name="color_saturation">Ukujiya</string>
+    <string name="color_picker_current">Okwamanje</string>
+    <string name="color_picker_selected">Okukhethiwe</string>
+    <string name="color_copy_selected_color">Kopisha umbala okukhethiwe</string>
 </resources>

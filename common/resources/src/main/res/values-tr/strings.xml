@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">Tam APK</string>
     <string name="update_open_play_store">Google Play\'de aç</string>
     <string name="update_view_github_release">GitHub Sürümü</string>
+    <string name="color_hue">Ton</string>
+    <string name="color_saturation">Doygunluk</string>
+    <string name="color_picker_current">Mevcut</string>
+    <string name="color_picker_selected">Seçili</string>
+    <string name="color_copy_selected_color">Seçili rengi kopyala</string>
 </resources>

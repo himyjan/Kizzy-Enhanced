@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">تولۇق APK</string>
     <string name="update_open_play_store">Google Play دا ئېچىش</string>
     <string name="update_view_github_release">GitHub نەشرى</string>
+    <string name="color_hue">رەڭ تىزگىنى</string>
+    <string name="color_saturation">تويۇنۇش</string>
+    <string name="color_picker_current">نەقەردىكى</string>
+    <string name="color_picker_selected">تاللانغان</string>
+    <string name="color_copy_selected_color">تاللانغان رەڭنى كۆچۈر</string>
 </resources>

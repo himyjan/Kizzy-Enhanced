@@ -748,4 +748,9 @@
     <string name="ota_method_full_apk">APK-и пурра</string>
     <string name="update_open_play_store">Дар Google Play кушодан</string>
     <string name="update_view_github_release">Релизи GitHub</string>
+    <string name="color_hue">Ранг</string>
+    <string name="color_saturation">Пуррагӣ</string>
+    <string name="color_picker_current">ҷорӣ</string>
+    <string name="color_picker_selected">интихобшуда</string>
+    <string name="color_copy_selected_color">Ранги интихобшударо нусхабардорӣ кунед</string>
 </resources>

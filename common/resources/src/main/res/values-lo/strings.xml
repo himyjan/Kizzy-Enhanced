@@ -736,4 +736,9 @@
     <string name="ota_method_full_apk">APK ຈົບເຖິງ</string>
     <string name="update_open_play_store">ເປີດໃນ Google Play</string>
     <string name="update_view_github_release">ເວີຊັນ GitHub</string>
+    <string name="color_hue">ສີເປັນເຂດ</string>
+    <string name="color_saturation">ຄວາມເຂັ້ມຂົງ</string>
+    <string name="color_picker_current">ປັດຈຸບັນ</string>
+    <string name="color_picker_selected">ທີ່ເລືອກ</string>
+    <string name="color_copy_selected_color">ຄັດລອກສີທີ່ເລືອກ</string>
 </resources>

@@ -740,4 +740,9 @@
     <string name="ota_method_full_apk">Pełny APK</string>
     <string name="update_open_play_store">Otwórz w Google Play</string>
     <string name="update_view_github_release">Wydanie na GitHub</string>
+    <string name="color_hue">Odcień</string>
+    <string name="color_saturation">Nasycenie</string>
+    <string name="color_picker_current">Bieżący</string>
+    <string name="color_picker_selected">Wybrany</string>
+    <string name="color_copy_selected_color">Kopuj wybrany kolor</string>
 </resources>
