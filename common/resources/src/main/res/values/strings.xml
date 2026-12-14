@@ -489,7 +489,34 @@
     <string name="paste_color_input_label" tools:ignore="MissingTranslation">Paste color</string>
     <string name="paste_color_input_hint" tools:ignore="MissingTranslation">color(display-p3 0.96 0.24 0.18) / #6750A4 / cmyk(37,51,0,36) / PANTONE 185 C</string>
     <string name="color_copy_value" tools:ignore="MissingTranslation">Copy value</string>
-    <string name="color_active_space" tools:ignore="MissingTranslation">Color space: %1$s</string>
+    <string name="color_active_space" tools:ignore="MissingTranslation">Color space: Display P3, Extended sRGB, BT.2020 HLG, CMYK, Pantone color</string>
+    <string name="custom_start_ms">Custom Start (ms)</string>
+    <string name="multiple_rpc_applications">Multiple RPC Applications</string>
+    <string name="wide_gamut_accents">Wide-Gamut Display P3 Accents</string>
+    <string name="wide_gamut_accents_desc">Preserve Display P3 / extended color space in theme accents</string>
+    <string name="wide_gamut_accents_desc_unsupported">Requires wide-gamut display support (sRGB fallback active)</string>
+    <!-- Settings status labels, toasts, and board fields (previously hardcoded English) -->
+    <string name="oauth_status_authorized">Authorized (OAuth2 + account token)</string>
+    <string name="oauth_status_token_only">Account token only</string>
+    <string name="oauth_status_not_authorized">Not authorized</string>
+    <string name="oauth_authorized_toast">Discord OAuth2 authorized. Now log in to capture your account token.</string>
+    <string name="oauth_no_activity_error">No active Activity context</string>
+    <string name="gateway_token_saved_toast">Discord gateway account token saved</string>
+    <string name="discord_account_connected_toast">Discord account connected</string>
+    <string name="toast_done">Done</string>
+    <string name="error_label">Error</string>
+    <string name="enter_api_key_secret_first">Enter API key and secret first</string>
+    <string name="enter_librefm_credentials_first">Enter API key, secret, username and password first</string>
+    <string name="lastfm_get_token_failed">Last.fm get token failed: %1$s</string>
+    <string name="librefm_login_failed">Libre.fm login failed</string>
+    <string name="librefm_login_failed_detail">Libre.fm login failed: %1$s</string>
+    <string name="librefm_logged_in">Logged in to Libre.fm</string>
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
+    <string name="token_validation_failed">Token validation failed</string>
+    <string name="board_field_app_id">App ID</string>
+    <string name="board_field_name">Name</string>
+    <string name="board_field_details">Details</string>
     <string name="color_out_of_gamut_notice" tools:ignore="MissingTranslation">out of 8-bit sRGB gamut (saved losslessly)</string>
     <string name="color_unsupported_format" tools:ignore="MissingTranslation">Unsupported format. Try color(display-p3 …), color(srgb …), color(--extended-srgb …), color(bt2020-hlg …), #RRGGBB, rgb(...), cmyk(...), or PANTONE 185 C</string>
 
