@@ -42,6 +42,8 @@ class LocalDiscordWebSocket(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    override var onCustomStatusChanged: ((String?) -> Unit)? = null
+
     override var onLoginRejected: (() -> Unit)? = null
 
     @Volatile

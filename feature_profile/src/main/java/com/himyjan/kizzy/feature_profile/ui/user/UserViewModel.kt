@@ -97,6 +97,7 @@ class UserViewModel @Inject constructor(
     init {
         observeLoginState()
         observeRpcState()
+        observeLiveCustomStatus()
 
         // Seed initial RPC configs if state is already non-loading when init runs.
         val initialConfigs = currentRpcConfigs()
@@ -672,9 +673,26 @@ class UserViewModel @Inject constructor(
         UserState.Loading -> null
     }
 
+    private fun observeLiveCustomStatus() {
+        multiRpc.liveCustomStatus
+            .onEach { liveStatus ->
+                val trimmed = liveStatus?.trim()?.takeIf { it.isNotEmpty() } ?: return@onEach
+                val current = _state.value
+                if (current is UserState.LoadingCompleted) {
+                    val existingUser = current.user ?: return@onEach
+                    if (existingUser.special != trimmed) {
+                        _state.value = current.copy(user = existingUser.copy(special = trimmed))
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+
     private fun updateCompletedUser(user: User) {
         if (_state.value is UserState.LoadingCompleted) {
-            _state.value = UserState.LoadingCompleted(user, currentRpcConfigs())
+            val liveStatus = multiRpc.liveCustomStatus.value?.trim()?.takeIf { it.isNotEmpty() }
+            val mergedUser = if (liveStatus != null) user.copy(special = liveStatus) else user
+            _state.value = UserState.LoadingCompleted(mergedUser, currentRpcConfigs())
         }
     }
 

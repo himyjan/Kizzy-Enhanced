@@ -153,6 +153,8 @@ open class DiscordWebSocketImpl(
 
     override var onPresenceDropped: (() -> Unit)? = null
 
+    override var onCustomStatusChanged: ((String?) -> Unit)? = null
+
     override var onLoginRejected: (() -> Unit)? = null
 
     /** Last time a dropped activity triggered a re-apply, guarded by cooldown. */
@@ -489,10 +491,24 @@ open class DiscordWebSocketImpl(
      * ping-pong presence updates indefinitely.
      */
     internal fun handleSessionsReplace(jsonString: String) {
+        val sessions = runCatching {
+            json.decodeFromString<PayloadData<List<SessionReplaceEntry>>>(jsonString).d
+        }.getOrNull()
+        if (sessions != null) {
+            val customStatus = sessions
+                .filter { it.sessionId != "all" }
+                .ifEmpty { sessions }
+                .asSequence()
+                .flatMap { it.activities.asSequence() }
+                .firstOrNull { it.type == CUSTOM_STATUS_TYPE && !it.state.isNullOrBlank() }
+                ?.state
+            onCustomStatusChanged?.invoke(customStatus)
+        }
         if (isOurActivityPresent(jsonString)) {
             logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
             return
         }
+        logger.d(logTag, "SESSIONS_REPLACE missing activity; sentAppId=$lastSentActivityApplicationId sentName=$lastSentActivityName raw=${jsonString.take(1500)}")
         val now = System.currentTimeMillis()
         if (now - lastPresenceDropReapplyMs >= PRESENCE_DROP_REAPPLY_COOLDOWN_MS) {
             lastPresenceDropReapplyMs = now
@@ -633,6 +649,9 @@ open class DiscordWebSocketImpl(
                 d = d,
             )
         )
+        if (op == PRESENCE_UPDATE) {
+            logger.d(logTag, "Outgoing PRESENCE_UPDATE JSON: $encoded")
+        }
         return sendMutex.withLock {
             val activeSocket = websocket
             if (activeSocket != null && activeSocket.isActive) {
