@@ -297,6 +297,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
 
     private var currentMediaController: MediaController? = null
+    private val mediaControllersByToken = mutableMapOf<String, MediaController>()
+    private val mediaControllerCallbacks = mutableMapOf<String, MediaController.Callback>()
     private var currentMediaTitle: String? = null
     private var currentMediaArtist: String? = null
     private var currentMediaCoverArt: Bitmap? = null
@@ -305,7 +307,18 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var currentMediaPositionMs: Long = 0
     private var lastSentProgressSec: Int = -1
 
-    private val mediaControllerCallback = object : MediaController.Callback() {
+    private fun syncMediaSessionCallbacks(mediaSessions: List<MediaController>?) {
+        val controllers = mediaSessions.orEmpty().associateBy { "${it.packageName}:${it.sessionToken.hashCode()}" }
+        for (k in mediaControllersByToken.keys - controllers.keys) { mediaControllerCallbacks.remove(k)?.let { cb -> mediaControllersByToken[k]?.unregisterCallback(cb) }; mediaControllersByToken.remove(k) }
+        for ((k, c) in controllers) { if (!mediaControllersByToken.containsKey(k)) { val cb = createMediaControllerCallback(c); mediaControllersByToken[k] = c; mediaControllerCallbacks[k] = cb; c.registerCallback(cb) } }
+    }
+
+    private fun clearAllMediaSessionCallbacks() {
+        mediaControllersByToken.forEach { (k, c) -> mediaControllerCallbacks[k]?.let { cb -> c.unregisterCallback(cb) } }
+        mediaControllersByToken.clear(); mediaControllerCallbacks.clear(); currentMediaController = null
+    }
+
+    private fun createMediaControllerCallback(boundController: MediaController? = null): MediaController.Callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             super.onPlaybackStateChanged(state)
             mediaPauseBridge.onPlaybackStateChanged(state)
@@ -364,6 +377,9 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         override fun onSessionDestroyed() {
             super.onSessionDestroyed()
+            val key = boundController?.let { "${it.packageName}:${it.sessionToken.hashCode()}" }
+            if (key != null) { mediaControllerCallbacks.remove(key)?.let { cb -> mediaControllersByToken[key]?.unregisterCallback(cb) }; mediaControllersByToken.remove(key) }
+            if (currentMediaController == boundController) { currentMediaController = null }
             mediaPauseBridge.onSessionDestroyed()
 
             callbackDebounceJob?.cancel()
@@ -1151,7 +1167,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
 
             val rawTrackTitle = playingMedia.name.takeIf { it.isNotBlank() }
-            // Retain the last non-blank title across brief blank metadata ticks without leaking across sessions.
             if (rawTrackTitle != null) {
                 lastKnownTrackTitle = rawTrackTitle
             }
@@ -1429,7 +1444,6 @@ class MediaRpcService : Service(), RpcTargetHost {
             playingMedia.albumUrl,
             playingMedia.playlistUrl,
         )
-        // Use direct channel or artist URL from CommonRpc for small_url before falling back.
         val smallUrl = playingMedia.channelUrl?.takeIf { it.isNotBlank() } ?: playingMedia.stateUrl?.takeIf { it.isNotBlank() } ?: playingMedia.smallImageChannelUrl ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
         val finalLargeUrl = largeUrl ?: smallUrl
 
@@ -1763,8 +1777,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     }
 
     private fun applySessionChange(mediaSessions: List<MediaController>?) {
-        currentMediaController?.unregisterCallback(mediaControllerCallback)
         sessionApplyJob?.cancel()
+        syncMediaSessionCallbacks(mediaSessions)
 
         if (mediaSessions?.isNotEmpty() == true) {
             val selectedSession = mediaSessions.firstOrNull {
@@ -1773,7 +1787,6 @@ class MediaRpcService : Service(), RpcTargetHost {
                 ?: mediaSessions.firstOrNull()
 
             currentMediaController = selectedSession
-            selectedSession?.registerCallback(mediaControllerCallback)
 
             logger.d(
                 MEDIA_RPC,
@@ -2003,17 +2016,13 @@ class MediaRpcService : Service(), RpcTargetHost {
                 logger.e(MEDIA_RPC, "removeOnActiveSessionsChangedListener failed: ${e.message}")
             }
         }
-        currentMediaController?.unregisterCallback(mediaControllerCallback)
+        clearAllMediaSessionCallbacks()
         serviceScope.cancel()
 
         kizzyRPC = null
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
 
-        // Invalidate cached sessions with the manager. Closing the websocket while
-        // leaving the KizzyRPC cached gives the next service start a permanently-closed
-        // local client whose connect() throws and crashes the service. stopSession()
-        // removes slot "1" from the cache and closes each session safely.
         multiRpc.stopSession("1")
 
         stateRepository.setConnected(false)
