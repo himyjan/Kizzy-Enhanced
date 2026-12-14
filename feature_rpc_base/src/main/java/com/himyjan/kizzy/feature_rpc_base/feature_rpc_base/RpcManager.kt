@@ -682,9 +682,19 @@ class RpcManager @Inject constructor(
      * Stops all instances and backing services matching [rpcTypes] while leaving
      * unrelated active RPC types untouched.
      */
+    private val stoppingRpcTypes = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var lastStopRpcTypesAtMs = 0L
+    private var lastStoppedTypes: Set<RpcType> = emptySet()
+
     fun stopRpcTypes(rpcTypes: Set<RpcType>) {
         val typesToStop = rpcTypes - RpcType.None
         if (typesToStop.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (!stoppingRpcTypes.compareAndSet(false, true)) return
+        try {
+            if (typesToStop == lastStoppedTypes && now - lastStopRpcTypesAtMs < 250L) return
+            lastStoppedTypes = typesToStop
+            lastStopRpcTypesAtMs = now
         Log.d(LogTags.RPC_MANAGER, "Stopping RPC services: $typesToStop")
         suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
 
@@ -733,11 +743,10 @@ class RpcManager @Inject constructor(
                 stopServiceGracefully(serviceClass)
             }
         }
+        } finally {
+            stoppingRpcTypes.set(false)
+        }
     }
-
-    /**
-     * Stops every RPC service and clears active/persisted RPC state.
-     */
     fun stopAllRpcServices() {
         Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services")
         suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
