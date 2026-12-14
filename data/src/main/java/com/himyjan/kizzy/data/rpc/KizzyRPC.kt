@@ -76,8 +76,10 @@ internal fun String.safeDiscordAsset(): String? {
     if (trimmed.isEmpty()) return null
 
     return when {
-        trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("http://", ignoreCase = true) -> null
+        trimmed.startsWith("https://", ignoreCase = true) ->
+            trimmed.takeIf { it.length <= 2048 } // Allow direct HTTPS external image URLs without dropping them
+        trimmed.startsWith("http://", ignoreCase = true) ->
+            "https://${trimmed.removePrefix("http://")}".takeIf { it.length <= 2048 } // Upgrade HTTP external URLs to HTTPS
 
         trimmed.matches(Regex("""^app-assets/\d+/[A-Za-z0-9._-]+$""")) -> trimmed
 
@@ -480,7 +482,12 @@ class KizzyRPC @Inject constructor(
         setEndOffsetMs(commonRpc.endOffset?.inWholeMilliseconds)
         setLargeImage(commonRpc.largeImage, commonRpc.largeText)
         setSmallImage(commonRpc.smallImage, commonRpc.smallText)
-        setStreamUrl(commonRpc.mediaUrl?.takeIf { it.isNotBlank() })
+        setSmallUrl(
+            (commonRpc.smallUrl ?: commonRpc.smallImageChannelUrl ?: commonRpc.stateUrl)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() },
+        ) // Wire small image click link from builder state
+        setStreamUrl((commonRpc.mediaUrl ?: commonRpc.largeUrl ?: commonRpc.detailsUrl)?.trim()?.takeIf { it.isNotEmpty() }) // Preserve primary media/activity URL
     }
 
     private fun String.sanitize(): String {
@@ -806,20 +813,20 @@ class KizzyRPC @Inject constructor(
                     name = presenceName.sanitize(),
                     details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
                     state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl),
-                    stateUrl = sanitizeFieldUrl(commonRpc.stateUrl),
+                    detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl ?: commonRpc.mediaUrl ?: commonRpc.largeUrl), // Keep details text clickable
+                    stateUrl = sanitizeFieldUrl(commonRpc.stateUrl ?: commonRpc.channelUrl ?: commonRpc.smallImageChannelUrl), // Keep state/artist text clickable
                     type = activityType,
                     platform = commonRpc.platform?.sanitize(),
                     timestamps = Timestamps(start = gatewayStartMs, end = gatewayEndMs)
                         .takeIf { gatewayStartMs != null || gatewayEndMs != null },
-                    url = sanitizeStreamUrl(commonRpc.mediaUrl, activityType),
+                    url = sanitizeStreamUrl(commonRpc.mediaUrl ?: commonRpc.largeUrl ?: commonRpc.detailsUrl, activityType), // Keep activity stream/media link populated
                     assets = Assets(
                         largeImage = finalLargeImageWithDefault,
                         smallImage = finalSmallImageWithDefault,
                         largeText = commonRpc.assets?.largeText?.sanitize(),
                         smallText = commonRpc.assets?.smallText?.sanitize(),
-                        largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() },
-                        smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() },
+                        largeUrl = sanitizeFieldUrl(commonRpc.largeUrl ?: commonRpc.mediaUrl ?: commonRpc.detailsUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
+                        smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
                     ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
                     party = party,
                     buttons = cleanButtons?.map { it.label },
