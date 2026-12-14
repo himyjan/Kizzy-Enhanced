@@ -89,6 +89,20 @@ class KizzyRepositoryTest {
                             headers = headersOf(HttpHeaders.ContentType, "application/json"),
                         )
                     }
+                    url.contains("/contributors") -> {
+                        respond(
+                            content = """[{"avatar":"https://example.com/avatar.png","name":"himyjan","url":"https://github.com/himyjan"}]""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                    url.contains("releases/latest") -> {
+                        respond(
+                            content = """{"id":123456,"tag_name":"enhanced-156","name":"enhanced-156"}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
                     url.contains("/user/") -> {
                         respond(
                             content = """{"username":"yzzik","verified":true,"id":"888890990956511263"}""",
