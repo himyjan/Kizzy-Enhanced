@@ -189,7 +189,7 @@ open class DiscordWebSocketImpl(
 
     private val json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = false
+        encodeDefaults = true
     }
 
     private val scopeJob = SupervisorJob(externalScope?.coroutineContext?.get(Job))

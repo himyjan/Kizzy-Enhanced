@@ -1,5 +1,7 @@
 package kizzy.gateway.entities.presence
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -11,10 +13,12 @@ data class ActivityButton(
     val url: String,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Activity(
     @SerialName("name")
     val name: String?,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @SerialName("type")
     val type: Int? = 0,
     @SerialName("details")
