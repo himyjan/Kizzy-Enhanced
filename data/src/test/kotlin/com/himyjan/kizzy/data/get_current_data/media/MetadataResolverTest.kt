@@ -480,6 +480,17 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
+    fun `getCoverArtUrl synthesizes YouTube maxres thumbnail for browser session with video ID`() { // Verify Edge/browser sessions resolve YouTube thumbnail from video ID
+        val browserYtMeta = mockMetadata(
+            entries = mapOf(MediaMetadata.METADATA_KEY_MEDIA_ID to "dQw4w9WgXcQ"), // Valid 11-char YouTube video ID in browser metadata
+        )
+        assertEquals(
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+            resolver.getCoverArtUrl(browserYtMeta, "com.microsoft.emmx"), // Synthesize maxres thumbnail URL for Edge
+        )
+    }
+
+    @Test
     fun `browser session resolves direct media URL and 38-host query parameters`() {
         val edgeWatchMeta = mockMetadata(
             entries = mapOf(

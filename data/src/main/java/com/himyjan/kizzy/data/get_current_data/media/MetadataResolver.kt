@@ -334,7 +334,8 @@ class MetadataResolver @Inject constructor(
 
         findPublicArtworkUrlInMetadata(metadata)?.let { return it } // Fallback to any direct URL in metadata fields
 
-        if (MediaServiceResolver.isYouTube(packageName)) {
+        // Allow browser sessions with a known YouTube video ID to use the maxres thumbnail fallback.
+        if (MediaServiceResolver.isYouTube(packageName) || MediaServiceResolver.isBrowser(packageName)) {
             val videoId = resolvedVideoId?.takeIf(YouTubeResolver::isValidVideoId)
                 ?: findVideoIdInMetadata(metadata) // Resolve valid YouTube video ID if available
             if (videoId != null) {

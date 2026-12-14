@@ -306,4 +306,51 @@ class MediaSessionPayloadBuilderTest {
         assertEquals(remoteUrl, (largeImage as RpcImage.ExternalImage).image)
         assertNull(resolved.richMetadata.coverArt as? RpcImage.BitmapImage)
     }
+
+    @Test
+    fun `resolveCoverArt resolves remote YouTube thumbnail for browser session`() = runTest {
+        // Browser sessions (such as Edge) should use remote YouTube artwork when available.
+        val thumbUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
+        every { metadataResolver.getCoverArtUrl(any(), eq("com.microsoft.emmx"), any()) } returns thumbUrl
+
+        val session = mockController(
+            pkg = "com.microsoft.emmx", // Edge browser package name
+            title = "Browser YouTube Track",
+            artist = "Creator",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        val largeImage = resolved!!.commonRpc.largeImage
+        assertTrue(largeImage is RpcImage.ExternalImage) // Remote thumbnail takes precedence
+        assertEquals(thumbUrl, (largeImage as RpcImage.ExternalImage).image)
+    }
+
+    @Test
+    fun `resolveCoverArt falls back to BitmapImage when browser session has no remote cover`() = runTest {
+        // When no remote cover URL exists, a bitmap in MediaMetadata falls back to BitmapImage.
+        val bmp = mockk<Bitmap>(relaxed = true)
+        every { metadataResolver.getCoverArtUrl(any(), any(), any()) } returns null
+
+        val session = mockController(
+            pkg = "com.microsoft.emmx", // Edge browser package name
+            title = "Local Emblem Track",
+            artist = "Station",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        session.metadata?.let { meta ->
+            every { meta.getBitmap(MediaMetadata.METADATA_KEY_ART) } returns bmp // Supply fallback bitmap
+        }
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+
+        assertNotNull(resolved)
+        val largeImage = resolved!!.commonRpc.largeImage
+        assertTrue(largeImage is RpcImage.BitmapImage) // BitmapImage is used when remote URL is absent
+        assertEquals(false, (largeImage as RpcImage.BitmapImage).isSmallImage)
+    }
 }
