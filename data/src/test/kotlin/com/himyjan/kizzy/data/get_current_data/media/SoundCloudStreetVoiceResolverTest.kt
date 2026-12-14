@@ -218,11 +218,8 @@ class SoundCloudStreetVoiceResolverTest {
             ),
         )
 
-        // Falls back to slugified construction (no wrong track from search accepted).
-        assertEquals(
-            "https://streetvoice.com/wave-rider/songs/ocean-drive",
-            res.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
-        )
+        // Unmatched search results must not fabricate a guessed slug URL or accept a wrong track.
+        assertNull(res.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"))
     }
 
     @Test

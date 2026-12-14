@@ -135,6 +135,7 @@ class KizzyRPC @Inject constructor(
     private var largeImage: RpcImage? = null
     private var smallImage: RpcImage? = null
     private var smallUrl: String? = null
+    private var stateUrl: String? = null
     private var largeText: String? = null
     private var smallText: String? = null
     private var status: String? = null
@@ -520,6 +521,10 @@ class KizzyRPC @Inject constructor(
         val cleanButtons = sanitizeButtons(snapshotButtons())
         val resolvedLarge = largeImage.resolveAssetKey(kizzyRepository)
         val resolvedSmall = smallImage.resolveAssetKey(kizzyRepository)
+        val cleanDetailsUrl = sanitizeFieldUrl(url).takeIf { type != 1 }
+        val cleanStateUrl = sanitizeFieldUrl(stateUrl)
+        val cleanLargeUrl = sanitizeFieldUrl(url).takeIf { type != 1 }
+        val cleanSmallUrl = sanitizeFieldUrl(smallUrl)
         val currentParty = party
 
         val nowMs = System.currentTimeMillis()
@@ -531,8 +536,9 @@ class KizzyRPC @Inject constructor(
                 Activity(
                     name = effectiveName.sanitize(),
                     state = state?.sanitize(),
+                    stateUrl = cleanStateUrl,
                     details = details?.sanitize(),
-                    detailsUrl = if (type != 1) sanitizeFieldUrl(url) else null,
+                    detailsUrl = cleanDetailsUrl,
                     party = currentParty,
                     type = type,
                     platform = platform?.sanitize(),
@@ -544,8 +550,8 @@ class KizzyRPC @Inject constructor(
                         smallImage = resolvedSmall,
                         largeText = largeText?.sanitize(),
                         smallText = smallText?.sanitize(),
-                        largeUrl = if (type != 1) sanitizeFieldUrl(url)?.takeIf { it.isNotBlank() } else null,
-                        smallUrl = smallUrl?.sanitize()?.takeIf { it.isNotBlank() },
+                        largeUrl = cleanLargeUrl,
+                        smallUrl = cleanSmallUrl,
                     ).takeIf { resolvedLarge != null || resolvedSmall != null },
                     buttons = cleanButtons?.map { it.label },
                     metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
@@ -794,8 +800,6 @@ class KizzyRPC @Inject constructor(
 
         val cleanButtons = sanitizeButtons(buttonsSnapshot)
         val smallUrlFallback = commonRpc.smallUrl?.takeIf { it.isNotEmpty() }
-            ?: commonRpc.smallImageChannelUrl?.takeIf { it.isNotEmpty() }
-            ?: commonRpc.stateUrl?.takeIf { it.isNotEmpty() }
 
         val nowMs = System.currentTimeMillis()
         // Keep existing start anchor across minor offset jitter to prevent clock drift.
@@ -811,8 +815,8 @@ class KizzyRPC @Inject constructor(
                     name = presenceName.sanitize(),
                     details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
                     state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl ?: commonRpc.mediaUrl ?: commonRpc.largeUrl), // Keep details text clickable
-                    stateUrl = sanitizeFieldUrl(commonRpc.stateUrl ?: commonRpc.channelUrl ?: commonRpc.smallImageChannelUrl), // Keep state/artist text clickable
+                    detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl), // Keep details text clickable
+                    stateUrl = sanitizeFieldUrl(commonRpc.stateUrl), // Keep state/artist text clickable
                     type = activityType,
                     platform = commonRpc.platform?.sanitize(),
                     timestamps = Timestamps(start = gatewayStartMs, end = gatewayEndMs)
@@ -823,7 +827,7 @@ class KizzyRPC @Inject constructor(
                         smallImage = finalSmallImageWithDefault,
                         largeText = commonRpc.assets?.largeText?.sanitize(),
                         smallText = commonRpc.assets?.smallText?.sanitize(),
-                        largeUrl = sanitizeFieldUrl(commonRpc.largeUrl ?: commonRpc.mediaUrl ?: commonRpc.detailsUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
+                        largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
                         smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
                     ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
                     party = party,

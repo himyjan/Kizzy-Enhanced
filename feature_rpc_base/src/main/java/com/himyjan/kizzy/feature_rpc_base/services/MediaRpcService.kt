@@ -1432,20 +1432,20 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         val songLink = YouTubeResolver.primaryMediaUrl(
             playingMedia.mediaUrl,
-            playingMedia.albumUrl,
+            null,
             null,
         )
         val detailsUrl = songLink?.takeIf { isDirectMediaUrl(it) }
             ?: playingMedia.detailsUrl.takeIf { isDirectMediaUrl(it) }
         val stateUrl = playingMedia.stateUrl
 
-        val largeUrl = YouTubeResolver.largeImageUrl(
+        val directTrackUrl = detailsUrl ?: playingMedia.mediaUrl?.takeIf { isDirectMediaUrl(it) }
+        val smallUrl = playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) } ?: playingMedia.stateUrl?.takeIf { isDirectMediaUrl(it) } ?: playingMedia.smallImageChannelUrl?.takeIf { isDirectMediaUrl(it) }
+        val finalLargeUrl = YouTubeResolver.largeImageUrl(
             playingMedia.mediaUrl,
             playingMedia.albumUrl,
             playingMedia.playlistUrl,
-        )
-        val smallUrl = playingMedia.channelUrl?.takeIf { it.isNotBlank() } ?: playingMedia.stateUrl?.takeIf { it.isNotBlank() } ?: playingMedia.smallImageChannelUrl ?: MediaServiceResolver.appDownloadUrl(playingMedia.appPackage)
-        val finalLargeUrl = largeUrl ?: smallUrl
+        )?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
 
         val resolvedStartOffset: Duration? = if (enableTimestamps && !isPaused) {
             playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)

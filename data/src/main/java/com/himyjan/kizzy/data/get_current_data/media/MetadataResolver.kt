@@ -2398,15 +2398,8 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun buildStreetVoiceSongUrl(metadata: MediaMetadata): String? {
-        val artist = getArtistOrAuthor(metadata)?.trim() ?: return null // Require artist/author
-        val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: return null // Require title
-        if (artist.isBlank() || title.isBlank()) return null // Reject blank artist or title
-
-        val artistSlug = slugifyUrlSegment(artist).takeIf { it.isNotEmpty() } ?: return null // Slugify artist name
-        val titleSlug = slugifyUrlSegment(title).takeIf { it.isNotEmpty() } ?: return null // Slugify song title
-
-        val encodedArtist = URLEncoder.encode(artistSlug, StandardCharsets.UTF_8.name()) // Encode artist slug
-        val encodedTitle = URLEncoder.encode(titleSlug, StandardCharsets.UTF_8.name()) // Encode title slug
-        return "https://streetvoice.com/$encodedArtist/songs/$encodedTitle" // Synthesize StreetVoice song URL
+        // StreetVoice song URLs use platform-assigned IDs or slugs rather than
+        // deterministically slugified titles, so never synthesize a guessed song URL.
+        return null
     }
 }

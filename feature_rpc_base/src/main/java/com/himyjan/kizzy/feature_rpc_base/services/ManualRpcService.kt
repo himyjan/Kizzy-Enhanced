@@ -867,11 +867,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                         null
                     }
             }
-                  ?: commonRpc.detailsUrl?.takeIf { !it.contains("youtube.com/results?search_query=") } ?: MediaServiceResolver.mediaSearchUrl(
-                    effectivePackageName,
-                    finalName.takeIf { !it.isNullOrBlank() } ?: finalDetails) ?: MediaServiceResolver.browserSearchUrl(
-                    finalName.takeIf { !it.isNullOrBlank() }
-                        ?: finalDetails); buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                  ?: commonRpc.detailsUrl?.takeIf { isDirectUrl(it) }; buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 kizzyRPC?.setButton1(
                     MediaServiceResolver.mediaLinkLabel(
                         url,
@@ -1048,31 +1044,20 @@ class ManualRpcService : Service(), RpcTargetHost {
         } ?: richMediaInfo?.mediaUrl
         val songLink = YouTubeResolver.primaryMediaUrl(
             mediaUrl,
-            richMediaInfo?.albumUrl,
-            richMediaInfo?.channelUrl ?: richMediaInfo?.artistUrl,
+            null,
+            null,
         )
-        val detailsUrl = songLink
-            ?: MediaServiceResolver.mediaSearchUrl(
-                richMediaInfo?.packageName ?: effectivePackageName ?: "",
-                richMediaInfo?.title ?: finalDetails ?: finalName ?: "",
-            )
-            ?: MediaServiceResolver.browserSearchUrl(
-                richMediaInfo?.title ?: finalDetails ?: finalName ?: "",
-            )
+        val detailsUrl = songLink?.takeIf { isDirectUrl(it) }
 
-        val stateUrl = richMediaInfo?.artistUrl
-            ?: MediaServiceResolver.artistUrl(
-                richMediaInfo?.packageName ?: effectivePackageName,
-                richMediaInfo?.artist ?: richMediaInfo?.state ?: "",
-            )
+        val stateUrl = richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
 
-        val largeUrl = YouTubeResolver.largeImageUrl(
+        val directTrackUrl = detailsUrl ?: mediaUrl?.takeIf { isDirectUrl(it) }
+        val smallUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
+        val finalLargeUrl = YouTubeResolver.largeImageUrl(
             mediaUrl,
             richMediaInfo?.albumUrl,
             richMediaInfo?.playlistUrl,
-        )
-        val smallUrl = richMediaInfo?.channelUrl?.takeIf { it.isNotBlank() } ?: richMediaInfo?.artistUrl?.takeIf { it.isNotBlank() } ?: MediaServiceResolver.appDownloadUrl(richMediaInfo?.packageName)
-        val finalLargeUrl = largeUrl ?: smallUrl
+        )?.takeIf { isDirectUrl(it) } ?: directTrackUrl
 
         if (currentLargeImageStr.isNotBlank()) {
             finalLargeImage = currentLargeImageStr.toRpcImage()
@@ -1417,6 +1402,24 @@ class ManualRpcService : Service(), RpcTargetHost {
         bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }
     } catch (_: Exception) {
         null
+    }
+
+    private fun isDirectUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val lower = url.lowercase()
+        return !(
+            lower.contains("/results?") ||
+                lower.contains("/search?") ||
+                lower.contains("/search/") ||
+                lower.endsWith("/search") ||
+                lower.contains("search_query=") ||
+                lower.contains("?q=") ||
+                lower.contains("&q=") ||
+                lower.contains("?keyword=") ||
+                lower.contains("&keyword=") ||
+                lower.contains("?search=") ||
+                lower.contains("&search=")
+        )
     }
 
     private fun resolveTemplateValue(result: String?, fallback: String?): String? {
