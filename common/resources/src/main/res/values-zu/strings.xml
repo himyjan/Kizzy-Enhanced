@@ -334,15 +334,7 @@
         ye-Discord</string>
 
     <!-- Automatic media and artist links -->
-    <string name="use_youtube_button">Faka inkiniso ye-Media</string>
-    <string name="use_youtube_button_desc">Faka ngokuzenzekelayo ibhathoni okungayicindezela
-        (YouTube, Spotify,
-        Apple Music, Deezer, SoundCloud, StreetVoice, YMusic)
-        uma udlala imidiya</string>
-    <string name="link_to_artist_channel">Isixhumi esiqhubekayo nomugela womculi</string>
-    <string name="link_to_artist_channel_desc">Button links to artist channel instead of track/video</string>
-
-    <!-- Manual RPC detection and title source options -->
+<!-- Manual RPC detection and title source options -->
     <string name="manual_rpc_detect_apps">Vumela i-Manual RPC ukuthola izinhelo ezisebenzayo</string>
     <string name="manual_rpc_detect_media">Vumela i-Manual RPC ukuthola ukudlalwa kwemezinto</string>
     <string name="manual_rpc_detect_artist">Vumela i-Manual RPC ukubonisa igama lomculi</string>
@@ -676,4 +668,107 @@
     <string name="discord_leaderboard_game_id_optional">I-Game ID (okukhethiwe)</string>
     <string name="discord_leaderboard_score_saved">Amaphuzu athunyiwe</string>
     <string name="discord_leaderboard_entry_points">%1$d amaphuzu</string>
+<!-- Theme and settings UI strings -->
+    <string name="app_detection_rpc_unavailable_play">Ukuthola kwe-app RPC akuquthiwe ekwakhiweni kwe-Google Play</string>
+    <string name="custom_rpc_preview_placeholder">Ukubuka kwe-RPC kuzovela lapha kumaskrini amakhulu.</string>
+    <string name="apps_rpc_detail_placeholder">Imininingwane yokuthola i-app izovela lapha kumaskrini amakhulu.</string>
+    <string name="widget_description">Ukuvula/Ukuvala okusheshayo kwe-Kizzy RPC nokushintshwa kwama-preset</string>
+    <string name="widget_active">Kusebenza: %1$s</string>
+    <string name="widget_stopped">Kumiwe</string>
+    <string name="widget_stop">Yima</string>
+    <string name="widget_start">Qala</string>
+    <string name="widget_media">I-Media</string>
+    <string name="widget_apps">Ama-app</string>
+    <string name="widget_custom">Ekhastomayo</string>
+    <string name="freeze_timeline">Misa Umugqa Wesikhathi</string>
+    <string name="freeze_timeline_desc">Gcina izikhathi ziqinile esikhundleni sokubuyekezwa ngesikhathi sangempela</string>
+    <string name="default_button1_label">Ilebula Lenkiniso 1 Elizenzakalelayo</string>
+    <string name="default_button1_label_desc">Ilebula lenkiniso lokuqala le-RPC elizenzakalelayo, elibonakala uma kukhona ikhasimende elikhethekile le-RPC.</string>
+    <string name="default_button1_url">I-URL Ye-Nkiniso 1 Elizenzakalelayo</string>
+    <string name="default_button1_url_desc">I-URL yekiniso lokuqala le-RPC elizenzakalelayo (https://…).</string>
+    <string name="default_button2_label">Ilebula Lenkiniso 2 Elizenzakalelayo</string>
+    <string name="default_button2_label_desc">Ilebula lenkiniso lesibili le-RPC elizenzakalelayo, elibonakala uma kukhona ikhasimende elikhethekile le-RPC.</string>
+    <string name="default_button2_url">I-URL Ye-Nkiniso 2 Elizenzakalelayo</string>
+    <string name="default_button2_url_desc">I-URL yekiniso lesibili le-RPC elizenzakalelayo (https://…).</string>
+    <string name="take_photo">Thatha isithombe</string>
+    <string name="choose_from_gallery">Khetha esithombeni</string>
+    <string name="default_cover_art_uploaded">Isibhokisi esizenzakalele sithunyelwe ngempumelelo.</string>
+    <string name="default_cover_art_upload_failed">Ukuthumela isibhokisi esizenzakalele kuhlulekile.</string>
+    <string name="console_import_games">Ngenisa Imidlalo</string>
+    <string name="console_export_games">Thumela Imidlalo</string>
+    <string name="console_games_imported">Imidlalo engu-%1$d ingenisiwe (elefanayo liyashiwe)</string>
+    <string name="console_games_exported">Imidlalo ithunyelwe</string>
+    <string name="console_games_file_name">console_games.json</string>
+    <string name="select_a_games_file">Khetha ifayela le-JSON lomdlalo</string>
+    <string name="console_games_exported_desc">Kuthunyelwa imidlalo engu-%1$d ku-console_games.json</string>
+    <string name="show_lyrics">Bonisa Amagama Ezingoma</string>
+    <string name="show_lyrics_desc">Bonisa umugqa wamanje wamagama ezingoma odlalwayo embhalweni wokukhona.</string>
+    <string name="login_with_discord_oauth2_desc">Ngena ngebhrawuza noma nge-Custom Tabs; kudingeka imvume ye-akhawunti ye-Discord</string>
+    <string name="login_with_discord_gateway_desc">Ngena nge-WebView; akudingeki ithokhini kuqala</string>
+    <string name="login_with_local_discord_app_desc">Sebenzisa i-app ye-Discord eqondisiwe edivayisini yakho; akudingeki ithokhini noma ukungena nge-OAuth</string>
+    <string name="local_discord_already_connected">Se uxhunywe ku-app ye-Discord yesifunda</string>
+    <string name="local_discord_connected">Uxhunywe ku-app ye-Discord yesifunda</string>
+    <string name="local_discord_connect_failed">Akukwazi ukuxhuma ku-app ye-Discord yesifunda —
+        kusetshenziswa i-OAuth2 esikhundleni</string>
+    <string name="advanced_account_token_login">Okuthuthukile: namathisela ithokhini ye-akhawunti (hhayi i-OAuth)</string>
+    <string name="account_token_warning">Lokhu kusetshenzisa ithokhini yakho ye-akhawunti ye-Discord ehlutshiwe, hhayi i-OAuth2. Ukuzebenzisa kahle kwakhawunti ngithokhini yomsebenzisi kuyaphula Imigomo Yokusebenzisa ye-Discord futhi ingaba yenza yime. Sebenzisa ukungena kwe-OAuth2 ngaphandle uma udinga ngokusobala ithokhini yomsebenzisi ye-Gateway v10 nokukhohlisa ipulatifomu.</string>
+    <string name="frosted_glass">Ingilazi eqhwa</string>
+    <string name="frosted_glass_desc">Faka umnyamo ongacacile kuma-popup, amakhasi, amaphaneli anomphetho nezimpawu.</string>
+    <string name="frosted_glass_intensity">Isilinganiso sokucaca kwengilazi</string>
+    <string name="theme_background_image">Isithombe Sangemuva</string>
+    <string name="theme_background_image_desc">Bonisa isithombe esicacile ngemuva kwe-UI yohlelo.</string>
+    <string name="theme_background_pick">Khetha Isithombe</string>
+    <string name="theme_background_remove">Susa</string>
+    <string name="theme_background_opacity">Isilinganiso sokucaca kwesithombe</string>
+    <string name="custom_three_colors">Imibala Eminathathu Ekhastomayo</string>
+    <string name="color_primary">Ephambili</string>
+    <string name="color_secondary">Esibili</string>
+    <string name="color_tertiary">Esithathu</string>
+    <string name="paste_color_input_label">Namathisela umbala</string>
+    <string name="paste_color_input_hint">color(display-p3 0.96 0.24 0.18) / #6750A4 / cmyk(37,51,0,36) / PANTONE 185 C</string>
+    <string name="color_copy_value">Kopisha inani</string>
+    <string name="color_active_space">Isikhala sombala: Display P3, Extended sRGB, BT.2020 HLG, CMYK, umbala we-Pantone</string>
+    <string name="custom_start_ms">Ukuqala Okukhethekile (ms)</string>
+    <string name="multiple_rpc_applications">Ama-app Amaningi e-RPC</string>
+    <string name="wide_gamut_accents">Imibala Ye-Display P3 Ebanzi I-gamut</string>
+    <string name="wide_gamut_accents_desc">Gcina i-Display P3 / isikhala sombala esibanzi emibalweni yesitayela</string>
+    <string name="wide_gamut_accents_desc_unsupported">Kudingeka ukusekelwa kweskrini esibanzi i-gamut (i-sRGB ebuyiselwe iyasebenza)</string>
+    <string name="oauth_status_authorized">Kuvunyelwe (OAuth2 + ithokhini ye-akhawunti)</string>
+    <string name="oauth_status_token_only">Ithokhini ye-akhawunti kuphela</string>
+    <string name="oauth_status_not_authorized">Ayikho imvume</string>
+    <string name="oauth_authorized_toast">I-Discord OAuth2 kuvunyelwe. Manje ngena ukuze uthole ithokhini yakho ye-akhawunti.</string>
+    <string name="oauth_no_activity_error">Akukho mazwe e-Activity asebenzayo</string>
+    <string name="gateway_token_saved_toast">Ithokhini ye-akhawunti ye-gateway ye-Discord igciniwe</string>
+    <string name="discord_account_connected_toast">I-akhawunti ye-Discord ixhunyiwe</string>
+    <string name="toast_done">Kwenziwe</string>
+    <string name="error_label">Iphutha</string>
+    <string name="enter_api_key_secret_first">Faka ikhasimende le-API nokufihla kuqala</string>
+    <string name="enter_librefm_credentials_first">Faka ikhasimende le-API, okufihla, igama lomsebenzisi nephasiwedi kuqala</string>
+    <string name="lastfm_get_token_failed">Ukuthola ithokhini ye-Last.fm kuhlulekile: %1$s</string>
+    <string name="librefm_login_failed">Ukungena kwe-Libre.fm kuhlulekile</string>
+    <string name="librefm_login_failed_detail">Ukungena kwe-Libre.fm kuhlulekile: %1$s</string>
+    <string name="librefm_logged_in">Ungenile ku-Libre.fm</string>
+    <string name="status_enabled">Kuvuliwe</string>
+    <string name="status_disabled">Kucinywe</string>
+    <string name="token_validation_failed">Ukuqinisekiswa kwethokhini kuhlulekile</string>
+    <string name="board_field_app_id">I-ID Ye-app</string>
+    <string name="board_field_name">Igama</string>
+    <string name="board_field_details">Imininingwane</string>
+    <string name="color_out_of_gamut_notice">ngaphandle kwe-gamut ye-sRGB ye-8-bit (igcinwe ngaphandle kolahleko)</string>
+    <string name="color_unsupported_format">Ifomethi ayisekelwa. Zama color(display-p3 …), color(srgb …), color(--extended-srgb …), color(bt2020-hlg …), #RRGGBB, rgb(...), cmyk(...), noma PANTONE 185 C</string>
+    <string name="color_picker_title">Umkhethi Wombala</string>
+    <string name="color_picker_apply">Faka</string>
+    <string name="color_picker_cancel">Khansela</string>
+    <string name="color_picker_swatches">Ama-preset</string>
+    <string name="color_picker_open_wheel">Vula isibhakabhaka sombala</string>
+    <string name="custom_font">Ifonti Ekhastomayo</string>
+    <string name="custom_font_desc">Sebenzisa ifonti ye-.ttf noma i-.otf kulesi sitayela sohlelo lonke.</string>
+    <string name="custom_font_pick">Khetha Ifonti</string>
+    <string name="custom_font_remove">Susa Ifonti</string>
+    <string name="ota_update_method_title">Indlela yokubuyekeza</string>
+    <string name="ota_method_entry">Entry</string>
+    <string name="ota_method_delta">Delta</string>
+    <string name="ota_method_full_apk">I-APK Ephelele</string>
+    <string name="update_open_play_store">Vula ku-Google Play</string>
+    <string name="update_view_github_release">Ukukhululwa kwe-GitHub</string>
 </resources>
