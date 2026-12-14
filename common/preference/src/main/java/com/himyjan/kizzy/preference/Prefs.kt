@@ -649,6 +649,7 @@ object Prefs {
     const val DYNAMIC_COLOR = "dynamic_color"
     const val FROSTED_GLASS = "frosted_glass"
     const val FROSTED_GLASS_ALPHA = "frosted_glass_alpha"
+    const val WIDE_GAMUT_ACCENTS = "wide_gamut_accents"
     const val THEME_COLOR = "theme_color"
     const val THEME_STYLE = "theme_style"
     const val CUSTOM_THEME_COLOR = "custom_theme_color"

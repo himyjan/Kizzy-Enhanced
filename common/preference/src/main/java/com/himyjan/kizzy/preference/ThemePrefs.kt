@@ -48,6 +48,7 @@ data class AppSettings(
     val isDynamicColorEnabled: Boolean = false,
     /** Frosted-glass surfaces enabled app-wide; defaults to true. */
     val isFrostedGlassEnabled: Boolean = true,
+    val isWideGamutAccentsEnabled: Boolean = true,
     /** Frosted-glass surface tint alpha (0.15f..0.90f); defaults to 0.58f. */
     val frostedGlassAlpha: Float = 0.58f,
     val seedColor: Int = DEFAULT_SEED_COLOR,
@@ -111,6 +112,7 @@ suspend fun initializeThemePrefs() {
                 ),
                 isDynamicColorEnabled = Prefs[Prefs.DYNAMIC_COLOR, false],
                 isFrostedGlassEnabled = Prefs[Prefs.FROSTED_GLASS, true],
+                isWideGamutAccentsEnabled = Prefs[Prefs.WIDE_GAMUT_ACCENTS, true],
                 frostedGlassAlpha = Prefs[Prefs.FROSTED_GLASS_ALPHA, 0.58f]
                     .coerceIn(MIN_FROSTED_GLASS_ALPHA, MAX_FROSTED_GLASS_ALPHA),
                 seedColor = Prefs[Prefs.THEME_COLOR, DEFAULT_SEED_COLOR],
@@ -177,6 +179,16 @@ fun switchFrostedGlass(enabled: Boolean = !mutableAppSettingsStateFlow.value.isF
             it.copy(isFrostedGlassEnabled = enabled)
         }
         Prefs[Prefs.FROSTED_GLASS] = enabled
+    }
+}
+
+/** Toggles wide-gamut Display P3 / extended color accents app-wide. */
+fun switchWideGamutAccents(enabled: Boolean = !mutableAppSettingsStateFlow.value.isWideGamutAccentsEnabled) {
+    PreferenceConfig.applicationScope.launch(Dispatchers.IO) {
+        mutableAppSettingsStateFlow.update {
+            it.copy(isWideGamutAccentsEnabled = enabled)
+        }
+        Prefs[Prefs.WIDE_GAMUT_ACCENTS] = enabled
     }
 }
 
