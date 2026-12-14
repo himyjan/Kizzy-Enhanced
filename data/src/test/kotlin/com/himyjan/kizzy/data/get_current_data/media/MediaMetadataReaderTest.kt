@@ -81,6 +81,27 @@ class MediaMetadataReaderTest {
         assertNull(MediaMetadataReader.safeText(meta, MediaMetadata.METADATA_KEY_DURATION))
     }
 
+    // --- readDurationMs ---
+
+    @Test
+    fun readDurationMsReadsLongValue() {
+        val meta = longMetadata(MediaMetadata.METADATA_KEY_DURATION to 180_000L)
+        assertEquals(180_000L, MediaMetadataReader.readDurationMs(meta))
+    }
+
+    @Test
+    fun readDurationMsFallsBackToStringValue() {
+        // Edge / browser clients publish duration as a String; getLong throws CCE.
+        val meta = stringMetadata(MediaMetadata.METADATA_KEY_DURATION to "161000")
+        assertEquals(161_000L, MediaMetadataReader.readDurationMs(meta))
+    }
+
+    @Test
+    fun readDurationMsReturnsNullOnMissingKey() {
+        val meta = stringMetadata(MediaMetadata.METADATA_KEY_TITLE to "Song")
+        assertNull(MediaMetadataReader.readDurationMs(meta))
+    }
+
     // --- safeExplicit ---
 
     @Test

@@ -171,11 +171,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val position = playbackStateObj?.position?.coerceAtLeast(0L) ?: 0L
 
         // Clamp negative/invalid duration values so timestamp math stays bounded.
-        val duration = try {
-            metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
-        } catch (_: Exception) {
-            0L
-        }
+        // Some players (Edge, browsers, cast clients) publish duration as a String
+        // instead of Long; MediaMetadataReader handles both so the timeline is not
+        // silently dropped when getLong() throws ClassCastException.
+        val duration = (MediaMetadataReader.readDurationMs(metadata) ?: 0L).coerceAtLeast(0L)
 
         val elapsedOffset: Duration? = computeElapsedOffset(
             playbackState = playbackState,

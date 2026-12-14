@@ -134,4 +134,43 @@ object MediaMetadataReader {
             null
         }
     }
+
+    /**
+     * Safely reads a track duration in milliseconds. Most players store
+     * [MediaMetadata.METADATA_KEY_DURATION] as a Long, but some (Edge, certain
+     * browsers / cast clients) write it as a CharSequence/String. A plain
+     * `getLong()` throws ClassCastException on those, which previously collapsed
+     * the value to 0 and removed the whole timeline (notification progress bar
+     * and Discord start/end timestamps). Returns null when absent or unparseable.
+     */
+    fun readDurationMs(
+        metadata: MediaMetadata?,
+        key: String = MediaMetadata.METADATA_KEY_DURATION,
+    ): Long? {
+        if (metadata == null || key.isBlank()) return null
+        val hasKey = try {
+            metadata.containsKey(key)
+        } catch (_: Exception) {
+            return null
+        }
+        if (!hasKey) return null
+
+        // Primary path: standard Long duration.
+        try {
+            val value = metadata.getLong(key)
+            if (value > 0L) return value
+        } catch (_: Exception) {
+            // Fall through to string/number fallbacks.
+        }
+
+        // Fallback: numeric value exposed as String / CharSequence (Edge, browsers).
+        try {
+            metadata.getText(key)?.toString()?.trim()?.toLongOrNull()
+                ?.takeIf { it > 0L }
+                ?.let { return it }
+        } catch (_: Exception) {
+        }
+
+        return null
+    }
 }
