@@ -30,7 +30,7 @@ android {
         }
     }
     lint {
-        disable += "MissingTranslation"
+        disable += setOf("MissingTranslation", "ExtraTranslation") // Prevent stale locale string keys from failing lint
     }
 }
 

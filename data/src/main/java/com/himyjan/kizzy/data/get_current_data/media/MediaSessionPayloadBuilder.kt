@@ -239,7 +239,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Prioritize remote channel avatar > app icon > playback state icon.
         val smallImageRpc: RpcImage? = when {
             channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
-            showAppIconSmall -> appIcon
+            showAppIconSmall || showChannelIcon -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
             else -> null
         }
@@ -247,7 +247,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Keep small hover text aligned with whichever small image slot was selected.
         val smallTextRpc: String? = when {
             channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
-            showAppIconSmall -> appName
+            showAppIconSmall || showChannelIcon -> appName
             showPlaybackIconSmall -> playbackStateLabel(playbackState)
             else -> null
         }
