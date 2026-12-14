@@ -76,9 +76,15 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
+    private var lastMediaRpcStartAttemptMs = 0L
+    private val mediaRpcStartCooldownMs = 5_000L
+
     private fun checkMediaRpcService() {
         if (!Prefs[Prefs.MEDIA_RPC_ENABLED, false]) return
         if (AppUtils.mediaRpcRunning()) return
+        val now = System.currentTimeMillis()
+        if (now - lastMediaRpcStartAttemptMs < mediaRpcStartCooldownMs) return
+        lastMediaRpcStartAttemptMs = now
 
         Log.d(LogTags.NOTIFICATION_LISTENER, "Media RPC is enabled but not running - starting it")
         val intent = Intent(this, MediaRpcService::class.java)
