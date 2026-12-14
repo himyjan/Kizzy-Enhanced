@@ -156,8 +156,11 @@ class LocalDiscordWebSocket(
             details = src.details,
             detailsUrl = src.detailsUrl?.trim()?.takeIf { it.isNotEmpty() }, // Forward track/details click link to local RPC activity
             activityType = mapType(src.type),
+            statusDisplayType = src.statusDisplayType?.let(::mapStatusDisplay),
             timestamps = src.timestamps?.let(::mapTimestamps),
             assets = src.assets?.let(::mapAssets),
+            party = src.party?.let(::mapParty),
+            buttons = buttons,
         )
     }
 
