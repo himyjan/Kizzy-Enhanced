@@ -138,6 +138,10 @@ fun RpcSettings(
     var editingClientId2 by remember { mutableStateOf("") }
     var showClientIdDialog3 by remember { mutableStateOf(false) }
     var editingClientId3 by remember { mutableStateOf("") }
+    var showDynamicSlotDialog by remember { mutableStateOf(false) }
+    var editingDynamicSlot by remember { mutableStateOf("4") }
+    var editingDynamicClientId by remember { mutableStateOf("") }
+    var dynamicSlotValidationError by remember { mutableStateOf("") }
     var showUserLogin by remember { mutableStateOf(false) }
     var gatewayTokenMode by remember { mutableStateOf(false) }
 
@@ -431,6 +435,42 @@ fun RpcSettings(
                 ) {
                     launchOAuthSlot(slot = "2") {
                         Toast.makeText(context, rpcAppAuthorizedToast2, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            item(key = "oauth2_dynamic_slots_4_plus") {
+                val dynamicSlots = remember(prefsMap) {
+                    Prefs.getOAuthApps().filter { it.index in 4..16 }.sortedBy { it.index }
+                }
+                Column {
+                    SettingItem(
+                        title = "OAuth2 Slots (4–16)",
+                        description = if (dynamicSlots.isEmpty()) "Add extra OAuth2 app slots (4–16) with validated Client IDs" else "Configured extra slots: " + dynamicSlots.joinToString { "#${it.index}" },
+                        icon = ImageVector.vectorResource(R.drawable.ic_person),
+                    ) {
+                        val nextSlot = ((dynamicSlots.maxOfOrNull { it.index } ?: 3) + 1).coerceIn(4, 16)
+                        editingDynamicSlot = nextSlot.toString()
+                        editingDynamicClientId = Prefs.getOAuthApps().firstOrNull { it.index == nextSlot }?.clientId.orEmpty()
+                        dynamicSlotValidationError = ""
+                        showDynamicSlotDialog = true
+                    }
+                    dynamicSlots.forEach { app ->
+                        SettingItem(
+                            title = "Slot #${app.index} (${app.label.ifBlank { "App ${app.index}" }})",
+                            description = "Client ID: ${app.clientId.ifBlank { "(none)" }}  •  " + if (app.token.isNotBlank()) "Token ready" else "Tap to authorize",
+                            icon = ImageVector.vectorResource(R.drawable.ic_info),
+                        ) {
+                            if (app.clientId.isBlank()) {
+                                editingDynamicSlot = app.index.toString()
+                                editingDynamicClientId = ""
+                                dynamicSlotValidationError = ""
+                                showDynamicSlotDialog = true
+                            } else {
+                                launchOAuthSlot(slot = app.index.toString()) {
+                                    Toast.makeText(context, oauthAuthorizedToastText, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1178,6 +1218,79 @@ fun RpcSettings(
                         onClick = {
                             Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2] = editingClientId2.trim()
                             showClientIdDialog2 = false
+                        },
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+            )
+        }
+
+        if (showDynamicSlotDialog) {
+            FrostedAlertDialog(
+                onDismissRequest = { showDynamicSlotDialog = false },
+                title = { Text("Configure OAuth2 Slot (4–16)") },
+                text = {
+                    Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = editingDynamicSlot,
+                            label = R.string.discord_oauth2_client_id,
+                            onValueChange = {
+                                editingDynamicSlot = it.filter(Char::isDigit).take(2)
+                                dynamicSlotValidationError = ""
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        RpcField(
+                            value = editingDynamicClientId,
+                            label = R.string.discord_oauth2_client_id,
+                            onValueChange = {
+                                editingDynamicClientId = it.trim()
+                                dynamicSlotValidationError = ""
+                            },
+                        )
+                        if (dynamicSlotValidationError.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(dynamicSlotValidationError, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val slotNum = editingDynamicSlot.trim().toIntOrNull()
+                            val cleanClientId = editingDynamicClientId.trim()
+                            val validClientId = cleanClientId.isEmpty() || (cleanClientId.all(Char::isDigit) && cleanClientId.length in 17..21)
+                            if (slotNum == null || slotNum !in 4..16) {
+                                dynamicSlotValidationError = "Slot must be between 4 and 16"
+                                return@TextButton
+                            }
+                            if (!validClientId) {
+                                dynamicSlotValidationError = "Client ID must be 17–21 digits or blank"
+                                return@TextButton
+                            }
+                            val apps = Prefs.getOAuthApps().toMutableList()
+                            val idx = apps.indexOfFirst { it.index == slotNum }
+                            if (idx >= 0) {
+                                apps[idx] = apps[idx].copy(clientId = cleanClientId)
+                            } else {
+                                apps.add(
+                                    com.himyjan.kizzy.preference.OAuthApp(
+                                        id = com.himyjan.kizzy.preference.OAuthApp.newId(),
+                                        index = slotNum,
+                                        label = "App $slotNum",
+                                        clientId = cleanClientId,
+                                    )
+                                )
+                            }
+                            Prefs.saveOAuthApps(apps)
+                            showDynamicSlotDialog = false
+                            if (cleanClientId.isNotEmpty()) {
+                                launchOAuthSlot(slot = slotNum.toString()) {
+                                    Toast.makeText(context, oauthAuthorizedToastText, Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         },
                     ) {
                         Text(stringResource(R.string.save))

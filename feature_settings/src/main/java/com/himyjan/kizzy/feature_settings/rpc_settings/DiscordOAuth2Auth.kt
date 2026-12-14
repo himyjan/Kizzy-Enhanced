@@ -141,13 +141,23 @@ class DiscordOAuth2Auth(
         val state: String,
     )
 
-    private fun resolveClientId(slot: String): String = when (slot) {
-        "2" -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID2]
-            .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID2 }
-        "3" -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID3]
-            .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID3 }
-        else -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID]
-            .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID }
+    private fun parseSlotIndex(slot: String): Int? = slot.trim().toIntOrNull()?.takeIf { it in 1..16 }
+
+    private fun resolveClientId(slot: String): String {
+        val idx = parseSlotIndex(slot) ?: throw IllegalArgumentException("Invalid OAuth2 slot: $slot")
+        return when (idx) {
+            2 -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_2, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID2]
+                .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID2 }
+            3 -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID_3, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID3]
+                .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID3 }
+            1 -> Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID]
+                .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID }
+            else -> Prefs.getOAuthApps().firstOrNull { it.index == idx }?.clientId?.trim().orEmpty()
+                .ifBlank {
+                    Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID]
+                        .ifBlank { DEFAULT_DISCORD_OAUTH2_APPLICATION_CLIENT_ID }
+                }
+        }
     }
 
     /**
@@ -477,13 +487,17 @@ class DiscordOAuth2Auth(
                     Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_3] = expiresAt
                     Prefs[Prefs.RPC_SESSION_3_ENABLED] = true
                 }
-                else -> {
+                "1" -> {
                     Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = accessToken
                     if (refreshToken.isNotEmpty()) {
                         Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN] = refreshToken
                     }
                     Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT] = expiresAt
                     Prefs[Prefs.IS_FIRST_LAUNCHED] = false
+                }
+                else -> {
+                    val slotIdx = parseSlotIndex(slot) ?: throw IllegalArgumentException("Invalid OAuth2 slot: $slot")
+                    upsertDynamicSlotToken(slotIdx, accessToken, refreshToken, expiresAt)
                 }
             }
 
@@ -543,12 +557,44 @@ class DiscordOAuth2Auth(
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
+
+    private fun upsertDynamicSlotToken(slotIndex: Int, accessToken: String, refreshToken: String, expiresAt: Long) {
+        val apps = Prefs.getOAuthApps().toMutableList()
+        val existingIdx = apps.indexOfFirst { it.index == slotIndex }
+        val clientId = resolveClientId(slotIndex.toString())
+        if (existingIdx >= 0) {
+            val cur = apps[existingIdx]
+            apps[existingIdx] = cur.copy(
+                clientId = cur.clientId.ifBlank { clientId },
+                token = accessToken,
+                refreshToken = if (refreshToken.isNotEmpty()) refreshToken else cur.refreshToken,
+                expiresAt = expiresAt,
+            )
+        } else {
+            apps.add(
+                com.himyjan.kizzy.preference.OAuthApp(
+                    id = com.himyjan.kizzy.preference.OAuthApp.newId(),
+                    index = slotIndex,
+                    label = "App $slotIndex",
+                    clientId = clientId,
+                    token = accessToken,
+                    refreshToken = refreshToken,
+                    expiresAt = expiresAt,
+                )
+            )
+        }
+        Prefs.saveOAuthApps(apps)
+    }
+
+    private fun dynamicSlotApp(slot: String) = parseSlotIndex(slot)?.takeIf { it >= 4 }?.let { idx -> Prefs.getOAuthApps().firstOrNull { it.index == idx } }
+
     /** Returns `true` if a non-expired OAuth2 access token exists for [slot]. */
     fun hasValidToken(slot: String = "1"): Boolean {
         val token = when (slot) {
             "2" -> Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2, ""]
             "3" -> Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3, ""]
-            else -> Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+            "1" -> Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+            else -> dynamicSlotApp(slot)?.token.orEmpty()
         }
         return token.isNotEmpty() && !isTokenExpired(slot)
     }
@@ -557,7 +603,8 @@ class DiscordOAuth2Auth(
     fun expiresAtEpochMs(slot: String): Long = when (slot) {
         "2" -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_2, 0L]
         "3" -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT_3, 0L]
-        else -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT, 0L]
+        "1" -> Prefs[Prefs.DISCORD_OAUTH2_EXPIRES_AT, 0L]
+        else -> dynamicSlotApp(slot)?.expiresAt ?: 0L
     }
 
     /** Returns `true` if [slot]'s token is expired or inside [EXPIRY_BUFFER_MS]. */
@@ -583,7 +630,8 @@ class DiscordOAuth2Auth(
         val refreshToken = when (slot) {
             "2" -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_2, ""]
             "3" -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN_3, ""]
-            else -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN, ""]
+            "1" -> Prefs[Prefs.DISCORD_OAUTH2_REFRESH_TOKEN, ""]
+            else -> dynamicSlotApp(slot)?.refreshToken.orEmpty()
         }
         if (refreshToken.isEmpty()) return token
 
