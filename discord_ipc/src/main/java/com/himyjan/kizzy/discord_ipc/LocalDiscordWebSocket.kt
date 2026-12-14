@@ -148,7 +148,9 @@ class LocalDiscordWebSocket(
             applicationId = src.applicationId?.trim()?.toLongOrNull(),
             name = src.name.orEmpty(),
             state = src.state,
+            stateUrl = src.stateUrl?.trim()?.takeIf { it.isNotEmpty() }, // Forward artist/state click link to local RPC activity
             details = src.details,
+            detailsUrl = src.detailsUrl?.trim()?.takeIf { it.isNotEmpty() }, // Forward track/details click link to local RPC activity
             activityType = mapType(src.type),
             timestamps = src.timestamps?.let(::mapTimestamps),
             assets = src.assets?.let(::mapAssets),
@@ -161,8 +163,10 @@ class LocalDiscordWebSocket(
     private fun mapAssets(src: GatewayAssets): ActivityAssets =
         ActivityAssets(
             largeImage = src.largeImage,
+            largeUrl = src.largeUrl?.trim()?.takeIf { it.isNotEmpty() }, // Forward large image click link to local RPC assets
             largeText = src.largeText,
             smallImage = src.smallImage,
+            smallUrl = src.smallUrl?.trim()?.takeIf { it.isNotEmpty() }, // Forward small image click link to local RPC assets
             smallText = src.smallText,
         )
 
