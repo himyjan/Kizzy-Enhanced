@@ -59,6 +59,7 @@ private val METADATA_CALLBACK_DEBOUNCE: Duration = 200.milliseconds
  * detected foreground apps, and template configurations across built-in and cloned instances.
  */
 @Suppress("DEPRECATION")
+private object ManualRpcSlot { const val ID = "3" }
 @AndroidEntryPoint
 class ManualRpcService : Service(), RpcTargetHost {
 
@@ -374,18 +375,18 @@ class ManualRpcService : Service(), RpcTargetHost {
         kizzyRPC = if (action == Constants.ACTION_ADD_INSTANCE && currentInstanceId != RPC_INSTANCE_MANUAL) {
             multiRpc.customSession(currentInstanceId)
         } else {
-            multiRpc.session("3")
+            multiRpc.session(ManualRpcSlot.ID)
         }
 
         if (action == Constants.ACTION_REMOVE_INSTANCE) {
             val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             if (!instanceId.isNullOrBlank()) {
-                multiRpc.removeInstance("3", instanceId)
+                multiRpc.removeInstance(ManualRpcSlot.ID, instanceId)
                 manualCloneInstanceIds.remove(instanceId)
                 CloneNotificationHelper.cancel(notificationManager, instanceId)
                 rpcManager.removePresenceConfig(instanceId)
             }
-            if (multiRpc.instanceCount("3") == 0) {
+            if (multiRpc.instanceCount(ManualRpcSlot.ID) == 0) {
                 stopAppDetectionCoroutine()
                 stopPeriodicRefresh()
                 rpcManager.removePresenceConfig(currentInstanceId)
@@ -425,7 +426,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             kizzyRPC = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
                 multiRpc.customSession(currentInstanceId)
             } else {
-                multiRpc.session("3")
+                multiRpc.session(ManualRpcSlot.ID)
             }
             serviceScope.launch {
                 try {
@@ -445,7 +446,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 currentInstanceId = instanceId
                 manualCloneInstanceIds.add(instanceId)
                 val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
-                multiRpc.addInstance("3", instanceId, oauthIndex)
+                multiRpc.addInstance(ManualRpcSlot.ID, instanceId, oauthIndex)
                 if (instanceId != RPC_INSTANCE_MANUAL) {
                     CloneNotificationHelper.show(
                         context = this@ManualRpcService,
@@ -1445,18 +1446,17 @@ class ManualRpcService : Service(), RpcTargetHost {
         stopAppDetectionCoroutine()
         presenceUpdateJob?.cancel()
         presenceUpdateJob = null
-        serviceScope.cancel()
-
         kizzyRPC?.closeRPC()
         kizzyRPC = null
         rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
-        multiRpc.stopSession("3")
+        multiRpc.stopSession(ManualRpcSlot.ID)
         val manualStillEnabled = RpcManager.RpcType.ManualRpc in rpcManager.activeRpc.value
         if (!explicitStop && manualStillEnabled) {
             WorkManagerHelper.scheduleRpcRecovery(this)
         }
         manualCloneInstanceIds.forEach { CloneNotificationHelper.cancel(notificationManager, it) }
         manualCloneInstanceIds.clear()
+        serviceScope.cancel()
         super.onDestroy()
     }
 

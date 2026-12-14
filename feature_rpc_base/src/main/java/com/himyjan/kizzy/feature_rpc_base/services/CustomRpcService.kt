@@ -385,6 +385,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         customRpcs.remove(instanceId)
         customConfigs.remove(instanceId)
         lastSentConfigs.remove(instanceId)
+        lastSentPresenceMeta.remove(instanceId)
         instancePacers.remove(instanceId)
         lastNotificationUpdateMs.remove(instanceId)
         lastNotificationSignature.remove(instanceId)
@@ -436,7 +437,6 @@ class CustomRpcService : Service(), RpcTargetHost {
         if (!forceRefresh && prevMeta != null && prevMeta.first == signature && nowMs - prevMeta.second < 2_000L) {
             return
         }
-        lastSentPresenceMeta[instanceId] = signature to nowMs
         val previousConfig = lastSentConfigs[instanceId]
 
         val timestampsChanged = previousConfig != null &&
@@ -458,9 +458,10 @@ class CustomRpcService : Service(), RpcTargetHost {
         val data = baseData.copy(timestampsStart = preservedStart)
         val hasMeaningfulChange = data != previousConfig
 
-        if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
+        if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh && hasMeaningfulChange)) {
             return
         }
+        lastSentPresenceMeta[instanceId] = signature to nowMs
 
         val cloneLabel = if (instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc") {
             null
