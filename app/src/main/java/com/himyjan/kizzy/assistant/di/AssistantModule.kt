@@ -12,7 +12,10 @@ package com.himyjan.kizzy.assistant.di
 
 import android.content.Context
 import androidx.work.WorkManager
+import com.himyjan.kizzy.assistant.HybridAssistantRouterImpl
 import com.himyjan.kizzy.assistant.KizzyAssistantBridge
+import com.himyjan.kizzy.domain.rpc.HybridAssistantRouter
+import dagger.Binds
 import com.himyjan.kizzy.assistant.action.AssistantActionDispatcher
 import com.himyjan.kizzy.assistant.action.AssistantActionSink
 import com.himyjan.kizzy.assistant.action.PrefsAssistantActionSink
@@ -47,6 +50,12 @@ import okhttp3.OkHttpClient
 @Module
 @InstallIn(SingletonComponent::class)
 object AssistantModule {
+
+    @Provides
+    @Singleton
+    fun provideLiteRtEngineManager(
+        @ApplicationContext context: Context,
+    ): LiteRtEngineManager = LiteRtEngineManager(context = context)
 
     @Provides
     @Singleton
@@ -99,4 +108,14 @@ object AssistantModule {
     fun provideAssistantActionDispatcher(
         sink: AssistantActionSink,
     ): AssistantActionDispatcher = AssistantActionDispatcher(sink)
+}
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class AssistantBindingModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindHybridAssistantRouter(
+        impl: HybridAssistantRouterImpl,
+    ): HybridAssistantRouter
 }

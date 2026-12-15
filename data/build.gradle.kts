@@ -72,6 +72,11 @@ dependencies {
     implementation(projects.discordIpc)
     // Android AppFunctions for system Gemini / on-device agent tool declarations (KDoc-described)
     implementation(libs.appfunctions)
+
+    // ML Kit GenAI (Gemini Nano via AICore + agentic AppFunctions orchestration)
+    implementation(libs.mlkit.genai.prompt)
+    implementation(libs.mlkit.genai.agent)
+    implementation(libs.mlkit.genai.decision)
     testImplementation(libs.junit)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.ktor.client.content.negotiation)

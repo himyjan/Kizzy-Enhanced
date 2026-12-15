@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.himyjan.kizzy.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,12 @@ fun VoiceRpcControlCard(
     val hasUsableModel = managerState.models.any {
         it.status == ModelInstallStatus.INSTALLED || it.status == ModelInstallStatus.UPDATE_AVAILABLE
     }
+    // Compute active engine and model guidance for quick user clarity.
+    val whatToUseLabel = when {
+        managerState.mlKitGenAiAvailable -> stringResource(R.string.voice_rpc_use_gemini_nano)
+        activeModel != null -> stringResource(R.string.voice_rpc_use_litert_model, activeModel.spec.displayName)
+        else -> stringResource(R.string.voice_rpc_use_litert_install)
+    }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -112,18 +120,31 @@ fun VoiceRpcControlCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.voice_rpc_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = stringResource(R.string.voice_rpc_what_it_does),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.voice_rpc_what_to_use_prefix, whatToUseLabel),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Voice to RPC", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.voice_rpc_controls_header), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 AssistChip(
                     onClick = { modelManagerViewModel.openManager() },
                     label = {
                         Text(
                             text = activeModel?.spec?.displayName
-                                ?: if (hasUsableModel) "Select Model" else "Install Model",
+                                ?: if (hasUsableModel) stringResource(R.string.voice_rpc_select_model) else stringResource(R.string.voice_rpc_install_model),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -146,7 +167,7 @@ fun VoiceRpcControlCard(
                 PushToTalkMicButton(
                     isRecording = voiceState is VoiceRpcUiState.Recording,
                     isProcessing = voiceState is VoiceRpcUiState.Processing,
-                    enabled = voiceState !is VoiceRpcUiState.Processing,
+                    enabled = hasUsableModel && voiceState !is VoiceRpcUiState.Processing,
                     onPressStart = { requestStartRecording() },
                     onPressRelease = {
                         if (voiceState is VoiceRpcUiState.Recording) stopAndRunTurn()
@@ -157,19 +178,23 @@ fun VoiceRpcControlCard(
                     Text(
                         text = when (voiceState) {
                             VoiceRpcUiState.Idle ->
-                                if (hasUsableModel) "Hold mic to speak an RPC command"
-                                else "Install Gemma 4 E2B to enable offline voice RPC"
-                            VoiceRpcUiState.Recording -> "Listening… release to run"
-                            is VoiceRpcUiState.Processing -> "Running local Gemma inference…"
-                            is VoiceRpcUiState.Completed -> "Hold mic for another command"
-                            is VoiceRpcUiState.Error -> "Hold mic to try again"
+                                if (hasUsableModel) stringResource(R.string.voice_rpc_prompt_idle_ready)
+                                else stringResource(R.string.voice_rpc_prompt_idle_setup)
+                            VoiceRpcUiState.Recording -> stringResource(R.string.voice_rpc_prompt_recording)
+                            is VoiceRpcUiState.Processing -> stringResource(R.string.voice_rpc_prompt_processing)
+                            is VoiceRpcUiState.Completed -> stringResource(R.string.voice_rpc_prompt_completed)
+                            is VoiceRpcUiState.Error -> stringResource(R.string.voice_rpc_prompt_error)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
-                    if (voiceState is VoiceRpcUiState.Recording) {
+                    if (!hasUsableModel) {
+                        TextButton(onClick = { modelManagerViewModel.openManager() }) {
+                            Text(stringResource(R.string.voice_rpc_open_model_manager))
+                        }
+                    } else if (voiceState is VoiceRpcUiState.Recording) {
                         TextButton(onClick = { voiceController.cancelPushToTalk() }) {
-                            Text("Cancel recording")
+                            Text(stringResource(R.string.voice_rpc_cancel_recording))
                         }
                     }
                 }
@@ -215,8 +240,8 @@ private fun PushToTalkMicButton(
         Box(contentAlignment = Alignment.Center) {
             when {
                 isProcessing -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                isRecording -> Text("REC", style = MaterialTheme.typography.labelSmall)
-                else -> Text("MIC", style = MaterialTheme.typography.labelSmall)
+                isRecording -> Text(stringResource(R.string.voice_rpc_mic_rec), style = MaterialTheme.typography.labelSmall)
+                else -> Text(stringResource(R.string.voice_rpc_mic_idle), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -246,20 +271,20 @@ private fun VoiceRpcStatusBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("No local model installed.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onOpenModelManager) { Text("Manage") }
+                    Text(stringResource(R.string.voice_rpc_no_local_model), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onOpenModelManager) { Text(stringResource(R.string.voice_rpc_manage)) }
                 }
 
                 state is VoiceRpcUiState.Recording ->
-                    Text("Capturing 16 kHz mono WAV…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+                    Text(stringResource(R.string.voice_rpc_capturing_wav), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
 
                 state is VoiceRpcUiState.Processing -> Row(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(state.partialResponse.ifBlank { "Thinking…" }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    Text(state.partialResponse.ifBlank { stringResource(R.string.voice_rpc_thinking) }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = onCancelProcessing) { Text("Stop") }
+                    TextButton(onClick = onCancelProcessing) { Text(stringResource(R.string.voice_rpc_stop)) }
                 }
 
                 state is VoiceRpcUiState.Completed -> Column(Modifier.padding(12.dp)) {

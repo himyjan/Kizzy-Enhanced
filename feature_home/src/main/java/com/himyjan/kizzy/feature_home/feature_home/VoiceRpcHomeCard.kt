@@ -8,7 +8,7 @@
  *
  */
 
-package com.himyjan.kizzy.feature_home
+package com.himyjan.kizzy.feature_home.feature_home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,35 +34,45 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.himyjan.kizzy.domain.rpc.VoiceRpcTurnState
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.resources.R
 
 /**
- * Lightweight, toggleable Home entry card for local-AI voice-to-RPC.
+ * Home card for voice-to-RPC showing persisted toggle state, live [VoiceRpcTurnState]
+ * status text, and a button to launch the assistant flow.
  *
- * Deliberately contains no audio recording, model download, or permission logic: those live in
- * `AssistantScreen` / `VoiceRpcControlCard`. This card only shows the persisted
- * `voice_rpc_enabled` switch and offers a launch action into the Assistant flow.
- *
- * Theme colors are taken explicitly from [MaterialTheme.colorScheme] so the card adapts to
- * light/dark and dynamic color (matching Home's other feature cards), rather than relying on
- * the default `ElevatedCard` tint which can look unthemed on custom wallpapers.
- *
- * @param eligible Whether the device meets local-AI RAM/ABI/storage requirements.
- * @param onOpenAssistant Navigates to `AppRoute.Assistant`.
- * @param modifier Optional [Modifier].
+ * @param eligible Whether the device meets local-AI hardware/runtime requirements.
+ * @param turnState Active voice-to-RPC turn state emitted by the router, or null when idle.
+ * @param onOpenAssistant Invoked when the user taps to open the voice assistant.
+ * @param modifier Optional [Modifier] applied to the card.
  */
 @Composable
 fun VoiceRpcHomeCard(
     eligible: Boolean,
-    onOpenAssistant: () -> Unit,
+    turnState: VoiceRpcTurnState? = null,
+    onOpenAssistant: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!eligible) return
 
     val voiceRpcEnabled by Prefs.voiceRpcEnabledFlow.collectAsStateWithLifecycle(initialValue = false)
 
-    // Explicit theme colors so the card follows the app's color scheme (incl. dynamic color).
+    // Map active turn states to concise status text and fall back to idle copy.
+    val subtitleText: String = when (turnState) {
+        VoiceRpcTurnState.Listening -> "Listening for voice command..."
+        is VoiceRpcTurnState.DownloadingModel -> "Downloading model (${turnState.bytesDownloaded / (1024 * 1024)} MB)..."
+        is VoiceRpcTurnState.Transcribing -> "Heard: ${turnState.partialText}"
+        is VoiceRpcTurnState.ExecutingTool -> "Running ${turnState.toolName}..."
+        is VoiceRpcTurnState.StreamingResponse -> turnState.partialReply
+        is VoiceRpcTurnState.Completed -> turnState.reply.ifBlank {
+            "Updated from: ${turnState.transcript}"
+        }
+        is VoiceRpcTurnState.Failed -> turnState.reason
+        null -> "Update Discord RPC config via voice"
+    }
+
+    // Explicit theme colors so the card follows light/dark and dynamic color schemes.
     val containerColor = if (voiceRpcEnabled) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -76,7 +87,7 @@ fun VoiceRpcHomeCard(
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+        colors = CardDefaults.elevatedCardColors(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
@@ -112,7 +123,7 @@ fun VoiceRpcHomeCard(
                             color = contentColor,
                         )
                         Text(
-                            text = "Update Discord RPC config via voice",
+                            text = subtitleText,
                             style = MaterialTheme.typography.bodySmall,
                             color = contentColor.copy(alpha = 0.8f),
                         )

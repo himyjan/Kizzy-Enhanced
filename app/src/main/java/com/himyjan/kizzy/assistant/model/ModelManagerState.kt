@@ -63,6 +63,7 @@ data class ModelItemUiState(
  * @param eligibilitySummary Human-readable eligibility text.
  * @param backendLabel Active LiteRT-LM backend label.
  * @param appFunctionsAvailable Whether API 36 AppFunctions is available.
+ * @param mlKitGenAiAvailable Whether ML Kit GenAI (Gemini Nano) is ready on device.
  * @param isVoiceRunning Whether a voice-to-RPC turn is in flight.
  */
 data class ModelManagerUiState(
@@ -78,4 +79,5 @@ data class ModelManagerUiState(
     val backendLabel: String = "CPU",
     val appFunctionsAvailable: Boolean = false,
     val isVoiceRunning: Boolean = false,
+    val mlKitGenAiAvailable: Boolean = false,
 )
