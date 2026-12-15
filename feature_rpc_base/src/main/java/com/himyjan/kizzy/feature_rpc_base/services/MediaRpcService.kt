@@ -623,6 +623,20 @@ class MediaRpcService : Service(), RpcTargetHost {
             emptyList()
         }
         activeSessionsListener(sessions, isEvent = false)
+
+        // Rebind the cached session when MultiRpcManager creates a fresh transport so
+        // presence keeps flowing after switching login method (OAuth2/Gateway/local IPC).
+        serviceScope.launch {
+            multiRpc.sessionGeneration.collect { generation ->
+                if (generation == 0) return@collect
+                val rebound = multiRpc.sessionWithoutBuiltIn("1") ?: return@collect
+                if (rebound !== kizzyRPC) {
+                    kizzyRPC = rebound
+                    logger.d(MEDIA_RPC, "Rebound Media RPC to new transport session")
+                    serviceScope.launch { withWakeLock { updatePresence(forceRefresh = true) } }
+                }
+            }
+        }
     }
 
     private fun startTimelineUpdates() {

@@ -71,6 +71,7 @@ import com.himyjan.kizzy.feature_profile.ui.component.ProfileNetworkError
 import com.himyjan.kizzy.feature_profile.ui.component.findActivity
 import com.himyjan.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth
 import com.himyjan.kizzy.feature_settings.rpc_settings.WebViewActivity
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
@@ -165,6 +166,9 @@ fun UserScreen(
                 } else {
                     gatewayError = "Failed to load user profile"
                 }
+                // Restore regardless of the profile fetch: the token is already stored, and
+                // presence must move to the new Gateway transport even on a network hiccup.
+                RpcManager.getInstance(ctx.applicationContext).restoreRpcAfterLogin()
             } catch (e: Exception) {
                 gatewayError = "Gateway login failed: ${e.message ?: "Unknown error"}"
             } finally {
@@ -205,6 +209,9 @@ fun UserScreen(
                 } else {
                     oauth2Error = "Failed to load user profile"
                 }
+                // Restore regardless of the profile fetch: the token is already stored, and
+                // presence must move to the new OAuth2 transport even on a network hiccup.
+                RpcManager.getInstance(ctx.applicationContext).restoreRpcAfterLogin()
             } catch (e: DiscordOAuth2Auth.DiscordOAuth2Exception) {
                 oauth2Error = e.message ?: "Authorization failed"
             } catch (e: Exception) {

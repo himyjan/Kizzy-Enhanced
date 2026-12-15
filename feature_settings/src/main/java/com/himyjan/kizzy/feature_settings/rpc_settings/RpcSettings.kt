@@ -949,7 +949,7 @@ fun RpcSettings(
                                 // Recreate them so they use the newly selected transport instead
                                 // of the stale OAuth2 socket that stopped sending presence.
                                 RpcManager.getInstance(context.applicationContext)
-                                    .restoreActiveRpc()
+                                    .rebuildActiveRpcSessions()
                             }
                         }
                     }

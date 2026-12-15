@@ -118,6 +118,26 @@ class AppDetectionRpcService : Service() {
         }
 
         startDetectionLoop()
+
+        // Rebind cached per-instance sessions when MultiRpcManager creates a fresh
+        // transport (login method switch) so App Detection presence keeps flowing.
+        serviceScope.launch {
+            multiRpc.sessionGeneration.collect { generation ->
+                if (generation == 0) return@collect
+                stateMutex.withLock {
+                    for ((instanceId, cached) in instanceSessions.entries.toList()) {
+                        // Rebind to an already-created session only; never spawn a transport here.
+                        val fresh = multiRpc.existingCustomSession(instanceId) ?: continue
+                        if (fresh !== cached) {
+                            instanceSessions[instanceId] = fresh
+                            if (activeRpc === cached) activeRpc = fresh
+                        }
+                    }
+                    lastSentPresenceKey = null
+                }
+                Log.d(LogTags.APP_DETECTION, "Rebound App Detection sessions to new transport")
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -599,6 +619,9 @@ class AppDetectionRpcService : Service() {
         pollJob = null
         serviceScope.cancel()
         (instanceSessions.values.toList() + listOfNotNull(activeRpc)).distinct().forEach { it.closeRPC() }
+        // closeRPC() permanently closes the transport; drop the cached sessions too so the
+        // next appDetectionSession()/customSession() call builds a fresh one.
+        instanceSessions.keys.toList().forEach { multiRpc.closeCustomSession(it) }
         instanceSessions.clear()
         activeRpc = null
 

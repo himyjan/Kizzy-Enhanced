@@ -64,6 +64,19 @@ class DiscordOAuth2RpcService : Service() {
             Constants.NOTIFICATION_ID_OAUTH2_RPC,
             buildStartForegroundNotification(),
         )
+
+        // Rebind the cached session when MultiRpcManager creates a fresh transport so the
+        // OAuth2 RPC keeps sending presence after switching login method.
+        serviceScope.launch {
+            multiRpc.sessionGeneration.collect { generation ->
+                if (generation == 0) return@collect
+                val rebound = multiRpc.sessionWithoutBuiltIn("5") ?: return@collect
+                if (rebound !== kizzyRPC) {
+                    kizzyRPC = rebound
+                    Log.d(LogTags.OAUTH, "Rebound OAuth2 RPC to new transport session")
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -112,6 +125,10 @@ class DiscordOAuth2RpcService : Service() {
             ?.cancel(Constants.NOTIFICATION_ID_OAUTH2_RPC)
 
         if (rpc != null) {
+            // Drop the cached session from MultiRpcManager as well. KizzyRPC.closeRPC()
+            // cancels its scope and closes the socket permanently, so leaving the instance
+            // cached would make the next session("5") call return a dead transport.
+            multiRpc.closeSessionGroup("5")
             // Use a bounded fire-and-forget IO coroutine so teardown completes after
             // serviceScope is cancelled without retaining a service reference.
             CoroutineScope(Dispatchers.IO).launch {

@@ -567,6 +567,12 @@ object Prefs {
      * token-less local session and makes logout appear to auto re-login.
      */
     const val RPC_LOGOUT_SUPPRESSED = "rpc_logout_suppressed"
+    /**
+     * Active RPC instance IDs captured at logout. Logout clears [ACTIVE_RPC_INSTANCES]
+     * and [ACTIVE_RPC_TYPES]; this snapshot lets the next login (OAuth2, Gateway or
+     * local Discord IPC) resume the same Media/Manual/Custom/App Detection RPCs.
+     */
+    const val RPC_RESTORE_AFTER_LOGIN = "rpc_restore_after_login"
     const val DISCORD_OAUTH2_APPLICATION_CLIENT_ID = "discord_oauth2_client_id"
     const val LAST_OTA_CHECK_MILLIS = "last_ota_check_millis"
         const val RPC_DEFAULT_BUTTON1_LABEL = "rpc_default_button1_label"
