@@ -244,6 +244,10 @@ class KizzyRPC @Inject constructor(
     }
 
     private suspend fun launchReapplyPresence() {
+        if (resolvePrefsToken().trim().startsWith("Bearer ", ignoreCase = true)) {
+            logger.d(logTag, "Skipping presence re-apply for Bearer OAuth2 token")
+            return
+        }
         val cached = presenceSendMutex.withLock { lastPresence } ?: return
         withContext(Dispatchers.IO) {
             val canStart = reapplyCooldownMutex.withLock {
@@ -271,7 +275,7 @@ class KizzyRPC @Inject constructor(
             var attemptedSend = false
 
             for (attempt in 1..maxAttempts) {
-                delay(if (attempt == 1) 500L else 2_000L)
+                delay(if (attempt == 1) 500L else (1_000L shl (attempt - 1)).coerceAtMost(16_000L))
                 if (!discordWebSocket.isWebSocketConnected()) continue
 
                 attemptedSend = true
@@ -922,7 +926,7 @@ class KizzyRPC @Inject constructor(
         private const val PRESENCE_MIN_INTERVAL_MS = 4_000L
         private const val POST_CONNECT_DELAY_MS = 2_000L
         private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
-        private const val REAPPLY_COOLDOWN_MS = 1_000L
+        private const val REAPPLY_COOLDOWN_MS = 30_000L
         // Short echo guard (750ms) to absorb immediate gateway echoes without suppressing
         // recovery if SESSIONS_REPLACE drops a presence after a send.
         private const val RECENT_SEND_THRESHOLD_MS = 750L

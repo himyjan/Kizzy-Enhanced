@@ -22,6 +22,12 @@ import kotlinx.coroutines.flow.update
  *
  * Entries are strictly diagnostic: tags and messages are sanitized before storage
  * so no Discord tokens, OAuth credentials, or other secrets ever appear in the log.
+ * The [DiagnosticLogPage] is read-only—no "fix / reset / reconnect / run model"
+ * actions exist on it.
+ *
+ * @param timestampMs Epoch milliseconds when the entry was recorded.
+ * @param tag Short category tag (e.g. "Voice", "MLKit", "LiteRT", "Router").
+ * @param message Sanitized human-readable diagnostic message.
  */
 data class DiagnosticLogEntry(
     /** Epoch milliseconds when the entry was recorded. */
@@ -35,15 +41,33 @@ data class DiagnosticLogEntry(
 /**
  * Bounded in-memory store for non-sensitive diagnostic logs from the voice-to-RPC pipeline.
  *
- * Uses a ring buffer capped at [MAX_ENTRIES] so memory never grows unbounded during
- * long RPC or gateway sessions. All entries are read-only from the UI perspective:
- * there is no "fix / reset / reconnect / run model" action on the log page itself.
+ * This store is the single observability sink for voice-to-RPC events across all layers
+ * ([VoiceRpcViewModel], [HybridAssistantRouterImpl], [MlKitGenAiEngineManager],
+ * [MlKitSpeechTranscriber]). It is intentionally read-only from the UI perspective:
  *
- * Sensitive tokens (authorization, bearer, cookie, token=) are redacted on write.
+ * - The [DiagnosticLogPage] exposes a **Copy** button (copies all entries to clipboard)
+ *   and a **Clear** button (empties the buffer), but no state-modifying actions.
+ * - No network, file, or Discord RPC mutation is ever triggered from this store.
+ *
+ * Memory safety:
+ * - Uses a ring buffer capped at [MAX_ENTRIES] (150). When full, the oldest entry is
+ *   dropped before a new one is added, so memory never grows unbounded during long
+ *   RPC or gateway sessions.
+ * - [record] is thread-safe: callers from any coroutine dispatcher may record entries.
+ * - [entries] emits a snapshot of the current buffer on every write.
+ *
+ * Privacy:
+ * - [redactSensitiveTokens] is applied on every write. It matches `token=`,
+ *   `authorization=`, `bearer=`, `cookie=` (case-insensitive) and replaces the value
+ *   with `[REDACTED]`, so Discord tokens, OAuth credentials, and session cookies never
+ *   persist in memory or reach the clipboard.
+ *
+ * @property entries Emits the current snapshot of buffered diagnostic entries.
  */
 @Singleton
 class DiagnosticLogStore @Inject constructor() {
     companion object {
+        /** Maximum number of entries retained in the ring buffer. */
         private const val MAX_ENTRIES = 150
     }
 
@@ -55,6 +79,7 @@ class DiagnosticLogStore @Inject constructor() {
 
     /**
      * Appends a sanitized log line while keeping memory bounded to [MAX_ENTRIES].
+     *
      * Thread-safe: callers from any coroutine dispatcher may record entries.
      *
      * @param tag Short category tag (e.g. "Voice", "MLKit", "LiteRT", "Router").
@@ -77,7 +102,7 @@ class DiagnosticLogStore @Inject constructor() {
         }
     }
 
-    /** Clears all recorded entries from memory. */
+    /** Clears all recorded entries from memory. Safe to call from any thread. */
     fun clear() {
         synchronized(buffer) {
             buffer.clear()
@@ -87,8 +112,13 @@ class DiagnosticLogStore @Inject constructor() {
 
     /**
      * Redacts sensitive token patterns before they reach the log store.
-     * Matches `token=...`, `authorization=...`, `bearer=...`, `cookie=...`
-     * (case-insensitive) and replaces the value with `[REDACTED]`.
+     *
+     * Matches `token=`, `authorization=`, `bearer=`, `cookie=` (case-insensitive) and
+     * replaces the value with `[REDACTED]`. Everything after the `=` sign is redacted
+     * regardless of length or content, so no partial secrets leak.
+     *
+     * @param input Raw diagnostic message that may contain secrets.
+     * @return Sanitized message with sensitive token values replaced by `[REDACTED]`.
      */
     private fun redactSensitiveTokens(input: String): String {
         return input.replace(

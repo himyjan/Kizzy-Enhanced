@@ -31,6 +31,20 @@ import javax.inject.Inject
 
 /**
  * UI state rendered by [VoiceRpcHomeCard] and its surrounding screen.
+ *
+ * All fields are read-only from the UI perspective. State transitions are driven
+ * exclusively by [VoiceRpcViewModel] methods to guarantee a single source of truth
+ * for voice RPC lifecycle, permission state, and confirmation playback.
+ *
+ * @property voiceRpcEnabled Whether voice RPC is currently active (listening, processing,
+ *   or speaking a confirmation).
+ * @property isSpeakingConfirmation Whether [VoiceConfirmationSpeaker] is currently talking.
+ *   The microphone never opens while this is `true` (non-overlapping TTS + mic).
+ * @property hasRecordAudioPermission Whether `RECORD_AUDIO` runtime permission is granted.
+ * @property showPermissionRationaleDialog Whether the permission rationale dialog is visible.
+ * @property turnState Current [VoiceRpcTurnState] emitted by the voice pipeline, or null when idle.
+ * @property continuousMode Whether continuous hands-free mode is active. When `true`, the
+ *   microphone re-arms automatically after each completed turn without user interaction.
  */
 data class VoiceRpcUiState(
     val voiceRpcEnabled: Boolean = false,
@@ -38,15 +52,31 @@ data class VoiceRpcUiState(
     val hasRecordAudioPermission: Boolean = false,
     val showPermissionRationaleDialog: Boolean = false,
     val turnState: VoiceRpcTurnState? = null,
+    val continuousMode: Boolean = false,
 )
 
 /**
- * Coordinates runtime `RECORD_AUDIO` permission state, single-turn voice RPC
- * execution via [HybridAssistantRouter.executeVoiceCommand], and non-overlapping
- * spoken confirmations via [VoiceConfirmationSpeaker].
+ * Coordinates runtime `RECORD_AUDIO` permission state, voice RPC execution via
+ * [HybridAssistantRouter.executeVoiceCommand], and non-overlapping spoken confirmations via
+ * [VoiceConfirmationSpeaker].
  *
- * All voice turn state transitions are recorded to [DiagnosticLogStore] for
- * read-only observability on the diagnostic log page.
+ * Hands-free design principles:
+ * - **Non-overlapping TTS + mic**: [confirmationSpeaker.stopSpeaking()] is always called before
+ *   opening the microphone, so the mic never hears Kizzy-Enhanced's own spoken reply.
+ * - **Auto re-listen**: When [continuousMode] is enabled, the microphone re-arms automatically
+ *   after each completed turn, enabling true hands-free multi-command operation.
+ * - **Foreground-only execution**: Voice turns run only while the app is foregrounded. On
+ *   [Lifecycle.Event.ON_STOP], [stopVoiceListening] is invoked to release the microphone.
+ * - **Read-only observability**: All state transitions are logged to [DiagnosticLogStore] for
+ *   diagnostics on the diagnostic log page. No state mutation is possible from that page.
+ * - **Permission safety**: `RECORD_AUDIO` is checked before every turn. If denied, the user is
+ *   routed to system settings via the rationale dialog.
+ *
+ * @property context Android [Context] for permission checks and TTS initialization.
+ * @property hybridAssistantRouter Routes commands through ML Kit GenAI (Gemini Nano) with
+ *   LiteRT-LM fallback.
+ * @property confirmationSpeaker Non-overlapping [TextToSpeech] coordinator.
+ * @property diagnosticLogStore Bounded diagnostic log store for voice/AI/RPC events.
  */
 @HiltViewModel
 class VoiceRpcViewModel @Inject constructor(
@@ -61,6 +91,7 @@ class VoiceRpcViewModel @Inject constructor(
             hasRecordAudioPermission = checkRecordAudioPermission(),
         ),
     )
+    /** Emits the current [VoiceRpcUiState] snapshot. */
     val uiState: StateFlow<VoiceRpcUiState> = _uiState.asStateFlow()
 
     private var voiceJob: Job? = null
@@ -82,16 +113,37 @@ class VoiceRpcViewModel @Inject constructor(
     }
 
     /**
+     * Toggles continuous hands-free mode on or off.
+     *
+     * When enabled, the microphone re-arms automatically after each completed voice turn
+     * without requiring user interaction. When disabled, each turn requires an explicit tap.
+     *
+     * @param enabled Whether continuous mode should be active.
+     */
+    fun setContinuousMode(enabled: Boolean) {
+        diagnosticLogStore.record(
+            "Voice",
+            "Continuous mode ${if (enabled) "enabled" else "disabled"}",
+        )
+        _uiState.update { it.copy(continuousMode = enabled) }
+        if (enabled && checkRecordAudioPermission() && voiceJob?.isActive != true) {
+            startVoiceCommandInternal()
+        }
+    }
+
+    /**
      * Handles the user tapping [VoiceRpcHomeCard] or toggling Voice RPC.
      *
-     * - If currently listening or transcribing, cancels the active voice turn.
-     * - If `RECORD_AUDIO` is already granted, enables Voice RPC and starts `executeVoiceCommand()`.
-     * - Otherwise requests runtime permission.
+     * Behavior:
+     * 1. Cancels active speech synthesis so TTS and microphone never overlap.
+     * 2. If a voice turn is active, stops it and returns to idle.
+     * 3. If `RECORD_AUDIO` is granted, starts a new voice command turn.
+     * 4. Otherwise, requests runtime permission via [onRequestSystemPermission].
      *
      * @param onRequestSystemPermission Invoked when the Compose permission launcher should open.
      */
     fun onVoiceRpcTriggered(onRequestSystemPermission: () -> Unit) {
-        // Cancel active speech synthesis first so TTS and microphone never overlap
+        // Cancel active speech synthesis first so TTS and microphone never overlap.
         confirmationSpeaker.stopSpeaking()
 
         diagnosticLogStore.record("Voice", "Voice RPC triggered by user")
@@ -128,6 +180,7 @@ class VoiceRpcViewModel @Inject constructor(
             startVoiceCommandInternal()
         } else {
             diagnosticLogStore.record("Voice", "RECORD_AUDIO permission denied")
+            _uiState.update { it.copy(voiceRpcEnabled = false) }
         }
     }
 
@@ -135,7 +188,16 @@ class VoiceRpcViewModel @Inject constructor(
         _uiState.update { it.copy(showPermissionRationaleDialog = false) }
     }
 
+    /**
+     * Stops the active voice turn, cancels TTS, and returns the UI to idle.
+     *
+     * Called when:
+     * - The user taps the card while a turn is in progress.
+     * - The screen is paused ([Lifecycle.Event.ON_STOP]).
+     * - [VoiceRpcViewModel] is cleared ([ViewModel.onCleared]).
+     */
     fun stopVoiceListening() {
+        val wasActive = voiceJob?.isActive == true
         voiceJob?.cancel()
         voiceJob = null
         confirmationJob?.cancel()
@@ -149,8 +211,22 @@ class VoiceRpcViewModel @Inject constructor(
                 turnState = null,
             )
         }
+        if (wasActive) {
+            speakConfirmationNonOverlapping("Voice listening cancelled", autoRelisten = false)
+        }
     }
 
+    /**
+     * Starts a single voice command turn.
+     *
+     * Cancels any in-flight voice job and confirmation job, stops TTS, then launches
+     * [HybridAssistantRouter.executeVoiceCommand] inside a coroutine. Each emitted
+     * [VoiceRpcTurnState] is applied to [uiState] and logged to [DiagnosticLogStore].
+     *
+     * Terminal states ([VoiceRpcTurnState.Completed] and [VoiceRpcTurnState.Failed]) trigger
+     * spoken confirmation via [speakConfirmationNonOverlapping]. When [continuousMode] is
+     * enabled and TTS completes, the microphone re-arms automatically for the next turn.
+     */
     private fun startVoiceCommandInternal() {
         voiceJob?.cancel()
         confirmationJob?.cancel()
@@ -170,7 +246,7 @@ class VoiceRpcViewModel @Inject constructor(
 
                 _uiState.update { current ->
                     current.copy(
-                        voiceRpcEnabled = !isTerminal,
+                        voiceRpcEnabled = !isTerminal || current.continuousMode,
                         turnState = state,
                     )
                 }
@@ -192,10 +268,15 @@ class VoiceRpcViewModel @Inject constructor(
                         val spokenMessage = state.reply.trim().ifEmpty {
                             "Updated RPC from ${state.transcript}"
                         }
-                        speakConfirmationNonOverlapping(spokenMessage)
+                        speakConfirmationNonOverlapping(spokenMessage, autoRelisten = true)
                     }
                     is VoiceRpcTurnState.Failed -> {
                         diagnosticLogStore.record("Voice", "Command failed: ${state.reason}")
+                        // Speak failure reason so the user knows what happened without looking.
+                        speakConfirmationNonOverlapping(
+                            "Voice command failed: ${state.reason}",
+                            autoRelisten = true,
+                        )
                     }
                     is VoiceRpcTurnState.DownloadingModel -> {
                         diagnosticLogStore.record(
@@ -208,10 +289,28 @@ class VoiceRpcViewModel @Inject constructor(
         }
     }
 
-    private fun speakConfirmationNonOverlapping(message: String) {
+    /**
+     * Speaks [message] via [VoiceConfirmationSpeaker] without overlapping any active TTS.
+     *
+     * After TTS completes, if [autoRelisten] is `true` and [continuousMode] is enabled,
+     * the microphone re-arms automatically for the next voice turn.
+     *
+     * @param message Confirmation or failure message to speak aloud.
+     * @param autoRelisten Whether to start listening again after TTS finishes (continuous mode only).
+     */
+    private fun speakConfirmationNonOverlapping(message: String, autoRelisten: Boolean = false) {
         confirmationJob?.cancel()
         confirmationJob = viewModelScope.launch {
             confirmationSpeaker.speakAndAwaitCompletion(message)
+            if (autoRelisten && _uiState.value.continuousMode) {
+                // Small delay to ensure TTS audio has fully stopped before opening the mic.
+                // This prevents the microphone from picking up Kizzy-Enhanced's own voice.
+                kotlinx.coroutines.delay(300L)
+                if (_uiState.value.continuousMode && voiceJob?.isActive != true) {
+                    diagnosticLogStore.record("Voice", "Auto re-listening for next command")
+                    startVoiceCommandInternal()
+                }
+            }
         }
     }
 

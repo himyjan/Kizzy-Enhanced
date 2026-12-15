@@ -11,7 +11,9 @@
 
 package com.himyjan.kizzy.feature_home
 
+import com.himyjan.kizzy.feature_home.feature_home.VoiceAssistantFab
 import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcHomeCardHost
+import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcViewModel
 
 import android.app.Activity
 import android.app.StatusBarManager
@@ -995,6 +997,25 @@ fun Home(
                 )
             }
         }
+    }
+
+    // ┌─────────────────────────────────────────────────────────────────────┐
+    // │ Floating Voice Assistant Button (FAB) — hands-free entry point      │
+    // │ Always visible at bottom-right so users can start a voice turn      │
+    // │ from anywhere on the Home screen with a single tap.                 │
+    // └─────────────────────────────────────────────────────────────────────┘
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomEnd,
+    ) {
+        VoiceAssistantFab(
+            onVoiceTriggered = {
+                navigateTo(AppRoute.Assistant)
+            },
+            modifier = Modifier
+                .padding(16.dp)
+                .padding(bottom = 32.dp), // Avoid system navigation bar
+        )
     }
 }
 
