@@ -127,7 +127,7 @@ assistants holding `android.permission.EXECUTE_APP_FUNCTIONS` discover and
 execute an AppFunction. However, for functions intended exclusively for your
 app's internal agent (for example, querying private local databases, modifying
 user preferences, or invoking transactional APIs), restrict caller access
-using `ACCESS_LEVEL_SELF`:
+using `ACCESS_LEVEL_SYSTEM`:
 
     import androidx.appfunctions.AppFunctionAccessLevel
     import androidx.appfunctions.AppFunctionDeclaration
@@ -143,7 +143,7 @@ using `ACCESS_LEVEL_SELF`:
         @OptIn(ExperimentalAppFunctionsApi::class)
         @AppFunctionDeclaration(isDescribedByKDoc = true)
         @AppFunctionAccessLevel(
-            level = AppFunctionMetadata.ACCESS_LEVEL_SELF,
+            level = AppFunctionMetadata.ACCESS_LEVEL_SYSTEM,
             isCompatEnforcementEnabled = true,
         )
         fun update_preference(
@@ -159,7 +159,7 @@ using `ACCESS_LEVEL_SELF`:
 
 | Access level | Constant | Scope and permissions |
 |---|---|---|
-| **Self Only** | `AppFunctionMetadata.ACCESS_LEVEL_SELF` (`100`) | Restricted strictly to the host app itself. External assistants, system surfaces, and other apps cannot discover or invoke the function over IPC. |
+| **Self Only** | `AppFunctionMetadata.ACCESS_LEVEL_SYSTEM` (`100`) | Restricted strictly to the host app itself. External assistants, system surfaces, and other apps cannot discover or invoke the function over IPC. |
 | **System** | `AppFunctionMetadata.ACCESS_LEVEL_SYSTEM` (`200`) | Restricted to privileged system callers holding `android.Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM` (for example, Launcher, Recents) and self. |
 | **App Trusted** | `AppFunctionMetadata.ACCESS_LEVEL_APP_TRUSTED` | Restricted to explicit agent package names declared in your application's manifest. |
 | **Android Trusted (Default)** | `AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED` (`300`) | Open to platform-certified on-device assistants holding `EXECUTE_APP_FUNCTIONS`, system callers, and self. |
@@ -169,7 +169,7 @@ using `ACCESS_LEVEL_SELF`:
 > directly to your app's `AppFunctionService`, completely bypassing any
 > in-process `HitlConfirmationTool` wrappers. To require sensitive operations
 > to run through your confirmation UI, restrict the AppFunction to
-> `ACCESS_LEVEL_SELF` so that only your in-app agent invokes it.
+> `ACCESS_LEVEL_SYSTEM` so that only your in-app agent invokes it.
 
 *** ** * ** ***
 

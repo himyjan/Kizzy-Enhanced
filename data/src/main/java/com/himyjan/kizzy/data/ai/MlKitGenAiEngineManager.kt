@@ -66,6 +66,7 @@ class GenAiFallbackException(
  * on non-AICore devices (e.g., Galaxy Tab S9 FE) or GitHub builds without Play Services.
  */
 @Singleton
+@OptIn(ExperimentalGenAiApi::class)
 @Suppress("OPT_IN_USAGE_ERROR")
 class MlKitGenAiEngineManager @Inject constructor(
     @ApplicationContext private val context: Context,

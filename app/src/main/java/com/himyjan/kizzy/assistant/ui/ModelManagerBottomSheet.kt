@@ -36,7 +36,8 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,7 +71,7 @@ fun ModelManagerBottomSheet(
 ) {
     if (!state.isSheetOpen) return
 
-    val sheetState = rememberBottomSheetState(initialValue = androidx.compose.material3.SheetValue.Expanded)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     FrostedModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -123,7 +124,7 @@ fun ModelManagerBottomSheet(
             // Model list
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             ) {
                 items(state.models, key = { it.spec.id }) { item ->
                     ManagedModelCard(
@@ -155,13 +156,13 @@ fun ModelManagerBottomSheet(
                         onClick = {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://play.google.com/store/apps/details?id=com.google.ai.edge.gallery&hl=zh-tw"),
+                                Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.aicore&hl=en"),
                             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             context.startActivity(intent)
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Google AI Edge Gallery (ML / GenAI)")
+                        Text("Android AICore (ML / GenAI)")
                     }
                 }
             }
