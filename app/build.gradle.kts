@@ -4,6 +4,7 @@ plugins {
     id("kizzy.android.application")
     id("kizzy.android.application.compose")
     id("kizzy.android.hilt")
+    alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.baselineprofile)
 }
 
@@ -187,6 +188,8 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
@@ -224,6 +227,22 @@ dependencies {
 
     // Jetpack WindowManager - foldable posture detection
     implementation(libs.window)
+
+    // LiteRT-LM (Gemma 4 E2B on-device model + ToolSet voice commands)
+    implementation(libs.litertlm.android)
+
+    // Android AppFunctions (needed by KizzyRpcController which references @AppFunctionSerializable)
+    implementation(libs.appfunctions)
+
+    // OkHttp client (used directly by OkHttpResumableDownloader for byte-range resumes)
+    implementation(libs.ktor.client.okhttp.android)
+
+    // Test dependencies for assistant download + voice pipeline
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Force no-op SLF4J binding on JVM tests (slf4j-android cannot initialize off-device).
+    testImplementation(libs.slf4j.nop)
 }
 
 configurations {

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -34,6 +35,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.himyjan.kizzy.domain.model.toVersion
+import com.himyjan.kizzy.assistant.ui.AssistantScreen
+import com.himyjan.kizzy.assistant.checkLocalAiEligibility
 import com.himyjan.kizzy.navigation.AppRoute
 import com.himyjan.kizzy.navigation.ResultEventBus
 import com.himyjan.kizzy.preference.Prefs
@@ -104,6 +107,7 @@ internal fun Kizzy(
     onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
 ) {
     MaterialTheme {
+        val appContext = LocalContext.current.applicationContext
         // ┌─────────────────────────────────────────────────────────────────┐
         // │ Back stack — explicit state, single source of truth             │
         // └─────────────────────────────────────────────────────────────────┘
@@ -298,6 +302,12 @@ internal fun Kizzy(
                             ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
                             ?: false
 
+                    // Compute local-AI eligibility once per Home entry composition to gate the
+                    // lightweight Voice-to-RPC card. Heavy model/permission UI stays in AssistantScreen.
+                    val voiceRpcEligible = remember(appContext) {
+                        checkLocalAiEligibility(appContext).isSupported
+                    }
+
                     // Auto-check for update only once when this entry composes
                     // (app start or when auto-check setting changes). Not on
                     // every navigation back to Home — users tap "Check for
@@ -370,10 +380,18 @@ internal fun Kizzy(
                         navigateToRpcSettings = { navigateTo(AppRoute.RpcSettings) },
                         navigateToLogsScreen = { navigateTo(AppRoute.LogsScreen) },
                         navigateTo = { route -> navigateTo(route) },
+                        voiceRpcEligible = voiceRpcEligible,
                         hasUsageAccess = usageAccessStatus,
                         hasNotificationAccess = notificationListenerAccess,
                         enableUsageAccess = enableUsageAccess,
                     )
+                }
+
+                // ┌─────────────────────────────────────────────────────────┐
+                // │ Feature: Local AI Assistant (voice-to-RPC + models)     │
+                // └─────────────────────────────────────────────────────────┘
+                entry<AppRoute.Assistant> {
+                    AssistantScreen()
                 }
 
                 // ┌─────────────────────────────────────────────────────────┐

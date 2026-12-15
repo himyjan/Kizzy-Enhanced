@@ -1,0 +1,335 @@
+/*
+ *
+ * ******************************************************************
+ * *  *  * ModelManagerBottomSheet.kt is part of Kizzy Enhanced
+ * *  *  * and can not be copied and/or distributed without the express
+ * *  *  * permission of the Kizzy Enhanced maintainers.
+ * * ******************************************************************
+ *
+ */
+
+package com.himyjan.kizzy.assistant.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.himyjan.kizzy.assistant.model.GemmaModelSpec
+import com.himyjan.kizzy.assistant.model.ModelInstallStatus
+import com.himyjan.kizzy.assistant.model.ModelItemUiState
+import com.himyjan.kizzy.assistant.model.ModelManagerUiState
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModelManagerBottomSheet(
+    state: ModelManagerUiState,
+    onDismiss: () -> Unit,
+    onInstallOrResume: (GemmaModelSpec) -> Unit,
+    onPause: () -> Unit,
+    onUpdate: (GemmaModelSpec) -> Unit,
+    onSelectActive: (GemmaModelSpec) -> Unit,
+    onRequestUninstall: (GemmaModelSpec) -> Unit,
+    onConfirmUninstall: (GemmaModelSpec) -> Unit,
+    onCancelUninstall: () -> Unit,
+    onPickModelFile: () -> Unit = {},
+    onPickCustomFolder: () -> Unit = {},
+) {
+    if (!state.isSheetOpen) return
+
+    val sheetState = rememberBottomSheetState(initialValue = androidx.compose.material3.SheetValue.Expanded)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            // Header row: title + free storage indicator
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Local AI Model Manager",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "Free: ${formatGb(state.availableStorageBytes)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // Eligibility banner
+            if (!state.isEligible) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "\u26A0 ${state.eligibilitySummary}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+
+            state.bannerMessage?.let { msg ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Model list
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                items(state.models, key = { it.spec.id }) { item ->
+                    ManagedModelCard(
+                        item = item,
+                        onInstallOrResume = { onInstallOrResume(item.spec) },
+                        onPause = onPause,
+                        onUpdate = { onUpdate(item.spec) },
+                        onSelectActive = { onSelectActive(item.spec) },
+                        onRequestUninstall = { onRequestUninstall(item.spec) },
+                    )
+                }
+
+                // Import / custom-folder actions (SAF). Heavy file I/O stays in helper/VM.
+                item(key = "storage_actions") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(onClick = onPickModelFile, modifier = Modifier.weight(1f)) {
+                            Text("Import .litertlm file")
+                        }
+                        OutlinedButton(onClick = onPickCustomFolder, modifier = Modifier.weight(1f)) {
+                            Text("Choose folder")
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+
+    // Pending uninstall confirmation dialog
+    state.pendingUninstallModel?.let { target ->
+        AlertDialog(
+            onDismissRequest = onCancelUninstall,
+            title = { Text("Uninstall ${target.displayName}?") },
+            text = {
+                Text(
+                    "This removes ${formatGb(target.expectedBytes)} from local storage. " +
+                            "You can re-download it anytime.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onConfirmUninstall(target) }) {
+                    Text("Uninstall", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelUninstall) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ManagedModelCard(
+    item: ModelItemUiState,
+    onInstallOrResume: () -> Unit,
+    onPause: () -> Unit,
+    onUpdate: () -> Unit,
+    onSelectActive: () -> Unit,
+    onRequestUninstall: () -> Unit,
+) {
+    val isUsable = item.status == ModelInstallStatus.INSTALLED ||
+        item.status == ModelInstallStatus.UPDATE_AVAILABLE
+
+    val border = if (item.isActive) {
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        CardDefaults.outlinedCardBorder()
+    }
+
+    OutlinedCard(
+        border = border,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // Row 1: radio + name + active chip
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                RadioButton(
+                    selected = item.isActive,
+                    onClick = onSelectActive,
+                    enabled = isUsable && !item.isActive,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.spec.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text =
+                            "${item.spec.versionTag} · ${formatGb(item.spec.expectedBytes)} · " +
+                                "${item.spec.minRamGb} GB+ RAM · ${item.spec.summary}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (item.isActive) {
+                    AssistChip(
+                        onClick = {},
+                        label = { Text("Active") },
+                    )
+                }
+            }
+
+            // Description
+            Text(
+                text = item.spec.summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, top = 4.dp),
+            )
+
+            // Progress bar for downloading/paused states
+            if (item.status == ModelInstallStatus.DOWNLOADING ||
+                item.status == ModelInstallStatus.PAUSED
+            ) {
+                val progress = if (item.totalBytes > 0L) {
+                    (item.downloadedBytes.toFloat() / item.totalBytes.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text =
+                        "${formatGb(item.downloadedBytes)} / ${formatGb(item.totalBytes)} " +
+                                "(${ (progress * 100).toInt() }%)",
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // Action buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (item.status) {
+                    ModelInstallStatus.NOT_INSTALLED, ModelInstallStatus.ERROR -> {
+                        Button(onClick = onInstallOrResume) {
+                            Text("Install")
+                        }
+                    }
+
+                    ModelInstallStatus.DOWNLOADING -> {
+                        OutlinedButton(onClick = onPause) {
+                            Text("Pause")
+                        }
+                    }
+
+                    ModelInstallStatus.PAUSED -> {
+                        FilledTonalButton(onClick = onInstallOrResume) {
+                            Text("Resume")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = onRequestUninstall) {
+                            Text("Delete", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+
+                    ModelInstallStatus.VERIFYING -> {
+                        Text("Verifying SHA-256...", style = MaterialTheme.typography.labelMedium)
+                    }
+
+                    ModelInstallStatus.UPDATE_AVAILABLE -> {
+                        FilledTonalButton(onClick = onUpdate) {
+                            Text("Update")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = onRequestUninstall) {
+                            Text("Uninstall", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+
+                    ModelInstallStatus.INSTALLED -> {
+                        if (!item.isActive) {
+                            OutlinedButton(onClick = onSelectActive) {
+                                Text("Use Model")
+                            }
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        TextButton(onClick = onRequestUninstall) {
+                            Text("Uninstall", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatGb(bytes: Long): String =
+    String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))

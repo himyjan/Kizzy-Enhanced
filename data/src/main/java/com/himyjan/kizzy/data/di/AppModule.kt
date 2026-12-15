@@ -2,6 +2,9 @@ package com.himyjan.kizzy.data.di
 
 import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.data.get_current_data.media.SoundCloudArtworkResolver
+import com.himyjan.kizzy.data.rpc.KizzyAssistantFunctions
+import com.himyjan.kizzy.data.rpc.KizzyRpcController
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.remote.Base
 import com.himyjan.kizzy.data.remote.Discord
 import com.himyjan.kizzy.data.remote.GamesApi
@@ -143,6 +146,18 @@ object AppModule {
         httpClient: HttpClient,
         logger: Logger,
     ): SoundCloudArtworkResolver = SoundCloudArtworkResolver(httpClient, logger)
+
+    @Provides
+    @Singleton
+    fun provideKizzyRpcController(
+        multiRpc: MultiRpcManager,
+    ): KizzyRpcController = KizzyRpcController(multiRpc)
+
+    @Provides
+    @Singleton
+    fun provideKizzyAssistantFunctions(
+        rpcController: KizzyRpcController,
+    ): KizzyAssistantFunctions = KizzyAssistantFunctions(rpcController)
 }
 
 @Module

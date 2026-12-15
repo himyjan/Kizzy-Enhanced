@@ -70,6 +70,8 @@ dependencies {
     implementation(projects.common.resources)
     implementation(projects.gateway)
     implementation(projects.discordIpc)
+    // Android AppFunctions for system Gemini / on-device agent tool declarations (KDoc-described)
+    implementation(libs.appfunctions)
     testImplementation(libs.junit)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.ktor.client.content.negotiation)
