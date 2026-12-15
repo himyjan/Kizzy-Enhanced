@@ -36,10 +36,10 @@ fun ClipboardTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
+    modifier: Modifier = Modifier,
     errorMessage: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val clipboardManager = remember(context) {

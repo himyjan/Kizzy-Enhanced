@@ -55,13 +55,13 @@ object CustomFontStore {
             // Keep only the active custom font file.
             fontsDir.listFiles()?.forEach { existing ->
                 if (existing.absolutePath != candidate.absolutePath && isOwnedByFontDir(fontsDir, existing)) {
-                    runCatching { existing.delete() }.getOrDefault(false)
+                    if (runCatching { existing.delete() }.getOrDefault(false)) Unit
                 }
             }
             tempFile = null
             candidate.absolutePath
         } catch (_: Exception) {
-            tempFile?.let { runCatching { it.delete() }.getOrDefault(false) }
+            tempFile?.let { if (runCatching { it.delete() }.getOrDefault(false)) Unit }
             null
         }
     }
@@ -72,7 +72,7 @@ object CustomFontStore {
         val fontsDir = File(context.filesDir, FONTS_DIR_NAME)
         val file = File(path)
         if (isOwnedByFontDir(fontsDir, file)) {
-            runCatching { file.delete() }.getOrDefault(false)
+            if (runCatching { file.delete() }.getOrDefault(false)) Unit
         }
     }
 
@@ -93,12 +93,7 @@ object CustomFontStore {
     }
 
     private fun createPlatformTypeface(file: File): Typeface? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Typeface.Builder(file).build()
-        } else {
-            @Suppress("DEPRECATION")
-            Typeface.createFromFile(file)
-        }
+        Typeface.Builder(file).build()
     }.getOrNull()
 
     private fun resolveFontExtension(context: Context, uri: Uri): String? {

@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
         // Enables edge-to-edge rendering automatically for API 35+ and gracefully for older versions.
         // Content padding is handled inside setContent via Modifier.padding(WindowInsets.safeDrawing)
         // so that system bars (status bar / navigation bar) do not overlap interactive UI.
+        @Suppress("DEPRECATION")
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         usageAccessStatus = mutableStateOf(false)

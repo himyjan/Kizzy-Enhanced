@@ -45,6 +45,7 @@ import com.himyjan.kizzy.ui.frosted.LocalFrostedGlassSpec
 fun FrostedModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    @Suppress("DEPRECATION")
     sheetState: SheetState = rememberModalBottomSheetState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {

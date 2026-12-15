@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -202,7 +204,7 @@ fun ColorWheelPie(selectedColor: Color, onColorChanged: (Color) -> Unit, modifie
     val horseshoeBitmap: ImageBitmap? by produceState<ImageBitmap?>(initialValue = null, activeSpace, quantizedLum) {
         value = withContext(Dispatchers.Default) {
             val res = HORSESHOE_BITMAP_RES
-            val bmp = Bitmap.createBitmap(res, res, Bitmap.Config.ARGB_8888)
+            val bmp = androidx.core.graphics.createBitmap(res, res, Bitmap.Config.ARGB_8888)
             val pixels = IntArray(res * res)
             for (py in 0 until res) {
                 for (px in 0 until res) {
@@ -260,7 +262,11 @@ fun ColorWheelPie(selectedColor: Color, onColorChanged: (Color) -> Unit, modifie
         }
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(text = "Luminance (${(luminance * 100).toInt()}%) · x=${"%.3f".format(chromX)} y=${"%.3f".format(chromY)}", style = MaterialTheme.typography.labelLarge)
-            Slider(value = luminance, onValueChange = { nextLum -> luminance = nextLum; emitInSpace(activeSpace, chromX, chromY, nextLum) }, valueRange = MIN_LUMINANCE..MAX_LUMINANCE)
+            @OptIn(ExperimentalMaterial3Api::class)
+            val lumSlider = rememberSliderState(luminance, 0, MIN_LUMINANCE..MAX_LUMINANCE)
+            androidx.compose.runtime.LaunchedEffect(luminance) { lumSlider.value = luminance }
+            @OptIn(ExperimentalMaterial3Api::class)
+            Slider(state = lumSlider, onValueChange = { nextLum -> lumSlider.value = nextLum; luminance = nextLum; emitInSpace(activeSpace, chromX, chromY, nextLum) })
         }
     }
 }

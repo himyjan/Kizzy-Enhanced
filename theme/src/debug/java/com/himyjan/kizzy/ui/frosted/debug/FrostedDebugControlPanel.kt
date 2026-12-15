@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +44,7 @@ fun FrostedDebugControlPanel(
 ) {
     val frostedEnabled = LocalFrostedGlassEnabled.current
     val baseSpec = LocalFrostedGlassSpec.current
+    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
 
     FrostedSurface(
@@ -121,6 +124,10 @@ private fun DebugSliderRow(
                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
             )
         }
-        Slider(value = value, onValueChange = onValueChange, valueRange = valueRange)
+        @OptIn(ExperimentalMaterial3Api::class)
+        val dbgSlider = rememberSliderState(value, 0, valueRange)
+        androidx.compose.runtime.LaunchedEffect(value, valueRange) { dbgSlider.value = value }
+        @OptIn(ExperimentalMaterial3Api::class)
+        Slider(state = dbgSlider, onValueChange = { dbgSlider.value = it; onValueChange(it) })
     }
 }

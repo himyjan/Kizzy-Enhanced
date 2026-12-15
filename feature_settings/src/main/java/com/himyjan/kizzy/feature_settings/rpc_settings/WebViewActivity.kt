@@ -88,6 +88,7 @@ class WebViewActivity : ComponentActivity() {
         )
 
         webView.webViewClient = object : WebViewClient() {
+            @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                 val uri = url.toUri()
                 if (uri.scheme == "kizzy" && uri.host == "oauth2" && uri.path == "/callback") {
@@ -99,6 +100,7 @@ class WebViewActivity : ComponentActivity() {
                 return false
             }
 
+            @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             override fun onReceivedError(
                 view: WebView,
                 errorCode: Int,
@@ -267,6 +269,7 @@ suspend fun clearWebViewSessionState(webView: WebView? = null) {
  * Configures a WebView instance for non-persistent login sessions while retaining DOM storage
  * needed by web login SPAs.
  */
+@Suppress("DEPRECATION")
 fun WebView.configureEphemeralLoginSettings() {
     settings.apply {
         javaScriptEnabled = true

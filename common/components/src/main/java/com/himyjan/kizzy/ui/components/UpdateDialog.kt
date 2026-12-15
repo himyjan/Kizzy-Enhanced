@@ -18,6 +18,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Environment
 import androidx.compose.animation.core.LinearEasing
@@ -77,7 +78,7 @@ import kotlin.math.sin
 fun Long.formatSize(): String =
     (this / 1024f / 1024f)
         .takeIf { it > 0f }
-        ?.run { " ${String.format("%.2f", this)} MB" } ?: ""
+        ?.run { " ${String.format(java.util.Locale.getDefault(), "%.2f", this)} MB" } ?: ""
 
 private enum class DownloadState { IDLE, DOWNLOADING, DONE, ERROR }
 
@@ -101,8 +102,8 @@ enum class UpdateMethod {
  */
 @Composable
 fun WavyProgressIndicator(
-    progress: Float = -1f,          // -1 = indeterminate
     modifier: Modifier = Modifier,
+    progress: Float = -1f,          // -1 = indeterminate
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     strokeWidth: Dp = 4.dp,
@@ -203,7 +204,7 @@ fun UpdateDialog(
     var showDownloadDialog by remember { mutableStateOf(false) }
 
     fun openUpgradePage(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     }
 
     if (showDownloadDialog && apkUrl != null) {
@@ -358,7 +359,7 @@ private fun DownloadProgressDialog(apkUrl: String, onDismiss: () -> Unit) {
             context.registerReceiver(receiver, filter)
         }
 
-        val request = DownloadManager.Request(Uri.parse(apkUrl))
+        val request = DownloadManager.Request(apkUrl.toUri())
             .setTitle("Kizzy Enhanced")
             .setDescription(resources.getString(R.string.update))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
@@ -456,16 +457,14 @@ fun UpdateDialogPreview() {
 }
 
 private fun launchInstaller(context: Context, downloadId: Long, dm: DownloadManager) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        if (!context.packageManager.canRequestPackageInstalls()) {
-            context.startActivity(
-                Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                },
-            )
-            return
-        }
+    if (!context.packageManager.canRequestPackageInstalls()) {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = "package:${context.packageName}".toUri()
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+        return
     }
 
     // App-scoped storage: cacheDir/ota_updates is private to this app, no storage permission needed.
@@ -475,18 +474,14 @@ private fun launchInstaller(context: Context, downloadId: Long, dm: DownloadMana
         "ota_updates/kizzy-enhanced-update.apk",
     )
 
-    val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        try {
-            androidx.core.content.FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file,
-            )
-        } catch (_: Exception) {
-            dm.getUriForDownloadedFile(downloadId) ?: return
-        }
-    } else {
-        Uri.fromFile(file)
+    val uri: Uri = try {
+        androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file,
+        )
+    } catch (_: Exception) {
+        dm.getUriForDownloadedFile(downloadId) ?: return
     }
 
     try {

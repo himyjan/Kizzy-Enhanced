@@ -98,7 +98,7 @@ class HybridAssistantRouterImpl @Inject constructor(
         }
 
         if (speechError != null) {
-            emit(VoiceRpcTurnState.Failed(speechError!!))
+            emit(VoiceRpcTurnState.Failed(speechError))
             return@flow
         }
 
@@ -165,7 +165,6 @@ class HybridAssistantRouterImpl @Inject constructor(
                             if (event.isPartial) onPartialText(reply.toString())
                         }
                         is AgentEvent.FunctionResponse -> Unit
-                        else -> Unit
                     }
                 }
                 diagnosticLogStore.record("MLKit", "AgentRunner completed: ${reply.toString().trim()}")

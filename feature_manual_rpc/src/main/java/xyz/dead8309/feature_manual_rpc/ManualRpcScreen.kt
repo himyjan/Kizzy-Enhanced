@@ -269,25 +269,6 @@ fun ManualRpcScreen(
                     Subtitle(text = stringResource(R.string.general_settings))
                 }
 
-                item {
-                    PreferenceSwitch(
-                        title = stringResource(R.string.enable_app_detection_rpc),
-                        description = stringResource(R.string.manual_rpc_detect_apps),
-                        isChecked = state.isAppsRpcPartEnabled,
-                        onClick = {
-                            onEvent(UiEvent.ToggleAppsRpcPart(!state.isAppsRpcPartEnabled))
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_apps),
-                                modifier = Modifier
-                                    .padding(start = 8.dp, end = 16.dp)
-                                    .size(24.dp),
-                                contentDescription = null
-                            )
-                        },
-                    )
-                }
 
                 item {
                     PreferenceSwitch(
@@ -414,17 +395,6 @@ fun ManualRpcScreen(
                     )
                 }
 
-                item {
-                    PreferenceSwitch(
-                        title = stringResource(R.string.media_rpc_use_apps_rpc),
-                        description = stringResource(R.string.media_rpc_use_apps_rpc_desc),
-                        icon = ImageVector.vectorResource(R.drawable.ic_gamepad),
-                        isChecked = state.isAppsRpcPartEnabled,
-                        onClick = {
-                            onEvent(UiEvent.ToggleAppsRpcPart(!state.isAppsRpcPartEnabled))
-                        },
-                    )
-                }
 
                 item {
                     PreferenceSwitch(
@@ -1126,7 +1096,6 @@ fun ManualRpcScreen(
 private fun sampleManualRpcUiState(): UiState = UiState(
     isLoading = false,
     error = null,
-    isAppsRpcPartEnabled = true,
     isMediaRpcPartEnabled = true,
     templateName = "Media Playback",
     templateDetails = "Playing Spotify",

@@ -139,7 +139,6 @@ object AssistantActionValidator {
             val id = when (action) {
                 is AssistantAction.ProfileDelete -> action.id
                 is AssistantAction.ProfileClone -> action.sourceId
-                else -> ""
             }
             if (!SAFE_ID.matches(id)) {
                 AssistantActionValidationResult.Invalid("Invalid profile id.")
