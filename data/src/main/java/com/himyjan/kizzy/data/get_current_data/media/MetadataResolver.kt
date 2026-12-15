@@ -166,8 +166,8 @@ class MetadataResolver @Inject constructor(
             "music.163.com", "y.qq.com", "streetvoice.com",
             "kkbox.com", "music.line.me", "music-tw.line.me", "joox.com",
             "bugs.co.kr", "melon.com", "genie.co.kr", "flo-music.co.kr",
-            "vibe.naver.com", "archive.org",
-        ) // Supported media domains (38 entries)
+            "vibe.naver.com", "archive.org", "chzzk.naver.com", "sooplive.co.kr",
+        ) // Supported media domains (40 entries)
 
         private val SKIP_HOSTS = listOf(
             "blob:", "data:", "googlevideo.com", "mzstatic.com", "googleusercontent.com",
