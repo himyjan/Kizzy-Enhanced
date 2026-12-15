@@ -1589,7 +1589,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         if (isDuplicateBurst) {
             logger.d(MEDIA_RPC, "Skipping duplicate SET_ACTIVITY burst for instance=$instanceKey")
         } else if (targetRpc != null) {
-            val sent = targetRpc.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+            val sent = targetRpc.updateRPC(commonRpc, enableTimestamps, forceRefresh = false, priority = 3)
             if (sent) {
                 lastDispatchedByInstance[instanceKey] = nextSnapshot
             }
