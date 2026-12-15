@@ -17,6 +17,11 @@ android {
             matchingFallbacks.add("github")
         }
     }
+    // :domain is a pure-JVM module (no Android flavors). Tell Gradle to use its
+    // single variant when resolving :common:preference's flavored variants.
+    defaultConfig {
+        missingDimensionStrategy("distribution", "github")
+    }
 }
 
 dependencies {
