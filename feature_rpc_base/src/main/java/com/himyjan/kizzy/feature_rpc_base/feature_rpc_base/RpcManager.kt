@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.himyjan.kizzy.domain.interfaces.LogTags
+import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
@@ -335,8 +336,13 @@ class RpcManager @Inject constructor(
 
     /**
      * Restores eligible persisted RPC instances after a cold start or process recreation.
+     *
+     * When [forceRestart] is `true`, active RPC instances are started even if their
+     * backing service class is currently detected as running. This is used after
+     * switching to the local IPC transport so each service's cached RPC reference
+     * re-binds to the new local Discord WebSocket session.
      */
-    fun restoreActiveRpc() {
+    fun restoreActiveRpc(forceRestart: Boolean = false) {
         val types = restorableRpcTypes()
         val hasOAuthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotBlank()
         val validTypes = if (!hasOAuthToken) types - RpcType.DiscordOAuth2Rpc else types
@@ -354,8 +360,8 @@ class RpcManager @Inject constructor(
         val idsToRestore = synchronized(stateLock) { _activeInstances.value.toList() }
         for (id in idsToRestore) {
             val type = typeFor(id) ?: continue
-            if (type in running) continue
-            Log.d(LogTags.RPC_MANAGER, "Restoring RPC instance $id after cold start")
+            if (!forceRestart && type in running) continue
+            Log.d(LogTags.RPC_MANAGER, "Restoring RPC instance $id after cold start" + (if (forceRestart) " (forceRestart)" else ""))
             startInstanceService(id, rpcType = type)
         }
     }
@@ -826,8 +832,17 @@ class RpcManager @Inject constructor(
             stoppingRpcTypes.set(false)
         }
     }
-    fun stopAllRpcServices() {
-        Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services")
+    /**
+     * Stops all RPC backing services cleanly.
+     *
+     * When [clearPersistedActive] is `true` (default), active RPC instance/selection
+     * preferences are wiped so `restoreActiveRpc()` has nothing to restore on a full
+     * reset. When `false` (used during logout→local-IPC login transition), services
+     * stop and presence configs clear, but the user's active RPC selections are
+     * preserved so they can be re-bound to the new transport session.
+     */
+    fun stopAllRpcServices(clearPersistedActive: Boolean = true) {
+        Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services (clearPersistedActive=$clearPersistedActive)")
         suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
 
         listOfNotNull(
@@ -839,7 +854,18 @@ class RpcManager @Inject constructor(
         ).distinct().forEach(::stopServiceGracefully)
 
         clearAllPresenceConfigs()
-        applyActive(emptySet())
+
+        if (clearPersistedActive) {
+            applyActive(emptySet())
+        } else {
+            // Keep persisted RPC selections so they can be restored under the new transport.
+            // Clear only the in-memory snapshot of running instances; prefs are left intact.
+            synchronized(stateLock) {
+                _activeInstances.value = emptySet()
+                _activeRpc.value = emptySet()
+            }
+            AppUtils.invalidateRunningServicesCache()
+        }
     }
 
     /**

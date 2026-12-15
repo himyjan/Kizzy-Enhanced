@@ -1511,7 +1511,14 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
 
         val targetRpc = if (instanceKey == RPC_INSTANCE_MEDIA) {
-            kizzyRPC ?: multiRpc.session("1")
+            // kizzyRPC may reference a closed local-IPC session from a prior logout;
+            // if it is not connected, resolve a live session from MultiRpcManager.
+            if (kizzyRPC?.isRpcRunning() == true) {
+                kizzyRPC
+            } else {
+                kizzyRPC = multiRpc.session("1")
+                kizzyRPC
+            }
         } else {
             multiRpc.customSession(instanceKey) ?: return
         }
