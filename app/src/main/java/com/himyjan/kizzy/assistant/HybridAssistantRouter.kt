@@ -17,6 +17,7 @@ import com.himyjan.kizzy.assistant.service.LiteRtEngineManager
 import com.himyjan.kizzy.data.ai.MlKitGenAiEngineManager
 import com.himyjan.kizzy.data.ai.MlKitSpeechEvent
 import com.himyjan.kizzy.data.ai.MlKitSpeechTranscriber
+import com.himyjan.kizzy.domain.rpc.DiagnosticLogStore
 import com.himyjan.kizzy.domain.rpc.GenAiFallbackException
 import com.himyjan.kizzy.domain.rpc.HybridAssistantRouter
 import com.himyjan.kizzy.domain.rpc.VoiceRpcTurnState
@@ -35,12 +36,14 @@ import javax.inject.Singleton
  * @property speechTranscriber On-device speech recognizer flow provider.
  * @property mlKitManager Manager for ML Kit GenAI Gemini Nano + AppFunctions agent turns.
  * @property liteRtManager Fallback LiteRT-LM engine manager for offline/non-AICore devices.
+ * @property diagnosticLogStore Bounded diagnostic log store for backend selection events.
  */
 @Singleton
 class HybridAssistantRouterImpl @Inject constructor(
     private val speechTranscriber: MlKitSpeechTranscriber,
     private val mlKitManager: MlKitGenAiEngineManager,
     private val liteRtManager: LiteRtEngineManager,
+    private val diagnosticLogStore: DiagnosticLogStore,
 ) : HybridAssistantRouter {
 
     companion object {
@@ -55,14 +58,17 @@ class HybridAssistantRouterImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Speech model readiness check failed", e)
+            diagnosticLogStore.record("Voice", "Speech model readiness check failed: ${e.message}")
             false
         }
 
         if (!speechModelReady) {
+            diagnosticLogStore.record("Voice", "On-device speech recognition unavailable")
             emit(VoiceRpcTurnState.Failed("On-device speech recognition unavailable"))
             return@flow
         }
 
+        diagnosticLogStore.record("Voice", "On-device speech recognition ready")
         emit(VoiceRpcTurnState.Listening)
 
         var latestPartial = ""
@@ -73,6 +79,7 @@ class HybridAssistantRouterImpl @Inject constructor(
             when (event) {
                 is MlKitSpeechEvent.Downloading -> {
                     emit(VoiceRpcTurnState.DownloadingModel(event.bytesDownloaded))
+                    diagnosticLogStore.record("Voice", "Speech model downloading: ${event.bytesDownloaded} bytes")
                 }
                 is MlKitSpeechEvent.Partial -> {
                     latestPartial = event.text
@@ -81,9 +88,11 @@ class HybridAssistantRouterImpl @Inject constructor(
                 is MlKitSpeechEvent.Final -> {
                     finalTranscript = event.text
                     emit(VoiceRpcTurnState.Transcribing(event.text))
+                    diagnosticLogStore.record("Voice", "Final transcript: ${event.text}")
                 }
                 is MlKitSpeechEvent.Failed -> {
                     speechError = event.reason
+                    diagnosticLogStore.record("Voice", "Speech recognition failed: ${event.reason}")
                 }
             }
         }
@@ -145,6 +154,7 @@ class HybridAssistantRouterImpl @Inject constructor(
         onToolExecuting: (String) -> Unit,
     ): kotlin.Result<String> {
         if (mlKitManager.ensureModelAvailable()) {
+            diagnosticLogStore.record("MLKit", "Gemini Nano available, executing via AgentRunner")
             try {
                 val reply = StringBuilder()
                 mlKitManager.runCommand(prompt).collect { event ->
@@ -158,8 +168,13 @@ class HybridAssistantRouterImpl @Inject constructor(
                         else -> Unit
                     }
                 }
+                diagnosticLogStore.record("MLKit", "AgentRunner completed: ${reply.toString().trim()}")
                 return kotlin.Result.success(reply.toString().trim())
             } catch (fallbackException: GenAiFallbackException) {
+                diagnosticLogStore.record(
+                    "MLKit",
+                    "Gemini Nano failed (${fallbackException.cause}), falling back to LiteRT-LM",
+                )
                 Log.w(
                     TAG,
                     "ML Kit GenAI failed (${fallbackException.cause}); falling back to LiteRT-LM.",
@@ -167,10 +182,12 @@ class HybridAssistantRouterImpl @Inject constructor(
                 )
                 return runLiteRtFallback(prompt, onPartialText)
             } catch (throwable: Throwable) {
+                diagnosticLogStore.record("MLKit", "Gemini Nano error: ${throwable.message}")
                 return kotlin.Result.failure(throwable)
             }
         }
 
+        diagnosticLogStore.record("LiteRT", "ML Kit GenAI not available; routing to LiteRT-LM")
         Log.d(TAG, "ML Kit GenAI not ready; routing directly to LiteRT-LM.")
         return runLiteRtFallback(prompt, onPartialText)
     }

@@ -18,6 +18,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -32,6 +33,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -153,9 +155,13 @@ class ModelDownloadWorker @AssistedInject constructor(
                 }
 
                 is DownloadState.Error -> {
-                    finalResult = Result.failure(
-                        workDataOf(KEY_ERROR_MESSAGE to state.message)
-                    )
+                    finalResult = if (isTransientErrorMessage(state.message) && runAttemptCount < MAX_WORK_RETRY_ATTEMPTS) {
+                        Result.retry()
+                    } else {
+                        Result.failure(
+                            workDataOf(KEY_ERROR_MESSAGE to state.message)
+                        )
+                    }
                 }
             }
         }
@@ -257,7 +263,24 @@ class ModelDownloadWorker @AssistedInject constructor(
 
         private const val CHANNEL_ID = "kizzy_model_download_channel"
         private const val NOTIFICATION_ID = 4021
+    internal fun isTransientErrorMessage(message: String): Boolean {
+        val lower = message.lowercase(Locale.US)
+        return "transient http" in lower ||
+            "http 408" in lower ||
+            "http 429" in lower ||
+            Regex("""http 5\d\d""").containsMatchIn(lower) ||
+            "ioexception" in lower ||
+            "sockettimeout" in lower ||
+            "connectexception" in lower ||
+            "unknownhostexception" in lower ||
+            "ssl" in lower ||
+            "timed out" in lower ||
+            "connection reset" in lower ||
+            "unexpected end of stream" in lower
+    }
+
         private const val PROGRESS_THROTTLE_MS = 350L
+        internal const val MAX_WORK_RETRY_ATTEMPTS = 5
     }
 }
 
@@ -288,6 +311,9 @@ fun WorkManager.enqueueGemmaModelDownload(
     val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
         .setConstraints(constraints)
         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        // Retry failed downloads with exponential backoff (1s → 4s → 9s …) so transient
+        // network blips during a multi-GB transfer don't require manual re-tap.
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.SECONDS)
         .setInputData(
             workDataOf(
                 ModelDownloadWorker.KEY_DOWNLOAD_URL to url,

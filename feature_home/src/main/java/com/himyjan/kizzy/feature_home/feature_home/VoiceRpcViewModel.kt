@@ -16,6 +16,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.himyjan.kizzy.domain.rpc.DiagnosticLogStore
 import com.himyjan.kizzy.domain.rpc.HybridAssistantRouter
 import com.himyjan.kizzy.domain.rpc.VoiceRpcTurnState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,12 +44,16 @@ data class VoiceRpcUiState(
  * Coordinates runtime `RECORD_AUDIO` permission state, single-turn voice RPC
  * execution via [HybridAssistantRouter.executeVoiceCommand], and non-overlapping
  * spoken confirmations via [VoiceConfirmationSpeaker].
+ *
+ * All voice turn state transitions are recorded to [DiagnosticLogStore] for
+ * read-only observability on the diagnostic log page.
  */
 @HiltViewModel
 class VoiceRpcViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val hybridAssistantRouter: HybridAssistantRouter,
     private val confirmationSpeaker: VoiceConfirmationSpeaker,
+    private val diagnosticLogStore: DiagnosticLogStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -89,6 +94,8 @@ class VoiceRpcViewModel @Inject constructor(
         // Cancel active speech synthesis first so TTS and microphone never overlap
         confirmationSpeaker.stopSpeaking()
 
+        diagnosticLogStore.record("Voice", "Voice RPC triggered by user")
+
         if (voiceJob?.isActive == true) {
             stopVoiceListening()
             return
@@ -117,7 +124,10 @@ class VoiceRpcViewModel @Inject constructor(
             )
         }
         if (isGranted) {
+            diagnosticLogStore.record("Voice", "RECORD_AUDIO permission granted")
             startVoiceCommandInternal()
+        } else {
+            diagnosticLogStore.record("Voice", "RECORD_AUDIO permission denied")
         }
     }
 
@@ -131,6 +141,7 @@ class VoiceRpcViewModel @Inject constructor(
         confirmationJob?.cancel()
         confirmationJob = null
         confirmationSpeaker.stopSpeaking()
+        diagnosticLogStore.record("Voice", "Voice listening stopped by user")
         _uiState.update {
             it.copy(
                 voiceRpcEnabled = false,
@@ -164,11 +175,34 @@ class VoiceRpcViewModel @Inject constructor(
                     )
                 }
 
-                if (state is VoiceRpcTurnState.Completed) {
-                    val spokenMessage = state.reply.trim().ifEmpty {
-                        "Updated RPC from ${state.transcript}"
+                when (state) {
+                    is VoiceRpcTurnState.Listening ->
+                        diagnosticLogStore.record("Voice", "Listening for voice command")
+                    is VoiceRpcTurnState.Transcribing ->
+                        diagnosticLogStore.record("Voice", "Transcribing: ${state.partialText}")
+                    is VoiceRpcTurnState.ExecutingTool ->
+                        diagnosticLogStore.record("Voice", "Executing tool: ${state.toolName}")
+                    is VoiceRpcTurnState.StreamingResponse ->
+                        diagnosticLogStore.record("Voice", "Streaming response: ${state.partialReply}")
+                    is VoiceRpcTurnState.Completed -> {
+                        diagnosticLogStore.record(
+                            "Voice",
+                            "Command completed: ${state.transcript} -> ${state.reply}",
+                        )
+                        val spokenMessage = state.reply.trim().ifEmpty {
+                            "Updated RPC from ${state.transcript}"
+                        }
+                        speakConfirmationNonOverlapping(spokenMessage)
                     }
-                    speakConfirmationNonOverlapping(spokenMessage)
+                    is VoiceRpcTurnState.Failed -> {
+                        diagnosticLogStore.record("Voice", "Command failed: ${state.reason}")
+                    }
+                    is VoiceRpcTurnState.DownloadingModel -> {
+                        diagnosticLogStore.record(
+                            "Voice",
+                            "Downloading model: ${state.bytesDownloaded} bytes",
+                        )
+                    }
                 }
             }
         }
