@@ -43,7 +43,7 @@ fun buildInstallerLaunchPlan(
         return@runCatching InstallerLaunchPlan.OpenUnknownSourcesSettings(settingsIntent)
     }
 
-    val authority = "${context.packageName}.provider"
+    val authority = "${context.packageName}.fileprovider"
     val apkUri: Uri = FileProvider.getUriForFile(context, authority, stagedApk)
 
     val installIntent = Intent(Intent.ACTION_VIEW).apply {
