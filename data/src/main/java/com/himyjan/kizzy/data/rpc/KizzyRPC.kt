@@ -364,8 +364,16 @@ class KizzyRPC @Inject constructor(
         rpcScope.cancel()
     }
 
-    suspend fun clearPresence() {
-        presenceSendMutex.withLock {
+    /**
+     * Clears the active Discord presence by sending an empty activity payload.
+     *
+     * Internal deduplication, timestamp, resolved-asset, and priority caches are only reset when
+     * the outgoing frame is actually accepted by the socket so a failed clear can still be retried.
+     *
+     * @return `true` if the clear activity frame was sent successfully, `false` otherwise.
+     */
+    suspend fun clearPresence(): Boolean {
+        return presenceSendMutex.withLock {
             val sent = discordWebSocket.sendActivity(
                 Presence(
                     activities = emptyList(),
@@ -376,15 +384,17 @@ class KizzyRPC @Inject constructor(
             )
             if (sent) {
                 lastSuccessfulSendTimeMs = System.currentTimeMillis()
+                // Reset dedup/cache state only after confirmed clear so failed clears remain retryable.
+                lastPresence = null
+                lastPresenceHash = -1
+                lastPresenceTimeMs = 0L
+                lastPresenceStartOffset = null
+                lastPresenceEndOffset = null
+                lastResolvedLargeImage = null
+                lastResolvedSmallImage = null
+                activeRpcPriority = null
             }
-            lastPresence = null
-            lastPresenceHash = -1
-            lastPresenceTimeMs = 0L
-            lastPresenceStartOffset = null
-            lastPresenceEndOffset = null
-            lastResolvedLargeImage = null
-            lastResolvedSmallImage = null
-            activeRpcPriority = null
+            sent
         }
     }
 
@@ -509,7 +519,7 @@ class KizzyRPC @Inject constructor(
             ?: status?.trim()?.takeIf { it.isNotEmpty() }
             ?: "online"
 
-    suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT) {
+    suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT): Boolean {
         val effectiveName = activityName?.takeIf { it.isNotBlank() }
             ?: details?.takeIf { it.isNotBlank() }
             ?: "Kizzy Enhanced"
@@ -520,7 +530,7 @@ class KizzyRPC @Inject constructor(
                 logTag,
                 "build() skipping: priority $priority (owner priority $currentOwner has higher priority)",
             )
-            return
+            return false
         }
         activeRpcPriority = priority
 
@@ -575,7 +585,7 @@ class KizzyRPC @Inject constructor(
             lastResolvedLargeImage = resolvedLarge
             lastResolvedSmallImage = resolvedSmall
         }
-        connectAndSend(built, forceRefresh = forceRefresh)
+        return connectAndSend(built, forceRefresh = forceRefresh)
     }
 
     suspend fun ensureConnected(timeoutMs: Long = 10_000L): Boolean {
@@ -600,7 +610,7 @@ class KizzyRPC @Inject constructor(
         }
     }
 
-    private suspend fun connectAndSend(targetPresence: Presence, forceRefresh: Boolean = false) {
+    private suspend fun connectAndSend(targetPresence: Presence, forceRefresh: Boolean = false): Boolean {
         refreshFromPrefs()
 
         if (!isUserTokenValid()) {
@@ -608,9 +618,10 @@ class KizzyRPC @Inject constructor(
                 tag = logTag,
                 event = "Token seems to be invalid; please sign in if you haven't",
             )
-            return
+            return false
         }
 
+        var sentAny = false
         if (discordWebSocket.isWebSocketConnected()) {
             logger.d(logTag, "WebSocket already connected; sending presence on existing connection")
             val sent = presenceSendMutex.withLock {
@@ -618,8 +629,9 @@ class KizzyRPC @Inject constructor(
             }
             if (sent) {
                 lastSuccessfulSendTimeMs = System.currentTimeMillis()
+                sentAny = true
             }
-            if (!forceRefresh) return
+            if (!forceRefresh) return sent
         }
 
         if (!discordWebSocket.isWebSocketConnected()) {
@@ -630,7 +642,7 @@ class KizzyRPC @Inject constructor(
                 discordWebSocket.connect()
             } catch (e: Exception) {
                 logger.w(logTag, "Failed to reconnect Discord RPC: ${e.message}")
-                return
+                return sentAny
             }
             if (ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
                 val warmupMs = if (discordWebSocket is LocalDiscordWebSocket) 0L else POST_CONNECT_DELAY_MS
@@ -643,7 +655,9 @@ class KizzyRPC @Inject constructor(
         }
         if (sent) {
             lastSuccessfulSendTimeMs = System.currentTimeMillis()
+            sentAny = true
         }
+        return sentAny
     }
 
     suspend fun updateRPC(
@@ -653,7 +667,7 @@ class KizzyRPC @Inject constructor(
         forceRefresh: Boolean = false,
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
-    ) {
+    ): Boolean {
         val resolvedStartOffset: Duration? = if (enableTimestamps == true) {
             (commonRpc.startOffset ?: Duration.ZERO).coerceAtLeast(Duration.ZERO)
         } else {
@@ -682,7 +696,7 @@ class KizzyRPC @Inject constructor(
                 tag = logTag,
                 event = "Token seems to be invalid; please sign in if you haven't",
             )
-            return
+            return false
         }
 
         val wasConnected = discordWebSocket.isWebSocketConnected()
@@ -694,7 +708,7 @@ class KizzyRPC @Inject constructor(
                 discordWebSocket.connect()
             } catch (e: Exception) {
                 logger.w(logTag, "Failed to reconnect Discord RPC: ${e.message}")
-                return
+                return false
             }
             if (!ensureConnected(CONNECT_WAIT_TIMEOUT_MS)) {
                 logger.w(logTag, "WebSocket did not connect within ${CONNECT_WAIT_TIMEOUT_MS}ms")
@@ -753,7 +767,7 @@ class KizzyRPC @Inject constructor(
             }
             // Return both delay and cached timestamps so dispatch uses consistent anchors.
             delayMs to cachedTimestamps
-        } ?: return
+        } ?: return false
 
         val (waitMs, previousTimestamps) = dispatchPlan
 
@@ -847,25 +861,25 @@ class KizzyRPC @Inject constructor(
             status = effectiveStatus(status),
         )
 
-        presenceSendMutex.withLock {
+        val sentResult = presenceSendMutex.withLock {
             val sent = discordWebSocket.sendActivity(builtPresence)
             val sendTimestampMs = System.currentTimeMillis()
+            presence = builtPresence
+            lastPresence = builtPresence
             if (sent) {
                 lastSuccessfulSendTimeMs = sendTimestampMs
-                // Advance rate-limit timestamp only when a send actually succeeded so failed/queued
-                // attempts do not block subsequent retries for 4 seconds.
+                // Advance rate-limit timestamp and deduplication hash only when a send actually
+                // succeeded so failed/queued attempts do not suppress retries for the same track.
                 lastPresenceTimeMs = sendTimestampMs
+                lastPresenceHash = hash
+                lastPresenceStartOffset = resolvedStartOffset
+                lastPresenceEndOffset = resolvedEndOffset
+                lastResolvedLargeImage = finalLargeImageWithDefault
+                lastResolvedSmallImage = finalSmallImageWithDefault
             } else {
                 logger.w(logTag, "Presence not sent (socket not ready); will re-apply on reconnect")
             }
-
-            presence = builtPresence
-            lastPresence = builtPresence
-            lastPresenceHash = hash
-            lastPresenceStartOffset = resolvedStartOffset
-            lastPresenceEndOffset = resolvedEndOffset
-            lastResolvedLargeImage = finalLargeImageWithDefault
-            lastResolvedSmallImage = finalSmallImageWithDefault
+            sent
         }
 
         if (rememberLastPresence) {
@@ -878,6 +892,7 @@ class KizzyRPC @Inject constructor(
                 smallImage = finalSmallImageWithDefault,
             )
         }
+        return sentResult
     }
 
     private fun rememberLastPresence(

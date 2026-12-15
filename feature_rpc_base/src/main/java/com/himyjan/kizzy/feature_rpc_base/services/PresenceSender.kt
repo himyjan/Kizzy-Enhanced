@@ -120,13 +120,13 @@ open class PresenceSender @Inject constructor(
 
             for (attempt in 1..MAX_SEND_ATTEMPTS) {
                 try {
-                    kizzyRPC?.updateRPC(
+                    val sent = kizzyRPC?.updateRPC(
                         commonRpc,
                         enableTimestamps = true,
                         status = desired.status,
                         priority = priorityFor(instanceId),
-                    )
-                    return
+                    ) ?: false
+                    if (sent) return
                 } catch (e: CancellationException) {
                     // Always propagate coroutine cancellation immediately.
                     throw e
