@@ -8,6 +8,8 @@ androidx-test-ext-junit = "1.4.0-alpha04"
 androidx-test-runner = "1.8.0-alpha04"
 androidx-test-uiautomator = "2.4.1"
 app-compat = "1.8.0"
+# Android AppFunctions (system Gemini / on-device agent tool declarations)
+appfunctions = "1.1.0-alpha01"
 # Baseline profile, benchmark & tracing
 baselineprofile = "1.6.0-alpha03"
 # Networking, media & security
@@ -34,7 +36,10 @@ kotlinx-serialization-json = "1.13.0"
 ksp = "2.3.15"
 ktor = "3.6.2"
 leakcanary = "3.0-alpha-9"
+lifecycle-runtime-compose = "2.12.0-alpha07"
 lifecycle-viewmodel-navigation3 = "2.12.0-alpha07"
+# LiteRT-LM (Gemma 4 E2B on-device model + tool calling)
+litertlm-android = "0.20.1"
 macrobenchmark = "1.6.0-alpha03"
 material = "1.14.0"
 material3 = "1.6.0-alpha02"
@@ -59,6 +64,7 @@ android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref
 androidx-benchmark-junit4 = { module = "androidx.benchmark:benchmark-junit4", version.ref = "macrobenchmark" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
 androidx-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "foundation" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle-runtime-compose" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle-viewmodel-navigation3" }
 # Benchmark, tracing & testing
 androidx-macrobenchmark-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "macrobenchmark" }
@@ -68,6 +74,8 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-test-uiautomator" }
 app-compat = { module = "androidx.appcompat:appcompat", version.ref = "app-compat" }
+# Android AppFunctions (system Gemini / on-device agent tool declarations)
+appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 baselineprofile-gradle-plugin = { module = "androidx.baselineprofile:androidx.baselineprofile.gradle.plugin", version.ref = "baselineprofile" }
 # Coil 3, security & utility
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
@@ -112,6 +120,8 @@ ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.re
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 leakcanary-android-instrumentation = { module = "com.squareup.leakcanary:leakcanary-android-instrumentation", version.ref = "leakcanary" }
+# LiteRT-LM (Gemma 4 E2B on-device model + tool calling)
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm-android" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 material3-adaptive = { module = "androidx.compose.material3.adaptive:adaptive", version.ref = "material3-adaptive" }
 material3-core = { module = "androidx.compose.material3:material3", version.ref = "material3" }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app-functions xmlns:android="http://schemas.android.com/apk/res/android">
+    <function android:name="setCustomStatus" />
+    <function android:name="activatePreset" />
+    <function android:name="setWatchMode" />
+    <function android:name="stopPresence" />
+    <function android:name="getPresenceStatus" />
+</app-functions>

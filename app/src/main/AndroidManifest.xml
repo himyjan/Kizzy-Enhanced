@@ -13,6 +13,8 @@
         android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
         android:minSdkVersion="34" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" android:minSdkVersion="34" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Targeted package visibility: replace QUERY_ALL_PACKAGES with known media/RPC apps.
          Play Store does not grant QUERY_ALL_PACKAGES without strong justification;
@@ -43,6 +45,9 @@
         android:fullBackupContent="false"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="tiramisu">
+        <!-- GPU acceleration native libraries for LiteRT-LM (required when using Backend.GPU()) -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <!-- Remove default WorkManager initializer so App.workManagerConfiguration provides HiltWorkerFactory -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -191,6 +196,19 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+
+        <!-- Shared Gemma 4 E2B host service (@AndroidEntryPoint, delegates to LiteRtEngineManager).
+             Not exported; used by ModelManagerViewModel via Hilt for model switching and streaming. -->
+        <service
+            android:name=".assistant.service.GemmaHostService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- WorkManager SystemForegroundService required for foreground dataSync workers on API 29+ -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
     </application>
 
 </manifest>

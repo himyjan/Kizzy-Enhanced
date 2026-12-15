@@ -180,7 +180,7 @@ fun switchFrostedGlass(enabled: Boolean = !mutableAppSettingsStateFlow.value.isF
     }
 }
 
-/** Sets the frosted-glass tint alpha, clamped to [MIN_FROSTED_GLASS_ALPHA..MAX_FROSTED_GLASS_ALPHA]. */
+/** Sets the frosted-glass tint alpha, clamped to [MIN_FROSTED_GLASS_ALPHA, MAX_FROSTED_GLASS_ALPHA]. */
 fun modifyFrostedGlassAlpha(alpha: Float) {
     val safe = alpha.coerceIn(MIN_FROSTED_GLASS_ALPHA, MAX_FROSTED_GLASS_ALPHA)
     PreferenceConfig.applicationScope.launch(Dispatchers.IO) {

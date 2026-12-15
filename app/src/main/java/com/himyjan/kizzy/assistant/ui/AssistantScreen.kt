@@ -1,0 +1,217 @@
+/*
+ *
+ * ******************************************************************
+ * *  *  * AssistantScreen.kt is part of Kizzy Enhanced
+ * *  *  * and can not be copied and/or distributed without the express
+ * *  *  * permission of the Kizzy Enhanced maintainers.
+ * * ******************************************************************
+ *
+ */
+
+package com.himyjan.kizzy.assistant.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.himyjan.kizzy.assistant.KizzyAssistantBridge
+import com.himyjan.kizzy.assistant.audio.WavAudioRecorder
+import com.himyjan.kizzy.assistant.model.GemmaModelSpec
+import com.himyjan.kizzy.assistant.model.ModelInstallStatus
+import com.himyjan.kizzy.assistant.rpc.RpcCommandDispatcher
+import com.himyjan.kizzy.assistant.storage.ModelPickerOutcome
+import com.himyjan.kizzy.assistant.storage.rememberModelPickerLaunchers
+import com.himyjan.kizzy.assistant.voice.VoiceToRpcController
+
+/**
+ * Top-level local AI assistant screen.
+ *
+ * Wires [ModelManagerViewModel] state to a model-status top-bar chip, a [VoiceRpcControlCard]
+ * for push-to-talk voice-to-RPC, and [ModelManagerBottomSheet] for model install/update/switch.
+ * Android 13+ POST_NOTIFICATIONS is requested before any download/update action; the queued
+ * action still runs on denial because [ModelDownloadWorker] skips progress notifications safely.
+ *
+ * Snackbar messages are consumed via [ModelManagerViewModel.clearBannerMessage] after display so
+ * status text is never replayed across recompositions.
+ *
+ * @param modifier Optional [Modifier].
+ * @param modelManagerViewModel Hilt-provided model manager ViewModel.
+ * @param engineBridge Hilt-provided model/streaming bridge.
+ * @param rpcDispatcher Hilt-provided validated command dispatcher.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AssistantScreen(
+    modifier: Modifier = Modifier,
+    modelManagerViewModel: ModelManagerViewModel = hiltViewModel(),
+    engineBridge: KizzyAssistantBridge = hiltViewModel<AssistantBridgeViewModel>().bridge,
+    rpcDispatcher: RpcCommandDispatcher = hiltViewModel<AssistantBridgeViewModel>().dispatcher,
+) {
+    val context = LocalContext.current
+    val managerUiState by modelManagerViewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Holds a download/update action until the POST_NOTIFICATIONS result callback fires.
+    var pendingDownloadAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ ->
+        // Always run the queued action; the worker handles denied notification permission.
+        pendingDownloadAction?.invoke()
+        pendingDownloadAction = null
+    }
+
+    // SAF pickers for importing a pre-downloaded .litertlm file or choosing a save folder.
+    val pickerLaunchers = rememberModelPickerLaunchers { outcome ->
+        when (outcome) {
+            is ModelPickerOutcome.ImportedModelFile -> {
+                modelManagerViewModel.onModelFileImported(
+                    path = outcome.localModelPath,
+                    displayName = outcome.displayName,
+                )
+            }
+            is ModelPickerOutcome.CustomDirectorySelected -> {
+                modelManagerViewModel.onCustomDirectorySelected(outcome.treeUri)
+            }
+            ModelPickerOutcome.Cancelled -> Unit
+            is ModelPickerOutcome.Error -> {
+                modelManagerViewModel.showMessage(outcome.message)
+            }
+        }
+    }
+
+    fun launchWithNotificationPermission(action: () -> Unit) {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+
+        if (needsPermission) {
+            pendingDownloadAction = action
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
+
+    LaunchedEffect(managerUiState.bannerMessage) {
+        val message = managerUiState.bannerMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        modelManagerViewModel.clearBannerMessage()
+    }
+
+    val voiceController = remember(engineBridge, rpcDispatcher) {
+        VoiceToRpcController(
+            bridge = engineBridge,
+            dispatcher = rpcDispatcher,
+            recorder = WavAudioRecorder(sampleRateHz = 16_000),
+        )
+    }
+
+    val activeModelLabel = managerUiState.models
+        .firstOrNull { it.spec.id == managerUiState.activeModelId }
+        ?.spec?.displayName ?: "No model active"
+    val downloadingItem = managerUiState.models.firstOrNull {
+        it.status == ModelInstallStatus.DOWNLOADING
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Voice Assistant") },
+                actions = {
+                    AssistChip(
+                        onClick = { modelManagerViewModel.openManager() },
+                        label = {
+                            Text(
+                                if (downloadingItem != null) {
+                                    "Downloading ${
+                                        if (downloadingItem.totalBytes > 0L) {
+                                            ((downloadingItem.downloadedBytes.toDouble() / downloadingItem.totalBytes) * 100).toInt()
+                                        } else 0
+                                    }%"
+                                } else {
+                                    activeModelLabel
+                                },
+                            )
+                        },
+                    )
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (managerUiState.appFunctionsAvailable) {
+                        "Active model: $activeModelLabel"
+                    } else {
+                        "Active model: $activeModelLabel · no AppFunctions"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            VoiceRpcControlCard(
+                voiceController = voiceController,
+                modelManagerViewModel = modelManagerViewModel,
+            )
+        }
+    }
+
+    ModelManagerBottomSheet(
+        state = managerUiState,
+        onDismiss = { modelManagerViewModel.dismissManager() },
+        onInstallOrResume = { spec: GemmaModelSpec ->
+            launchWithNotificationPermission { modelManagerViewModel.installOrResumeModel(spec) }
+        },
+        onPause = { modelManagerViewModel.pauseModelDownload() },
+        onUpdate = { spec: GemmaModelSpec ->
+            launchWithNotificationPermission { modelManagerViewModel.updateModel(spec) }
+        },
+        onSelectActive = { spec: GemmaModelSpec -> modelManagerViewModel.selectActiveModel(spec) },
+        onRequestUninstall = { spec: GemmaModelSpec -> modelManagerViewModel.requestUninstall(spec) },
+        onConfirmUninstall = { _: GemmaModelSpec -> modelManagerViewModel.confirmUninstall() },
+        onCancelUninstall = { modelManagerViewModel.cancelUninstall() },
+        onPickModelFile = { pickerLaunchers.launchModelFilePicker() },
+        onPickCustomFolder = { pickerLaunchers.launchCustomDirectoryPicker() },
+    )
+}

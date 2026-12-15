@@ -181,6 +181,8 @@ fun Home(
     navigateToRpcSettings: () -> Unit,
     navigateToLogsScreen: () -> Unit,
     navigateTo: (AppRoute) -> Unit = {},
+    /** Whether the device meets local-AI requirements; gates the Voice-to-RPC Home card. */
+    voiceRpcEligible: Boolean = false,
     hasUsageAccess: MutableState<Boolean>,
     hasNotificationAccess: MutableState<Boolean>,
     enableUsageAccess: Boolean = false,
@@ -469,6 +471,19 @@ fun Home(
                             showUpdateDialog = true
                         }
 
+                        // Local AI / Voice-to-RPC entry point. Kept lightweight: opens the
+                        // AssistantScreen destination which owns model + permission UI.
+                        IconButton(
+                            onClick = { navigateTo(AppRoute.Assistant) },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
+                                contentDescription = "Local AI Voice Assistant",
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+
                         if (showBadge) {
                             BadgedBox(
                                 badge = {
@@ -546,6 +561,13 @@ fun Home(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                item(key = "voice_rpc_card") {
+                    VoiceRpcHomeCard(
+                        eligible = voiceRpcEligible,
+                        onOpenAssistant = { navigateTo(AppRoute.Assistant) },
+                    )
+                }
+
                 item(key = "features_header") {
                     Row(
                         modifier = Modifier

@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -94,6 +96,16 @@ object Prefs {
 
     /** Observable snapshot of all in-memory preferences. */
     val prefsState: StateFlow<PrefsMap> = _prefsState.asStateFlow()
+
+    /** Reactive voice-to-RPC enabled flag; defaults to false until opted in. */
+    val voiceRpcEnabledFlow: StateFlow<Boolean> =
+        _prefsState.map { state ->
+            state[VOICE_RPC_ENABLED] as? Boolean ?: false
+        }.stateIn(
+            scope = prefsScope,
+            started = kotlinx.coroutines.flow.SharingStarted.Eagerly,
+            initialValue = false,
+        )
 
     private val _initialized = CompletableDeferred<Unit>()
 
@@ -540,6 +552,8 @@ object Prefs {
     const val MEDIA_RPC_ARTIST_LINK = "media_rpc_artist_link"
     const val MEDIA_RPC_USE_APPS_RPC = "media_rpc_use_apps"
     const val MEDIA_RPC_ENABLED = "media_rpc_enabled"
+    /** Persisted on/off toggle for the local-AI voice-to-RPC Home card. */
+    const val VOICE_RPC_ENABLED = "voice_rpc_enabled"
     const val LAST_RUN_MEDIA_RPC = "last_run_media_rpc"
     const val LAST_RUN_MANUAL_RPC = "last_run_manual_rpc"
     const val ACTIVE_RPC_TYPE = "active_rpc_type"

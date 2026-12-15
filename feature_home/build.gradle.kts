@@ -41,4 +41,5 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 }

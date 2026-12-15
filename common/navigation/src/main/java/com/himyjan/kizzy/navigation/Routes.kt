@@ -37,6 +37,13 @@ sealed interface AppRoute : NavKey {
     object Home : AppRoute
 
     // ┌─────────────────────────────────────────────────────────────────────────┐
+    // │ Feature: Local AI Assistant — owned by :app                             │
+    // │ Voice-to-RPC + model manager (LiteRT-LM / Gemma 4 E2B)                   │
+    // └─────────────────────────────────────────────────────────────────────────┘
+    @Serializable
+    object Assistant : AppRoute
+
+    // ┌─────────────────────────────────────────────────────────────────────────┐
     // │ Feature: Media RPC — owned by :feature_media_rpc                        │
     // └─────────────────────────────────────────────────────────────────────────┘
     @Serializable
