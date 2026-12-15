@@ -88,8 +88,8 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
-    fun `getTrackUrl resolves all 38 MEDIA_HOSTS entries`() { // Verify every registered host in MEDIA_HOSTS resolves a non-null track URL
-        val hostUrls = mapOf( // Sample URLs covering all 38 entries in MetadataResolver.MEDIA_HOSTS
+    fun `getTrackUrl resolves all 40 MEDIA_HOSTS entries`() { // Verify every registered host in MEDIA_HOSTS resolves a non-null track URL
+        val hostUrls = mapOf( // Sample URLs covering all 40 entries in MetadataResolver.MEDIA_HOSTS
             "music.apple.com" to "https://music.apple.com/us/album/a/123?i=456", // Apple Music album/track URL with item ID
             "itunes.apple.com" to "https://itunes.apple.com/us/album/a/123?i=456", // iTunes storefront track URL
             "open.spotify.com" to "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT", // Spotify web player track URL
@@ -128,9 +128,11 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
             "flo-music.co.kr" to "https://www.flo-music.co.kr/detail/track/123456", // FLO track detail URL
             "vibe.naver.com" to "https://vibe.naver.com/track/123456", // Naver VIBE track URL
             "archive.org" to "https://archive.org/details/sample_item", // Internet Archive item details URL
+            "chzzk.naver.com" to "https://chzzk.naver.com/live/123456", // CHZZK live channel URL
+            "sooplive.co.kr" to "https://play.sooplive.co.kr/bj_id/123456", // SOOP live stream URL
         )
-        assertEquals(38, hostUrls.size) // Guard against accidentally dropping or duplicating any MEDIA_HOSTS entry
-        for ((host, url) in hostUrls) { // Iterate all 38 host-to-URL mappings
+        assertEquals(40, hostUrls.size) // Guard against accidentally dropping or duplicating any MEDIA_HOSTS entry
+        for ((host, url) in hostUrls) { // Iterate all 40 host-to-URL mappings
             val resolved = resolver.getTrackUrl(mockMetadata(mapOf(MediaMetadata.METADATA_KEY_MEDIA_URI to url)), null) // Resolve track/media URL for host
             assertNotNull("Expected non-null track URL for $host", resolved) // Ensure every registered MEDIA_HOSTS entry resolves
         }
@@ -491,7 +493,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
-    fun `browser session resolves direct media URL and 38-host query parameters`() {
+    fun `browser session resolves direct media URL and 40-host query parameters`() {
         val edgeWatchMeta = mockMetadata(
             entries = mapOf(
                 MediaMetadata.METADATA_KEY_TITLE to "aLIEz",
