@@ -168,7 +168,9 @@ class MultiRpcManager @Inject constructor(
 
         if (preferredIndex != null) {
             val oauthApp = Prefs.getOAuthApp(preferredIndex)
-            if (oauthApp != null && (oauthApp.token.isNotBlank() || isLocalMode()) && oauthApp.appId.isNotBlank()) {
+            // Require both a valid auth credential and a non-blank client/application ID
+            // (supports user-added OAuth2 apps and parallel RPC slots sharing a credential).
+            if (oauthApp != null && hasAuthCredential(oauthApp.token) && oauthApp.appId.isNotBlank()) {
                 return OAuthAppCredential(
                     index = oauthApp.index,
                     token = oauthApp.token,
@@ -509,15 +511,27 @@ class MultiRpcManager @Inject constructor(
      * wrong-transport socket, so presence silently stops after switching login methods.
      * Matching sessions are kept so a freshly connected local session can be reused.
      */
-    fun dropSessionsForStaleTransport() {
+    /**
+     * Drops cached sessions that no longer match the active connection mode.
+     *
+     * When [forceRemoteReset] is `true` (such as switching between OAuth2 and Gateway where
+     * both use [DiscordWebSocketImpl] with different tokens or identity profiles), existing
+     * non-local sessions are also dropped so fresh credentials and profiles take effect.
+     */
+    fun dropSessionsForStaleTransport(forceRemoteReset: Boolean = false) {
         val localMode = isLocalMode()
+        fun isStaleSocket(socket: DiscordWebSocket): Boolean {
+            val isLocalSocket = socket is LocalDiscordWebSocket
+            if (isLocalSocket != localMode) return true
+            return forceRemoteReset && !localMode && !isLocalSocket
+        }
         val stale = mutableListOf<BuiltSession>()
         synchronized(lock) {
             val slotIterator = groups.entries.iterator()
             while (slotIterator.hasNext()) {
                 val (slotId, group) = slotIterator.next()
                 val staleIds = group.instances
-                    .filterValues { (it.socket is LocalDiscordWebSocket) != localMode }
+                    .filterValues { isStaleSocket(it.socket) }
                     .keys
                     .toList()
                 if (staleIds.isEmpty()) continue
@@ -534,7 +548,7 @@ class MultiRpcManager @Inject constructor(
             val customIterator = customSessions.entries.iterator()
             while (customIterator.hasNext()) {
                 val (instanceId, session) = customIterator.next()
-                if ((session.socket is LocalDiscordWebSocket) != localMode) {
+                if (isStaleSocket(session.socket)) {
                     cleanupInstanceMetadataLocked(instanceId)
                     stale += session
                     customIterator.remove()
@@ -642,8 +656,15 @@ class MultiRpcManager @Inject constructor(
             groups[slotId]?.let { return it }
         }
         val builtInId = builtInInstanceId(slotId)
-        val credential = resolveCredentialForInstance(builtInId) ?: return null
-        if (credential.appId.isBlank()) return null
+        val credential = resolveCredentialForInstance(builtInId)
+        if (credential == null) {
+            logger.w("MultiRpcManager", "createGroup($slotId): no credential for instance=$builtInId localMode=${isLocalMode()} oauthCount=${Prefs.getConfiguredOAuthApps().size} hasMainToken=${mainToken().isNotBlank()}")
+            return null
+        }
+        if (credential.appId.isBlank()) {
+            logger.w("MultiRpcManager", "createGroup($slotId): blank appId for instance=$builtInId oauthIndex=${credential.index}")
+            return null
+        }
 
         val homeAppId = Prefs.getHomeRpcInstances().firstOrNull { it.id == builtInId }?.appId
             ?.takeIf { it.isNotBlank() }
@@ -678,6 +699,15 @@ class MultiRpcManager @Inject constructor(
         bumpSessionGeneration()
         return created.first
     }
+
+    /**
+     * Returns `true` when [token] is non-blank or local Discord IPC mode is active.
+     *
+     * Keeps Manual, Custom, and App Detection RPCs gated on an authenticated credential
+     * (including when sharing a single OAuth2 app or user-added custom application IDs)
+     * instead of opening unauthenticated sessions.
+     */
+    private fun hasAuthCredential(token: String): Boolean = token.isNotBlank() || isLocalMode()
 
     private fun isLocalMode(): Boolean =
         !BuildConfig.ENABLE_GATEWAY_RPC ||
@@ -725,14 +755,18 @@ class MultiRpcManager @Inject constructor(
             index = 1,
             token = token,
             appId = DEFAULT_OAUTH_APP_ID_1,
-        ).takeIf { it.token.isNotBlank() }
+        ).takeIf { hasAuthCredential(it.token) }
     }
 
     private fun resolveLocalAppId(): String = appIdPool().firstOrNull() ?: ""
 
+    /**
+     * Resolves the primary account/session token across supported token keys,
+     * skipping blank values so fallback token sources remain reachable.
+     */
     private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
         .takeIf { it.isNotBlank() }
-        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""]
+        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""].takeIf { it.isNotBlank() }
         ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
 
     private fun appIdPool(): List<String> = (
@@ -799,7 +833,8 @@ class MultiRpcManager @Inject constructor(
 
         val token = Prefs.formatIdentifyToken(credential.token)
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
-        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM] ?: DEFAULT_PLATFORM
+        // Prefs[key] returns a non-nullable String; use ifBlank so blank values fall back.
+        val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM].ifBlank { DEFAULT_PLATFORM }
 
         val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
             val (browser, os, _) = PlatformIcons.spoofIdentifyProperties(platformValue)

@@ -89,29 +89,28 @@ private object WatchMode {
     /** All recognized mode strings, including common aliases. */
     val ALIASES: Map<String, String> = buildMap {
         // MEDIA_RPC
-        "MEDIA_RPC" to MEDIA_RPC
-        "MEDIA" to MEDIA_RPC
-        "media_rpc" to MEDIA_RPC
-        "media rpc" to MEDIA_RPC
-        "Media RPC" to MEDIA_RPC
+        put("MEDIA_RPC", MEDIA_RPC)
+        put("MEDIA", MEDIA_RPC)
+        put("media_rpc", MEDIA_RPC)
+        put("media rpc", MEDIA_RPC)
+        put("Media RPC", MEDIA_RPC)
         // APP_DETECTION
-        "APP_DETECTION" to APP_DETECTION
-        "APP_DETECTION_RPC" to APP_DETECTION
-        "app_detection" to APP_DETECTION
-        "app detection" to APP_DETECTION
-        "App Detection" to APP_DETECTION
+        put("APP_DETECTION", APP_DETECTION)
+        put("APP_DETECTION_RPC", APP_DETECTION)
+        put("app_detection", APP_DETECTION)
+        put("app detection", APP_DETECTION)
+        put("App Detection", APP_DETECTION)
         // MANUAL_RPC
-        "MANUAL_RPC" to MANUAL_RPC
-        "MANUAL" to MANUAL_RPC
-        "manual_rpc" to MANUAL_RPC
-        "manual rpc" to MANUAL_RPC
-        "Manual RPC" to MANUAL_RPC
+        put("MANUAL_RPC", MANUAL_RPC)
+        put("MANUAL", MANUAL_RPC)
+        put("manual_rpc", MANUAL_RPC)
+        put("manual rpc", MANUAL_RPC)
+        put("Manual RPC", MANUAL_RPC)
         // EXPERIMENTAL
-        "EXPERIMENTAL" to EXPERIMENTAL
-        "EXP" to EXPERIMENTAL
-        "experimental" to EXPERIMENTAL
+        put("EXPERIMENTAL", EXPERIMENTAL)
+        put("EXP", EXPERIMENTAL)
+        put("experimental", EXPERIMENTAL)
     }
-
     fun normalize(mode: String): String? {
         val trimmed = mode.trim()
         if (trimmed.isEmpty()) return null
@@ -160,12 +159,16 @@ class KizzyRpcController @Inject constructor(
             state = stateTrimmed,
             source = "assistant",
         )
-        rpc.updateRPC(commonRpc)
+        val sent = rpc.updateRPC(commonRpc)
 
         val detailsPart = input.details?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
         return@withContext ActionResult(
-            success = true,
-            message = "Updated status to ${input.activityType} '${title}'${detailsPart}.",
+            success = sent,
+            message = if (sent) {
+                "Updated status to ${input.activityType} '${title}'${detailsPart}."
+            } else {
+                "Failed to send status update for ${input.activityType} '${title}'."
+            },
         )
     }
 
@@ -203,11 +206,15 @@ class KizzyRpcController @Inject constructor(
             state = config.state,
             source = "assistant",
         )
-        rpc.updateRPC(commonRpc)
+        val sent = rpc.updateRPC(commonRpc)
 
         return@withContext ActionResult(
-            success = true,
-            message = "Activated preset '$key': ${config.title}.",
+            success = sent,
+            message = if (sent) {
+                "Activated preset '$key': ${config.title}."
+            } else {
+                "Failed to activate preset '$key': ${config.title}."
+            },
         )
     }
 

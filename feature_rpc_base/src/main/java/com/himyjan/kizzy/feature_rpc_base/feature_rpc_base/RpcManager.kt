@@ -430,7 +430,8 @@ class RpcManager @Inject constructor(
         // A KizzyRPC whose socket was closed during logout/transport switch can never
         // reconnect, so clear sessions from the previous connection method before the
         // services resolve theirs again.
-        multiRpc.dropSessionsForStaleTransport()
+        // Force remote session reset on transport change so OAuth2 <-> Gateway switches rebuild with active tokens.
+        multiRpc.dropSessionsForStaleTransport(forceRemoteReset = reason == "transport change")
 
         applyActive(target)
         target.forEach { id -> startInstanceService(id, rpcType = typeFor(id)) }

@@ -266,6 +266,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         val dispatchedAtMs: Long,
     )
     private val lastDispatchedByInstance = mutableMapOf<String, DispatchedPresenceSnapshot>()
+    private var nullSessionRetryJob: Job? = null
 
     private var detectedAppPackage: String? = null
     private var detectedAppStartMs: Long? = null
@@ -629,12 +630,15 @@ class MediaRpcService : Service(), RpcTargetHost {
         serviceScope.launch {
             multiRpc.sessionGeneration.collect { generation ->
                 if (generation == 0) return@collect
-                val rebound = multiRpc.sessionWithoutBuiltIn("1") ?: return@collect
+                // Clear stale cached reference on method switch so dispatch lazily creates the new transport session.
+                val rebound = multiRpc.sessionWithoutBuiltIn("1")
                 if (rebound !== kizzyRPC) {
                     kizzyRPC = rebound
-                    logger.d(MEDIA_RPC, "Rebound Media RPC to new transport session")
-                    serviceScope.launch { withWakeLock { updatePresence(forceRefresh = true) } }
+                    if (rebound != null) {
+                        logger.d(MEDIA_RPC, "Rebound Media RPC to new transport session")
+                    }
                 }
+                serviceScope.launch { withWakeLock { updatePresence(forceRefresh = true) } }
             }
         }
     }
@@ -1510,18 +1514,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             logger.e(MEDIA_RPC, "Failed to expose current presence config: ${e.message}")
         }
 
-        val targetRpc = if (instanceKey == RPC_INSTANCE_MEDIA) {
-            // kizzyRPC may reference a closed local-IPC session from a prior logout;
-            // if it is not connected, resolve a live session from MultiRpcManager.
-            if (kizzyRPC?.isRpcRunning() == true) {
-                kizzyRPC
-            } else {
-                kizzyRPC = multiRpc.session("1")
-                kizzyRPC
-            }
-        } else {
-            multiRpc.customSession(instanceKey) ?: return
-        }
+        // Resolve or lazily create the RPC session for the active connection mode (OAuth2 / Gateway / Local).
+        val targetRpc = resolveTargetRpc(instanceKey)
 
         val mediaButtonEnabled = readInstanceBool(instanceKey, MEDIA_RPC_MEDIA_BUTTON, false)
         val artistLinkEnabled = readInstanceBool(instanceKey, MEDIA_RPC_ARTIST_LINK, false)
@@ -1594,11 +1588,41 @@ class MediaRpcService : Service(), RpcTargetHost {
             prevSnapshot.copy(dispatchedAtMs = nextSnapshot.dispatchedAtMs) == nextSnapshot
         if (isDuplicateBurst) {
             logger.d(MEDIA_RPC, "Skipping duplicate SET_ACTIVITY burst for instance=$instanceKey")
+        } else if (targetRpc != null) {
+            val sent = targetRpc.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+            if (sent) {
+                lastDispatchedByInstance[instanceKey] = nextSnapshot
+            }
         } else {
-            lastDispatchedByInstance[instanceKey] = nextSnapshot
-            targetRpc?.updateRPC(commonRpc, enableTimestamps, forceRefresh = true, priority = 3)
+            logger.w(MEDIA_RPC, "Skipping SET_ACTIVITY dispatch: no RPC session available for instance=$instanceKey")
+            scheduleNullSessionRetry()
         }
         updateNotificationPauseButton()
+    }
+
+    /**
+     * Resolves the [KizzyRPC] session for [instanceKey], lazily requesting a session from
+     * [multiRpc] when none is cached or when switching across OAuth2, Gateway, and Local modes.
+     */
+    private fun scheduleNullSessionRetry() {
+        if (nullSessionRetryJob?.isActive == true) return
+        nullSessionRetryJob = serviceScope.launch {
+            delay(1_500L)
+            if (!isActive || isPaused) return@launch
+            kizzyRPC = kizzyRPC ?: multiRpc.session("1")
+            if (kizzyRPC != null) {
+                withWakeLock {
+                    updatePresence(forceRefresh = true)
+                }
+            }
+        }
+    }
+
+    private fun resolveTargetRpc(instanceKey: String): KizzyRPC? {
+        if (instanceKey == RPC_INSTANCE_MEDIA) {
+            return kizzyRPC ?: multiRpc.session("1").also { kizzyRPC = it }
+        }
+        return multiRpc.customSession(instanceKey)
     }
 
     private fun commonRpcToRpcConfig(commonRpc: CommonRpc): RpcConfig {
@@ -1962,6 +1986,14 @@ class MediaRpcService : Service(), RpcTargetHost {
             null -> {
                 explicitStop = false
                 Prefs[Prefs.MEDIA_RPC_ENABLED] = true
+                // Retry presence dispatch after restarts or late preference/token initialization.
+                if (!isPaused && activeInstanceIds.isNotEmpty()) {
+                    serviceScope.launch {
+                        withWakeLock {
+                            updatePresence(forceRefresh = true)
+                        }
+                    }
+                }
             }
         }
 

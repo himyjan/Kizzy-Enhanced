@@ -488,7 +488,6 @@ class CustomRpcService : Service(), RpcTargetHost {
         if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh && hasMeaningfulChange)) {
             return
         }
-        lastSentPresenceMeta[instanceId] = signature to nowMs
 
         val cloneLabel = if (instanceId == RPC_INSTANCE_CUSTOM || instanceId == "console_rpc") {
             null
@@ -561,10 +560,12 @@ class CustomRpcService : Service(), RpcTargetHost {
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
-        rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
-        lastSentConfigs[instanceId] = data
-
-        rpcManager.setCurrentPresenceConfig(data, instanceId)
+        val sent = rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
+        if (sent) {
+            lastSentPresenceMeta[instanceId] = signature to nowMs
+            lastSentConfigs[instanceId] = data
+            rpcManager.setCurrentPresenceConfig(data, instanceId)
+        }
         showInstanceNotification(instanceId, data)
     }
 

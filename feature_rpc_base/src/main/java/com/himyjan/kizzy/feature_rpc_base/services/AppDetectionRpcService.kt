@@ -403,7 +403,7 @@ class AppDetectionRpcService : Service() {
                 appName = appLabel,
             )
 
-            rpc.updateRPC(
+            val sent = rpc.updateRPC(
                 commonRpc = commonRpc,
                 enableTimestamps = true,
                 status = null,
@@ -411,9 +411,11 @@ class AppDetectionRpcService : Service() {
                 priority = APP_DETECTION_PRIORITY,
             )
 
-            lastSentPresenceKey = presenceKey
-            lastElapsedRefreshMs = nowMs
-            lastHadPresence = true
+            if (sent) {
+                lastSentPresenceKey = presenceKey
+                lastElapsedRefreshMs = nowMs
+                lastHadPresence = true
+            }
             lastPublishedAppRpc = commonRpc
 
             val rpcConfig = RpcConfig(
@@ -434,13 +436,15 @@ class AppDetectionRpcService : Service() {
                 if (nowMs - lastElapsedRefreshMs >= ELAPSED_REFRESH_INTERVAL.inWholeMilliseconds) {
                     lastPublishedAppRpc?.let { cached ->
                         val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
-                        rpc.updateRPC(
+                        val sent = rpc.updateRPC(
                             commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
                             enableTimestamps = true,
                             forceRefresh = false,
                             priority = APP_DETECTION_PRIORITY,
                         )
-                        lastElapsedRefreshMs = nowMs
+                        if (sent) {
+                            lastElapsedRefreshMs = nowMs
+                        }
                     }
                 }
             } else {
@@ -450,14 +454,22 @@ class AppDetectionRpcService : Service() {
         }
     }
 
+    /**
+     * Clears active app-detection presence for [rpc] and resets tracked app state only on success.
+     *
+     * Retaining [lastHadPresence] and tracked app keys on a `false` or failed clear allows the next
+     * detection tick to retry clearing stale Discord activity instead of treating it as cleared.
+     */
     private suspend fun clearActivePresenceLocked(rpc: KizzyRPC) {
-        try {
+        val cleared = try {
             rpc.clearPresence()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(LogTags.APP_DETECTION, "Failed to clear presence: ${e.message.orEmpty()}")
-        } finally {
+            false
+        }
+        if (cleared) {
             lastHadPresence = false
             resetTrackedAppState()
         }

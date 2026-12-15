@@ -10,6 +10,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.BatteryManager
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import android.os.Process
@@ -50,8 +51,6 @@ private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
 private val NOTIFICATION_MIN_INTERVAL: Duration = 1.seconds
 private val MEDIA_RETRY_BASE_DELAY: Duration = 500.milliseconds
 private const val MAX_MEDIA_RETRY_ATTEMPTS = 4
-private val APP_DETECTION_INTERVAL: Duration = 2.seconds
-private val APP_DETECTION_MAX_IDLE_INTERVAL: Duration = 10.seconds
 private val METADATA_CALLBACK_DEBOUNCE: Duration = 200.milliseconds
 
 /**
@@ -134,14 +133,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
     )
 
-    private var detectedAppPackage: String? = null
-    private var detectedAppStartMs: Long? = null
 
     private var periodicRefreshJob: Job? = null
-    private var appDetectionJob: Job? = null
     private var presenceUpdateJob: Job? = null
 
-    private var useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
     private var useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
     private var usageAccessWarned = false
@@ -163,6 +158,7 @@ class ManualRpcService : Service(), RpcTargetHost {
     private fun hasUsageAccess(): Boolean {
         val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            @Suppress("DEPRECATION")
             appOps.unsafeCheckOpNoThrow(
                 AppOpsManager.OPSTR_GET_USAGE_STATS,
                 Process.myUid(),
@@ -189,22 +185,8 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private suspend fun refreshCachedPrefs() {
         val apps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
-        useAppsRpc = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, false]
         useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
         enabledExperimentalApps = apps
-    }
-
-    private fun resolveAppStartTimestamp(packageName: String): Long {
-        if (detectedAppPackage != packageName || detectedAppStartMs == null) {
-            detectedAppPackage = packageName
-            detectedAppStartMs = System.currentTimeMillis()
-        }
-        return detectedAppStartMs!!
-    }
-
-    private fun clearDetectedAppTimestamp() {
-        detectedAppPackage = null
-        detectedAppStartMs = null
     }
 
     private fun launchPresenceUpdate(block: suspend () -> Unit) {
@@ -292,10 +274,30 @@ class ManualRpcService : Service(), RpcTargetHost {
             builder.setProgress(safeMaxSec, safeProgressSec, false)
         }
 
-        return builder
-            .addAction(R.drawable.ic_manual_rpc, getString(R.string.restart), restartPendingIntent)
-            .addAction(R.drawable.ic_manual_rpc, getString(R.string.exit), stopPendingIntent)
-            .build()
+        val restartLabel = getString(R.string.restart)
+        val stopLabel = getString(R.string.exit)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            builder.addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_manual_rpc),
+                    restartLabel,
+                    restartPendingIntent,
+                ).build()
+            )
+            builder.addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_manual_rpc),
+                    stopLabel,
+                    stopPendingIntent,
+                ).build()
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            builder.addAction(R.drawable.ic_manual_rpc, restartLabel, restartPendingIntent)
+            @Suppress("DEPRECATION")
+            builder.addAction(R.drawable.ic_manual_rpc, stopLabel, stopPendingIntent)
+        }
+        return builder.build()
     }
 
     private suspend fun postNotificationIfNeeded(
@@ -409,15 +411,11 @@ class ManualRpcService : Service(), RpcTargetHost {
                 rpcManager.removePresenceConfig(instanceId)
             }
             if (multiRpc.instanceCount(ManualRpcSlot.ID) == 0) {
-                stopAppDetectionCoroutine()
                 stopPeriodicRefresh()
                 rpcManager.removePresenceConfig(currentInstanceId)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
-            }
-            if (useAppsRpc) {
-                startAppDetectionCoroutine()
             }
             return START_STICKY
         }
@@ -425,7 +423,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
             stopPeriodicRefresh()
-            stopAppDetectionCoroutine()
             presenceUpdateJob?.cancel()
             WorkManagerHelper.cancelRpcRecovery(this)
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
@@ -553,9 +550,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                         foundMedia = true
                     }
                 }
-                if (!foundMedia && useAppsRpc) {
-                    startAppDetectionCoroutine()
-                }
             }
 
             startPeriodicRefresh()
@@ -573,97 +567,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         } else {
             logger.d(TAG, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
         }
-    }
-
-    private fun startAppDetectionCoroutine() {
-        if (appDetectionJob?.isActive == true) return
-
-        appDetectionJob = serviceScope.launch {
-            var currentPackageName = ""
-            var nextDelay: Duration = APP_DETECTION_INTERVAL
-
-            while (isActive) {
-                var presenceChanged = false
-                try {
-                    refreshCachedPrefs()
-
-                    if (!useAppsRpc || !hasUsageAccess()) {
-                        nextDelay = nextDelay.saturatingBackoff(APP_DETECTION_MAX_IDLE_INTERVAL)
-                        delay(nextDelay)
-                        continue
-                    }
-
-                    val currentApp = withContext(Dispatchers.IO) {
-                        getCurrentlyRunningApp()
-                    }
-                    if (currentApp.name.isNotEmpty() && currentApp.packageName != currentPackageName) {
-                        val (aiApp, gameApp) = withContext(Dispatchers.IO) {
-                            Pair(
-                                dynamicActivityDetectionEngine.identifyAiApp(currentApp.packageName),
-                                dynamicActivityDetectionEngine.identifyGame(currentApp.packageName),
-                            )
-                        }
-                        val shouldShow = aiApp != null ||
-                                gameApp != null ||
-                                enabledExperimentalApps.contains(currentApp.packageName)
-
-                        if (shouldShow) {
-                            currentPackageName = currentApp.packageName
-                            presenceChanged = true
-                            val displayName = (aiApp ?: gameApp)?.displayName
-                            val nowMs = System.currentTimeMillis()
-                            val startMs = resolveAppStartTimestamp(currentApp.packageName)
-                            val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
-                            val appInfo = currentApp.copy(
-                                name = displayName?.takeIf { it.isNotBlank() } ?: currentApp.name,
-                                startOffset = elapsedOffset,
-                            )
-                            presenceMutex.withLock {
-                                updatePresenceLocked(appInfo = appInfo, forceRefresh = true)
-                            }
-                        } else if ((!isMediaSessionActive || !useMediaRpc) && currentPackageName.isNotEmpty()) {
-                            currentPackageName = ""
-                            presenceChanged = true
-                            clearDetectedAppTimestamp()
-                            presenceMutex.withLock {
-                                updatePresenceLocked(CommonRpc(), forceRefresh = true)
-                            }
-                        }
-                    } else if (currentApp.name.isEmpty() && currentPackageName.isNotEmpty()) {
-                        currentPackageName = ""
-                        presenceChanged = true
-                        clearDetectedAppTimestamp()
-                        presenceMutex.withLock {
-                            updatePresenceLocked(CommonRpc(), forceRefresh = true)
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e(TAG, "Detection cycle failed: ${e.message}")
-                }
-
-                nextDelay = if (presenceChanged) {
-                    APP_DETECTION_INTERVAL
-                } else {
-                    nextDelay.saturatingBackoff(APP_DETECTION_MAX_IDLE_INTERVAL)
-                }
-                delay(nextDelay)
-            }
-        }
-    }
-
-    private fun stopAppDetectionCoroutine() {
-        appDetectionJob?.cancel()
-        appDetectionJob = null
-        clearDetectedAppTimestamp()
-    }
-
-    private fun Duration.saturatingBackoff(maxCap: Duration): Duration {
-        val safeSelf = coerceAtLeast(Duration.ZERO)
-        if (safeSelf >= maxCap) return maxCap
-        val doubled = safeSelf * 2
-        return if (doubled < safeSelf || doubled > maxCap) maxCap else doubled
     }
 
     private fun buildPresenceKey(
@@ -948,7 +851,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME)
         val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE)
         val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST)
-        val currentUseAppsRpc = manualPref(Prefs.MANUAL_RPC_USE_APPS_RPC, false)
         val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
         val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
 
@@ -957,9 +859,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
                     richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
-            if (currentUseAppsRpc) {
-                startAppDetectionCoroutine()
-            } else if (kizzyRPC?.isRpcRunning() == true) {
+            if (kizzyRPC?.isRpcRunning() == true) {
                 kizzyRPC?.clearPresence()
                 lastHadPresence = false
                 lastSentPresenceKey = null
@@ -970,14 +870,11 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val currentContextIsMedia =
             currentUseMediaRpc && richMediaInfo != null && richMediaInfo.appName != null
-        val currentContextIsApp = currentUseAppsRpc && appInfo != null && appInfo.name.isNotEmpty()
 
         val processor = TemplateProcessor(
             mediaMetadata = rawMediaMetadata,
             mediaPlayerAppName = richMediaInfo?.appName,
             mediaPlayerPackageName = richMediaInfo?.packageName,
-            detectedAppInfo = appInfo,
-            batteryLevel = currentBatteryLevel(),
             playbackState = richMediaInfo?.playbackState,
         )
 
@@ -1012,17 +909,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                 m.finalSmallImage; finalSmallImageChannelUrl = m.finalSmallImageChannelUrl; finalLargeText =
                 m.finalLargeText; finalSmallText = m.finalSmallText; finalTimestamps =
                 m.finalTimestamps; finalEndOffset = m.finalEndOffset
-        } else if (currentContextIsApp) {
-            effectivePackageName = appInfo.packageName
-            finalName = resolveTemplateValue(processor.process(currentTemplateName), appInfo.name)
-            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), appInfo.details)
-            finalState = resolveTemplateValue(processor.process(currentTemplateState), appInfo.state)
-            finalLargeImage = appInfo.largeImage
-            finalSmallImage = appInfo.smallImage
-            finalLargeText = appInfo.largeText
-            finalSmallText = appInfo.smallText
-            finalTimestamps = resolveTimestamps(appInfo.startOffset)
-            finalEndOffset = null
         } else {
             finalName = null
             finalDetails = null
@@ -1038,7 +924,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val detailsAppName = when {
             currentContextIsMedia -> richMediaInfo.appName
-            currentContextIsApp -> appInfo.name
             else -> null
         }?.takeIf { it.isNotBlank() }
         val presenceDetails = if (showAppNameInDetails && detailsAppName != null) {
@@ -1285,14 +1170,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         isEvent: Boolean = true,
     ) {
         val mediaEnabled = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]
-        val appsEnabled = Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]
         useMediaRpc = mediaEnabled
-        useAppsRpc = appsEnabled
 
         if (!mediaEnabled) {
-            if (appsEnabled && !isMediaSessionActive) {
-                startAppDetectionCoroutine()
-            } else if (!appsEnabled) {
                 launchPresenceUpdate {
                     updatePresenceLocked(
                         appInfo = null,
@@ -1301,7 +1181,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                         forceRefresh = true
                     )
                 }
-            }
             return
         }
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
@@ -1316,9 +1195,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                     rawMediaMetadata = currentMediaController?.metadata,
                     forceRefresh = true,
                 )
-            } else if (useAppsRpc) {
-                startAppDetectionCoroutine()
-            }
+                }
         }
     }
 
@@ -1359,9 +1236,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                         rawMediaMetadata = freshController?.metadata,
                         forceRefresh = true,
                     )
-                } else if (Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]) {
-                    startAppDetectionCoroutine()
-                } else {
+                    } else {
                     updatePresenceLocked(
                         appInfo = null,
                         richMediaInfo = null,
@@ -1390,9 +1265,6 @@ class ManualRpcService : Service(), RpcTargetHost {
             isMediaSessionActive = mediaControllersByToken.isNotEmpty()
 
             launchPresenceUpdate {
-                if (Prefs[Prefs.MANUAL_RPC_USE_APPS_RPC, useAppsRpc]) {
-                    startAppDetectionCoroutine()
-                } else {
                     updatePresenceLocked(
                         appInfo = null,
                         richMediaInfo = null,
@@ -1400,7 +1272,6 @@ class ManualRpcService : Service(), RpcTargetHost {
                         forceRefresh = true
                     )
                 }
-            }
         }
     }
 
@@ -1465,7 +1336,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         clearAllMediaSessionCallbacks()
         stopPeriodicRefresh()
-        stopAppDetectionCoroutine()
         presenceUpdateJob?.cancel()
         presenceUpdateJob = null
         kizzyRPC?.closeRPC()
@@ -1491,7 +1361,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     override suspend fun pauseManualRpcForMedia() {
         stopPeriodicRefresh()
-        stopAppDetectionCoroutine()
         try {
             kizzyRPC?.clearPresence()
         } catch (e: CancellationException) {
@@ -1506,9 +1375,6 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     override suspend fun resumeManualRpcAfterMedia() {
         startPeriodicRefresh()
-        if (useAppsRpc) {
-            startAppDetectionCoroutine()
-        }
         try {
             kizzyRPC?.build(forceRefresh = true, priority = 1)
         } catch (e: CancellationException) {
