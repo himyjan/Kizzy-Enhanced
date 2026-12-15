@@ -1,7 +1,6 @@
 package com.himyjan.kizzy.discord_ipc
 
 import android.content.Context
-import android.util.Log
 import com.himyjan.kizzy.discord_ipc.ActivityGamePlatform.ANDROID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -87,12 +86,12 @@ class LocalDiscordWebSocket(
                 }
             }
         } catch (_: TimeoutCancellationException) {
-            Log.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
+            LocalRpcLog.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
             false
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "setActivity failed: ${e.message}")
+            LocalRpcLog.w(TAG, "setActivity failed: ${e.message}")
             false
         } finally {
             client.forgetCallback(nonce)

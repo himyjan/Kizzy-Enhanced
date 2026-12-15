@@ -14,6 +14,7 @@ package com.himyjan.kizzy.data.rpc
 import android.content.Context
 import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
+import com.himyjan.kizzy.discord_ipc.LocalRpcLog
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.OAuthAppCredential
@@ -59,6 +60,21 @@ class MultiRpcManager @Inject constructor(
     // does not cancel the manager's top-level scope.
     private val job = SupervisorJob()
     override val coroutineContext = Dispatchers.IO + job
+
+    init {
+        // Mirror local binder-IPC diagnostics into the in-app Logs screen. The discord_ipc
+        // module only writes to logcat, which made local-login RPC look like it produced
+        // no logs at all after switching away from OAuth2/Gateway.
+        LocalRpcLog.sink = { level, tag, message ->
+            when (level) {
+                LocalRpcLog.Level.VERBOSE -> logger.v(tag, message)
+                LocalRpcLog.Level.DEBUG -> logger.d(tag, message)
+                LocalRpcLog.Level.INFO -> logger.i(tag, message)
+                LocalRpcLog.Level.WARN -> logger.w(tag, message)
+                LocalRpcLog.Level.ERROR -> logger.e(tag, message)
+            }
+        }
+    }
 
     private data class RpcGroup(
         val slotId: String,
