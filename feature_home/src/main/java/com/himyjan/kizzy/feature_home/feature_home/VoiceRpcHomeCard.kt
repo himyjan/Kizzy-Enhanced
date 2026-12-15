@@ -45,6 +45,7 @@ import com.himyjan.kizzy.resources.R
  * @param eligible Whether the device meets local-AI hardware/runtime requirements.
  * @param turnState Active voice-to-RPC turn state emitted by the router, or null when idle.
  * @param onOpenAssistant Invoked when the user taps to open the voice assistant.
+ * @param onViewDiagnosticLogs Invoked when the user taps to view diagnostic logs.
  * @param modifier Optional [Modifier] applied to the card.
  */
 @Composable
@@ -52,6 +53,7 @@ fun VoiceRpcHomeCard(
     eligible: Boolean,
     turnState: VoiceRpcTurnState? = null,
     onOpenAssistant: () -> Unit = {},
+    onViewDiagnosticLogs: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!eligible) return
@@ -145,6 +147,12 @@ fun VoiceRpcHomeCard(
                 TextButton(onClick = onOpenAssistant) {
                     Text(
                         "Open Voice Assistant",
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                TextButton(onClick = onViewDiagnosticLogs) {
+                    Text(
+                        "View Diagnostic Logs",
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }

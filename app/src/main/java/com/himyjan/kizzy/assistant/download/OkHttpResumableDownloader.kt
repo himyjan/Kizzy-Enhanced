@@ -12,185 +12,230 @@ package com.himyjan.kizzy.assistant.download
 
 import java.io.File
 import java.io.RandomAccessFile
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
 
 /**
  * Resumable multi-GB model downloader backed by OkHttp.
  *
- * Supports pause/resume via HTTP `Range` requests, atomic `.part` → `.litertlm` finalization,
- * SHA-256 integrity verification before rename, and coroutine cancellation safety.
- *
- * Usage:
- * ```kotlin
- * downloader.downloadModel(
- *     url = "https://.../gemma-4-E2B-it.litertlm",
- *     targetFile = File(context.filesDir, "gemma-4-E2B-it.litertlm"),
- *     expectedBytes = 2_770_000_000L,
- *     expectedSha256 = "abc123...",
- * ).collect { state ->
- *     when (state) {
- *         is DownloadState.Progress -> updateProgressBar(state.fraction)
- *         is DownloadState.Completed -> onModelReady(state.modelFile)
- *         is DownloadState.Error -> showError(state.message)
- *     }
- * }
- * ```
- *
- * @param client the OkHttp client used for all requests
+ * Supports pause/resume via HTTP `Range` requests, bounded parallel `Range` chunks on large
+ * known-size downloads with seamless single-stream fallback, atomic `.part` → `.litertlm`
+ * finalization, SHA-256 integrity verification before rename, and coroutine cancellation safety.
  */
 class OkHttpResumableDownloader(
     private val client: OkHttpClient,
+    private val maxParallelChunks: Int = DEFAULT_MAX_PARALLEL_CHUNKS,
+    private val minParallelBytes: Long = DEFAULT_MIN_PARALLEL_BYTES,
+    private val maxTransientRetries: Int = DEFAULT_MAX_TRANSIENT_RETRIES,
 ) {
+    private val fileWriteMutex = Mutex()
 
-    /**
-     * Downloads a model file to [targetFile], resuming from an existing `.part` file if present.
-     *
-     * Flow emissions:
-     * - [`DownloadState.Progress`] — periodic progress while writing chunks to `.part`
-     * - [`DownloadState.Completed`] — file fully downloaded, verified, and renamed to target
-     * - [`DownloadState.Error`] — download failed, was cancelled, or failed integrity checks
-     *
-     * @param url the model file URL
-     * @param targetFile the final destination path (`.litertlm`)
-     * @param expectedBytes expected total size in bytes; used for truncation/416 reset and final size validation
-     * @param expectedSha256 optional expected SHA-256 hex digest; verified before rename
-     * @return a cold [`Flow`] of [`DownloadState`] emissions on [`Dispatchers.IO`]
-     */
     fun downloadModel(
         url: String,
         targetFile: File,
         expectedBytes: Long? = null,
         expectedSha256: String? = null,
-    ): Flow<DownloadState> = flow {
+    ): Flow<DownloadState> = channelFlow {
         targetFile.parentFile?.mkdirs()
         val partFile = File(targetFile.parentFile, "${targetFile.name}.part")
 
-        // Determine how many bytes we already have on disk from a previous partial download.
         var existingBytes = if (partFile.exists()) partFile.length() else 0L
-
-        // If we somehow have more bytes than expected, the .part file is corrupt; start fresh.
         if (expectedBytes != null && existingBytes > expectedBytes) {
             partFile.delete()
             existingBytes = 0L
         }
 
-        // Build the request with a Range header if we have bytes to resume from.
-        val requestBuilder = Request.Builder().url(url).get()
-        if (existingBytes > 0L) {
-            requestBuilder.header("Range", "bytes=$existingBytes-")
+        val tryParallel =
+            maxParallelChunks > 1 &&
+                existingBytes == 0L &&
+                expectedBytes != null &&
+                expectedBytes >= minParallelBytes
+
+        val completedBytes = AtomicLong(existingBytes)
+        var usedParallel = false
+
+        if (tryParallel) {
+            usedParallel = runCatching {
+                downloadParallelRanges(
+                    url = url,
+                    partFile = partFile,
+                    totalBytes = expectedBytes,
+                    completedBytes = completedBytes,
+                    emitProgress = { done, total -> send(DownloadState.Progress(done, total)) },
+                )
+            }.getOrElse { err ->
+                ensureActive()
+                // Clean partial pre-allocated file before falling back to single-stream download.
+                partFile.delete()
+                completedBytes.set(0L)
+                existingBytes = 0L
+                false
+            }
         }
 
-        client.newCall(requestBuilder.build()).execute().use { response ->
-            val code = response.code
-
-            // Decide append vs. truncate mode based on the server's response.
-            val appendMode: Boolean = when (code) {
-                206 -> existingBytes > 0L // Server honored our Range; append to existing .part
-                200 -> {
-                    // Server sent the full body from byte 0; start fresh to avoid offset misalignment.
-                    existingBytes = 0L
-                    false
+        if (!usedParallel) {
+            var attempt = 0
+            var backoffMs = INITIAL_RETRY_DELAY_MS
+            var done = false
+            while (!done) {
+                ensureActive()
+                existingBytes = if (partFile.exists()) partFile.length() else 0L
+                if (expectedBytes != null && existingBytes > expectedBytes) { partFile.delete(); existingBytes = 0L }
+                completedBytes.set(existingBytes)
+                val req = Request.Builder().url(url).get().apply { if (existingBytes > 0L) header("Range", "bytes=$existingBytes-") }.build()
+                try {
+                    client.newCall(req).execute().use { response ->
+                        val code = response.code
+                        if (code == 408 || code == 429 || code in 500..599) {
+                            if (attempt < maxTransientRetries) { attempt++; kotlinx.coroutines.delay(backoffMs); backoffMs = (backoffMs * 2L).coerceAtMost(MAX_RETRY_DELAY_MS); return@use }
+                            send(DownloadState.Error("Download failed with transient HTTP $code after $attempt retries")); return@channelFlow
+                        }
+                        val appendMode: Boolean = when (code) {
+                            206 -> existingBytes > 0L
+                            200 -> { existingBytes = 0L; completedBytes.set(0L); false }
+                            416 -> { partFile.delete(); send(DownloadState.Error("Stale partial file range (HTTP 416); partial file cleared. Next retry will start from byte 0.")); return@channelFlow }
+                            else -> { send(DownloadState.Error("Download failed with HTTP $code")); return@channelFlow }
+                        }
+                        val body = response.body
+                        val bodyLength = body.contentLength()
+                        val totalBytes = when { bodyLength > 0L -> existingBytes + bodyLength; expectedBytes != null -> expectedBytes; else -> -1L }
+                        var currentBytes = existingBytes
+                        RandomAccessFile(partFile, "rw").use { raf ->
+                            if (!appendMode) raf.setLength(0L)
+                            raf.seek(currentBytes)
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE * 4)
+                            body.byteStream().use { input -> while (true) { ensureActive(); val read = input.read(buffer); if (read == -1) break; raf.write(buffer, 0, read); currentBytes += read; completedBytes.set(currentBytes); send(DownloadState.Progress(currentBytes, totalBytes)) } }
+                        }
+                        done = true
+                    }
+                } catch (e: java.io.IOException) {
+                    ensureActive()
+                    if (attempt < maxTransientRetries) { attempt++; kotlinx.coroutines.delay(backoffMs); backoffMs = (backoffMs * 2L).coerceAtMost(MAX_RETRY_DELAY_MS) }
+                    else { send(DownloadState.Error("Download failed after $attempt retries: ${e.message ?: e::class.simpleName}")); return@channelFlow }
                 }
-                416 -> {
-                    // Range not satisfiable — the .part file is stale; delete and signal error.
-                    partFile.delete()
-                    existingBytes = 0L
-                    emit(
-                        DownloadState.Error(
-                            "Stale partial file range (HTTP 416); partial file cleared. " +
-                                    "Next retry will start from byte 0.",
-                        )
+            }
+        }
+        val finalByteCount = completedBytes.get()
+        if (expectedBytes != null && finalByteCount != expectedBytes) {
+            send(
+                DownloadState.Error(
+                    "Incomplete file: got $finalByteCount of $expectedBytes bytes",
+                )
+            )
+            return@channelFlow
+        }
+
+        val normalizedExpectedSha256 = expectedSha256
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() }
+
+        if (normalizedExpectedSha256 != null) {
+            val actualSha256 = computeSha256Hex(partFile)
+            if (actualSha256 != normalizedExpectedSha256) {
+                partFile.delete()
+                send(
+                    DownloadState.Error(
+                        "SHA-256 mismatch for ${targetFile.name}: " +
+                            "expected $normalizedExpectedSha256, got $actualSha256",
                     )
-                    return@flow
-                }
-                else -> {
-                    emit(DownloadState.Error("Download failed with HTTP $code"))
-                    return@flow
-                }
+                )
+                return@channelFlow
             }
+        }
 
-            val body = response.body
-                ?: run {
-                    emit(DownloadState.Error("Empty response body"))
-                    return@flow
-                }
+        if (targetFile.exists()) {
+            targetFile.delete()
+        }
+        if (!partFile.renameTo(targetFile)) {
+            send(
+                DownloadState.Error("Failed to move completed model to ${targetFile.absolutePath}")
+            )
+            return@channelFlow
+        }
 
-            val bodyLength = body.contentLength()
-            val totalBytes = when {
-                bodyLength > 0L -> existingBytes + bodyLength
-                expectedBytes != null -> expectedBytes
-                else -> -1L
-            }
+        send(DownloadState.Completed(targetFile))
+    }.flowOn(Dispatchers.IO)
 
-            var currentBytes = existingBytes
+    private suspend fun downloadParallelRanges(
+        url: String,
+        partFile: File,
+        totalBytes: Long,
+        completedBytes: AtomicLong,
+        emitProgress: suspend (Long, Long) -> Unit,
+    ): Boolean {
+        val chunkCount = maxParallelChunks.coerceAtLeast(2)
+        val baseSlice = totalBytes / chunkCount
+        val remainder = totalBytes % chunkCount
 
-            RandomAccessFile(partFile, "rw").use { raf ->
-                if (!appendMode) {
-                    raf.setLength(0L) // Truncate when server ignored Range (200) or fresh start
-                }
-                raf.seek(currentBytes)
-
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE * 4)
-                body.byteStream().use { input ->
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        raf.write(buffer, 0, read)
-                        currentBytes += read
-                        emit(DownloadState.Progress(currentBytes, totalBytes))
+        coroutineScope {
+            var cursor = 0L
+            val jobs = (0 until chunkCount).map { idx ->
+                val extra = if (idx < remainder) 1L else 0L
+                val start = cursor
+                val end = start + baseSlice + extra - 1L
+                cursor = end + 1L
+                async(Dispatchers.IO) {
+                    val req = Request.Builder()
+                        .url(url)
+                        .get()
+                        .header("Range", "bytes=$start-$end")
+                        .build()
+                    client.newCall(req).execute().use { resp ->
+                        if (resp.code != 206) {
+                            error("Range chunk returned HTTP ${resp.code}")
+                        }
+                        val body = resp.body
+                        val expectedSlice = end - start + 1L
+                        var writtenInSlice = 0L
+                        val buf = ByteArray(DEFAULT_BUFFER_SIZE * 4)
+                        body.byteStream().use { input ->
+                            while (writtenInSlice < expectedSlice) {
+                                ensureActive()
+                                val toRead = minOf(buf.size.toLong(), expectedSlice - writtenInSlice).toInt()
+                                val read = input.read(buf, 0, toRead)
+                                if (read == -1) break
+                                val offset = start + writtenInSlice
+                                fileWriteMutex.withLock {
+                                    RandomAccessFile(partFile, "rw").use { raf ->
+                                        raf.seek(offset)
+                                        raf.write(buf, 0, read)
+                                    }
+                                }
+                                writtenInSlice += read
+                                val totalDone = completedBytes.addAndGet(read.toLong())
+                                emitProgress(totalDone, totalBytes)
+                            }
+                        }
+                        check(writtenInSlice == expectedSlice) {
+                            "Short chunk $start-$end: $writtenInSlice/$expectedSlice"
+                        }
                     }
                 }
             }
-
-            // Validate total byte count when expectedBytes is known.
-            if (expectedBytes != null && currentBytes != expectedBytes) {
-                emit(
-                    DownloadState.Error(
-                        "Incomplete file: got $currentBytes of $expectedBytes bytes",
-                    )
-                )
-                return@flow
-            }
-
-            // SHA-256 integrity gate: verify before renaming .part to the target .litertlm.
-            val normalizedExpectedSha256 = expectedSha256
-                ?.trim()
-                ?.lowercase()
-                ?.takeIf { it.isNotEmpty() }
-
-            if (normalizedExpectedSha256 != null) {
-                val actualSha256 = computeSha256Hex(partFile)
-                if (actualSha256 != normalizedExpectedSha256) {
-                    // Mismatch — delete the corrupt .part so a future Range resume starts clean.
-                    partFile.delete()
-                    emit(
-                        DownloadState.Error(
-                            "SHA-256 mismatch for ${targetFile.name}: " +
-                                    "expected $normalizedExpectedSha256, got $actualSha256",
-                        )
-                    )
-                    return@flow
-                }
-            }
-
-            // Atomic finalization: rename .part → target only after all checks pass.
-            if (targetFile.exists()) {
-                targetFile.delete()
-            }
-            if (!partFile.renameTo(targetFile)) {
-                emit(
-                    DownloadState.Error("Failed to move completed model to ${targetFile.absolutePath}")
-                )
-                return@flow
-            }
-
-            emit(DownloadState.Completed(targetFile))
+            jobs.awaitAll()
         }
-    }.flowOn(Dispatchers.IO)
+        return completedBytes.get() == totalBytes
+    }
+
+    companion object {
+        const val DEFAULT_MAX_PARALLEL_CHUNKS = 4
+        const val DEFAULT_MIN_PARALLEL_BYTES = 16L * 1024L * 1024L
+        const val DEFAULT_MAX_TRANSIENT_RETRIES = 3
+        const val INITIAL_RETRY_DELAY_MS = 500L
+        const val MAX_RETRY_DELAY_MS = 8_000L
+    }
 }
