@@ -190,6 +190,7 @@ fun UserScreen(
                 val result = discordAuth.authorize(hostActivity)
                 Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = result.accessToken
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                 // Mark identity as established so OAuth login doesn't route to Setup on cold launch.
                 Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                 if (result.refreshToken.isNotEmpty()) {

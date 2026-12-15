@@ -30,10 +30,13 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.abs
+import kotlin.time.Duration
 
 private const val INITIAL_BACKOFF_MS = 500L
 private const val MAX_BACKOFF_MS = 8_000L
 private const val MAX_SEND_ATTEMPTS = 3
+private const val TIMESTAMP_JITTER_TOLERANCE_MS = 1_500L
 
 /**
  * Gateway transport worker for a single RPC instance.
@@ -58,6 +61,7 @@ open class PresenceSender @Inject constructor(
     private val lifecycleMutex = Mutex()
     private val sendMutex = Mutex()
     private var workerJob: Job? = null
+    private var lastSentPresence: DesiredPresence? = null
 
     /**
      * Starts collecting [presenceFlow] and dispatching presence updates or clears.
@@ -94,24 +98,33 @@ open class PresenceSender @Inject constructor(
                 return
             }
 
-            val token = try {
-                oAuthSession?.ensureValidToken()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(
-                    LogTags.APP_DETECTION,
-                    "PresenceSender[$instanceId]: token validation failed: ${e.message.orEmpty()}",
-                )
+            val token = if (oAuthSession != null) {
+                try {
+                    oAuthSession.ensureValidToken()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(
+                        LogTags.APP_DETECTION,
+                        "PresenceSender[$instanceId]: token validation failed: ${e.message.orEmpty()}",
+                    )
+                    null
+                }
+            } else {
                 null
             }
 
-            if (token.isNullOrBlank()) {
+            if (oAuthSession != null && token.isNullOrBlank()) {
                 Log.d(
                     LogTags.APP_DETECTION,
                     "PresenceSender[$instanceId]: no valid OAuth token; clearing presence",
                 )
                 clearPresenceInternal()
+                return
+            }
+
+            val previous = lastSentPresence
+            if (previous != null && isEquivalentPresence(previous, desired)) {
                 return
             }
 
@@ -126,7 +139,10 @@ open class PresenceSender @Inject constructor(
                         status = desired.status,
                         priority = priorityFor(instanceId),
                     ) ?: false
-                    if (sent) return
+                    if (sent) {
+                        lastSentPresence = desired
+                        return
+                    }
                 } catch (e: CancellationException) {
                     // Always propagate coroutine cancellation immediately.
                     throw e
@@ -150,6 +166,7 @@ open class PresenceSender @Inject constructor(
                 }
             }
 
+            lastSentPresence = null
             Log.d(
                 LogTags.APP_DETECTION,
                 "PresenceSender[$instanceId]: gave up after $MAX_SEND_ATTEMPTS attempts",
@@ -160,6 +177,7 @@ open class PresenceSender @Inject constructor(
     private suspend fun clearPresenceInternal() {
         try {
             kizzyRPC?.clearPresence()
+            lastSentPresence = null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -174,9 +192,38 @@ open class PresenceSender @Inject constructor(
     open fun stop() {
         workerJob?.cancel()
         workerJob = null
+        lastSentPresence = null
         if (ownsBaseScope) {
             baseScope.cancel()
         }
+    }
+
+    private fun isEquivalentPresence(a: DesiredPresence, b: DesiredPresence): Boolean =
+        a.name == b.name &&
+            a.type == b.type &&
+            a.details == b.details &&
+            a.detailsUrl == b.detailsUrl &&
+            a.state == b.state &&
+            a.stateUrl == b.stateUrl &&
+            a.applicationId == b.applicationId &&
+            a.parentApplicationId == b.parentApplicationId &&
+            areOffsetsEquivalent(a.startOffset, b.startOffset) &&
+            areOffsetsEquivalent(a.endOffset, b.endOffset) &&
+            a.assets == b.assets &&
+            a.party == b.party &&
+            a.secrets == b.secrets &&
+            a.buttons == b.buttons &&
+            a.platform == b.platform &&
+            a.flags == b.flags &&
+            a.url == b.url &&
+            a.statusDisplayType == b.statusDisplayType &&
+            a.status == b.status &&
+            a.source == b.source
+
+    private fun areOffsetsEquivalent(a: Duration?, b: Duration?): Boolean {
+        if (a == null && b == null) return true
+        if (a == null || b == null) return false
+        return abs((a - b).inWholeMilliseconds) <= TIMESTAMP_JITTER_TOLERANCE_MS
     }
 
     private fun toCommonRpc(desired: DesiredPresence): CommonRpc = CommonRpc(
@@ -188,6 +235,8 @@ open class PresenceSender @Inject constructor(
         stateUrl = desired.stateUrl,
         applicationId = desired.applicationId,
         parentApplicationId = desired.parentApplicationId,
+        startOffset = desired.startOffset,
+        endOffset = desired.endOffset,
         assets = desired.assets,
         party = desired.party,
         secrets = desired.secrets,

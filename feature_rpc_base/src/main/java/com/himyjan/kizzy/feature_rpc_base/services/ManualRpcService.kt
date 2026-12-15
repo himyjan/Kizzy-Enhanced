@@ -121,6 +121,8 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private var isMediaSessionActive = false
     private var lastSentPresenceKey: List<String?>? = null
+    private var lastSentTimestamps: Duration? = null
+    private var lastSentEndOffset: Duration? = null
     private val lastNonBlankTitleByPkg = mutableMapOf<String, String>()
     private var lastHadPresence: Boolean = false
     private var currentMediaProgressSec: Int = 0
@@ -441,6 +443,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         rpcPacer.reset()
         if (action == Constants.ACTION_RESTART_SERVICE) {
             lastSentPresenceKey = null
+            lastSentTimestamps = null
+            lastSentEndOffset = null
+            lastSentKeyWithoutOffsets = null
             lastHadPresence = false
             kizzyRPC = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
                 multiRpc.customSession(currentInstanceId)
@@ -544,7 +549,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                             updatePresenceLocked(
                                 richMediaInfo = directMedia,
                                 rawMediaMetadata = null,
-                                forceRefresh = true,
+                                forceRefresh = false,
                             )
                         }
                         foundMedia = true
@@ -567,6 +572,66 @@ class ManualRpcService : Service(), RpcTargetHost {
         } else {
             logger.d(TAG, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
         }
+    }
+
+    private var lastSentKeyWithoutOffsets: List<String?>? = null
+
+    private fun presenceKeyWithoutOffsets(
+        finalName: String?,
+        finalDetails: String?,
+        finalState: String?,
+        resolvedLargeText: String?,
+        resolvedSmallText: String?,
+        finalLargeImage: RpcImage?,
+        finalSmallImage: RpcImage?,
+        finalSmallImageChannelUrl: String?,
+        effectivePackageName: String?,
+        playbackState: Int?,
+        currentActivityType: String,
+        currentStatus: String,
+        currentLargeImageStr: String,
+        currentSmallImageStr: String,
+        currentStreamUrl: String,
+        currentPartyCurrentSize: String,
+        currentPartyMaxSize: String,
+        useButtons: Boolean,
+        button1Text: String,
+        button1Url: String,
+        button2Text: String,
+        button2Url: String,
+        useCustomAppId: Boolean,
+        customAppId: String
+    ): List<String?> = listOf(
+        finalName,
+        finalDetails,
+        finalState,
+        resolvedLargeText,
+        resolvedSmallText,
+        finalLargeImage?.toUrlString() ?: finalLargeImage?.toString(),
+        finalSmallImage?.toUrlString() ?: finalSmallImage?.toString(),
+        finalSmallImageChannelUrl,
+        effectivePackageName,
+        playbackState?.toString(),
+        currentActivityType,
+        currentStatus,
+        currentLargeImageStr,
+        currentSmallImageStr,
+        currentStreamUrl,
+        currentPartyCurrentSize,
+        currentPartyMaxSize,
+        useButtons.toString(),
+        button1Text,
+        button1Url,
+        button2Text,
+        button2Url,
+        useCustomAppId.toString(),
+        customAppId
+    )
+
+    private fun areOffsetsWithinJitter(a: Duration?, b: Duration?, toleranceMs: Long): Boolean {
+        if (a == null && b == null) return true
+        if (a == null || b == null) return false
+        return kotlin.math.abs((a - b).inWholeMilliseconds) <= toleranceMs
     }
 
     private fun buildPresenceKey(
@@ -764,6 +829,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         effectivePackageName: String?,
         finalName: String?,
         finalDetails: String?,
+        finalTimestamps: Duration?,
+        finalEndOffset: Duration?,
         useButtons: Boolean,
         button1Text: String,
         button1Url: String,
@@ -771,6 +838,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         button2Url: String,
         useCustomAppId: Boolean,
         customAppId: String,
+        currentActivityType: String,
+        currentLargeImageStr: String,
+        currentSmallImageStr: String,
+        currentPartyCurrentSize: String,
+        currentPartyMaxSize: String,
         currentStreamUrl: String,
         currentStatus: String,
         forceRefresh: Boolean,
@@ -814,13 +886,46 @@ class ManualRpcService : Service(), RpcTargetHost {
         }; if (currentStreamUrl.isNotBlank()) {
             kizzyRPC?.setStreamUrl(currentStreamUrl)
         };
-        val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }; kizzyRPC?.updateRPC(
+        val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
+        val sent = kizzyRPC?.updateRPC(
             commonRpc = commonRpc,
             enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true],
             status = resolvedStatus,
             forceRefresh = forceRefresh || hasMeaningfulChange,
             priority = 1
-        ); lastSentPresenceKey = presenceKey; lastHadPresence = true
+        ) == true
+        if (sent) {
+            lastSentPresenceKey = presenceKey
+            lastSentKeyWithoutOffsets = presenceKeyWithoutOffsets(
+                finalName = finalName,
+                finalDetails = finalDetails,
+                finalState = commonRpc.state,
+                resolvedLargeText = commonRpc.largeText,
+                resolvedSmallText = commonRpc.smallText,
+                finalLargeImage = commonRpc.largeImage,
+                finalSmallImage = commonRpc.smallImage,
+                finalSmallImageChannelUrl = commonRpc.smallImageChannelUrl,
+                effectivePackageName = effectivePackageName,
+                playbackState = richMediaInfo?.playbackState,
+                currentActivityType = currentActivityType,
+                currentStatus = currentStatus,
+                currentLargeImageStr = currentLargeImageStr,
+                currentSmallImageStr = currentSmallImageStr,
+                currentStreamUrl = currentStreamUrl,
+                currentPartyCurrentSize = currentPartyCurrentSize,
+                currentPartyMaxSize = currentPartyMaxSize,
+                useButtons = useButtons,
+                button1Text = button1Text,
+                button1Url = button1Url,
+                button2Text = button2Text,
+                button2Url = button2Url,
+                useCustomAppId = useCustomAppId,
+                customAppId = customAppId,
+            )
+            lastSentTimestamps = finalTimestamps
+            lastSentEndOffset = finalEndOffset
+            lastHadPresence = true
+        }
     }
 
     private suspend fun updatePresenceLocked(
@@ -835,6 +940,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 kizzyRPC?.clearPresence()
                 lastHadPresence = false
                 lastSentPresenceKey = null
+                lastSentTimestamps = null
+                lastSentEndOffset = null
+                lastSentKeyWithoutOffsets = null
             }
             return
         }
@@ -863,6 +971,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 kizzyRPC?.clearPresence()
                 lastHadPresence = false
                 lastSentPresenceKey = null
+                lastSentTimestamps = null
+                lastSentEndOffset = null
+                lastSentKeyWithoutOffsets = null
                 notifyIdleIfNeeded()
             }
             return
@@ -941,6 +1052,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                 kizzyRPC?.clearPresence()
                 lastHadPresence = false
                 lastSentPresenceKey = null
+                lastSentTimestamps = null
+                lastSentEndOffset = null
+                lastSentKeyWithoutOffsets = null
                 notifyIdleIfNeeded()
             }
             return
@@ -1012,7 +1126,35 @@ class ManualRpcService : Service(), RpcTargetHost {
             useCustomAppId,
             customAppId
         )
-        val hasMeaningfulChange = presenceKey != lastSentPresenceKey
+        val hasNonTimestampChange = presenceKeyWithoutOffsets(
+            finalName = finalName,
+            finalDetails = presenceDetails,
+            finalState = finalState,
+            resolvedLargeText = resolvedLargeText,
+            resolvedSmallText = resolvedSmallText,
+            finalLargeImage = finalLargeImage,
+            finalSmallImage = finalSmallImage,
+            finalSmallImageChannelUrl = finalSmallImageChannelUrl,
+            effectivePackageName = effectivePackageName,
+            playbackState = richMediaInfo?.playbackState,
+            currentActivityType = currentActivityType,
+            currentStatus = currentStatus,
+            currentLargeImageStr = currentLargeImageStr,
+            currentSmallImageStr = currentSmallImageStr,
+            currentStreamUrl = currentStreamUrl,
+            currentPartyCurrentSize = currentPartyCurrentSize,
+            currentPartyMaxSize = currentPartyMaxSize,
+            useButtons = useButtons,
+            button1Text = button1Text,
+            button1Url = button1Url,
+            button2Text = button2Text,
+            button2Url = button2Url,
+            useCustomAppId = useCustomAppId,
+            customAppId = customAppId,
+        ) != lastSentKeyWithoutOffsets
+        val hasTimestampChange = !areOffsetsWithinJitter(lastSentTimestamps, finalTimestamps, 1_500L) ||
+            !areOffsetsWithinJitter(lastSentEndOffset, finalEndOffset, 1_500L)
+        val hasMeaningfulChange = hasNonTimestampChange || hasTimestampChange
         if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
             return
         }
@@ -1072,6 +1214,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             effectivePackageName = effectivePackageName,
             finalName = finalName,
             finalDetails = presenceDetails,
+            finalTimestamps = finalTimestamps,
+            finalEndOffset = finalEndOffset,
             useButtons = useButtons,
             button1Text = button1Text,
             button1Url = button1Url,
@@ -1079,6 +1223,11 @@ class ManualRpcService : Service(), RpcTargetHost {
             button2Url = button2Url,
             useCustomAppId = useCustomAppId,
             customAppId = customAppId,
+            currentActivityType = currentActivityType,
+            currentLargeImageStr = currentLargeImageStr,
+            currentSmallImageStr = currentSmallImageStr,
+            currentPartyCurrentSize = currentPartyCurrentSize,
+            currentPartyMaxSize = currentPartyMaxSize,
             currentStreamUrl = currentStreamUrl,
             currentStatus = currentStatus,
             forceRefresh = forceRefresh,
@@ -1193,7 +1342,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 updatePresenceLocked(
                     richMediaInfo = richMediaData,
                     rawMediaMetadata = currentMediaController?.metadata,
-                    forceRefresh = true,
+                    forceRefresh = false,
                 )
                 }
         }

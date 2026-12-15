@@ -405,7 +405,7 @@ class KizzyRPC @Inject constructor(
 
     private fun isUserTokenValid(): Boolean {
         val isLocal = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
-            Prefs.RPC_CONNECTION_METHOD_LOCAL
+            Prefs.RPC_CONNECTION_METHOD_LOCAL || discordWebSocket is LocalDiscordWebSocket
         return isLocal || token.isNotBlank()
     }
 
