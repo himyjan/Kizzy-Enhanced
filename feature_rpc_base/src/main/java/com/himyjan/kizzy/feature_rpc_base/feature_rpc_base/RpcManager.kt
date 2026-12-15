@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.himyjan.kizzy.domain.interfaces.LogTags
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
@@ -18,6 +19,10 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.himyjan.kizzy.preference.RpcInstance
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.util.concurrent.atomic.AtomicLong
@@ -51,6 +56,7 @@ private typealias PresenceConfigMap = Map<String, RpcConfig>
 @Singleton
 class RpcManager @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val multiRpc: MultiRpcManager,
 ) {
 
     enum class RpcType {
@@ -217,14 +223,14 @@ class RpcManager @Inject constructor(
 
     /**
      * Returns all [RpcType]s that cannot coexist with [type] and must be stopped first.
+     *
+     * Every RPC instance now owns an isolated [MultiRpcManager] session (its own
+     * `KizzyRPC`/socket), so there is no longer any mutual exclusion between types.
+     * Media, Manual, Custom, App Detection, Console and any clones may all run at the
+     * same time and in any number. Kept as an always-empty hook so the start/stop
+     * call sites stay simple and no caller has to special-case a limit.
      */
-    private fun conflictingTypesFor(type: RpcType): Set<RpcType> = when (type) {
-        RpcType.ConsoleRpc -> setOf(RpcType.CustomRpc)
-        RpcType.CustomRpc -> setOf(RpcType.ConsoleRpc)
-        RpcType.MediaRpc -> setOf(RpcType.AppDetectionRpc)
-        RpcType.AppDetectionRpc -> setOf(RpcType.MediaRpc)
-        else -> emptySet()
-    }
+    private fun conflictingTypesFor(@Suppress("UNUSED_PARAMETER") type: RpcType): Set<RpcType> = emptySet()
 
     private fun sanitizeActiveInstanceIds(ids: Set<String>): Set<String> {
         val knownIds = Prefs.getHomeRpcInstances().map { it.id }.toSet() + setOf(
@@ -355,10 +361,81 @@ class RpcManager @Inject constructor(
     }
 
     /**
+     * Captures the active RPC instance IDs before a logout wipes them.
+     *
+     * [stopAllRpcServices] clears both the in-memory and persisted active set, so the
+     * post-login restore otherwise has nothing to resume. Keeping this snapshot lets
+     * the next login restore the same Media/Manual/Custom/App Detection RPCs.
+     */
+    fun preserveActiveRpcForNextLogin() {
+        val snapshot = synchronized(stateLock) { _activeInstances.value.toList() }
+        Prefs[Prefs.RPC_RESTORE_AFTER_LOGIN] = snapshot.joinToString(",")
+        Log.d(LogTags.RPC_MANAGER, "Preserved ${snapshot.size} RPC instance(s) for next login")
+    }
+
+    /**
+     * Restores the RPC set captured by [preserveActiveRpcForNextLogin] after a successful
+     * login and rebinds every backing service to the transport the user just logged in with.
+     *
+     * [UserViewModel.logout] already stops all RPC services, so no teardown is needed here.
+     * We only drop sessions that belong to the previous connection method (OAuth2 vs Gateway
+     * vs local Discord IPC) and re-deliver the start intent: every service resolves its
+     * `KizzyRPC` again in `onStartCommand`, which opens a session on the new transport.
+     * Re-delivering is also safe when a service is already running (it just rebinds).
+     */
+    fun restoreRpcAfterLogin() {
+        val saved = Prefs[Prefs.RPC_RESTORE_AFTER_LOGIN, ""]
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .filter { typeFor(it) != null }
+        val rawTarget = if (saved.isNotEmpty()) {
+            saved.toSet()
+        } else {
+            synchronized(stateLock) { _activeInstances.value }
+        }
+        // Clear the snapshot so a later transport switch does not resurrect a stale set.
+        // `Prefs.remove` is suspend, but the non-suspend string setter is enough here.
+        Prefs[Prefs.RPC_RESTORE_AFTER_LOGIN] = ""
+
+        val target = sanitizeActiveInstanceIds(rawTarget)
+        if (target.isEmpty()) {
+            Log.d(LogTags.RPC_MANAGER, "No RPC instances to restore after login")
+            return
+        }
+        relaunchRpcInstances(target, reason = "login")
+    }
+
+    /**
+     * Rebinds every active RPC service/session after the Discord transport changes
+     * (OAuth2 <-> Gateway <-> local Discord IPC) without a logout, e.g. from RPC settings.
+     * Sessions from the previous transport are dropped first so no service keeps writing
+     * presence to a closed or wrong socket.
+     */
+    fun rebuildActiveRpcSessions() {
+        val target = sanitizeActiveInstanceIds(synchronized(stateLock) { _activeInstances.value })
+        if (target.isEmpty()) return
+        relaunchRpcInstances(target, reason = "transport change")
+    }
+
+    private fun relaunchRpcInstances(target: Set<String>, reason: String) {
+        suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
+
+        // A KizzyRPC whose socket was closed during logout/transport switch can never
+        // reconnect, so clear sessions from the previous connection method before the
+        // services resolve theirs again.
+        multiRpc.dropSessionsForStaleTransport()
+
+        applyActive(target)
+        target.forEach { id -> startInstanceService(id, rpcType = typeFor(id)) }
+        Log.d(LogTags.RPC_MANAGER, "Relaunched ${target.size} RPC instance(s) after $reason")
+    }
+
+    /**
      * Activates, adds, or stops a set of [rpcTypes].
      *
-     * - When [add] is `true`, starts [rpcTypes] while preserving unrelated active RPCs and
-     *   stopping only mutually exclusive counterparts (Custom vs Console, Media vs AppDetection).
+     * - When [add] is `true`, starts [rpcTypes] while preserving every other active RPC.
+     *   All RPC types are independent, so starting one never stops another.
      * - When [add] is `false`, stops ONLY [rpcTypes] (or all RPCs if [rpcTypes] is empty / [RpcType.None])
      *   without wiping unrelated active RPCs.
      */
@@ -389,7 +466,8 @@ class RpcManager @Inject constructor(
 
         suppressServiceDetection()
 
-        // Enforce mutual exclusivity (Custom <-> Console, Media <-> AppDetection).
+        // No mutual exclusivity: every RPC type runs in its own isolated session so any
+        // number of RPCs can stay active in parallel. (conflictingTypesFor is always empty.)
         val conflictsToStop = normalizedInput
             .flatMap(::conflictingTypesFor)
             .toSet() - normalizedInput
@@ -440,7 +518,8 @@ class RpcManager @Inject constructor(
 
     /**
      * Activates or updates a specific [instanceId] for [rpcType] while enforcing
-     * flavor availability and mutual-exclusion rules.
+     * flavor availability. Every RPC type is independent, so activating this instance
+     * never stops any other RPC type or instance.
      */
     fun switchToInstance(
         instanceId: String,
@@ -456,7 +535,7 @@ class RpcManager @Inject constructor(
         suppressServiceDetection()
         markSwitching(instanceId)
 
-        // Stop mutually exclusive RPC types (e.g., MediaRpc <-> AppDetectionRpc, Custom <-> Console).
+        // No mutual exclusion: all RPC types/instances run in parallel. This is always empty.
         val conflicts = conflictingTypesFor(rpcType)
         if (conflicts.isNotEmpty()) {
             stopRpcTypes(conflicts)
@@ -849,8 +928,25 @@ class RpcManager @Inject constructor(
 
         fun getInstance(context: Context): RpcManager {
             return instance ?: synchronized(this) {
-                instance ?: RpcManager(context.applicationContext).also { instance = it }
+                instance ?: run {
+                    val appContext = context.applicationContext
+                    // RpcManager now also needs the session cache to drop transports that
+                    // belong to a previous login method. Resolve it through Hilt when no
+                    // injected singleton has been created yet.
+                    val multiRpc = EntryPointAccessors.fromApplication(
+                        appContext,
+                        RpcManagerEntryPoint::class.java,
+                    ).multiRpcManager()
+                    RpcManager(appContext, multiRpc).also { instance = it }
+                }
             }
         }
     }
+}
+
+/** Hilt access point for the legacy [RpcManager.getInstance] fallback. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface RpcManagerEntryPoint {
+    fun multiRpcManager(): MultiRpcManager
 }

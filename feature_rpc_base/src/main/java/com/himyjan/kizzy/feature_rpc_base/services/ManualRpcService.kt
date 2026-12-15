@@ -361,6 +361,28 @@ class ManualRpcService : Service(), RpcTargetHost {
         super.onCreate()
         AppUtils.registerRpcService(this)
         PauseRpcHostRegistry.register(this)
+        // Rebind the cached session whenever MultiRpcManager creates a fresh transport
+        // (e.g. after switching from OAuth2/Gateway to local Discord IPC). Otherwise the
+        // service keeps sending presence to a socket that was closed during the switch.
+        serviceScope.launch {
+            multiRpc.sessionGeneration.collect { generation ->
+                if (generation == 0) return@collect
+                rebindSession()
+            }
+        }
+    }
+
+    private fun rebindSession() {
+        val instanceId = currentInstanceId
+        val rebound = if (instanceId != RPC_INSTANCE_MANUAL) {
+            multiRpc.existingCustomSession(instanceId)
+        } else {
+            multiRpc.sessionWithoutBuiltIn(ManualRpcSlot.ID)
+        } ?: return
+        if (rebound !== kizzyRPC) {
+            kizzyRPC = rebound
+            logger.d(TAG, "Rebound Manual RPC to new transport session")
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

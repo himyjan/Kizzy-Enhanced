@@ -95,6 +95,16 @@ class MultiRpcManager @Inject constructor(
     private val _liveCustomStatus = MutableStateFlow<String?>(null)
     val liveCustomStatus: StateFlow<String?> = _liveCustomStatus.asStateFlow()
 
+    // Bumped whenever a fresh transport session is created (e.g. after switching from
+    // OAuth2/Gateway to local Discord IPC). Foreground services cache the KizzyRPC they
+    // received in onStartCommand; without this signal they keep sending presence over a
+    // closed socket, which makes RPC silently disappear with no new KizzyRPC log lines.
+    private val _sessionGeneration = MutableStateFlow(0)
+    val sessionGeneration: StateFlow<Int> = _sessionGeneration.asStateFlow()
+    private fun bumpSessionGeneration() {
+        _sessionGeneration.value++
+    }
+
     // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.
     private val connectJobs = ConcurrentHashMap<String, Job>()
     private val quarantinedIndices = ConcurrentHashMap<Int, Long>()
@@ -192,6 +202,12 @@ class MultiRpcManager @Inject constructor(
         groups[slotId]?.instances?.get(builtInId) ?: customSessions[builtInId]?.rpc
     }
 
+    /** Returns an existing isolated [KizzyRPC] for [instanceId] without creating a transport. */
+    fun existingCustomSession(instanceId: String): KizzyRPC? = synchronized(lock) {
+        customSessions[instanceId]?.rpc
+            ?: groups.values.firstOrNull { it.instances.containsKey(instanceId) }?.instances?.get(instanceId)
+    }
+
     /** Returns or lazily creates an isolated session for [instanceId]. */
     fun customSession(instanceId: String): KizzyRPC? {
         if (instanceId.isBlank()) return null
@@ -245,6 +261,7 @@ class MultiRpcManager @Inject constructor(
         }
 
         scheduleSocketConnect(candidate.socket, instanceId)
+        bumpSessionGeneration()
         return candidate.rpc
     }
 
@@ -292,6 +309,7 @@ class MultiRpcManager @Inject constructor(
         }
 
         scheduleSocketConnect(candidate.socket, instanceId)
+        bumpSessionGeneration()
         return candidate.rpc
     }
 
@@ -349,6 +367,7 @@ class MultiRpcManager @Inject constructor(
         }
 
         scheduleSocketConnect(candidate.socket, instanceId)
+        bumpSessionGeneration()
         return candidate.rpc
     }
 
@@ -480,6 +499,54 @@ class MultiRpcManager @Inject constructor(
         toClose.forEach { rpc -> launchCloseSafely(rpc) }
     }
 
+    /**
+     * Drops every cached session whose transport no longer matches the selected
+     * connection method (local Discord IPC vs OAuth2/Gateway).
+     *
+     * Services cache the [KizzyRPC] they received, and [KizzyRPC.closeRPC] permanently
+     * cancels its scope and closes the socket. Keeping a session from the previous login
+     * method would make the next `session()` / `customSession()` call return a dead or
+     * wrong-transport socket, so presence silently stops after switching login methods.
+     * Matching sessions are kept so a freshly connected local session can be reused.
+     */
+    fun dropSessionsForStaleTransport() {
+        val localMode = isLocalMode()
+        val stale = mutableListOf<BuiltSession>()
+        synchronized(lock) {
+            val slotIterator = groups.entries.iterator()
+            while (slotIterator.hasNext()) {
+                val (slotId, group) = slotIterator.next()
+                val staleIds = group.instances
+                    .filterValues { (it.socket is LocalDiscordWebSocket) != localMode }
+                    .keys
+                    .toList()
+                if (staleIds.isEmpty()) continue
+                staleIds.forEach { instanceId ->
+                    group.instances.remove(instanceId)?.let { stale += BuiltSession(it, it.socket) }
+                    cleanupInstanceMetadataLocked(instanceId)
+                }
+                if (group.instances.isEmpty()) {
+                    cleanupInstanceMetadataLocked(builtInInstanceId(slotId))
+                    slotIterator.remove()
+                }
+            }
+
+            val customIterator = customSessions.entries.iterator()
+            while (customIterator.hasNext()) {
+                val (instanceId, session) = customIterator.next()
+                if ((session.socket is LocalDiscordWebSocket) != localMode) {
+                    cleanupInstanceMetadataLocked(instanceId)
+                    stale += session
+                    customIterator.remove()
+                }
+            }
+        }
+        if (stale.isNotEmpty()) {
+            logger.d("MultiRpcManager", "Dropping ${stale.size} cached session(s) from the previous transport")
+        }
+        stale.forEach(::launchCloseSafely)
+    }
+
     /** Initializes built-in slot groups for active instance IDs stored in preferences. */
     fun loadSessionsFromPrefs() {
         val activeTypes = Prefs.getActiveRpcInstanceIds()
@@ -608,6 +675,7 @@ class MultiRpcManager @Inject constructor(
         }
 
         scheduleSocketConnect(candidate.socket, builtInId)
+        bumpSessionGeneration()
         return created.first
     }
 

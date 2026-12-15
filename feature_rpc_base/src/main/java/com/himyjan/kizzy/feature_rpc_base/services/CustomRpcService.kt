@@ -186,6 +186,33 @@ class CustomRpcService : Service(), RpcTargetHost {
             foregroundStarted = false
         }
         foregroundNotificationId = Constants.NOTIFICATION_ID_CUSTOM_RPC
+
+        // Rebind the cached per-instance sessions whenever MultiRpcManager creates a
+        // fresh transport (login method switch), so Custom/Console RPC keeps sending
+        // presence instead of writing to a socket closed during the switch.
+        serviceScope.launch {
+            multiRpc.sessionGeneration.collect { generation ->
+                if (generation == 0) return@collect
+                rebindCustomSessions()
+            }
+        }
+    }
+
+    private fun rebindCustomSessions() {
+        var rebound = false
+        for (id in customRpcs.keys.toList()) {
+            val fresh = multiRpc.existingCustomSession(id) ?: continue
+            if (fresh !== customRpcs[id]) {
+                customRpcs[id] = fresh
+                if (id == RPC_INSTANCE_CUSTOM || id == "console_rpc") {
+                    kizzyRPC = fresh
+                }
+                rebound = true
+            }
+        }
+        if (rebound) {
+            Log.d(LogTags.CUSTOM_RPC, "Rebound custom RPC sessions to new transport")
+        }
     }
 
     @SuppressLint("WakelockTimeout")
