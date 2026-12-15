@@ -92,7 +92,7 @@ class DiagnosticLogStore @Inject constructor() {
      */
     private fun redactSensitiveTokens(input: String): String {
         return input.replace(
-            Regex("(token|authorization|bearer|cookie)=[^\\s,;]+", RegexOption.IGNORE_CASE),
+            Regex("(token|authorization|bearer|cookie)=.+", RegexOption.IGNORE_CASE),
         ) { matchResult ->
             "${matchResult.groupValues[1]}=[REDACTED]"
         }
