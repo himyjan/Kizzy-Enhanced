@@ -30,6 +30,7 @@ import com.himyjan.kizzy.assistant.model.ModelItemUiState
 import com.himyjan.kizzy.assistant.model.ModelManagerUiState
 import com.himyjan.kizzy.assistant.rpc.RpcCommandDispatcher
 import com.himyjan.kizzy.assistant.rpc.RpcDispatchOutcome
+import com.himyjan.kizzy.data.ai.MlKitGenAiEngineManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -69,7 +70,22 @@ class ModelManagerViewModel @Inject constructor(
     private val voiceBridge: VoiceAssistantBridge,
     private val rpcDispatcher: RpcCommandDispatcher,
     private val actionDispatcher: AssistantActionDispatcher,
+    private val mlKitGenAiEngineManager: MlKitGenAiEngineManager,
 ) : ViewModel() {
+
+    private val mlKitAvailableFlow = MutableStateFlow(false)
+
+    init {
+        refreshMlKitGenAiStatus()
+    }
+
+    /** Refreshes ML Kit GenAI (Gemini Nano) availability without blocking UI state. */
+    fun refreshMlKitGenAiStatus() {
+        viewModelScope.launch {
+            val ready = runCatching { mlKitGenAiEngineManager.ensureModelAvailable() }.getOrDefault(false)
+            mlKitAvailableFlow.value = ready
+        }
+    }
 
     /** Transient UI controls held separately from derived catalog/work state. */
     private data class Controls(
@@ -84,11 +100,10 @@ class ModelManagerViewModel @Inject constructor(
 
     /** Single source of truth combining controls, repository state, and WorkManager progress. */
     val uiState: StateFlow<ModelManagerUiState> = combine(
-        controls,
-        repository.activeModelId,
-        repository.catalogVersion,
+        combine(controls, repository.activeModelId, repository.catalogVersion) { c, a, v -> Triple(c, a, v) },
         workManager.getWorkInfosForUniqueWorkFlow(ModelDownloadWorker.UNIQUE_WORK_NAME),
-    ) { ctrl, activeId, _, workInfos ->
+        mlKitAvailableFlow,
+    ) { (ctrl, activeId, _), workInfos, mlKitReady ->
         val activeWork = workInfos.firstOrNull { !it.state.isFinished } ?: workInfos.firstOrNull()
         val eligibility = checkLocalAiEligibility(appContext)
         val items = repository.getAvailableSpecs().map { spec ->
@@ -112,6 +127,7 @@ class ModelManagerViewModel @Inject constructor(
             backendLabel = if (eligibility.supportsGpuHint) "GPU (OpenCL)" else "CPU",
             appFunctionsAvailable = eligibility.supportsAppFunctions,
             isVoiceRunning = ctrl.isVoiceRunning,
+            mlKitGenAiAvailable = mlKitReady,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -135,7 +151,10 @@ class ModelManagerViewModel @Inject constructor(
     }
 
     /** Re-reads disk state by bumping repository catalog version. */
-    fun refreshCatalog() = repository.notifyDiskChanged()
+    fun refreshCatalog() {
+        repository.notifyDiskChanged()
+        refreshMlKitGenAiStatus()
+    }
 
     /**
      * Enqueues a resumable download for [spec]. Verifies eligibility first so low-spec devices

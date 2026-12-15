@@ -11,6 +11,8 @@
 
 package com.himyjan.kizzy.feature_home
 
+import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcHomeCardHost
+
 import android.app.Activity
 import android.app.StatusBarManager
 import android.content.ComponentName
@@ -562,7 +564,7 @@ fun Home(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "voice_rpc_card") {
-                    VoiceRpcHomeCard(
+                    VoiceRpcHomeCardHost(
                         eligible = voiceRpcEligible,
                         onOpenAssistant = { navigateTo(AppRoute.Assistant) },
                     )

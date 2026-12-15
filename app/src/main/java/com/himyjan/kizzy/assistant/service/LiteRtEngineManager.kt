@@ -11,6 +11,7 @@
 package com.himyjan.kizzy.assistant.service
 
 import android.content.Context
+import javax.inject.Inject
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -48,7 +49,7 @@ import kotlinx.coroutines.withContext
  * @param engineFactory Factory for [Engine] instances (defaults to the real native engine).
  * @param engineLogger Logger for init/fallback diagnostics (defaults to no-op for tests).
  */
-class LiteRtEngineManager constructor(
+class LiteRtEngineManager @Inject constructor(
     private val context: Context,
     private val engineFactory: LiteRtEngineFactory = DefaultLiteRtEngineFactory,
     private val engineLogger: Logger = NoOpLogger,

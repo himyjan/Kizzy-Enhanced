@@ -231,8 +231,17 @@ dependencies {
     // LiteRT-LM (Gemma 4 E2B on-device model + ToolSet voice commands)
     implementation(libs.litertlm.android)
 
+    // ML Kit GenAI (Gemini Nano prompt & agentic AppFunctions orchestration)
+    implementation(libs.mlkit.genai.agent)
+    implementation(libs.mlkit.genai.prompt)
+
     // Android AppFunctions (needed by KizzyRpcController which references @AppFunctionSerializable)
     implementation(libs.appfunctions)
+
+    // ML Kit GenAI (Gemini Nano via AICore + agentic AppFunctions orchestration)
+    implementation(libs.mlkit.genai.prompt)
+    implementation(libs.mlkit.genai.agent)
+    implementation(libs.mlkit.genai.decision)
 
     // OkHttp client (used directly by OkHttpResumableDownloader for byte-range resumes)
     implementation(libs.ktor.client.okhttp.android)

@@ -34,6 +34,7 @@ dependencies {
     implementation(projects.featureSettings)
     implementation(projects.common.navigation)
     implementation(projects.theme)
+    implementation(projects.domain)
 
     implementation(libs.coil.compose)
     implementation(libs.compose.bom)
@@ -42,4 +43,5 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
 }
