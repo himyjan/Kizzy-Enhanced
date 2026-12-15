@@ -310,8 +310,10 @@ class UserViewModel @Inject constructor(
             rpcManager.preserveActiveRpcForNextLogin()
 
             // Stop all RPC services via RpcManager (handles MediaRpc stop action,
-            // instance cleanup, and presence config clearing).
-            rpcManager.stopAllRpcServices()
+            // instance cleanup, and presence config clearing). Keep persisted RPC
+            // selections intact so they can be re-bound under the new local IPC
+            // transport when the user logs back in.
+            rpcManager.stopAllRpcServices(clearPersistedActive = false)
 
             // Close every transport session too. A local-IPC login leaves Binder
             // sockets cached in MultiRpcManager; if they survive logout, the next
@@ -433,10 +435,10 @@ class UserViewModel @Inject constructor(
         // identity observer needs this flag to stop showing "Not logged in".
         Prefs[Prefs.LOCAL_DISCORD_LOGGED_IN] = true
 
-        // Restore the RPC set captured at logout and rebuild every backing service so
-        // their presence updates go over the new Local IPC session instead of a stale
-        // OAuth2/Gateway socket (a closed local session can never reconnect).
-        rpcManager.restoreRpcAfterLogin()
+        // Manual/Custom/Media services cache their KizzyRPC instance from before the
+        // switch; rebuild them so their next presence update goes over the new
+        // Local IPC session instead of the stale OAuth2/Gateway socket.
+        rpcManager.restoreActiveRpc(forceRestart = true)
 
         val localUser = (session.socket as? com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket)
             ?.currentUser
