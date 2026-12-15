@@ -57,7 +57,7 @@ object ThemeBackgroundStore {
         val directory = File(context.filesDir, DIRECTORY_NAME)
         val file = File(path)
         if (isOwnedByStore(directory, file)) {
-            runCatching { file.delete() }.getOrDefault(false)
+            if (runCatching { file.delete() }.getOrDefault(false)) Unit
         }
     }
 

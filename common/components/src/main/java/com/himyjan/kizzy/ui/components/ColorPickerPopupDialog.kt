@@ -39,6 +39,7 @@ import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 
 @Composable
 fun ColorPickerPopupDialog(show: Boolean, onDismissRequest: () -> Unit, initialColor: Color, onColorChanged: (Color) -> Unit) {
+    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val swatches = remember { listOf(Color(0xFF6750A4), Color(0xFF006874), Color(0xFF984061), Color(0xFF2B6C3B), Color(0xFF885200), Color(0xFF1E5EB3), Color(0xFFBF1527), Color(0xFF5865F2), Color(0xFFFFFFFF), Color(0xFF000000)) }
     // Keep edits in draftColor until Apply is clicked so Cancel or dismissal discards uncommitted changes.

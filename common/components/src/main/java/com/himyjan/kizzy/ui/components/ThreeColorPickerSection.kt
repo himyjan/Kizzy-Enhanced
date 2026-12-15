@@ -17,7 +17,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -60,6 +62,7 @@ private enum class ColorSlot(val labelRes: Int) {
 @Composable
 fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
     val settings by AppSettingsStateFlow.collectAsState()
+    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var activeSlot by remember { mutableIntStateOf(0) }
     var showColorPickerDialog by remember { mutableStateOf(false) }
@@ -207,27 +210,37 @@ fun ThreeColorPickerSection(modifier: Modifier = Modifier) {
                 text = "${stringResource(selectedSlot.labelRes)} ${stringResource(R.string.color_hue)} (${hsv[0].toInt()}°)",
                 style = MaterialTheme.typography.labelLarge,
             )
+            @OptIn(ExperimentalMaterial3Api::class)
+            val hueSlider = rememberSliderState(hsv[0], 0, 0f..360f)
+            androidx.compose.runtime.LaunchedEffect(hsv[0]) { hueSlider.value = hsv[0] }
+            @OptIn(ExperimentalMaterial3Api::class)
             Slider(
-                value = hsv[0],
+                state = hueSlider,
                 onValueChange = { newHue ->
+                    hueSlider.value = newHue
                     val sat = hsv[1].coerceIn(0.25f, 0.95f)
                     val value = hsv[2].coerceIn(0.25f, 0.95f)
                     updateActiveSlotColor(Color.hsv(newHue, sat, value).convert(activeWide.space.composeColorSpace).copy(alpha = activeWide.alpha))
                 },
-                valueRange = 0f..360f,
             )
 
             Text(
                 text = "${stringResource(selectedSlot.labelRes)} ${stringResource(R.string.color_saturation)} (${(hsv[1] * 100).toInt()}%)",
                 style = MaterialTheme.typography.labelLarge,
             )
+            @OptIn(ExperimentalMaterial3Api::class)
+            val clampedSat = hsv[1].coerceIn(0.25f, 0.95f)
+            @OptIn(ExperimentalMaterial3Api::class)
+            val satSlider = rememberSliderState(clampedSat, 0, 0.25f..0.95f)
+            androidx.compose.runtime.LaunchedEffect(clampedSat) { satSlider.value = clampedSat }
+            @OptIn(ExperimentalMaterial3Api::class)
             Slider(
-                value = hsv[1].coerceIn(0.25f, 0.95f),
+                state = satSlider,
                 onValueChange = { newSat ->
+                    satSlider.value = newSat
                     val value = hsv[2].coerceIn(0.25f, 0.95f)
                     updateActiveSlotColor(Color.hsv(hsv[0], newSat, value).convert(activeWide.space.composeColorSpace).copy(alpha = activeWide.alpha))
                 },
-                valueRange = 0.25f..0.95f,
             )
 
             PasteColorInputSection(
@@ -266,7 +279,9 @@ fun PasteColorInputSection(
     currentColor: WideColor? = null,
     onCopySerialized: (() -> Unit)? = null,
 ) {
+    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
+    @Suppress("DEPRECATION")
     var text by remember { mutableStateOf<String>("") }
     var parsedResult by remember { mutableStateOf<ParsedColorResult?>(null) }
     var isError by remember { mutableStateOf<Boolean>(false) }
@@ -309,6 +324,7 @@ fun PasteColorInputSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            @Suppress("DEPRECATION")
             OutlinedTextField(
                 value = text,
                 onValueChange = { applyText(it) },

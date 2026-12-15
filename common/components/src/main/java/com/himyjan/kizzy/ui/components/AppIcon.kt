@@ -15,6 +15,7 @@ package com.himyjan.kizzy.ui.components
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.util.LruCache
@@ -65,6 +66,7 @@ object AppIconCache : Trimable {
      * `TRIM_MEMORY_COMPLETE` so decoded app icons do not remain resident while the process
      * runs as a background foreground service.
      */
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         if (level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
             level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
@@ -140,10 +142,10 @@ fun rememberAppIconBitmap(packageName: String, sizePx: Int = 144): ImageBitmap? 
 private fun Drawable.toBitmap(sizePx: Int): Bitmap? = runCatching {
     val width = intrinsicWidth.takeIf { it > 0 } ?: sizePx
     val height = intrinsicHeight.takeIf { it > 0 } ?: sizePx
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val bitmap = androidx.core.graphics.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     setBounds(0, 0, canvas.width, canvas.height)
     draw(canvas)
     if (width == sizePx && height == sizePx) bitmap
-    else Bitmap.createScaledBitmap(bitmap, sizePx, sizePx, true)
+    else bitmap.scale(sizePx, sizePx, true)
 }.getOrNull()

@@ -722,7 +722,6 @@ object Prefs {
         "org.videolan.vlc",
     )
 
-    const val MANUAL_RPC_USE_APPS_RPC = "manual_rpc_use_apps"
     const val MANUAL_RPC_USE_MEDIA_RPC = "manual_rpc_use_media"
     const val MANUAL_RPC_TEMPLATE_NAME = "manual_rpc_template_name"
     const val MANUAL_RPC_TEMPLATE_DETAILS = "manual_rpc_template_details"
@@ -1057,7 +1056,6 @@ object Prefs {
             }
             "manual_rpc" -> {
                 val keysToCopy = listOf(
-                    MANUAL_RPC_USE_APPS_RPC,
                     MANUAL_RPC_USE_MEDIA_RPC,
                     MANUAL_RPC_TEMPLATE_NAME,
                     MANUAL_RPC_TEMPLATE_DETAILS,

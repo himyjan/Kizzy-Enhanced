@@ -109,10 +109,10 @@ class WavAudioRecorder(
                     }
                 }
             } finally {
-                runCatching {
+                val _ = runCatching {
                     if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
                 }
-                runCatching { record.release() }
+                val _ = runCatching { record.release() }
             }
             wrapPcm16MonoAsWav(
                 pcmData = pcmBuffer.toByteArray(),
@@ -141,7 +141,7 @@ class WavAudioRecorder(
 
         return withContext(Dispatchers.IO) {
             try {
-                runCatching {
+                val _ = runCatching {
                     if (currentRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                         currentRecord.stop()
                     }
@@ -160,10 +160,10 @@ class WavAudioRecorder(
     /** Cancels an in-flight recording immediately and releases all native handles. */
     fun cancelRecording() {
         isRecording.set(false)
-        runCatching {
+        val _ = runCatching {
             if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) audioRecord?.stop()
         }
-        runCatching { audioRecord?.release() }
+        val _ = runCatching { audioRecord?.release() }
         audioRecord = null
         captureJob?.cancel()
         captureJob = null

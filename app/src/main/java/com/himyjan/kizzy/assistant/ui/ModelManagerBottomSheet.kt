@@ -71,6 +71,7 @@ fun ModelManagerBottomSheet(
 ) {
     if (!state.isSheetOpen) return
 
+    @Suppress("DEPRECATION")
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     FrostedModalBottomSheet(

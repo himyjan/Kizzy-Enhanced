@@ -59,6 +59,7 @@ private const val EXTRA_ERROR_LOG = "KEY_ERROR_LOG"
 class CrashReportActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        @Suppress("DEPRECATION")
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

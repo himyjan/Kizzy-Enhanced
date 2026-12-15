@@ -247,10 +247,10 @@ fun ActivityTypeChip(
 @Composable
 fun ActivityTypePreference(
     title: String,
-    description: String? = null,
     selectedTypeId: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    description: String? = null,
 ) {
     Surface(modifier = modifier.fillMaxWidth()) {
         Row(

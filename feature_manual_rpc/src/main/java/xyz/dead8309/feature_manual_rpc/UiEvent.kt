@@ -51,7 +51,6 @@ import java.io.File
 
 
 sealed interface UiEvent {
-    data class ToggleAppsRpcPart(val enabled: Boolean) : UiEvent
     data class ToggleMediaRpcPart(val enabled: Boolean) : UiEvent
     /** The automatic detection of the activity type, shared with the Media RPC. */
     data class ToggleAutoActivityType(val enabled: Boolean) : UiEvent

@@ -84,7 +84,6 @@ class ManualRpcViewmodel @AssistedInject constructor(
         UiState(
             instanceId = instanceId,
             isAppsLoading = true,
-            isAppsRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_APPS_RPC), false],
             isMediaRpcPartEnabled = Prefs[key(Prefs.MANUAL_RPC_USE_MEDIA_RPC), true],
             templateName = Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_NAME), ""],
             templateDetails = Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_DETAILS), ""],
@@ -258,11 +257,6 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
     fun onEvent(event: UiEvent) {
         when (event) {
-            is UiEvent.ToggleAppsRpcPart -> {
-                Prefs[key(Prefs.MANUAL_RPC_USE_APPS_RPC)] = event.enabled
-                _uiState.update { it.copy(isAppsRpcPartEnabled = event.enabled) }
-                restartServiceIfRunning()
-            }
 
             is UiEvent.ToggleAutoActivityType -> {
                 Prefs[key(Prefs.AUTO_ACTIVITY_TYPE)] = event.enabled

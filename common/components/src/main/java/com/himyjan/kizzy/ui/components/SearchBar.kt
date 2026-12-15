@@ -79,12 +79,12 @@ private val SearchBarShape = RoundedCornerShape(24.dp)
  */
 @Composable
 fun SearchBar(
+    onTextChanged: ((String) -> Unit),
+    modifier: Modifier = Modifier,
     text: String = "",
     placeholder: String = "",
     onClose: () -> Unit = {},
     autoFocus: Boolean = true,
-    onTextChanged: ((String) -> Unit),
-    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }

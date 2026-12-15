@@ -42,9 +42,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -285,10 +288,23 @@ fun Appearance(
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
+                @OptIn(ExperimentalMaterial3Api::class)
+                val frostedSliderState = rememberSliderState(
+                    frostedAlpha,
+                    0,
+                    MIN_FROSTED_GLASS_ALPHA..MAX_FROSTED_GLASS_ALPHA,
+                )
+                @OptIn(ExperimentalMaterial3Api::class)
+                LaunchedEffect(frostedAlpha) {
+                    frostedSliderState.value = frostedAlpha
+                }
+                @OptIn(ExperimentalMaterial3Api::class)
                 Slider(
-                    value = frostedAlpha,
-                    onValueChange = { modifyFrostedGlassAlpha(it) },
-                    valueRange = MIN_FROSTED_GLASS_ALPHA..MAX_FROSTED_GLASS_ALPHA,
+                    state = frostedSliderState,
+                    onValueChange = { newVal ->
+                        frostedSliderState.value = newVal
+                        modifyFrostedGlassAlpha(newVal)
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -334,10 +350,23 @@ fun Appearance(
                                 "${(backgroundAlpha * 100).toInt()}%",
                             style = MaterialTheme.typography.labelLarge
                         )
+                        @OptIn(ExperimentalMaterial3Api::class)
+                        val bgSliderState = rememberSliderState(
+                            backgroundAlpha,
+                            0,
+                            0.05f..1f,
+                        )
+                        @OptIn(ExperimentalMaterial3Api::class)
+                        LaunchedEffect(backgroundAlpha, backgroundPath) {
+                            bgSliderState.value = backgroundAlpha
+                        }
+                        @OptIn(ExperimentalMaterial3Api::class)
                         Slider(
-                            value = backgroundAlpha,
-                            onValueChange = { modifyThemeBackground(backgroundPath, it) },
-                            valueRange = 0.05f..1f
+                            state = bgSliderState,
+                            onValueChange = { newVal ->
+                                bgSliderState.value = newVal
+                                modifyThemeBackground(backgroundPath, newVal)
+                            },
                         )
                     }
                 }

@@ -67,7 +67,7 @@ fun KSwitch(
                 modifier = Modifier
                     .size(20.dp)
                     .align(Alignment.CenterStart)
-                    .offset(x = thumbX),
+                    .offset { androidx.compose.ui.unit.IntOffset(x = thumbX.roundToPx(), y = 0) },
                 shape = CircleShape,
                 color = thumbColor
             ) {}
