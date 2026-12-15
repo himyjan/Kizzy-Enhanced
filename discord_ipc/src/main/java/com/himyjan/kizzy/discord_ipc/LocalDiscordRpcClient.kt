@@ -7,7 +7,6 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.Process
 import android.os.RemoteException
-import android.util.Log
 import com.discord.socialsdk.rpc.IDiscordRpcCallback
 import com.discord.socialsdk.rpc.IDiscordRpcConnection
 import com.discord.socialsdk.rpc.IDiscordRpcService
@@ -108,7 +107,7 @@ class LocalDiscordRpcClient(
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            Log.d(logTag, "onServiceConnected: name=$name")
+            LocalRpcLog.d(logTag, "onServiceConnected: name=$name")
             val gen: Long
             val applicationId: Long?
             val serviceInterface = IDiscordRpcService.Stub.asInterface(service)
@@ -124,7 +123,7 @@ class LocalDiscordRpcClient(
             }
 
             if (applicationId == null) {
-                Log.w(logTag, "Service connected but no application id was requested")
+                LocalRpcLog.w(logTag, "Service connected but no application id was requested")
                 return
             }
 
@@ -163,7 +162,7 @@ class LocalDiscordRpcClient(
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            Log.d(logTag, "onServiceDisconnected: name=$name")
+            LocalRpcLog.d(logTag, "onServiceDisconnected: name=$name")
             handleDisconnected(
                 code = SocialSdkConsts.CLOSE_ABNORMAL,
                 reason = "Discord service disconnected",
@@ -175,7 +174,7 @@ class LocalDiscordRpcClient(
     private val rpcCallback = object : IDiscordRpcCallback.Stub() {
         override fun onFrame(frame: String?) {
             if (frame.isNullOrBlank()) return
-            Log.d(logTag, "onFrame: $frame")
+            LocalRpcLog.d(logTag, "onFrame: $frame")
             try {
                 val payload = json.decodeFromString<RpcPayload>(frame)
                 when (payload.command) {
@@ -217,12 +216,12 @@ class LocalDiscordRpcClient(
                     }
                 }
             } catch (e: Exception) {
-                Log.e(logTag, "Failed to decode frame: ${e.message}")
+                LocalRpcLog.e(logTag, "Failed to decode frame: ${e.message}")
             }
         }
 
         override fun onClose(code: Int, reason: String?) {
-            Log.d(logTag, "Discord onClose: code=$code reason=$reason")
+            LocalRpcLog.d(logTag, "Discord onClose: code=$code reason=$reason")
             handleDisconnected(code = code, reason = reason, forceNotify = false)
         }
     }
@@ -278,20 +277,20 @@ class LocalDiscordRpcClient(
             pendingApplicationId = applicationId
             _state.value = RpcConnectionState.BINDING
 
-            Log.d(logTag, "Resolved Discord RPC service intent: $intent")
+            LocalRpcLog.d(logTag, "Resolved Discord RPC service intent: $intent")
             val bindResult = try {
                 appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
             } catch (e: Exception) {
                 pendingApplicationId = null
                 _state.value = RpcConnectionState.DISCONNECTED
-                Log.e(logTag, "bindService exception: ${e.message}")
+                LocalRpcLog.e(logTag, "bindService exception: ${e.message}")
                 throw LocalRpcException(
                     "bindService exception: ${e.message}",
                     SocialSdkConsts.CLOSE_ABNORMAL,
                 )
             }
 
-            Log.d(logTag, "bindService result: $bindResult")
+            LocalRpcLog.d(logTag, "bindService result: $bindResult")
             isBound = bindResult
             if (!isBound) {
                 pendingApplicationId = null
@@ -450,7 +449,7 @@ class LocalDiscordRpcClient(
             connection.sendFrame(frame)
             true
         } catch (e: RemoteException) {
-            Log.e(logTag, "Failed to send frame: ${e.message}")
+            LocalRpcLog.e(logTag, "Failed to send frame: ${e.message}")
             false
         }
     }
@@ -511,7 +510,7 @@ class LocalDiscordRpcClient(
     private fun failIfCurrent(generation: Long, message: String, code: Int) {
         val isCurrent = synchronized(stateLock) { !closed && generation == connectionGeneration }
         if (!isCurrent) return
-        Log.w(logTag, "$code - $message")
+        LocalRpcLog.w(logTag, "$code - $message")
         handleDisconnected(code = code, reason = message, forceNotify = false)
     }
 
@@ -560,7 +559,7 @@ class LocalDiscordRpcClient(
         try {
             appContext.unbindService(serviceConnection)
         } catch (e: IllegalArgumentException) {
-            Log.w(logTag, "Service already unbound: ${e.message}")
+            LocalRpcLog.w(logTag, "Service already unbound: ${e.message}")
         } finally {
             isBound = false
         }
@@ -590,7 +589,7 @@ class LocalDiscordRpcClient(
                 return intent
             }
         }
-        Log.w(
+        LocalRpcLog.w(
             logTag,
             "No Discord package exposes RPC service: ${SocialSdkConsts.DISCORD_PACKAGES.joinToString(",")}",
         )
@@ -615,7 +614,7 @@ class LocalDiscordRpcClient(
         try {
             block()
         } catch (e: Exception) {
-            Log.w(logTag, "Handler callback failed: ${e.message}")
+            LocalRpcLog.w(logTag, "Handler callback failed: ${e.message}")
         }
     }
 }
