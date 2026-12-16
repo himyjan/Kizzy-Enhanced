@@ -14,8 +14,8 @@ import com.himyjan.kizzy.domain.model.rpc.ActivityAssets
 
 import androidx.appfunctions.AppFunctionSerializable
 import com.himyjan.kizzy.data.BuildConfig
-import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -173,7 +173,7 @@ class KizzyRpcController @Inject constructor(
             assets = rpcAssets,
             source = "assistant",
         )
-        val sent = rpc.updateRPC(commonRpc)
+        val sent = rpc.updateRPC(commonRpc, priority = CONTROLLER_RPC_PRIORITY, rememberLastPresence = false)
 
         val detailsPart = input.details?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
         return@withContext ActionResult(
@@ -220,7 +220,7 @@ class KizzyRpcController @Inject constructor(
             state = config.state,
             source = "assistant",
         )
-        val sent = rpc.updateRPC(commonRpc)
+        val sent = rpc.updateRPC(commonRpc, priority = CONTROLLER_RPC_PRIORITY, rememberLastPresence = false)
 
         return@withContext ActionResult(
             success = sent,
@@ -394,6 +394,9 @@ class KizzyRpcController @Inject constructor(
     }
 
     companion object {
+        /** Higher precedence than APP_DETECTION_PRIORITY (4); lower numeric value = higher priority in KizzyRPC. */
+        private const val CONTROLLER_RPC_PRIORITY = 2
+
         /** Returns the list of built-in preset names for UI/discovery purposes. */
         val builtInPresetNames: List<String> get() = BUILT_IN_PRESETS.keys.toList()
     }
