@@ -150,10 +150,26 @@ class ExternalAssetResolver(
 
         val worker = ioScope.async {
             try {
-                val resolved = resolveAcrossCredentials(
-                    imageUrl = networkUrl,
+                val isYouTubeMaxRes = networkUrl.contains("i.ytimg.com/vi/", ignoreCase = true) &&
+                    networkUrl.endsWith("/maxresdefault.jpg", ignoreCase = true)
+                val primaryUrl = if (isYouTubeMaxRes) {
+                    networkUrl.replace("/maxresdefault.jpg", "/hqdefault.jpg", ignoreCase = true)
+                } else {
+                    networkUrl
+                }
+
+                var resolved = resolveAcrossCredentials(
+                    imageUrl = primaryUrl,
                     credentials = credentials,
                 )?.trim()?.takeIf { it.isNotEmpty() }
+
+                if (resolved == null && isYouTubeMaxRes) {
+                    logger.d("ExternalAssetResolver", "hqdefault failed for url=$primaryUrl; trying fallback $networkUrl")
+                    resolved = resolveAcrossCredentials(
+                        imageUrl = networkUrl,
+                        credentials = credentials,
+                    )?.trim()?.takeIf { it.isNotEmpty() }
+                }
                 if (resolved == null) {
                     failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
                     null

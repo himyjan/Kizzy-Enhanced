@@ -884,6 +884,8 @@ class KizzyRPC @Inject constructor(
 
             val cleanButtons = sanitizeButtons(buttonsSnapshot)
             val smallUrlFallback = commonRpc.smallUrl?.takeIf { it.isNotEmpty() }
+                ?: commonRpc.smallImageChannelUrl?.takeIf { it.isNotEmpty() }
+                ?: commonRpc.stateUrl?.takeIf { it.isNotEmpty() }
 
             val nowMs = System.currentTimeMillis()
             // Keep existing start anchor across minor offset jitter to prevent clock drift.
