@@ -1027,6 +1027,12 @@ private fun RpcTypeRow(
     onSelect: (String) -> Unit,
 ) {
     val isSelected = selectedRpcType == type
+    val iconRes = when (type) {
+        "media_rpc" -> R.drawable.ic_media_rpc
+        "manual_rpc" -> R.drawable.ic_manual_rpc
+        "custom_rpc" -> R.drawable.ic_custom_rpc
+        else -> R.drawable.ic_home_add_rpc
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1034,6 +1040,13 @@ private fun RpcTypeRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
