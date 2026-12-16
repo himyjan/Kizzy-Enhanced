@@ -273,7 +273,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 customRpcs.forEach { (id, rpc) ->
                     serviceScope.launch {
                         withWakeLock {
-                            sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = true)
+                            sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = false)
                         }
                     }
                 }
@@ -313,7 +313,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                         customRpcs[instanceId] = rpc
                         serviceScope.launch {
                             withWakeLock {
-                                sendInstancePresence(instanceId, rpc, config, forceRefresh = true)
+                                sendInstancePresence(instanceId, rpc, config, forceRefresh = false)
                             }
                         }
                     }
@@ -336,7 +336,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 customRpcs.forEach { (id, rpc) ->
                     serviceScope.launch {
                         withWakeLock {
-                            sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = true)
+                            sendInstancePresence(id, rpc, customConfigs[id] ?: RpcConfig(), forceRefresh = false)
                         }
                     }
                 }
@@ -354,7 +354,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                     customRpcs[targetId] = rpc
                     serviceScope.launch {
                         withWakeLock {
-                            sendInstancePresence(targetId, rpc, config, forceRefresh = true)
+                            sendInstancePresence(targetId, rpc, config, forceRefresh = false)
                         }
                     }
                 }
@@ -375,7 +375,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             customRpcs[targetId] = rpc
             serviceScope.launch {
                 withWakeLock {
-                    sendInstancePresence(targetId, rpc, config, forceRefresh = true)
+                    sendInstancePresence(targetId, rpc, config, forceRefresh = false)
                 }
             }
         }
