@@ -523,6 +523,15 @@ class KizzyRPC @Inject constructor(
             ?: status?.trim()?.takeIf { it.isNotEmpty() }
             ?: "online"
 
+    private fun sanitizeAppAssetKeyForAppId(assetKey: String?, activeAppId: String): String? {
+        val key = assetKey?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val targetAppId = activeAppId.trim().takeIf { it.isNotEmpty() } ?: return key
+        if (!key.startsWith("app-assets/", ignoreCase = true)) return key
+        val assetAppId = key.split('/').getOrNull(1)?.trim()
+        // Prevent Discord [?] badges when an app-assets key belongs to a different application_id.
+        return if (assetAppId != null && assetAppId == targetAppId) key else null
+    }
+
     suspend fun build(forceRefresh: Boolean = false, priority: Int = RPC_PRIORITY_DEFAULT): Boolean {
         val effectiveName = activityName?.takeIf { it.isNotBlank() }
             ?: details?.takeIf { it.isNotBlank() }
@@ -844,16 +853,18 @@ class KizzyRPC @Inject constructor(
             val resolvedDefaultSmall = defaultSmallImage?.let {
                 RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
             }
-            val finalLargeImageWithDefault = if (finalLargeImage != null || hideCoverArt) {
+            val rawLargeWithDefault = if (finalLargeImage != null || hideCoverArt) {
                 finalLargeImage
             } else {
                 resolvedDefaultLarge
             }
-            val finalSmallImageWithDefault = if (finalSmallImage != null || hideCoverArt) {
+            val rawSmallWithDefault = if (finalSmallImage != null || hideCoverArt) {
                 finalSmallImage
             } else {
                 resolvedDefaultSmall
             }
+            val finalLargeImageWithDefault = sanitizeAppAssetKeyForAppId(rawLargeWithDefault, applicationIdNumber)
+            val finalSmallImageWithDefault = sanitizeAppAssetKeyForAppId(rawSmallWithDefault, applicationIdNumber)
 
             logger.i(
                 logTag,
@@ -898,8 +909,8 @@ class KizzyRPC @Inject constructor(
                         assets = Assets(
                             largeImage = finalLargeImageWithDefault,
                             smallImage = finalSmallImageWithDefault,
-                            largeText = commonRpc.assets?.largeText?.sanitize(),
-                            smallText = commonRpc.assets?.smallText?.sanitize(),
+                            largeText = if (finalLargeImageWithDefault != null) commonRpc.assets?.largeText?.sanitize() else null,
+                            smallText = if (finalSmallImageWithDefault != null) commonRpc.assets?.smallText?.sanitize() else null,
                             largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
                             smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
                         ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },

@@ -765,7 +765,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false];
         val showCoverArt = Prefs[Prefs.MANUAL_RPC_SHOW_COVER_ART, true] && !hideCoverArt;
         val showAppIcon = Prefs[Prefs.MANUAL_RPC_SHOW_APP_ICON, false] && !hideCoverArt;
-        val showChannelIcon = Prefs[Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false] && !hideCoverArt;
+        val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt;
         val showPlaybackState = Prefs[Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true];
         val resolvedCoverArt = richMediaInfo.coverArt ?: rawMediaMetadata?.let {
             metadataResolver.getCoverArtUrl(
@@ -902,8 +902,23 @@ class ManualRpcService : Service(), RpcTargetHost {
             kizzyRPC?.setStreamUrl(currentStreamUrl)
         };
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
+        // Guard outgoing CommonRpc app-assets against mismatched application_id right before dispatch.
+        val dispatchAppId = (if (useCustomAppId && customAppId.isNotBlank()) customAppId.trim() else null)
+            ?: commonRpc.applicationId.trim().takeIf { it.isNotEmpty() }
+        val safeDispatchLarge = sanitizeAppAssetForAppId(commonRpc.largeImage, dispatchAppId)
+        val safeDispatchSmall = sanitizeAppAssetForAppId(commonRpc.smallImage, dispatchAppId)
+        val safeCommonRpc = if (safeDispatchLarge != commonRpc.largeImage || safeDispatchSmall != commonRpc.smallImage) {
+            commonRpc.copy(
+                largeImage = safeDispatchLarge,
+                smallImage = safeDispatchSmall,
+                smallText = if (safeDispatchSmall != null) commonRpc.smallText else null,
+                smallImageChannelUrl = if (safeDispatchSmall != null) commonRpc.smallImageChannelUrl else null
+            )
+        } else {
+            commonRpc
+        }
         val sent = kizzyRPC?.updateRPC(
-            commonRpc = commonRpc,
+            commonRpc = safeCommonRpc,
             enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true],
             status = resolvedStatus,
             forceRefresh = forceRefresh || hasMeaningfulChange,
@@ -1110,8 +1125,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
         val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
         val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
-        // Scope app-assets keys to customAppId so mismatched app IDs (e.g. playback icons) do not show [?].
-        val activeCustomAppId = if (useCustomAppId) customAppId.trim().takeIf { it.isNotEmpty() } else null
+        // Guard app-assets keys whenever a non-blank application ID is configured so mismatched app IDs do not show [?].
+        val activeCustomAppId = customAppId.trim().takeIf { it.isNotEmpty() }
         val sanitizedLargeImage = sanitizeAppAssetForAppId(finalLargeImage, activeCustomAppId)
         val sanitizedSmallImage = sanitizeAppAssetForAppId(finalSmallImage, activeCustomAppId)
         val effectiveLargeText = if (sanitizedLargeImage != null) finalLargeText else null
