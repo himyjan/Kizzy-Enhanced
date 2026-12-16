@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -304,8 +306,10 @@ internal fun Kizzy(
 
                     // Compute local-AI eligibility once per Home entry composition to gate the
                     // lightweight Voice-to-RPC card. Heavy model/permission UI stays in AssistantScreen.
-                    val voiceRpcEligible = remember(appContext) {
-                        checkLocalAiEligibility(appContext).isSupported
+                    val voiceRpcEligible by produceState(initialValue = false, key1 = appContext) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            checkLocalAiEligibility(appContext).isSupported
+                        }
                     }
 
                     // Auto-check for update only once when this entry composes
