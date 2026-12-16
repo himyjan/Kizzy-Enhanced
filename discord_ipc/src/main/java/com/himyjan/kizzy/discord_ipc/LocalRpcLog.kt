@@ -5,11 +5,8 @@ import android.util.Log
 /**
  * Bridges local-IPC diagnostics to the app's in-app Logs screen.
  *
- * The binder transport lives in a low-level module without a Hilt/Logger dependency,
- * so its events previously reached logcat only and appeared "missing" in the Logs screen
- * after switching to the local Discord app. MultiRpcManager installs [sink] so every
- * local connection/SET_ACTIVITY event is also forwarded to the shared Logger, while the
- * `android.util.Log` output is kept for adb.
+ * When [sink] is installed (e.g. by MultiRpcManager), it forwards events to
+ * the shared Logger (which mirrors to logcat); otherwise falls back to Log.
  */
 object LocalRpcLog {
 
@@ -18,28 +15,18 @@ object LocalRpcLog {
     @Volatile
     var sink: ((Level, String, String) -> Unit)? = null
 
-    fun v(tag: String, message: String) {
-        Log.v(tag, message)
-        sink?.invoke(Level.VERBOSE, tag, message)
+    private fun emit(level: Level, tag: String, message: String, logFn: (String, String) -> Int) {
+        val currentSink = sink
+        if (currentSink != null) {
+            currentSink(level, tag, message)
+        } else {
+            val ignored = logFn(tag, message)
+        }
     }
 
-    fun d(tag: String, message: String) {
-        Log.d(tag, message)
-        sink?.invoke(Level.DEBUG, tag, message)
-    }
-
-    fun i(tag: String, message: String) {
-        Log.i(tag, message)
-        sink?.invoke(Level.INFO, tag, message)
-    }
-
-    fun w(tag: String, message: String) {
-        Log.w(tag, message)
-        sink?.invoke(Level.WARN, tag, message)
-    }
-
-    fun e(tag: String, message: String) {
-        Log.e(tag, message)
-        sink?.invoke(Level.ERROR, tag, message)
-    }
+    fun v(tag: String, message: String) = emit(Level.VERBOSE, tag, message, Log::v)
+    fun d(tag: String, message: String) = emit(Level.DEBUG, tag, message, Log::d)
+    fun i(tag: String, message: String) = emit(Level.INFO, tag, message, Log::i)
+    fun w(tag: String, message: String) = emit(Level.WARN, tag, message, Log::w)
+    fun e(tag: String, message: String) = emit(Level.ERROR, tag, message, Log::e)
 }

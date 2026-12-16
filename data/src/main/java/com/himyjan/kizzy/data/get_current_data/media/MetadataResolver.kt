@@ -1949,12 +1949,18 @@ class MetadataResolver @Inject constructor(
             ?: lookupSoundCloudTrackUrlByMetadata(metadata) // Resolve track URL via search when no URL in metadata
 
         val scCacheKey = "sc_avatar:${packageName.orEmpty().lowercase()}|${getArtistOrAuthor(metadata).orEmpty().trim().lowercase()}|${safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE).orEmpty().trim().lowercase()}" // Session/artist/title cache key
-        cacheGet(soundCloudAvatarCache, scCacheKey, AVATAR_CACHE_TTL_MS)?.let { return it } // Return cached avatar if fresh
+        cacheGet(soundCloudAvatarCache, scCacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
+            return if (cached == "__NONE__") null else cached // Return cached avatar or respect negative cache sentinel
+        }
         val username = extractSoundCloudUsername(resolvedUrl) // Extract creator username from resolved URL
         val fromProfile = username?.let { lookupSoundCloudAvatar(it) } // Fetch avatar from creator profile page
         val fromArtwork = fromProfile ?: lookupSoundCloudArtworkUrl(metadata, packageName) // Fallback to track/profile artwork
         logger.d("SoundCloud", "ChannelAvatar resolvedUrl=$resolvedUrl username=$username fromProfile=$fromProfile fromArtwork=$fromArtwork") // Log resolution steps
-        if (fromArtwork != null) cachePut(soundCloudAvatarCache, scCacheKey, fromArtwork, AVATAR_CACHE_TTL_MS) // Cache resolved avatar
+        if (fromArtwork != null) {
+            cachePut(soundCloudAvatarCache, scCacheKey, fromArtwork, AVATAR_CACHE_TTL_MS) // Cache resolved avatar
+        } else {
+            cachePut(soundCloudAvatarCache, scCacheKey, "__NONE__", 30_000L) // Negatively cache unresolved avatar to prevent ~1s retry storms
+        }
         return fromArtwork // Return resolved avatar or null
     }
 
