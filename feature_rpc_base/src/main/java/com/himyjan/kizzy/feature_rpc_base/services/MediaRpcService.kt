@@ -281,6 +281,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastNotificationSignature: String? = null
     private var lastPlaybackStateCode: Int? = null
     private var lastMetadataSignature: String? = null
+    private var lastMetadataAlbum: String? = null
 
     private val presenceUpdateMutex = Mutex()
     private var timelineJob: Job? = null
@@ -288,6 +289,25 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var sessionDebounceJob: Job? = null
     private var sessionApplyJob: Job? = null
     private var callbackDebounceJob: Job? = null
+    private var pendingCallbackForceRefresh: Boolean = false
+
+    private fun scheduleDebouncedPresenceUpdate(
+        delayDuration: Duration,
+        forceRefresh: Boolean,
+        alsoUpdatePauseButton: Boolean = false,
+    ) {
+        pendingCallbackForceRefresh = pendingCallbackForceRefresh || forceRefresh
+        callbackDebounceJob?.cancel()
+        callbackDebounceJob = serviceScope.launch {
+            delay(delayDuration)
+            val shouldForce = pendingCallbackForceRefresh
+            pendingCallbackForceRefresh = false
+            updatePresence(forceRefresh = shouldForce)
+            if (alsoUpdatePauseButton) {
+                updateNotificationPauseButton(force = true)
+            }
+        }
+    }
 
     private val sessionImageCache = MediaSessionImageCache()
     private lateinit var mediaSessionManager: MediaSessionManager
@@ -334,18 +354,18 @@ class MediaRpcService : Service(), RpcTargetHost {
                 PlaybackState.STATE_CONNECTING -> false
                 else -> true
             }
-            if (isPaused != newPaused) {
+            val pausedChanged = isPaused != newPaused
+            if (pausedChanged) {
                 isPaused = newPaused
                 stateRepository.setPaused(isPaused)
                 logger.d(MEDIA_RPC, "Playback state changed: paused=$isPaused")
                 updateNotificationPauseButton(force = true)
             }
 
-            callbackDebounceJob?.cancel()
-            callbackDebounceJob = serviceScope.launch {
-                delay(PLAYBACK_STATE_DEBOUNCE)
-                updatePresence(forceRefresh = true)
-            }
+            scheduleDebouncedPresenceUpdate(
+                delayDuration = PLAYBACK_STATE_DEBOUNCE,
+                forceRefresh = pausedChanged,
+            )
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
@@ -365,15 +385,22 @@ class MediaRpcService : Service(), RpcTargetHost {
             }
             lastMetadataSignature = signature
 
-            currentMediaTitle = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            currentMediaArtist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            val newTitle = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            val newArtist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            val newAlbum = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM)
+            val trackChanged = newTitle != currentMediaTitle ||
+                newArtist != currentMediaArtist ||
+                newAlbum != lastMetadataAlbum
 
-            callbackDebounceJob?.cancel()
-            callbackDebounceJob = serviceScope.launch {
-                delay(METADATA_STATE_DEBOUNCE)
-                updatePresence(forceRefresh = true)
-                updateNotificationPauseButton(force = true)
-            }
+            lastMetadataAlbum = newAlbum
+            currentMediaTitle = newTitle
+            currentMediaArtist = newArtist
+
+            scheduleDebouncedPresenceUpdate(
+                delayDuration = METADATA_STATE_DEBOUNCE,
+                forceRefresh = trackChanged,
+                alsoUpdatePauseButton = true,
+            )
         }
 
         override fun onSessionDestroyed() {
@@ -385,7 +412,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
             callbackDebounceJob?.cancel()
             callbackDebounceJob = serviceScope.launch {
-                updatePresence(forceRefresh = true)
+                updatePresence(forceRefresh = false)
             }
         }
     }
@@ -1624,7 +1651,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             kizzyRPC = kizzyRPC ?: multiRpc.session("1")
             if (kizzyRPC != null) {
                 withWakeLock {
-                    updatePresence(forceRefresh = true)
+                    updatePresence(forceRefresh = false)
                 }
             }
         }
@@ -1882,7 +1909,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
             sessionApplyJob = serviceScope.launch {
                 withWakeLock {
-                    updatePresence(forceRefresh = true)
+                    updatePresence(forceRefresh = false)
                 }
             }
         }
@@ -1921,7 +1948,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                     }
                     serviceScope.launch {
                         withWakeLock {
-                            updatePresence(forceRefresh = true)
+                            updatePresence(forceRefresh = false)
                         }
                     }
                 }
@@ -1947,7 +1974,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 }
                 serviceScope.launch {
                     withWakeLock {
-                        updatePresence(forceRefresh = true)
+                        updatePresence(forceRefresh = false)
                     }
                 }
             }
@@ -1957,6 +1984,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                 sessionDebounceJob?.cancel()
                 sessionApplyJob?.cancel()
                 callbackDebounceJob?.cancel()
+                pendingCallbackForceRefresh = false
+                nullSessionRetryJob?.cancel()
+                nullSessionRetryJob = null
                 stopTimelineUpdates()
                 stopAppDetectionCoroutine()
                 WorkManagerHelper.cancelRpcRecovery(this)
@@ -2042,7 +2072,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastPresenceUpdateTime = 0L
         lastPlaybackStateCode = null
         lastMetadataSignature = null
+        lastMetadataAlbum = null
         lastNotificationSignature = null
+        pendingCallbackForceRefresh = false
+        nullSessionRetryJob?.cancel()
+        nullSessionRetryJob = null
         rpcPacer.reset()
 
         isPaused = false
@@ -2061,7 +2095,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         serviceScope.launch {
             withWakeLock {
-                updatePresence(forceRefresh = true)
+                updatePresence(forceRefresh = false)
             }
         }
     }
@@ -2084,6 +2118,9 @@ class MediaRpcService : Service(), RpcTargetHost {
         sessionDebounceJob?.cancel()
         sessionApplyJob?.cancel()
         callbackDebounceJob?.cancel()
+        pendingCallbackForceRefresh = false
+        nullSessionRetryJob?.cancel()
+        nullSessionRetryJob = null
         stopTimelineUpdates()
         stopAppDetectionCoroutine()
 
