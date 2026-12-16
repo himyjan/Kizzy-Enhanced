@@ -43,6 +43,7 @@ object RpcCommandValidator {
     private const val MAX_STATE_LENGTH = 128
     private const val MAX_IMAGE_TEXT_LENGTH = 128
     private const val MAX_IMAGE_KEY_LENGTH = 64
+    private const val MAX_MP_KEY_LENGTH = 256
     private const val MAX_COUNTDOWN_SECONDS = 86_400L
 
     /** Strict JSON parser: unknown keys and wrong types are rejected. */
@@ -164,10 +165,16 @@ object RpcCommandValidator {
         return if (trimmed.length <= maxLength) trimmed else trimmed.take(maxLength).trimEnd()
     }
 
-    /** Allows only Discord-safe asset key characters (`[A-Za-z0-9_-]`). */
+    /** Allows Discord-safe asset keys (`[A-Za-z0-9_-]`) or validated `mp:` asset paths without `test.png`. */
     private fun sanitizeKey(value: String?, maxLength: Int): String? {
         val trimmed = value?.trim()
         if (trimmed.isNullOrEmpty()) return null
+        if (trimmed.startsWith("mp:")) {
+            if (trimmed.length <= 3 || trimmed.length > MAX_MP_KEY_LENGTH) return null
+            if (trimmed.contains("test.png", ignoreCase = true)) return null
+            if (trimmed.any { it.isISOControl() || it.isWhitespace() }) return null
+            return trimmed
+        }
         if (!trimmed.matches(Regex("[a-zA-Z0-9_-]{1,$maxLength}"))) return null
         return trimmed
     }

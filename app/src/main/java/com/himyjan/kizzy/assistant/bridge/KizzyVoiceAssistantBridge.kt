@@ -13,6 +13,8 @@ package com.himyjan.kizzy.assistant.bridge
 import com.himyjan.kizzy.assistant.KizzyAssistantBridge
 import com.himyjan.kizzy.assistant.rpc.ActivePresenceState
 import com.himyjan.kizzy.assistant.rpc.ClearReason
+import com.himyjan.kizzy.rpc.image.ArtworkBitmapResolver
+import com.himyjan.kizzy.rpc.image.IconSlot
 import com.himyjan.kizzy.data.rpc.CustomStatusInput
 import com.himyjan.kizzy.data.rpc.KizzyRpcController
 import kotlinx.coroutines.flow.firstOrNull
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.firstOrNull
 class KizzyVoiceAssistantBridge(
     private val engineBridge: KizzyAssistantBridge,
     private val rpcController: KizzyRpcController,
+    private val artworkBitmapResolver: ArtworkBitmapResolver? = null,
 ) : VoiceAssistantBridge {
 
     override suspend fun switchActiveModel(modelId: String, modelPath: String) {
@@ -54,12 +57,16 @@ class KizzyVoiceAssistantBridge(
     }
 
     override suspend fun publishPresenceState(state: ActivePresenceState) {
+        val resolvedLarge = resolveValidMpKey(state.largeImageKey, IconSlot.LARGE)
+        val resolvedSmall = resolveValidMpKey(state.smallImageKey, IconSlot.SMALL)
         rpcController.setCustomStatus(
             CustomStatusInput(
                 title = state.name.orEmpty(),
                 details = state.details,
                 state = state.state,
                 activityType = state.activityType?.name ?: "PLAYING",
+                largeImage = resolvedLarge,
+                smallImage = resolvedSmall,
             )
         )
     }
@@ -70,5 +77,22 @@ class KizzyVoiceAssistantBridge(
 
     override suspend fun clearPresence(reason: ClearReason) {
         rpcController.stopPresence()
+    }
+
+    private suspend fun resolveValidMpKey(raw: String?, slot: IconSlot): String? {
+        val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val candidate = if (isValidMpAsset(trimmed)) {
+            trimmed
+        } else if (trimmed.startsWith("http", ignoreCase = true) || trimmed.contains("ytimg.com", ignoreCase = true)) {
+            artworkBitmapResolver?.resolveFromUrl(trimmed, slot)
+        } else {
+            null
+        }
+        return candidate?.trim()?.takeIf { isValidMpAsset(it) }
+    }
+
+    private fun isValidMpAsset(value: String): Boolean {
+        val v = value.trim()
+        return v.startsWith("mp:") && v.length > 3 && !v.contains("test.png", ignoreCase = true)
     }
 }

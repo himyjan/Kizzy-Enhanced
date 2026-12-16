@@ -27,6 +27,11 @@ import com.himyjan.kizzy.assistant.service.LiteRtEngineManager
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.data.rpc.KizzyRpcController
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
+import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.rpc.image.ArtworkBitmapResolver
+import com.himyjan.kizzy.rpc.image.WebhookBitmapResolver
+import com.himyjan.kizzy.rpc.image.YouTubeThumbnailResolver
+import io.ktor.client.HttpClient
 import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import dagger.Module
 import dagger.Provides
@@ -82,13 +87,48 @@ object AssistantModule {
         context = context,
     )
 
+    /** Provides [ArtworkBitmapResolver] for resolving media/YouTube thumbnails into Discord mp: assets. */
+    @Provides
+    @Singleton
+    fun provideArtworkBitmapResolver(
+        httpClient: HttpClient,
+    ): ArtworkBitmapResolver {
+        val webhookUrl = runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, ""] }.getOrDefault("").trim()
+        val appId = runCatching { Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, Prefs.DEFAULT_OAUTH_APP_ID_1] }.getOrDefault(Prefs.DEFAULT_OAUTH_APP_ID_1).trim().ifBlank { Prefs.DEFAULT_OAUTH_APP_ID_1 }
+        val rawToken = runCatching { Prefs[Prefs.TOKEN, ""].ifBlank { Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""] } }.getOrDefault("").trim()
+        val authHeader = when {
+            rawToken.isBlank() -> ""
+            rawToken.startsWith("Bearer ", ignoreCase = true) || rawToken.startsWith("Bot ", ignoreCase = true) -> rawToken
+            rawToken.count { it == '.' } >= 2 -> rawToken
+            else -> "Bearer $rawToken"
+        }
+        val webhookResolver = WebhookBitmapResolver(
+            httpClient = httpClient,
+            webhookUrl = webhookUrl,
+            appId = appId,
+            authHeader = authHeader,
+        )
+        val workerUrl = runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, "https://kizzy-api.cjjdxhdjd.workers.dev/image"] }.getOrDefault("https://kizzy-api.cjjdxhdjd.workers.dev/image").trim()
+        return ArtworkBitmapResolver(
+            httpClient = httpClient,
+            youtubeResolver = YouTubeThumbnailResolver(httpClient = httpClient),
+            webhookResolver = webhookResolver,
+            cloudflareWorkerUrl = workerUrl,
+        )
+    }
+
     /** Provides the narrow presence-mutation boundary used by [RpcCommandDispatcher]. */
     @Provides
     @Singleton
     fun provideVoiceAssistantBridge(
         engineBridge: KizzyAssistantBridge,
         multiRpc: MultiRpcManager,
-    ): VoiceAssistantBridge = KizzyVoiceAssistantBridge(engineBridge, KizzyRpcController(multiRpc))
+        artworkBitmapResolver: ArtworkBitmapResolver,
+    ): VoiceAssistantBridge = KizzyVoiceAssistantBridge(
+        engineBridge = engineBridge,
+        rpcController = KizzyRpcController(multiRpc),
+        artworkBitmapResolver = artworkBitmapResolver,
+    )
 
     /** Provides the validated RPC command dispatcher backed by the voice bridge. */
     @Provides
