@@ -248,6 +248,8 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var lastSentStartOffset: Duration? = null
     private var lastSentStopOffset: Duration? = null
     private var lastSentLargeImageUrl: String? = null
+    private var lastRawLargeImage: RpcImage? = null
+    private val lastExtraInstanceMedia = mutableMapOf<String?, CommonRpc>()
     private var lastSentSmallImageUrl: String? = null
     private var lastSentPackageName: String? = null
     private var lastPresenceUpdateTime: Long = 0L
@@ -1245,11 +1247,16 @@ class MediaRpcService : Service(), RpcTargetHost {
                 updateNotificationPauseButton()
             }
 
-            val largeImageUrl = if (showCoverArt) {
-                playingMedia.largeImage?.resolveImage(kizzyRepository)
-            } else {
-                null
-            }
+            val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
+            val currentStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
+            val prevStartOffset: Duration? = lastSentStartOffset
+            val timelineJumped = currentStartOffset != null && prevStartOffset != null &&
+                (currentStartOffset - prevStartOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+
+            val currentEndOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
+            val prevEndOffset: Duration? = lastSentStopOffset
+            val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
+                (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
 
             val metadata = currentMediaController?.metadata
             val sessionKey = sessionImageCache.keyFor(
@@ -1276,16 +1283,25 @@ class MediaRpcService : Service(), RpcTargetHost {
                     "smallImageChannelUrl=$smallImageChannelUrl (resolvedAtMs=${cachedVisuals.resolvedAtMs})",
             )
 
-            val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
-            val currentStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
-            val prevStartOffset: Duration? = lastSentStartOffset
-            val timelineJumped = currentStartOffset != null && prevStartOffset != null &&
-                (currentStartOffset - prevStartOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+            val cachedLargeImageUrl = lastSentLargeImageUrl
+            val canReuseLargeImage = showCoverArt &&
+                !forceRefresh &&
+                !packageChanged &&
+                !timelineJumped &&
+                !endOffsetJumped &&
+                currentName == lastSentName &&
+                currentDetails == lastSentDetails &&
+                currentState == lastSentState &&
+                playingMedia.largeImage == lastRawLargeImage &&
+                cachedLargeImageUrl != null
 
-            val currentEndOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
-            val prevEndOffset: Duration? = lastSentStopOffset
-            val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
-                (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+            val largeImageUrl: String? = if (!showCoverArt) {
+                null
+            } else if (canReuseLargeImage) {
+                cachedLargeImageUrl
+            } else {
+                playingMedia.largeImage?.resolveImage(kizzyRepository)
+            }
 
             val contentChanged = currentName != lastSentName ||
                 currentDetails != lastSentDetails ||
@@ -1326,8 +1342,15 @@ class MediaRpcService : Service(), RpcTargetHost {
                 val instMedia = if (instanceKey == primaryInstance) {
                     mediaForDispatch
                 } else {
-                    val extra = withContext(Dispatchers.IO) {
-                        getCurrentPlayingMedia(instanceKey)
+                    val cachedExtra = lastExtraInstanceMedia[instanceKey]
+                    val extra = if (!forceRefresh && !hasMeaningfulChange && cachedExtra != null) {
+                        cachedExtra
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            getCurrentPlayingMedia(instanceKey)
+                        }.also { fetched ->
+                            lastExtraInstanceMedia[instanceKey] = fetched
+                        }
                     }
                     extra.copy(
                         startOffset = effectiveStartOffset ?: extra.startOffset,
@@ -1348,6 +1371,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentStartOffset = effectiveStartOffset
             lastSentStopOffset = effectiveEndOffset
             lastSentLargeImageUrl = largeImageUrl
+            lastRawLargeImage = if (showCoverArt) playingMedia.largeImage else null
             lastSentSmallImageUrl = smallImageUrl
             lastSentPackageName = playingPkg
             lastSentProgressSec = currentMediaProgressSec
@@ -2058,6 +2082,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastSentStartOffset = null
         lastSentStopOffset = null
         lastSentLargeImageUrl = null
+        lastRawLargeImage = null
+        lastExtraInstanceMedia.clear()
         lastSentSmallImageUrl = null
         lastSentPackageName = null
         lastPresenceUpdateTime = 0L

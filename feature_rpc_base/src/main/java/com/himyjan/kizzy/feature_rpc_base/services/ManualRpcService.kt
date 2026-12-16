@@ -130,6 +130,8 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var currentMediaPositionMs: Long = 0L
     private var isPaused: Boolean = false
 
+    private val soundCloudUrlCache = mutableMapOf<String, String?>()
+
     private val rpcPacer = RpcPacer(
         minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
         maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
@@ -877,7 +879,8 @@ class ManualRpcService : Service(), RpcTargetHost {
                 ?: rawMediaMetadata?.let { meta ->
                     metadataResolver.getMediaUrl(meta, richMediaInfo?.packageName)
                         ?: if (MediaServiceResolver.isSoundCloud(scPkg)) {
-                            metadataResolver.lookupSoundCloudTrackUrlByMetadata(meta)
+                        val scKey = "$scPkg|${meta.getString(MediaMetadata.METADATA_KEY_TITLE)}|${meta.getString(MediaMetadata.METADATA_KEY_ARTIST)}|${meta.getLong(MediaMetadata.METADATA_KEY_DURATION)}"
+                        if (soundCloudUrlCache.containsKey(scKey)) soundCloudUrlCache[scKey] else metadataResolver.lookupSoundCloudTrackUrlByMetadata(meta).also { soundCloudUrlCache[scKey] = it }
                         } else {
                             null
                         }
