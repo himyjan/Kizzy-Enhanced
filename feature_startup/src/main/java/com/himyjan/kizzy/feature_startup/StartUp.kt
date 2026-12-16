@@ -139,8 +139,9 @@ fun StartUp(
         onResult = { isGranted -> notificationPostingPerm = isGranted },
     )
 
-    val activeToken = (prefsState[Prefs.TOKEN] as? String)?.takeIf { it.isNotEmpty() }
-        ?: (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.takeIf { it.isNotEmpty() }
+    val activeToken = (prefsState[Prefs.GATEWAY_USER_TOKEN] as? String)?.takeIf { it.isNotBlank() }
+        ?: (prefsState[Prefs.TOKEN] as? String)?.takeIf { it.isNotBlank() }
+        ?: (prefsState[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String)?.takeIf { it.isNotBlank() }
 
     LaunchedEffect(activeToken) {
         val existingUserId = prefsState[Prefs.USER_ID] as? String

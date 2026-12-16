@@ -13,6 +13,7 @@ package com.himyjan.kizzy.assistant.ui
 import android.content.Context
 import android.os.StatFs
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.flowOn
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -129,7 +130,8 @@ class ModelManagerViewModel @Inject constructor(
             isVoiceRunning = ctrl.isVoiceRunning,
             mlKitGenAiAvailable = mlKitReady,
         )
-    }.stateIn(
+    }.flowOn(kotlinx.coroutines.Dispatchers.IO)
+    .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = ModelManagerUiState(),
