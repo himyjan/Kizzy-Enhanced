@@ -822,6 +822,20 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
     }
 
+    /**
+     * Drops `app-assets/<assetAppId>/...` keys whose owning application ID does not match [activeAppId],
+     * preventing Discord from rendering a `[?]` placeholder badge on cross-app asset references.
+     */
+    private fun sanitizeAppAssetForAppId(image: RpcImage?, activeAppId: String?): RpcImage? {
+        val targetAppId = activeAppId?.trim()?.takeIf { it.isNotEmpty() } ?: return image
+        val discordImage = image as? RpcImage.DiscordImage ?: return image
+        val raw = discordImage.image.trim()
+        if (!raw.startsWith("app-assets/", ignoreCase = true)) return image
+        val assetAppId = raw.split('/').getOrNull(1)?.trim()
+        // Only keep app-assets keys scoped to the active custom application_id.
+        return if (assetAppId != null && assetAppId == targetAppId) image else null
+    }
+
     private suspend fun dispatchPresenceUpdate(
         commonRpc: CommonRpc,
         richMediaInfo: RichMediaMetadata?,
@@ -1096,6 +1110,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
         val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
         val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
+        // Scope app-assets keys to customAppId so mismatched app IDs (e.g. playback icons) do not show [?].
+        val activeCustomAppId = if (useCustomAppId) customAppId.trim().takeIf { it.isNotEmpty() } else null
+        val sanitizedLargeImage = sanitizeAppAssetForAppId(finalLargeImage, activeCustomAppId)
+        val sanitizedSmallImage = sanitizeAppAssetForAppId(finalSmallImage, activeCustomAppId)
+        val effectiveLargeText = if (sanitizedLargeImage != null) finalLargeText else null
+        val effectiveSmallText = if (sanitizedSmallImage != null) finalSmallText else null
+        finalLargeImage = sanitizedLargeImage
+        finalSmallImage = sanitizedSmallImage
 
         val resolvedLargeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText
         val resolvedSmallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText
@@ -1193,8 +1215,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             smallImage = finalSmallImage,
             smallImageChannelUrl = finalSmallImageChannelUrl,
             largeUrl = finalLargeUrl,
-            largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText,
-            smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText,
+            largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: effectiveLargeText,
+            smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: effectiveSmallText,
             startOffset = finalTimestamps,
             endOffset = finalEndOffset,
             packageName = effectivePackageName ?: "",

@@ -1483,6 +1483,11 @@ class MediaRpcService : Service(), RpcTargetHost {
             null
         }
 
+        // Guard large/small app-assets URLs against mismatched activity application IDs.
+        val activeAppId = playingMedia.applicationId.takeIf { it.isNotBlank() }
+        val safeLargeImage = largeImage?.takeIf { sanitizeAppAssetUrlForAppId(it.toUrlString(), activeAppId) != null }
+        val safeSmallImage = smallImage?.takeIf { sanitizeAppAssetUrlForAppId(it.toUrlString(), activeAppId) != null }
+        val safeSmallText = if (safeSmallImage != null) playingMedia.smallText else null
         val commonRpc = CommonRpc(
             name = rpcActivityName,
             type = resolveActivityType(playingMedia, instanceId),
@@ -1490,13 +1495,13 @@ class MediaRpcService : Service(), RpcTargetHost {
             state = rpcArtistName,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,
-            largeImage = largeImage,
-            smallImage = smallImage,
+            largeImage = safeLargeImage,
+            smallImage = safeSmallImage,
             largeUrl = finalLargeUrl,
             smallUrl = smallUrl,
             largeText = if (showCoverArtGlobal && showCoverArt) playingMedia.largeText else null,
             largeTextIsPlaylist = playingMedia.largeTextIsPlaylist,
-            smallText = playingMedia.smallText,
+            smallText = safeSmallText,
             startOffset = resolvedStartOffset,
             endOffset = resolvedEndOffset,
             packageName = playingMedia.appPackage,
@@ -1623,6 +1628,19 @@ class MediaRpcService : Service(), RpcTargetHost {
             return kizzyRPC ?: multiRpc.session("1").also { kizzyRPC = it }
         }
         return multiRpc.customSession(instanceKey)
+    }
+
+    /**
+     * Drops `app-assets/<assetAppId>/...` URLs whose owning application ID does not match [activeAppId],
+     * preventing Discord from showing `[?]` on cross-app asset references.
+     */
+    private fun sanitizeAppAssetUrlForAppId(url: String?, activeAppId: String?): String? {
+        val trimmed = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val targetAppId = activeAppId?.trim()?.takeIf { it.isNotEmpty() } ?: return trimmed
+        if (!trimmed.startsWith("app-assets/", ignoreCase = true)) return trimmed
+        val assetAppId = trimmed.split('/').getOrNull(1)?.trim()
+        // Keep app-assets keys only when their owning app ID matches the active session app ID.
+        return if (assetAppId != null && assetAppId == targetAppId) trimmed else null
     }
 
     private fun commonRpcToRpcConfig(commonRpc: CommonRpc): RpcConfig {
