@@ -782,9 +782,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         val finalSmallImage = when {
             showChannelIcon -> {
                 val channelAvatar = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
-                    ?: richMediaInfo.smallImage
                 if (channelAvatar != null) {
-                    finalSmallImageChannelUrl = richMediaInfo.channelUrl
+                    finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
+                        ?: richMediaInfo.artistUrl?.takeIf { isDirectUrl(it) }
                 }
                 channelAvatar
             }
@@ -1104,7 +1104,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         val stateUrl = richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
 
         val directTrackUrl = detailsUrl ?: mediaUrl?.takeIf { isDirectUrl(it) }
-        val smallUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
         val finalLargeUrl = YouTubeResolver.largeImageUrl(
             mediaUrl,
             richMediaInfo?.albumUrl,
@@ -1116,6 +1115,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
         if (currentSmallImageStr.isNotBlank()) {
             finalSmallImage = currentSmallImageStr.toRpcImage()
+        }
+        val smallUrl = when {
+            finalSmallImage == null -> null
+            finalSmallImage == richMediaInfo?.appIcon -> MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
+            else -> finalSmallImageChannelUrl ?: richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
         }
 
         val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
