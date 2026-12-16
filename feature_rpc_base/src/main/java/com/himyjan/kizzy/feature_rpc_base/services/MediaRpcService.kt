@@ -275,6 +275,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     private val rpcPacer = RpcPacer(
         minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
         maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
+        debugTag = MEDIA_RPC,
     )
 
     private var lastNotificationUpdateTime: Long = 0L

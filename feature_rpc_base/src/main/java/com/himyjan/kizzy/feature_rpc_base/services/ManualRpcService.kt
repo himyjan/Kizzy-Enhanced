@@ -133,6 +133,7 @@ class ManualRpcService : Service(), RpcTargetHost {
     private val rpcPacer = RpcPacer(
         minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
         maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
+        debugTag = "ManualRpc",
     )
 
 
