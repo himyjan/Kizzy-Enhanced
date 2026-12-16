@@ -155,6 +155,7 @@ fun isValidAttachmentAssetKey(key: String?): Boolean {
     val path = key.substringAfter("mp:attachments/").substringBefore('?')
     val segments = path.split('/').filter { it.isNotEmpty() }
     if (segments.size < 3) return false
+    if (segments.any { it.equals("test.png", ignoreCase = true) }) return false
     return segments[0].all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
             segments[1].all { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
