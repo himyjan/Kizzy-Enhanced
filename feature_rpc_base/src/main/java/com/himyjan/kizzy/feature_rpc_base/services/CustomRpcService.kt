@@ -105,6 +105,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             RpcPacer(
                 minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
                 maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
+                debugTag = "CustomRpc:$instanceId",
             )
         }
 
