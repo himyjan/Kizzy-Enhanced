@@ -1523,12 +1523,12 @@ class MediaRpcService : Service(), RpcTargetHost {
         } else {
             null
         }
-        val smallImage = channelIconResolved?.let { RpcImage.ExternalImage(it) }
-            ?: if (!showChannelIcon && showCoverArtGlobal && showCoverArt) {
-                Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
-            } else {
-                null
-            }
+        val defaultSmallFallback = if (showCoverArtGlobal && showCoverArt) {
+            Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
+        } else {
+            null
+        }
+        val smallImage = channelIconResolved?.let { RpcImage.ExternalImage(it) } ?: defaultSmallFallback
 
         val showSongAsTitle = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, true)
         val showAppNameInDetails = readInstanceBool(instanceId, Prefs.MEDIA_RPC_SHOW_APP_NAME_IN_DETAILS, true)
