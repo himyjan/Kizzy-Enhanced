@@ -86,11 +86,15 @@ class ExternalAssetResolver(
     private val defaultRateLimitBackoffMs: Long = 15_000L,
     private val maxRateLimitBackoffMs: Long = 60_000L,
     private val failureCacheTtlMs: Long = 45_000L,
+    private val positiveCacheTtlMs: Long = 300_000L,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
 
     // Per-applicationId cooldown timestamps (epoch ms) after HTTP 429 responses.
     private val discordBlockedUntilByAppId = ConcurrentHashMap<String, Long>()
+
+    // URLs that resolved recently until TTL expires.
+    private val resolvedUrls = ConcurrentHashMap<String, PositiveCacheEntry>()
 
     // URLs that failed across every credential and Cloudflare until TTL expires.
     private val failedUrls = ConcurrentHashMap<String, NegativeCacheEntry>()
@@ -120,8 +124,19 @@ class ExternalAssetResolver(
             return networkUrl
         }
 
-        // Negative cache: return null for recently-failed URLs without hitting the network.
+        // Positive cache: reuse recently resolved asset keys unless new direct credentials exist.
         val currentTime = nowMs()
+        resolvedUrls[networkUrl]?.let { entry ->
+            val hasNewCreds = !entry.usedDirectCredentials && credentials.any { it.applicationId.isNotBlank() }
+            if (currentTime < entry.expiresAtMs && !hasNewCreds) {
+                logger.d("ExternalAssetResolver", "Positive cache hit for url=$networkUrl")
+                return entry.assetKey
+            } else if (currentTime >= entry.expiresAtMs) {
+                resolvedUrls.remove(networkUrl, entry)
+            }
+        }
+
+        // Negative cache: return null for recently-failed URLs without hitting the network.
         failedUrls[networkUrl]?.let { entry ->
             if (currentTime < entry.expiresAtMs) {
                 logger.d("ExternalAssetResolver", "Negative cache hit for url=$networkUrl")
@@ -144,6 +159,12 @@ class ExternalAssetResolver(
                     null
                 } else {
                     failedUrls.remove(networkUrl)
+                    val usedDirect = credentials.any { it.applicationId.isNotBlank() }
+                    resolvedUrls[networkUrl] = PositiveCacheEntry(
+                        assetKey = resolved,
+                        expiresAtMs = nowMs() + positiveCacheTtlMs,
+                        usedDirectCredentials = usedDirect,
+                    )
                     resolved
                 }
             } catch (e: CancellationException) {
@@ -165,9 +186,16 @@ class ExternalAssetResolver(
     }
 
     fun clearNegativeCache() {
+        resolvedUrls.clear()
         failedUrls.clear()
         discordBlockedUntilByAppId.clear()
     }
+
+    private data class PositiveCacheEntry(
+        val assetKey: String,
+        val expiresAtMs: Long,
+        val usedDirectCredentials: Boolean,
+    )
 
     private suspend fun resolveAcrossCredentials(
         imageUrl: String,

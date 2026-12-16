@@ -857,15 +857,16 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
         } else {
             val scPkg = richMediaInfo?.packageName ?: effectivePackageName
-            val buttonMediaUrl = rawMediaMetadata?.let { meta ->
-                metadataResolver.getMediaUrl(meta, richMediaInfo?.packageName)
-                    ?: if (MediaServiceResolver.isSoundCloud(scPkg)) {
-                        metadataResolver.lookupSoundCloudTrackUrlByMetadata(meta)
-                    } else {
-                        null
-                    }
-            }
-                  ?: commonRpc.detailsUrl?.takeIf { isDirectUrl(it) }; buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            val buttonMediaUrl = commonRpc.mediaUrl?.takeIf { isDirectUrl(it) }
+                ?: commonRpc.detailsUrl?.takeIf { isDirectUrl(it) }
+                ?: rawMediaMetadata?.let { meta ->
+                    metadataResolver.getMediaUrl(meta, richMediaInfo?.packageName)
+                        ?: if (MediaServiceResolver.isSoundCloud(scPkg)) {
+                            metadataResolver.lookupSoundCloudTrackUrlByMetadata(meta)
+                        } else {
+                            null
+                        }
+                }; buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 kizzyRPC?.setButton1(
                     MediaServiceResolver.mediaLinkLabel(
                         url,
@@ -1200,9 +1201,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             appPackage = effectivePackageName ?: "",
             appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
-            mediaUrl = rawMediaMetadata?.let {
-                metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-            },
+            mediaUrl = mediaUrl,
             partyCurrentSize = currentPartyCurrentSize.toIntOrNull(),
             partyMaxSize = currentPartyMaxSize.toIntOrNull(),
         )
@@ -1383,7 +1382,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                     updatePresenceLocked(
                         richMediaInfo = richMediaData,
                         rawMediaMetadata = freshController?.metadata,
-                        forceRefresh = true,
+                        forceRefresh = false,
                     )
                     } else {
                     updatePresenceLocked(
