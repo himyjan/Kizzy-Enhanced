@@ -36,7 +36,10 @@ import kizzy.gateway.entities.presence.Party
 import kizzy.gateway.entities.presence.Presence
 import kizzy.gateway.entities.presence.Timestamps
 import kotlinx.coroutines.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -117,6 +120,7 @@ class KizzyRPC @Inject constructor(
 
     private val rpcScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val presenceSendMutex = Mutex()
+    private val inFlightUpdateByHash = ConcurrentHashMap<Int, Deferred<Boolean>>()
     private val reapplyCooldownMutex = Mutex()
     private val buttonsLock = ReentrantLock()
     private val buttons = ArrayList<ActivityButton>()
@@ -733,166 +737,216 @@ class KizzyRPC @Inject constructor(
         val buttonsSnapshot = snapshotButtons()
         val hash = presenceHash(payload, buttonsSnapshot)
 
-        val dispatchPlan: Pair<Long, Timestamps?> = presenceSendMutex.withLock {
-            val currentOwner = activeRpcPriority
-            if (currentOwner != null && priority > currentOwner) {
-                logger.d(
-                    logTag,
-                    "Skipping presence update from priority $priority (owner priority $currentOwner)",
-                )
-                return@withLock null
+        if (!forceRefresh) {
+            inFlightUpdateByHash[hash]?.let { existing ->
+                logger.d(logTag, "Joining in-flight updateRPC for hash=$hash")
+                return existing.await()
             }
-            activeRpcPriority = priority
-
-            val contentChanged = hash != lastPresenceHash
-            val timelineJumped = isTimelineJump(resolvedStartOffset, resolvedEndOffset)
-            val isFirstRun = lastPresenceTimeMs == 0L
-            // Reuse prior timestamps when content and timeline stay within tolerance.
-            val canReuseTimestamps = !forceRefresh && !isFirstRun && !contentChanged && !timelineJumped
-            val cachedTimestamps = if (canReuseTimestamps) {
-                lastPresence?.activities?.firstOrNull()?.timestamps
-            } else {
-                null
-            }
-
-            if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
-                logger.d(logTag, "Skipping presence update (content unchanged) hash=$hash")
-                return@withLock null
-            }
-
-            val delayMs = if (!forceRefresh && !isFirstRun) {
-                (PRESENCE_MIN_INTERVAL_MS - (System.currentTimeMillis() - lastPresenceTimeMs)).coerceAtLeast(0L)
-            } else {
-                0L
-            }
-            // Return both delay and cached timestamps so dispatch uses consistent anchors.
-            delayMs to cachedTimestamps
-        } ?: return false
-
-        val (waitMs, previousTimestamps) = dispatchPlan
-
-        if (waitMs > 0L) {
-            delay(waitMs)
         }
 
-        val resolvedLargeImage = commonRpc.largeImage.resolveAssetKey(kizzyRepository)
-        val resolvedSmallImage = commonRpc.smallImage.resolveAssetKey(kizzyRepository)
-
-        val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
-        val finalLargeImage = if (hideCoverArt) null else resolvedLargeImage
-        val finalSmallImage = if (hideCoverArt) null else resolvedSmallImage
-
-        val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
-        val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
-
-        val resolvedDefaultLarge = defaultLargeImage?.let {
-            RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
-        }
-        val resolvedDefaultSmall = defaultSmallImage?.let {
-            RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
-        }
-        val finalLargeImageWithDefault = if (finalLargeImage != null || hideCoverArt) {
-            finalLargeImage
-        } else {
-            resolvedDefaultLarge
-        }
-        val finalSmallImageWithDefault = if (finalSmallImage != null || hideCoverArt) {
-            finalSmallImage
-        } else {
-            resolvedDefaultSmall
-        }
-
-        logger.i(
-            logTag,
-            "Resolved activity assets: " +
-                "large=${finalLargeImageWithDefault?.take(500) ?: "null"} " +
-                "small=${finalSmallImageWithDefault?.take(500) ?: "null"} " +
-                "rawLarge=${commonRpc.largeImage?.toString()?.take(500) ?: "null"} " +
-                "hideCoverArt=$hideCoverArt",
-        )
-
-        val activityType = commonRpc.type
-        if (activityType == ActivityTypeResolver.CUSTOM_STATUS ||
-            activityType == ActivityTypeResolver.HANG_STATUS
-        ) {
-            logger.w(logTag, "Activity type $activityType is not a standard Rich Presence card type.")
-        }
-
-        val cleanButtons = sanitizeButtons(buttonsSnapshot)
-        val smallUrlFallback = commonRpc.smallUrl?.takeIf { it.isNotEmpty() }
-
-        val nowMs = System.currentTimeMillis()
-        // Keep existing start anchor across minor offset jitter to prevent clock drift.
-        val gatewayStartMs = previousTimestamps?.start
-            ?: resolvedStartOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
-        // Keep existing end anchor across minor offset jitter to prevent clock drift.
-        val gatewayEndMs = previousTimestamps?.end
-            ?: resolvedEndOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
-
-        val builtPresence = Presence(
-            activities = listOf(
-                Activity(
-                    name = presenceName.sanitize(),
-                    details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl), // Keep details text clickable
-                    stateUrl = sanitizeFieldUrl(commonRpc.stateUrl), // Keep state/artist text clickable
-                    type = activityType,
-                    platform = commonRpc.platform?.sanitize(),
-                    timestamps = Timestamps(start = gatewayStartMs, end = gatewayEndMs)
-                        .takeIf { gatewayStartMs != null || gatewayEndMs != null },
-                    url = sanitizeStreamUrl(commonRpc.mediaUrl ?: commonRpc.largeUrl ?: commonRpc.detailsUrl, activityType), // Keep activity stream/media link populated
-                    assets = Assets(
-                        largeImage = finalLargeImageWithDefault,
-                        smallImage = finalSmallImageWithDefault,
-                        largeText = commonRpc.assets?.largeText?.sanitize(),
-                        smallText = commonRpc.assets?.smallText?.sanitize(),
-                        largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
-                        smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
-                    ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
-                    party = party,
-                    buttons = cleanButtons?.map { it.label },
-                    metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
-                    applicationId = applicationIdNumber.takeIf { it.isNotEmpty() },
-                ),
-            ),
-            afk = false,
-            since = null,
-            status = effectiveStatus(status),
-        )
-
-        val sentResult = presenceSendMutex.withLock {
-            val sent = discordWebSocket.sendActivity(builtPresence)
-            val sendTimestampMs = System.currentTimeMillis()
-            presence = builtPresence
-            lastPresence = builtPresence
-            if (sent) {
-                lastSuccessfulSendTimeMs = sendTimestampMs
-                // Advance rate-limit timestamp and deduplication hash only when a send actually
-                // succeeded so failed/queued attempts do not suppress retries for the same track.
-                lastPresenceTimeMs = sendTimestampMs
-                lastPresenceHash = hash
-                lastPresenceStartOffset = resolvedStartOffset
-                lastPresenceEndOffset = resolvedEndOffset
-                lastResolvedLargeImage = finalLargeImageWithDefault
-                lastResolvedSmallImage = finalSmallImageWithDefault
-            } else {
-                logger.w(logTag, "Presence not sent (socket not ready); will re-apply on reconnect")
-            }
-            sent
-        }
-
-        if (rememberLastPresence) {
-            rememberLastPresence(
-                commonRpc = payload,
+        val worker = rpcScope.async {
+            executeUpdateRpc(
+                commonRpc = commonRpc,
+                payload = payload,
+                presenceName = presenceName,
                 buttonsSnapshot = buttonsSnapshot,
-                startOffset = resolvedStartOffset,
-                endOffset = resolvedEndOffset,
-                largeImage = finalLargeImageWithDefault,
-                smallImage = finalSmallImageWithDefault,
+                hash = hash,
+                resolvedStartOffset = resolvedStartOffset,
+                resolvedEndOffset = resolvedEndOffset,
+                status = status,
+                forceRefresh = forceRefresh,
+                priority = priority,
+                rememberLastPresence = rememberLastPresence,
             )
         }
-        return sentResult
+        val raced = if (!forceRefresh) inFlightUpdateByHash.putIfAbsent(hash, worker) else null
+        if (raced != null) {
+            worker.cancel()
+            return raced.await()
+        }
+        return try {
+            worker.await()
+        } finally {
+            inFlightUpdateByHash.remove(hash, worker)
+        }
+    }
+
+    private suspend fun executeUpdateRpc(
+        commonRpc: CommonRpc,
+        payload: CommonRpc,
+        presenceName: String,
+        buttonsSnapshot: List<ActivityButton>?,
+        hash: Int,
+        resolvedStartOffset: Duration?,
+        resolvedEndOffset: Duration?,
+        status: String?,
+        forceRefresh: Boolean,
+        priority: Int,
+        rememberLastPresence: Boolean,
+    ): Boolean {
+
+
+            val dispatchPlan: Pair<Long, Timestamps?> = presenceSendMutex.withLock {
+                val currentOwner = activeRpcPriority
+                if (currentOwner != null && priority > currentOwner) {
+                    logger.d(
+                        logTag,
+                        "Skipping presence update from priority $priority (owner priority $currentOwner)",
+                    )
+                    return@withLock null
+                }
+                activeRpcPriority = priority
+
+                val contentChanged = hash != lastPresenceHash
+                val timelineJumped = isTimelineJump(resolvedStartOffset, resolvedEndOffset)
+                val isFirstRun = lastPresenceTimeMs == 0L
+                // Reuse prior timestamps when content and timeline stay within tolerance.
+                val canReuseTimestamps = !forceRefresh && !isFirstRun && !contentChanged && !timelineJumped
+                val cachedTimestamps = if (canReuseTimestamps) {
+                    lastPresence?.activities?.firstOrNull()?.timestamps
+                } else {
+                    null
+                }
+
+                if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
+                    logger.d(logTag, "Skipping presence update (content unchanged) hash=$hash")
+                    return@withLock null
+                }
+
+                val delayMs = if (!forceRefresh && !isFirstRun) {
+                    (PRESENCE_MIN_INTERVAL_MS - (System.currentTimeMillis() - lastPresenceTimeMs)).coerceAtLeast(0L)
+                } else {
+                    0L
+                }
+                // Return both delay and cached timestamps so dispatch uses consistent anchors.
+                delayMs to cachedTimestamps
+            } ?: return false
+
+            val (waitMs, previousTimestamps) = dispatchPlan
+
+            if (waitMs > 0L) {
+                delay(waitMs)
+            }
+
+            val resolvedLargeImage = commonRpc.largeImage.resolveAssetKey(kizzyRepository)
+            val resolvedSmallImage = commonRpc.smallImage.resolveAssetKey(kizzyRepository)
+
+            val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false]
+            val finalLargeImage = if (hideCoverArt) null else resolvedLargeImage
+            val finalSmallImage = if (hideCoverArt) null else resolvedSmallImage
+
+            val defaultLargeImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE, ""].takeIf { it.isNotEmpty() }
+            val defaultSmallImage = Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }
+
+            val resolvedDefaultLarge = defaultLargeImage?.let {
+                RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
+            }
+            val resolvedDefaultSmall = defaultSmallImage?.let {
+                RpcImage.ExternalImage(it).resolveAssetKey(kizzyRepository)
+            }
+            val finalLargeImageWithDefault = if (finalLargeImage != null || hideCoverArt) {
+                finalLargeImage
+            } else {
+                resolvedDefaultLarge
+            }
+            val finalSmallImageWithDefault = if (finalSmallImage != null || hideCoverArt) {
+                finalSmallImage
+            } else {
+                resolvedDefaultSmall
+            }
+
+            logger.i(
+                logTag,
+                "Resolved activity assets: " +
+                    "large=${finalLargeImageWithDefault?.take(500) ?: "null"} " +
+                    "small=${finalSmallImageWithDefault?.take(500) ?: "null"} " +
+                    "rawLarge=${commonRpc.largeImage?.toString()?.take(500) ?: "null"} " +
+                    "hideCoverArt=$hideCoverArt",
+            )
+
+            val activityType = commonRpc.type
+            if (activityType == ActivityTypeResolver.CUSTOM_STATUS ||
+                activityType == ActivityTypeResolver.HANG_STATUS
+            ) {
+                logger.w(logTag, "Activity type $activityType is not a standard Rich Presence card type.")
+            }
+
+            val cleanButtons = sanitizeButtons(buttonsSnapshot)
+            val smallUrlFallback = commonRpc.smallUrl?.takeIf { it.isNotEmpty() }
+
+            val nowMs = System.currentTimeMillis()
+            // Keep existing start anchor across minor offset jitter to prevent clock drift.
+            val gatewayStartMs = previousTimestamps?.start
+                ?: resolvedStartOffset?.let { (nowMs - it.inWholeMilliseconds).coerceAtLeast(0L) }
+            // Keep existing end anchor across minor offset jitter to prevent clock drift.
+            val gatewayEndMs = previousTimestamps?.end
+                ?: resolvedEndOffset?.let { (nowMs + it.inWholeMilliseconds).coerceAtLeast(0L) }
+
+            val builtPresence = Presence(
+                activities = listOf(
+                    Activity(
+                        name = presenceName.sanitize(),
+                        details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
+                        state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
+                        detailsUrl = sanitizeFieldUrl(commonRpc.detailsUrl), // Keep details text clickable
+                        stateUrl = sanitizeFieldUrl(commonRpc.stateUrl), // Keep state/artist text clickable
+                        type = activityType,
+                        platform = commonRpc.platform?.sanitize(),
+                        timestamps = Timestamps(start = gatewayStartMs, end = gatewayEndMs)
+                            .takeIf { gatewayStartMs != null || gatewayEndMs != null },
+                        url = sanitizeStreamUrl(commonRpc.mediaUrl ?: commonRpc.largeUrl ?: commonRpc.detailsUrl, activityType), // Keep activity stream/media link populated
+                        assets = Assets(
+                            largeImage = finalLargeImageWithDefault,
+                            smallImage = finalSmallImageWithDefault,
+                            largeText = commonRpc.assets?.largeText?.sanitize(),
+                            smallText = commonRpc.assets?.smallText?.sanitize(),
+                            largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
+                            smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
+                        ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
+                        party = party,
+                        buttons = cleanButtons?.map { it.label },
+                        metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
+                        applicationId = applicationIdNumber.takeIf { it.isNotEmpty() },
+                    ),
+                ),
+                afk = false,
+                since = null,
+                status = effectiveStatus(status),
+            )
+
+            val sentResult = presenceSendMutex.withLock {
+                val sent = discordWebSocket.sendActivity(builtPresence)
+                val sendTimestampMs = System.currentTimeMillis()
+                presence = builtPresence
+                lastPresence = builtPresence
+                if (sent) {
+                    lastSuccessfulSendTimeMs = sendTimestampMs
+                    // Advance rate-limit timestamp and deduplication hash only when a send actually
+                    // succeeded so failed/queued attempts do not suppress retries for the same track.
+                    lastPresenceTimeMs = sendTimestampMs
+                    lastPresenceHash = hash
+                    lastPresenceStartOffset = resolvedStartOffset
+                    lastPresenceEndOffset = resolvedEndOffset
+                    lastResolvedLargeImage = finalLargeImageWithDefault
+                    lastResolvedSmallImage = finalSmallImageWithDefault
+                } else {
+                    logger.w(logTag, "Presence not sent (socket not ready); will re-apply on reconnect")
+                }
+                sent
+            }
+
+            if (rememberLastPresence) {
+                rememberLastPresence(
+                    commonRpc = payload,
+                    buttonsSnapshot = buttonsSnapshot,
+                    startOffset = resolvedStartOffset,
+                    endOffset = resolvedEndOffset,
+                    largeImage = finalLargeImageWithDefault,
+                    smallImage = finalSmallImageWithDefault,
+                )
+            }
+            return sentResult
+ 
     }
 
     private fun rememberLastPresence(

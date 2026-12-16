@@ -522,6 +522,7 @@ fun UserScreen(
 private fun TokenLoginSection(
     onLoginSuccess: () -> Unit = {},
 ) {
+    val ctx = LocalContext.current
     // State-based text field state replaces mutableStateOf(String) for OutlinedTextField(state = ...).
     val tokenState = rememberTextFieldState()
     var isSubmitting by remember { mutableStateOf(false) }
@@ -567,9 +568,11 @@ private fun TokenLoginSection(
                     } else {
                         val bio = fetchDiscordUserProfile(value)
                         val gatewayUser = fetchUserInfo(value, timeoutMs = 6_000L)
-                        // A pasted account token authenticates the Gateway transport, so
-                        // label it GatewayRPC (same as the WebView Gateway login).
+                        // Match WebView Gateway login behavior: store raw account token in
+                        // GATEWAY_USER_TOKEN, clear OAuth2, set GatewayRPC, and refresh/restore RPC.
+                        Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                         Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                         persistDiscordUser(
                             (gatewayUser ?: user).copy(
@@ -578,8 +581,10 @@ private fun TokenLoginSection(
                                     ?: user.bio
                             )
                         )
-                        error = ""
+                        
                         onLoginSuccess()
+                        RpcManager.getInstance(ctx.applicationContext).restoreRpcAfterLogin()
+                        error = ""
                     }
                     isSubmitting = false
                 }
