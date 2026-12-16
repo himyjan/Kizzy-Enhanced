@@ -125,6 +125,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         var lastSentTimestamps: Duration? = null,
         var lastSentEndOffset: Duration? = null,
         var lastHadPresence: Boolean = false,
+        var lastResolvedSmallImage: RpcImage? = null,
+        var lastResolvedSmallTrackKey: String? = null,
     ) {
         fun reset() {
             lastSentPresenceKey = null
@@ -132,6 +134,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             lastSentTimestamps = null
             lastSentEndOffset = null
             lastHadPresence = false
+            lastResolvedSmallImage = null
+            lastResolvedSmallTrackKey = null
         }
     }
 
@@ -820,13 +824,22 @@ class ManualRpcService : Service(), RpcTargetHost {
             showAppIcon -> richMediaInfo.appIcon
             else -> null
         }
+        val smallTrackKey = "${richMediaInfo.packageName}|${richMediaInfo.title.orEmpty()}|${richMediaInfo.artist.orEmpty()}"
+        val pState = presenceState()
+        if (pState.lastResolvedSmallTrackKey != smallTrackKey) {
+            pState.lastResolvedSmallTrackKey = smallTrackKey
+            pState.lastResolvedSmallImage = null
+        }
         var finalSmallImageChannelUrl: String? = null
         val finalSmallImage = when {
             showChannelIcon -> {
                 val channelAvatar = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
+                    ?: pState.lastResolvedSmallImage
                 if (channelAvatar != null) {
+                    pState.lastResolvedSmallImage = channelAvatar
                     finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
                         ?: richMediaInfo.artistUrl?.takeIf { isDirectUrl(it) }
+                        ?: pState.lastResolvedSmallImage?.toUrlString()?.takeIf { isDirectUrl(it) }
                 }
                 channelAvatar
             }
