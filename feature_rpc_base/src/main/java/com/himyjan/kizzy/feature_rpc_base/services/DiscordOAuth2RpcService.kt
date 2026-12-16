@@ -74,6 +74,19 @@ class DiscordOAuth2RpcService : Service() {
                 if (rebound !== kizzyRPC) {
                     kizzyRPC = rebound
                     Log.d(LogTags.OAUTH, "Rebound OAuth2 RPC to new transport session")
+                    // Refresh token/prefs onto the newly rebound transport session.
+                    refreshJob?.cancel()
+                    refreshJob = serviceScope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                rebound.refreshFromPrefs()
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w(LogTags.OAUTH, "Failed to refresh rebound OAuth2 RPC from preferences", e)
+                        }
+                    }
                 }
             }
         }

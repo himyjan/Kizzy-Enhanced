@@ -441,6 +441,8 @@ class MultiRpcManager @Inject constructor(
             return
         }
         scheduleSocketConnect(candidate.socket, instanceId)
+        // Notify collectors that a new transport session was registered for this clone/instance.
+        bumpSessionGeneration()
     }
 
     /** Removes and closes a single instance from [slotId] and [customSessions]. */
@@ -596,6 +598,10 @@ class MultiRpcManager @Inject constructor(
                 quarantineCredential(credential.index)
             }
         }
+        logger.d(
+            "MultiRpcManager",
+            "Built session instanceId=$instanceId appId=$resolvedAppId oauthIndex=${credential.index} transport=${if (isLocalMode()) "local" else "remote"}",
+        )
         val rpc = KizzyRPC(
             token = formattedToken,
             kizzyRepository = kizzyRepository,
@@ -652,10 +658,12 @@ class MultiRpcManager @Inject constructor(
 
     private fun createGroup(slotId: String): RpcGroup? {
         if (slotId == SLOT_APP_DETECTION && !BuildConfig.ENABLE_APP_DETECTION) return null
+        val builtInId = builtInInstanceId(slotId)
         synchronized(lock) {
             groups[slotId]?.let { return it }
+            // Avoid opening a duplicate group transport if a custom session for builtInId already exists.
+            if (customSessions.containsKey(builtInId)) return null
         }
-        val builtInId = builtInInstanceId(slotId)
         val credential = resolveCredentialForInstance(builtInId)
         if (credential == null) {
             logger.w("MultiRpcManager", "createGroup($slotId): no credential for instance=$builtInId localMode=${isLocalMode()} oauthCount=${Prefs.getConfiguredOAuthApps().size} hasMainToken=${mainToken().isNotBlank()}")

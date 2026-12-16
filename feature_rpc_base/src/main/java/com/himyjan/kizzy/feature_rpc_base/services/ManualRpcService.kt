@@ -119,12 +119,45 @@ class ManualRpcService : Service(), RpcTargetHost {
     private val lastTrackIdentityByPkg = mutableMapOf<String, TrackIdentity>()
     private val lastFinalNameByKey = mutableMapOf<String, String>()
 
+    private data class InstancePresenceState(
+        var lastSentPresenceKey: List<String?>? = null,
+        var lastSentKeyWithoutOffsets: List<String?>? = null,
+        var lastSentTimestamps: Duration? = null,
+        var lastSentEndOffset: Duration? = null,
+        var lastHadPresence: Boolean = false,
+    ) {
+        fun reset() {
+            lastSentPresenceKey = null
+            lastSentKeyWithoutOffsets = null
+            lastSentTimestamps = null
+            lastSentEndOffset = null
+            lastHadPresence = false
+        }
+    }
+
+    private val instancePresenceStates = mutableMapOf<String, InstancePresenceState>()
+    private fun presenceState(instanceId: String = currentInstanceId): InstancePresenceState {
+        val key = instanceId.ifBlank { RPC_INSTANCE_MANUAL }
+        return instancePresenceStates.getOrPut(key) { InstancePresenceState() }
+    }
+
     private var isMediaSessionActive = false
-    private var lastSentPresenceKey: List<String?>? = null
-    private var lastSentTimestamps: Duration? = null
-    private var lastSentEndOffset: Duration? = null
+    private var lastSentPresenceKey: List<String?>?
+        get() = presenceState().lastSentPresenceKey
+        set(value) { presenceState().lastSentPresenceKey = value }
+    private var lastSentKeyWithoutOffsets: List<String?>?
+        get() = presenceState().lastSentKeyWithoutOffsets
+        set(value) { presenceState().lastSentKeyWithoutOffsets = value }
+    private var lastSentTimestamps: Duration?
+        get() = presenceState().lastSentTimestamps
+        set(value) { presenceState().lastSentTimestamps = value }
+    private var lastSentEndOffset: Duration?
+        get() = presenceState().lastSentEndOffset
+        set(value) { presenceState().lastSentEndOffset = value }
     private val lastNonBlankTitleByPkg = mutableMapOf<String, String>()
-    private var lastHadPresence: Boolean = false
+    private var lastHadPresence: Boolean
+        get() = presenceState().lastHadPresence
+        set(value) { presenceState().lastHadPresence = value }
     private var currentMediaProgressSec: Int = 0
     private var currentMediaDurationSec: Int = 0
     private var currentMediaPositionMs: Long = 0L
@@ -142,11 +175,14 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var periodicRefreshJob: Job? = null
     private var presenceUpdateJob: Job? = null
 
-    private var useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
+    private var useMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
     private var usageAccessWarned = false
 
     /** Reads a Manual RPC pref scoped to the current instance (built-in or a clone). */
+    private fun isOtherMediaRpcActive(): Boolean =
+        PauseRpcHostRegistry.current()?.isMediaRpcRunning() == true
+
     private fun manualPref(key: String, default: String): String =
         Prefs[Prefs.scopedKey(key, currentInstanceId), default]
 
@@ -190,7 +226,7 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private suspend fun refreshCachedPrefs() {
         val apps = withContext(Dispatchers.IO) { readEnabledExperimentalApps() }
-        useMediaRpc = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, true]
+        useMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
         enabledExperimentalApps = apps
     }
 
@@ -213,7 +249,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                         val richMediaData = withContext(Dispatchers.IO) {
                             getCurrentPlayingMediaAll.invoke()
                         }
-                        if (richMediaData.appName != null) {
+                        if (richMediaData.appName != null && !isOtherMediaRpcActive()) {
                             updatePresenceLocked(
                                 richMediaInfo = richMediaData,
                                 rawMediaMetadata = null,
@@ -388,6 +424,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         } ?: return
         if (rebound !== kizzyRPC) {
             kizzyRPC = rebound
+            // Reset cached presence state on transport rebind so identical presence re-applies cleanly.
+            presenceState(instanceId).reset()
             logger.d(TAG, "Rebound Manual RPC to new transport session")
         }
     }
@@ -410,6 +448,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (action == Constants.ACTION_REMOVE_INSTANCE) {
             val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             if (!instanceId.isNullOrBlank()) {
+                instancePresenceStates.remove(instanceId)
                 multiRpc.removeInstance(ManualRpcSlot.ID, instanceId)
                 manualCloneInstanceIds.remove(instanceId)
                 CloneNotificationHelper.cancel(notificationManager, instanceId)
@@ -437,6 +476,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                 rpcManager.removePresenceConfig(id)
             }
             manualCloneInstanceIds.clear()
+            instancePresenceStates.clear()
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -531,7 +571,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             var mediaActiveInitially = false
-            if (useMediaRpc && initialMediaSessions.isNotEmpty()) {
+            if (useMediaRpc && !isOtherMediaRpcActive() && initialMediaSessions.isNotEmpty()) {
                 val firstActiveMediaController = initialMediaSessions.firstOrNull {
                     enabledExperimentalApps.contains(it.packageName) ||
                             Prefs.isMediaAppEnabled(it.packageName)
@@ -544,7 +584,7 @@ class ManualRpcService : Service(), RpcTargetHost {
 
             if (!mediaActiveInitially) {
                 var foundMedia = false
-                if (useMediaRpc) {
+                if (useMediaRpc && !isOtherMediaRpcActive()) {
                     val directMedia = fetchPlayingMediaWithRetry()
                     if (directMedia.appName != null) {
                         logger.d(TAG, "Direct media detection found: ${directMedia.title} (${directMedia.packageName})")
@@ -577,7 +617,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
-    private var lastSentKeyWithoutOffsets: List<String?>? = null
 
     private fun presenceKeyWithoutOffsets(
         finalName: String?,
@@ -997,7 +1036,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
 
         if (richMediaInfo != null &&
-            Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, RPC_INSTANCE_MANUAL), false] &&
+            manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false) &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
                     richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
@@ -1363,7 +1402,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         mediaSessions: List<MediaController>?,
         isEvent: Boolean = true,
     ) {
-        val mediaEnabled = Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]
+        val mediaEnabled = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)
         useMediaRpc = mediaEnabled
 
         if (!mediaEnabled) {
@@ -1381,9 +1420,12 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         syncMediaSessionCallbacks(mediaSessions)
 
+        if (isOtherMediaRpcActive()) return
+
         launchPresenceUpdate {
+            if (isOtherMediaRpcActive()) return@launchPresenceUpdate
             val richMediaData = fetchPlayingMediaWithRetry()
-            if (richMediaData.appName != null && useMediaRpc) {
+            if (richMediaData.appName != null && useMediaRpc && !isOtherMediaRpcActive()) {
                 updatePresenceLocked(
                     richMediaInfo = richMediaData,
                     rawMediaMetadata = currentMediaController?.metadata,
@@ -1410,14 +1452,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         private val boundController: MediaController? = null,
     ) : MediaController.Callback() {
         private fun handleMediaUpdate() {
-            if (!Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) return
+            if (!manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc) || isOtherMediaRpcActive()) return
 
             launchPresenceUpdate {
                 delay(METADATA_CALLBACK_DEBOUNCE)
                 val richMediaData = withContext(Dispatchers.IO) {
                     getCurrentPlayingMediaAll.invoke()
                 }
-                if (richMediaData.appName != null && Prefs[Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc]) {
+                if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
                     val freshController = try {
                         mediaSessionManager
                             .getActiveSessions(ComponentName(this@ManualRpcService, NotificationListener::class.java))

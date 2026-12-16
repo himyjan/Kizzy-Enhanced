@@ -308,7 +308,6 @@ class CustomRpcService : Service(), RpcTargetHost {
                     val config = parseConfigExtra(intent.getStringExtra("RPC"))
                         ?: RpcConfig(name = "Custom RPC", details = "Kizzy Enhanced")
                     customConfigs[instanceId] = config
-                    pacerFor(instanceId).reset()
                     val rpc = multiRpc.customSession(instanceId)
                     if (rpc != null) {
                         customRpcs[instanceId] = rpc
@@ -348,7 +347,7 @@ class CustomRpcService : Service(), RpcTargetHost {
                 val config = resolveConfigForTarget(targetId, intent.getStringExtra("RPC"))
                 Log.d(LogTags.CUSTOM_RPC, "ACTION_RESTART_SERVICE: config=${config.name} for targetId=$targetId")
                 customConfigs[targetId] = config
-                pacerFor(targetId).reset()
+                // Skip pacer reset during startup bursts so rapid restart intents do not re-grant initial.
                 val rpc = customRpcs[targetId]
                     ?: if (isBuiltInCustom) multiRpc.customRpcSession() else multiRpc.customSession(targetId)
                 if (rpc != null) {
@@ -465,7 +464,13 @@ class CustomRpcService : Service(), RpcTargetHost {
         if (!forceRefresh && prevMeta != null && prevMeta.first == signature && nowMs - prevMeta.second < 2_000L) {
             return
         }
+        /**
+         * Suppresses duplicate (changed) pacer grants within 2s of the last sent payload
+         * unless explicitly forced or after the burst window passes.
+         */
         val previousConfig = lastSentConfigs[instanceId]
+        // Avoid 500ms startup (changed) bursts when a presence payload was just dispatched.
+        val sentRecently = prevMeta != null && (System.currentTimeMillis() - prevMeta.second) < 2_000L
 
         val timestampsChanged = previousConfig != null &&
             (baseData.timestampsStart != previousConfig.timestampsStart ||
@@ -484,7 +489,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             baseData.timestampsStart
         }
         val data = baseData.copy(timestampsStart = preservedStart)
-        val hasMeaningfulChange = data != previousConfig
+        val hasMeaningfulChange = data != previousConfig && (!sentRecently || forceRefresh)
 
         if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh && hasMeaningfulChange)) {
             return
@@ -561,9 +566,10 @@ class CustomRpcService : Service(), RpcTargetHost {
         )
         rpc.setSmallUrl(data.smallUrl)
         rpc.setStreamUrl(data.url.takeIf { it.isNotBlank() })
+        // Record dispatch attempt timestamp so transient false returns during socket warmup do not trigger 500ms (changed) bursts.
+        lastSentPresenceMeta[instanceId] = signature to nowMs
         val sent = rpc.build(forceRefresh = forceRefresh || hasMeaningfulChange, priority = 2)
         if (sent) {
-            lastSentPresenceMeta[instanceId] = signature to nowMs
             lastSentConfigs[instanceId] = data
             rpcManager.setCurrentPresenceConfig(data, instanceId)
         }
@@ -651,11 +657,16 @@ class CustomRpcService : Service(), RpcTargetHost {
         notificationManager.notify(instanceNotificationId, notification)
     }
 
+    /**
+     * Periodically checks custom/console RPC instances so stale sessions stay alive
+     * without forcing unnecessary Discord presence dispatches when nothing changed.
+     */
     private fun startPresenceRefresh() {
         if (presenceRefreshJob?.isActive == true) return
         presenceRefreshJob = serviceScope.launch {
             while (isActive) {
-                delay(MAX_RPC_IDLE_INTERVAL)
+                // Wait longer than MAX_RPC_IDLE_INTERVAL so idle refreshes do not fire back-to-back with pacer ticks.
+                delay(MAX_RPC_IDLE_INTERVAL * 2)
                 try {
                     withWakeLock {
                         customRpcs.forEach { (id, rpc) ->
