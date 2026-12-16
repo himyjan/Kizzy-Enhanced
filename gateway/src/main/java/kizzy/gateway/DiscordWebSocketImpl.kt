@@ -149,6 +149,29 @@ open class DiscordWebSocketImpl(
         private const val PRESENCE_DROP_REAPPLY_COOLDOWN_MS = 2_000L
 
         private val NON_RESUMABLE_CLOSE_CODES = setOf(4004, 4010, 4011, 4012, 4013, 4014)
+        private const val IDENTIFY_MIN_GAP_MS = 1_800L
+        private const val IDENTIFY_JITTER_MAX_MS = 600L
+
+        private object IdentifyGate {
+            private val mutex = Mutex()
+            private var lastIdentifyAtMs: Long = 0L
+
+            suspend fun pace(onBeforeDelay: () -> Unit = {}) {
+                mutex.lock()
+                try {
+                    val now = System.currentTimeMillis()
+                    val earliestNext = lastIdentifyAtMs + IDENTIFY_MIN_GAP_MS + Random.nextLong(0L, IDENTIFY_JITTER_MAX_MS + 1)
+                    val waitMs = (earliestNext - now).coerceAtLeast(0L)
+                    if (waitMs > 0L) {
+                        onBeforeDelay()
+                        delay(waitMs)
+                    }
+                    lastIdentifyAtMs = System.currentTimeMillis()
+                } finally {
+                    mutex.unlock()
+                }
+            }
+        }
     }
 
     override var onPresenceDropped: (() -> Unit)? = null
@@ -468,7 +491,7 @@ open class DiscordWebSocketImpl(
         } else {
             logger.i(logTag, "Invalid session (not resumable) — identifying again")
             resetSessionState()
-            delay(INVALID_SESSION_IDENTIFY_DELAY_MS)
+            delay(INVALID_SESSION_IDENTIFY_DELAY_MS + Random.nextLong(0L, 1_200L))
             if (gen == generation && !deliberateClose) sendIdentify()
         }
     }
@@ -600,6 +623,9 @@ open class DiscordWebSocketImpl(
             logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
             emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
             return
+        }
+        IdentifyGate.pace {
+            logger.d(logTag, "Pacing $IDENTIFY across active gateway sessions")
         }
         logger.i(logTag, "Sending $IDENTIFY")
         send(

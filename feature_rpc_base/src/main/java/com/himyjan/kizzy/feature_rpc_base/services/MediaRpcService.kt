@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_rpc_base.services
 
+import java.util.concurrent.ConcurrentHashMap
+
 import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.app.Notification
@@ -267,7 +269,25 @@ class MediaRpcService : Service(), RpcTargetHost {
         val enableTimestamps: Boolean,
         val dispatchedAtMs: Long,
     )
-    private val lastDispatchedByInstance = mutableMapOf<String, DispatchedPresenceSnapshot>()
+    // Thread-safe map of last sent snapshots per RPC instance key so bursts are deduplicated without cross-thread races.
+    private val lastDispatchedByInstance = ConcurrentHashMap<String, DispatchedPresenceSnapshot>()
+
+    // Set when a session closes/clears/rebinds so the next reopened presence update bypasses burst/pacer suppression.
+    @Volatile
+    private var pendingReopenForceRefresh = false
+
+    /**
+     * Clears cached presence snapshots so closing and reopening a session with identical
+     * track metadata is not treated as a duplicate burst or unchanged idle update.
+     */
+    private fun clearDispatchedSnapshots(instanceId: String? = null) {
+        if (instanceId != null) {
+            lastDispatchedByInstance.entries.removeIf { (key, _) -> key.startsWith("$instanceId:") || key == instanceId }
+        } else {
+            lastDispatchedByInstance.clear()
+        }
+    }
+
     private var nullSessionRetryJob: Job? = null
 
     private var detectedAppPackage: String? = null
@@ -414,8 +434,10 @@ class MediaRpcService : Service(), RpcTargetHost {
             mediaPauseBridge.onSessionDestroyed()
 
             callbackDebounceJob?.cancel()
+            pendingReopenForceRefresh = true
+            clearDispatchedSnapshots()
             callbackDebounceJob = serviceScope.launch {
-                updatePresence(forceRefresh = false)
+                updatePresence(forceRefresh = true)
             }
         }
     }
@@ -519,6 +541,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 setLargeImage(runningApp.largeImage)
                 clearButtons()
             }
+            // Force refresh on session reopen/rebind so priority app activity is not dropped downstream.
+            val prioForceRefresh = forceRefresh || pendingReopenForceRefresh
             kizzyRPC?.updateRPC(
                 CommonRpc(
                     name = presenceName,
@@ -535,7 +559,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                     appPackage = runningApp.packageName,
                 ),
                 enableTimestamps = readInstanceBool(currentInstanceId, MEDIA_RPC_ENABLE_TIMESTAMPS, true),
+                forceRefresh = prioForceRefresh,
             )
+            if (prioForceRefresh) pendingReopenForceRefresh = false
         }
         return true
     }
@@ -664,6 +690,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 val rebound = multiRpc.sessionWithoutBuiltIn("1")
                 if (rebound !== kizzyRPC) {
                     kizzyRPC = rebound
+                    clearDispatchedSnapshots()
+                    pendingReopenForceRefresh = true
                     if (rebound != null) {
                         logger.d(MEDIA_RPC, "Rebound Media RPC to new transport session")
                     }
@@ -1211,6 +1239,8 @@ class MediaRpcService : Service(), RpcTargetHost {
                 stateRepository.clearTrackInfo()
                 stopTimelineUpdates()
                 kizzyRPC?.clearPresence()
+                clearDispatchedSnapshots()
+                pendingReopenForceRefresh = true
                 return
             }
 
@@ -1247,16 +1277,40 @@ class MediaRpcService : Service(), RpcTargetHost {
                 updateNotificationPauseButton()
             }
 
+            /**
+             * Computes how far [current] and [previous] timeline offsets deviate beyond [expectedElapsed]
+             * so steady ~14.5s idle ticks do not trigger false jump/changed refreshes while real seeks do.
+             */
+            fun offsetJumpDelta(current: Duration?, previous: Duration?, expectedElapsed: Duration, isRemaining: Boolean): Duration {
+                if (current == null || previous == null) return Duration.ZERO
+                val adjustedExpected = if (isRemaining) -expectedElapsed else expectedElapsed
+                return (current - previous - adjustedExpected).absoluteValue
+            }
+
             val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
+            // Account for normal playback progression since the last dispatch when active and unpaused.
+            val expectedElapsedSinceLastSend: Duration = if (!isPaused && lastPresenceUpdateTime > 0L) (now - lastPresenceUpdateTime).coerceAtLeast(0L).milliseconds else Duration.ZERO
             val currentStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
             val prevStartOffset: Duration? = lastSentStartOffset
-            val timelineJumped = currentStartOffset != null && prevStartOffset != null &&
-                (currentStartOffset - prevStartOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+            /**
+             * Returns true when a presence update is firing around or past [MAX_RPC_IDLE_INTERVAL]
+             * so idle timeline refreshes do not trigger false seek/jump deltas.
+             */
+            fun isAtIdleRefreshBoundary(nowMs: Long): Boolean = lastPresenceUpdateTime > 0L && (nowMs - lastPresenceUpdateTime).coerceAtLeast(0L).milliseconds >= MAX_RPC_IDLE_INTERVAL
 
+            /**
+             * Treats timeline jumps as meaningful changes only after a non-zero offset has been sent
+             * and at least [TIMELINE_JUMP_TOLERANCE] has elapsed since the previous presence update.
+             */
+            val hasSeededStartOffset = prevStartOffset != null && prevStartOffset > Duration.ZERO
+            val atIdleBoundary = isAtIdleRefreshBoundary(now)
+            // Require a short settle window after the last dispatch so ~4s callback/poll ticks do not re-trigger (changed).
+            val pastJumpSettleWindow = lastPresenceUpdateTime > 0L && (now - lastPresenceUpdateTime).coerceAtLeast(0L).milliseconds >= TIMELINE_JUMP_TOLERANCE
+            val timelineJumped = hasSeededStartOffset && pastJumpSettleWindow && currentStartOffset != null && offsetJumpDelta(currentStartOffset, prevStartOffset, expectedElapsedSinceLastSend, isRemaining = false) > TIMELINE_JUMP_TOLERANCE && !atIdleBoundary
             val currentEndOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
             val prevEndOffset: Duration? = lastSentStopOffset
-            val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
-                (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+            val hasSeededEndOffset = prevEndOffset != null && prevEndOffset > Duration.ZERO
+            val endOffsetJumped = hasSeededEndOffset && pastJumpSettleWindow && currentEndOffset != null && offsetJumpDelta(currentEndOffset, prevEndOffset, expectedElapsedSinceLastSend, isRemaining = true) > TIMELINE_JUMP_TOLERANCE && !atIdleBoundary
 
             val metadata = currentMediaController?.metadata
             val sessionKey = sessionImageCache.keyFor(
@@ -1436,6 +1490,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             stateRepository.clearTrackInfo()
             stopTimelineUpdates()
             kizzyRPC?.clearPresence()
+            clearDispatchedSnapshots()
+            pendingReopenForceRefresh = true
             return
         }
 
@@ -1637,15 +1693,18 @@ class MediaRpcService : Service(), RpcTargetHost {
             dispatchedAtMs = dispatchedNowMs,
         )
         val prevSnapshot = lastDispatchedByInstance[instanceKey]
-        val isDuplicateBurst = prevSnapshot != null &&
+        // Reopened/rebound sessions force a refresh so downstream pacer/idle checks do not drop re-shown presence.
+        val effectiveForceRefresh = pendingReopenForceRefresh
+        val isDuplicateBurst = !effectiveForceRefresh && prevSnapshot != null &&
             (dispatchedNowMs - prevSnapshot.dispatchedAtMs) < 3_000L &&
             prevSnapshot.copy(dispatchedAtMs = nextSnapshot.dispatchedAtMs) == nextSnapshot
         if (isDuplicateBurst) {
             logger.d(MEDIA_RPC, "Skipping duplicate SET_ACTIVITY burst for instance=$instanceKey")
         } else if (targetRpc != null) {
-            val sent = targetRpc.updateRPC(commonRpc, enableTimestamps, forceRefresh = false, priority = 3)
+            val sent = targetRpc.updateRPC(commonRpc, enableTimestamps, forceRefresh = effectiveForceRefresh, priority = 3)
             if (sent) {
                 lastDispatchedByInstance[instanceKey] = nextSnapshot
+                pendingReopenForceRefresh = false
             }
         } else {
             logger.w(MEDIA_RPC, "Skipping SET_ACTIVITY dispatch: no RPC session available for instance=$instanceKey")
@@ -2041,15 +2100,24 @@ class MediaRpcService : Service(), RpcTargetHost {
                     }
                 } else {
                     stopTimelineUpdates()
-                    serviceScope.launch {
-                        try {
-                            kizzyRPC?.clearPresence()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
+                    val hideOnPause = readInstanceBool(currentInstanceId, Prefs.MEDIA_RPC_HIDE_ON_PAUSE, false)
+                    if (hideOnPause) {
+                        serviceScope.launch {
+                            try {
+                                kizzyRPC?.clearPresence()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                            }
+                        }
+                        stateRepository.setConnected(false)
+                    } else {
+                        serviceScope.launch {
+                            withWakeLock {
+                                updatePresence()
+                            }
                         }
                     }
-                    stateRepository.setConnected(false)
                 }
             }
 
