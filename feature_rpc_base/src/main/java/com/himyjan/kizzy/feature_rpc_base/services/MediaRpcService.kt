@@ -1238,50 +1238,12 @@ class MediaRpcService : Service(), RpcTargetHost {
             val currentName = trackName
             val currentDetails = playingMedia.details
             val currentState = playingMedia.state
-            val currentLargeImageUrl = if (showCoverArt) {
-                playingMedia.largeImage?.let {
-                    (it as? RpcImage.BitmapImage)?.title ?: it.toString()
-                }
-            } else {
-                null
-            }
-            val currentSmallImageUrl = playingMedia.smallImage?.let {
-                (it as? RpcImage.BitmapImage)?.title ?: it.toString()
-            }
 
             val now = System.currentTimeMillis()
             val elapsedSinceNotification = (now - lastNotificationUpdateTime).coerceAtLeast(0L).milliseconds
             if (elapsedSinceNotification >= NOTIFICATION_UPDATE_MIN_INTERVAL) {
                 updateNotificationPauseButton()
             }
-
-            val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
-            val currentStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
-            val prevStartOffset: Duration? = lastSentStartOffset
-            val timelineJumped = currentStartOffset != null && prevStartOffset != null &&
-                (currentStartOffset - prevStartOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
-
-            val currentEndOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
-            val prevEndOffset: Duration? = lastSentStopOffset
-            val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
-                (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
-
-            val contentChanged = currentName != lastSentName ||
-                currentDetails != lastSentDetails ||
-                currentState != lastSentState ||
-                currentLargeImageUrl != lastSentLargeImageUrl ||
-                currentSmallImageUrl != lastSentSmallImageUrl
-
-            val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
-            if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
-                logger.d(MEDIA_RPC, "Presence unchanged within idle window, skipping update")
-                return
-            }
-
-            stateRepository.setTimestamps(
-                start = playingMedia.startOffset?.inWholeMilliseconds,
-                stop = playingMedia.endOffset?.inWholeMilliseconds,
-            )
 
             val largeImageUrl = if (showCoverArt) {
                 playingMedia.largeImage?.resolveImage(kizzyRepository)
@@ -1312,6 +1274,34 @@ class MediaRpcService : Service(), RpcTargetHost {
                 MEDIA_RPC,
                 "Small image resolved: original=${playingMedia.smallImage} resolved=$smallImageUrl " +
                     "smallImageChannelUrl=$smallImageChannelUrl (resolvedAtMs=${cachedVisuals.resolvedAtMs})",
+            )
+
+            val packageChanged = playingPkg != null && playingPkg != lastSentPackageName
+            val currentStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
+            val prevStartOffset: Duration? = lastSentStartOffset
+            val timelineJumped = currentStartOffset != null && prevStartOffset != null &&
+                (currentStartOffset - prevStartOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+
+            val currentEndOffset: Duration? = playingMedia.endOffset?.coerceAtLeast(Duration.ZERO)
+            val prevEndOffset: Duration? = lastSentStopOffset
+            val endOffsetJumped = currentEndOffset != null && prevEndOffset != null &&
+                (currentEndOffset - prevEndOffset).absoluteValue > TIMELINE_JUMP_TOLERANCE
+
+            val contentChanged = currentName != lastSentName ||
+                currentDetails != lastSentDetails ||
+                currentState != lastSentState ||
+                largeImageUrl != lastSentLargeImageUrl ||
+                smallImageUrl != lastSentSmallImageUrl
+
+            val hasMeaningfulChange = packageChanged || contentChanged || timelineJumped || endOffsetJumped
+            if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
+                logger.d(MEDIA_RPC, "Presence unchanged within idle window, skipping update")
+                return
+            }
+
+            stateRepository.setTimestamps(
+                start = playingMedia.startOffset?.inWholeMilliseconds,
+                stop = playingMedia.endOffset?.inWholeMilliseconds,
             )
             stateRepository.setImageUrls(largeImageUrl, smallImageUrl)
 
@@ -1357,8 +1347,8 @@ class MediaRpcService : Service(), RpcTargetHost {
             lastSentState = currentState
             lastSentStartOffset = effectiveStartOffset
             lastSentStopOffset = effectiveEndOffset
-            lastSentLargeImageUrl = currentLargeImageUrl
-            lastSentSmallImageUrl = currentSmallImageUrl
+            lastSentLargeImageUrl = largeImageUrl
+            lastSentSmallImageUrl = smallImageUrl
             lastSentPackageName = playingPkg
             lastSentProgressSec = currentMediaProgressSec
             lastPresenceUpdateTime = System.currentTimeMillis()
