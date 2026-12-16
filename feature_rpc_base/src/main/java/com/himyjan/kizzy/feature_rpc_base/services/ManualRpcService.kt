@@ -1116,12 +1116,6 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (currentSmallImageStr.isNotBlank()) {
             finalSmallImage = currentSmallImageStr.toRpcImage()
         }
-        val smallUrl = when {
-            finalSmallImage == null -> null
-            finalSmallImage == richMediaInfo?.appIcon -> MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
-            else -> finalSmallImageChannelUrl ?: richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
-        }
-
         val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
         val button1Text = Prefs[Prefs.MANUAL_RPC_BUTTON1_TEXT, ""]
         val rawButton1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""].trim(); val button1Url = if (rawButton1Url.isEmpty() || rawButton1Url.contains("youtube.com/results?search_query=")) (songLink ?: mediaUrl ?: rawButton1Url) else rawButton1Url
@@ -1137,6 +1131,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         val effectiveSmallText = if (sanitizedSmallImage != null) finalSmallText else null
         finalLargeImage = sanitizedLargeImage
         finalSmallImage = sanitizedSmallImage
+        val smallUrl = when {
+            finalSmallImage == null -> null
+            finalSmallImage == richMediaInfo?.appIcon -> MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
+            else -> finalSmallImageChannelUrl ?: richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: stateUrl ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
+        }
 
         val resolvedLargeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText
         val resolvedSmallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText
@@ -1194,8 +1193,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             useCustomAppId = useCustomAppId,
             customAppId = customAppId,
         ) != lastSentKeyWithoutOffsets
-        val hasTimestampChange = !areOffsetsWithinJitter(lastSentTimestamps, finalTimestamps, 1_500L) ||
-            !areOffsetsWithinJitter(lastSentEndOffset, finalEndOffset, 1_500L)
+        val timestampToleranceMs = if (hasNonTimestampChange) 1_500L else 15_000L
+        val hasTimestampChange = !areOffsetsWithinJitter(lastSentTimestamps, finalTimestamps, timestampToleranceMs) ||
+            !areOffsetsWithinJitter(lastSentEndOffset, finalEndOffset, timestampToleranceMs)
         val hasMeaningfulChange = hasNonTimestampChange || hasTimestampChange
         if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
             return
@@ -1234,6 +1234,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             smallImage = finalSmallImage,
             smallImageChannelUrl = finalSmallImageChannelUrl,
             largeUrl = finalLargeUrl,
+            smallUrl = smallUrl,
             largeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: effectiveLargeText,
             smallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: effectiveSmallText,
             startOffset = finalTimestamps,
