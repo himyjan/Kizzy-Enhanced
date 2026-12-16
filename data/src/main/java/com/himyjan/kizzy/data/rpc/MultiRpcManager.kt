@@ -740,8 +740,9 @@ class MultiRpcManager @Inject constructor(
         // OAuth2 apps first (token-based) with quarantine-aware round-robin.
         selectRoundRobinCredential(Prefs.getConfiguredOAuthApps())?.let { return it }
 
-        // Local mode: token-free credential with the configured appId.
-        if (isLocalMode() && localAppId.isNotBlank()) {
+        // Local IPC: token-free credential with the configured appId when local mode is active
+        // or when no token is configured so binder IPC can still bind without blocking.
+        if ((isLocalMode() || mainToken().isBlank()) && localAppId.isNotBlank()) {
             return OAuthAppCredential(
                 index = 0,
                 token = "",

@@ -136,7 +136,10 @@ class KizzyTileService : TileService() {
 
     /** Refresh tile state from [RpcManager.activeInstances] so it never shows stale play/stop state. */
     private fun updateTile() {
-        if (Prefs[Prefs.TOKEN, ""].isEmpty()) {
+        val hasToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].isNotBlank() ||
+            Prefs[Prefs.TOKEN, ""].isNotBlank() ||
+            Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotBlank()
+        if (!hasToken) {
             qsTile.state = Tile.STATE_UNAVAILABLE
             qsTile.updateTile()
             return
