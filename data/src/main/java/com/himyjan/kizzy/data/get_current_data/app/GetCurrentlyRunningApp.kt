@@ -67,7 +67,7 @@ class GetCurrentlyRunningApp @Inject constructor(
             ?: scanResult.latestPackage
             ?: queryFallbackUsageStats(manager, now)
 
-        if (packageName.isNullOrBlank() || packageName in EXCLUDED_PACKAGES) {
+        if (packageName.isNullOrBlank() || packageName == context.packageName || packageName in EXCLUDED_PACKAGES) {
             if (lastLoggedEmptyPackage != packageName) {
                 lastLoggedEmptyPackage = packageName
                 Log.d(
@@ -111,7 +111,7 @@ class GetCurrentlyRunningApp @Inject constructor(
         val fallbackPkg = stats
             .filter { stat ->
                 val pkg = stat.packageName?.takeIf { it.isNotBlank() } ?: return@filter false
-                pkg !in EXCLUDED_PACKAGES && pkg !in SYSTEM_PACKAGES && stat.lastTimeUsed > 0L
+                pkg != context.packageName && pkg !in EXCLUDED_PACKAGES && pkg !in SYSTEM_PACKAGES && stat.lastTimeUsed > 0L
             }
             .maxByOrNull { it.lastTimeUsed }
             ?.packageName
@@ -137,6 +137,7 @@ class GetCurrentlyRunningApp @Inject constructor(
         val EXCLUDED_PACKAGES = setOf(
             "com.himyjan.kizzy",
             "com.himyjan.kizzy.enhanced",
+            "com.himyjan.kizzy.github",
             "com.discord",
         )
 
@@ -178,7 +179,7 @@ class GetCurrentlyRunningApp @Inject constructor(
                     eventCount++
 
                     val pkg = event.packageName?.takeIf { it.isNotBlank() } ?: continue
-                    if (pkg in SYSTEM_PACKAGES) continue
+                    if (pkg in SYSTEM_PACKAGES || pkg in EXCLUDED_PACKAGES) continue
 
                     when (event.eventType) {
                         // foregroundType already maps to ACTIVITY_RESUMED on Q+ and MOVE_TO_FOREGROUND below Q.

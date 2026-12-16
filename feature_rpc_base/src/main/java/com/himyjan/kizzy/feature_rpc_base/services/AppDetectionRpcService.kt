@@ -70,19 +70,33 @@ class AppDetectionRpcService : Service() {
 
     private var pollJob: Job? = null
 
+    private data class InstanceDetectionState(
+        var activeAppOverride: Boolean = false,
+        var detectedAppPackage: String? = null,
+        var detectedAppStartMs: Long? = null,
+        var lastSentPresenceKey: String? = null,
+        var lastHadPresence: Boolean = false,
+        var lastPublishedAppRpc: CommonRpc? = null,
+        // Tracks last elapsed-only PRESENCE_UPDATE to avoid 4s background churn while keeping timers fresh.
+        var lastElapsedRefreshMs: Long = 0L,
+    ) {
+        fun resetTrackedAppState() {
+            activeAppOverride = false
+            detectedAppPackage = null
+            detectedAppStartMs = null
+            lastSentPresenceKey = null
+            lastPublishedAppRpc = null
+        }
+    }
+
     private val instanceSessions = ConcurrentHashMap<String, KizzyRPC>()
+    private val instanceStates = ConcurrentHashMap<String, InstanceDetectionState>()
     private var currentInstanceId: String = DEFAULT_INSTANCE_ID
     private var activeRpc: KizzyRPC? = null
     private var activeNotificationId: Int = Constants.NOTIFICATION_ID_APP_DETECTION
 
-    private var activeAppOverride: Boolean = false
-    private var detectedAppPackage: String? = null
-    private var detectedAppStartMs: Long? = null
-    private var lastSentPresenceKey: String? = null
-    private var lastHadPresence: Boolean = false
-    private var lastPublishedAppRpc: CommonRpc? = null
-    // Tracks last elapsed-only PRESENCE_UPDATE to avoid 4s background churn while keeping timers fresh.
-    private var lastElapsedRefreshMs: Long = 0L
+    private fun stateFor(instanceId: String): InstanceDetectionState =
+        instanceStates.computeIfAbsent(instanceId) { InstanceDetectionState() }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!explicitStop) {
@@ -131,9 +145,9 @@ class AppDetectionRpcService : Service() {
                         if (fresh !== cached) {
                             instanceSessions[instanceId] = fresh
                             if (activeRpc === cached) activeRpc = fresh
+                            stateFor(instanceId).lastSentPresenceKey = null
                         }
                     }
-                    lastSentPresenceKey = null
                 }
                 Log.d(LogTags.APP_DETECTION, "Rebound App Detection sessions to new transport")
             }
@@ -178,11 +192,16 @@ class AppDetectionRpcService : Service() {
                 serviceScope.launch {
                     stateMutex.withLock {
                         clearPresenceAcrossAllSessionsLocked()
-                        val session = resolveSessionForInstance(currentInstanceId)
-                        if (session != null) {
-                            instanceSessions[currentInstanceId] = session
-                            activeRpc = session
+                        val previousIds = instanceSessions.keys.toList()
+                        instanceSessions.clear()
+                        instanceStates.clear()
+                        for (id in (previousIds + currentInstanceId).distinct()) {
+                            resolveSessionForInstance(id)?.let { restored ->
+                                instanceSessions[id] = restored
+                                stateFor(id).lastSentPresenceKey = null
+                            }
                         }
+                        activeRpc = instanceSessions[currentInstanceId] ?: instanceSessions.values.firstOrNull()
                         startDetectionLoopLocked()
                     }
                 }
@@ -203,11 +222,16 @@ class AppDetectionRpcService : Service() {
                         val session = resolveSessionForInstance(instanceId)
                         if (session != null) {
                             instanceSessions[instanceId] = session
+                            // Reset full tracked state on add/replace so stale presence from a prior session never leaks.
+                            stateFor(instanceId).apply {
+                                resetTrackedAppState()
+                                lastHadPresence = false
+                            }
                         } else {
                             instanceSessions.remove(instanceId)
+                            instanceStates.remove(instanceId)
                         }
                         activeRpc = session
-                        lastSentPresenceKey = null
                         Log.d(LogTags.APP_DETECTION, "AppDetectionService instance added: $instanceId")
 
                         if (pollJob?.isActive != true) {
@@ -225,6 +249,7 @@ class AppDetectionRpcService : Service() {
                     serviceScope.launch {
                         stateMutex.withLock {
                             val removedSession = instanceSessions.remove(instanceId)
+                            val removedState = instanceStates.remove(instanceId)
                             Log.d(LogTags.APP_DETECTION, "AppDetectionService instance removed: $instanceId")
 
                             if (removedSession != null) {
@@ -242,13 +267,14 @@ class AppDetectionRpcService : Service() {
 
                             if (instanceSessions.isEmpty()) {
                                 activeRpc = null
-                                lastHadPresence = false
-                                resetTrackedAppState()
+                                instanceStates.clear()
                             } else if (currentInstanceId == instanceId) {
                                 val nextEntry = instanceSessions.entries.first()
                                 currentInstanceId = nextEntry.key
                                 activeRpc = nextEntry.value
-                                lastSentPresenceKey = null
+                                stateFor(nextEntry.key).resetTrackedAppState()
+                            } else {
+                                removedState?.resetTrackedAppState()
                             }
                         }
                     }
@@ -302,28 +328,29 @@ class AppDetectionRpcService : Service() {
     }
 
     private suspend fun tickAppDetectionLocked() {
-        val rpc = activeRpc ?: return
+        val sessionsSnapshot = instanceSessions.entries.toList()
+        if (sessionsSnapshot.isEmpty()) return
 
-        val (hasPermission, enabled, enabledApps, cloneLabel) = withContext(Dispatchers.IO) {
-            val perm = hasUsageStatsPermission()
-            val isEnabled = isAppDetectionEnabled()
-            val apps = loadEnabledApps()
-            val label = if (currentInstanceId != DEFAULT_INSTANCE_ID) {
-                Prefs.getHomeRpcInstances()
-                    .firstOrNull { it.id == currentInstanceId }
-                    ?.label
-                    ?.takeIf { it.isNotBlank() }
-            } else {
-                null
+        val (hasPermission, defaultEnabled, activeInstanceIds, enabledApps, homeInstancesById) =
+            withContext(Dispatchers.IO) {
+                val perm = hasUsageStatsPermission()
+                val isDefaultEnabled = isAppDetectionEnabled()
+                val activeIds = Prefs.getActiveRpcInstanceIds()
+                val apps = loadEnabledApps()
+                val instancesMap = Prefs.getHomeRpcInstances().associateBy { it.id }
+                Quint(perm, isDefaultEnabled, activeIds, apps, instancesMap)
             }
-            Quad(perm, isEnabled, apps, label)
-        }
 
-        if (!hasPermission || !enabled) {
-            if (lastHadPresence) {
-                clearActivePresenceLocked(rpc)
+        if (!hasPermission) {
+            // Re-read the live session per instance after I/O so closed or replaced transports are never used.
+        for ((instanceId, _) in sessionsSnapshot) {
+            val rpc = instanceSessions[instanceId] ?: continue
+                val state = stateFor(instanceId)
+                if (state.lastHadPresence) {
+                    clearActivePresenceLocked(rpc, state)
+                }
+                state.resetTrackedAppState()
             }
-            resetTrackedAppState()
             return
         }
 
@@ -331,136 +358,149 @@ class AppDetectionRpcService : Service() {
             getCurrentlyRunningApp()
         }
 
-        if (runningApp.packageName.isBlank() || runningApp.packageName in EXCLUDED_APPS) {
-            if (lastHadPresence) {
-                clearActivePresenceLocked(rpc)
+        val (isGameApp, isAiApp) = if (
+            runningApp.packageName.isNotBlank() && runningApp.packageName !in EXCLUDED_APPS
+        ) {
+            withContext(Dispatchers.IO) {
+                Pair(
+                    dynamicActivityDetectionEngine.identifyGame(runningApp.packageName) != null,
+                    dynamicActivityDetectionEngine.identifyAiApp(runningApp.packageName) != null,
+                )
             }
-            resetTrackedAppState()
-            return
-        }
-
-        val (isGameApp, isAiApp) = withContext(Dispatchers.IO) {
-            Pair(
-                dynamicActivityDetectionEngine.identifyGame(runningApp.packageName) != null,
-                dynamicActivityDetectionEngine.identifyAiApp(runningApp.packageName) != null,
-            )
-        }
-
-        val shouldShowPresence = isGameApp || isAiApp || runningApp.packageName in enabledApps
-        if (!shouldShowPresence) {
-            if (lastHadPresence) {
-                clearActivePresenceLocked(rpc)
-            }
-            resetTrackedAppState()
-            return
+        } else {
+            false to false
         }
 
         val nowMs = System.currentTimeMillis()
-        val appChanged = runningApp.packageName != detectedAppPackage || !activeAppOverride
-        if (appChanged) {
-            detectedAppPackage = runningApp.packageName
-            detectedAppStartMs = nowMs
-            activeAppOverride = true
-        }
+        val shouldShowPresence = runningApp.packageName.isNotBlank() &&
+            runningApp.packageName !in EXCLUDED_APPS &&
+            (isGameApp || isAiApp || runningApp.packageName in enabledApps)
 
-        val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
-        val activityType = ActivityTypeResolver.resolve(
-            packageName = runningApp.packageName,
-            fallback = ActivityTypeResolver.PLAYING,
-        )
-        val baseName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
-            "$appLabel • $cloneLabel"
-        } else {
-            appLabel
-        }
-        val presenceName = multiRpc.uniqueActivityName(baseName, currentInstanceId)
-        val details = when {
-            isGameApp -> "Playing game"
-            isAiApp -> "Chatting with AI"
-            else -> null
-        }
-        val state = when {
-            isGameApp -> "In-game"
-            isAiApp -> "Thinking..."
-            else -> null
-        }
-        val startMs = detectedAppStartMs ?: nowMs
-        val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
-        // Exclude startMs from presenceKey so unchanged-app ticks do not re-trigger asset resolution.
-        val presenceKey = "$currentInstanceId|${runningApp.packageName}|$presenceName|$details|$state"
-
-        if (appChanged || presenceKey != lastSentPresenceKey) {
-            val commonRpc = CommonRpc(
-                name = presenceName,
-                type = activityType,
-                details = details,
-                state = state,
-                largeImage = runningApp.largeImage,
-                startOffset = elapsedOffset,
-                endOffset = null,
-                statusDisplayType = null,
-                packageName = runningApp.packageName,
-                appName = appLabel,
-            )
-
-            val sent = rpc.updateRPC(
-                commonRpc = commonRpc,
-                enableTimestamps = true,
-                status = null,
-                forceRefresh = appChanged,
-                priority = APP_DETECTION_PRIORITY,
-            )
-
-            if (sent) {
-                lastSentPresenceKey = presenceKey
-                lastElapsedRefreshMs = nowMs
-                lastHadPresence = true
+        for ((instanceId, rpc) in sessionsSnapshot) {
+            val state = stateFor(instanceId)
+            val instanceEnabled = if (instanceId == DEFAULT_INSTANCE_ID) {
+                defaultEnabled || instanceId in activeInstanceIds
+            } else {
+                instanceId in activeInstanceIds
             }
-            lastPublishedAppRpc = commonRpc
 
-            val rpcConfig = RpcConfig(
-                name = presenceName,
-                details = details.orEmpty(),
-                state = state.orEmpty(),
-                type = activityType.toString(),
-                timestampsStart = startMs.toString(),
-                timestampsStop = "",
-                status = null,
-                instanceId = currentInstanceId,
+            if (!instanceEnabled || !shouldShowPresence) {
+                if (state.lastHadPresence) {
+                    clearActivePresenceLocked(rpc, state)
+                }
+                state.resetTrackedAppState()
+                continue
+            }
+
+            val cloneLabel = if (instanceId != DEFAULT_INSTANCE_ID) {
+                homeInstancesById[instanceId]?.label?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+
+            val appChanged = runningApp.packageName != state.detectedAppPackage || !state.activeAppOverride
+            if (appChanged) {
+                state.detectedAppPackage = runningApp.packageName
+                state.detectedAppStartMs = nowMs
+                state.activeAppOverride = true
+            }
+
+            val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
+            val activityType = ActivityTypeResolver.resolve(
+                packageName = runningApp.packageName,
+                fallback = ActivityTypeResolver.PLAYING,
             )
-            LastPresence.rememberExperimental(rpcConfig)
-            rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
-        } else if (lastHadPresence) {
-            if (rpc.isRpcRunning()) {
-                // Throttle elapsed-time refreshes on unchanged apps to reduce gateway traffic and jitter.
-                if (nowMs - lastElapsedRefreshMs >= ELAPSED_REFRESH_INTERVAL.inWholeMilliseconds) {
-                    lastPublishedAppRpc?.let { cached ->
-                        val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
-                        val sent = rpc.updateRPC(
-                            commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
-                            enableTimestamps = true,
-                            forceRefresh = false,
-                            priority = APP_DETECTION_PRIORITY,
-                        )
-                        if (sent) {
-                            lastElapsedRefreshMs = nowMs
+            val baseName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
+                "$appLabel • $cloneLabel"
+            } else {
+                appLabel
+            }
+            val presenceName = multiRpc.uniqueActivityName(baseName, instanceId)
+            val details = when {
+                isGameApp -> "Playing game"
+                isAiApp -> "Chatting with AI"
+                else -> null
+            }
+            val stateText = when {
+                isGameApp -> "In-game"
+                isAiApp -> "Thinking..."
+                else -> null
+            }
+            val startMs = state.detectedAppStartMs ?: nowMs
+            val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
+            val presenceKey = "$instanceId|${runningApp.packageName}|$presenceName|$details|$stateText"
+
+            if (appChanged || presenceKey != state.lastSentPresenceKey) {
+                val commonRpc = CommonRpc(
+                    name = presenceName,
+                    type = activityType,
+                    details = details,
+                    state = stateText,
+                    largeImage = runningApp.largeImage,
+                    startOffset = elapsedOffset,
+                    endOffset = null,
+                    statusDisplayType = null,
+                    packageName = runningApp.packageName,
+                    appName = appLabel,
+                )
+
+                // Force refresh after rebind/reopen when lastSentPresenceKey is null even if the same app is active.
+                val effectiveForceRefresh = appChanged || state.lastSentPresenceKey == null
+                val sent = rpc.updateRPC(
+                    commonRpc = commonRpc,
+                    enableTimestamps = true,
+                    status = null,
+                    forceRefresh = effectiveForceRefresh,
+                    priority = APP_DETECTION_PRIORITY,
+                    // App detection must not overwrite saved media presence history.
+                    rememberLastPresence = false,
+                )
+
+                // Only persist sent presence state and shared config when Discord RPC accepted the update.
+                if (sent) {
+                    state.lastSentPresenceKey = presenceKey
+                    state.lastElapsedRefreshMs = nowMs
+                    state.lastHadPresence = true
+                    state.lastPublishedAppRpc = commonRpc
+
+                    val rpcConfig = RpcConfig(
+                        name = presenceName,
+                        details = details.orEmpty(),
+                        state = stateText.orEmpty(),
+                        type = activityType.toString(),
+                        timestampsStart = startMs.toString(),
+                        timestampsStop = "",
+                        status = null,
+                        instanceId = instanceId,
+                    )
+                    LastPresence.rememberExperimental(rpcConfig)
+                    rpcManager.setCurrentPresenceConfig(rpcConfig, instanceId)
+                }
+            } else if (state.lastHadPresence) {
+                if (rpc.isRpcRunning()) {
+                    if (nowMs - state.lastElapsedRefreshMs >= ELAPSED_REFRESH_INTERVAL.inWholeMilliseconds) {
+                        state.lastPublishedAppRpc?.let { cached ->
+                            val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
+                            val sent = rpc.updateRPC(
+                                commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
+                                enableTimestamps = true,
+                                forceRefresh = false,
+                                priority = APP_DETECTION_PRIORITY,
+                                rememberLastPresence = false,
+                            )
+                            if (sent) {
+                                state.lastElapsedRefreshMs = nowMs
+                            }
                         }
                     }
+                } else {
+                    state.lastSentPresenceKey = null
                 }
-            } else {
-                // Force re-apply on a future tick once the RPC socket reconnects.
-                lastSentPresenceKey = null
             }
         }
     }
 
-    /**
-     * Clears active app-detection presence for [rpc] and resets tracked app state only on success.
-     *
-     * Retaining [lastHadPresence] and tracked app keys on a `false` or failed clear allows the next
-     * detection tick to retry clearing stale Discord activity instead of treating it as cleared.
-     */
-    private suspend fun clearActivePresenceLocked(rpc: KizzyRPC) {
+    private suspend fun clearActivePresenceLocked(rpc: KizzyRPC, state: InstanceDetectionState) {
         val cleared = try {
             rpc.clearPresence()
         } catch (e: CancellationException) {
@@ -470,8 +510,8 @@ class AppDetectionRpcService : Service() {
             false
         }
         if (cleared) {
-            lastHadPresence = false
-            resetTrackedAppState()
+            state.lastHadPresence = false
+            state.resetTrackedAppState()
         }
     }
 
@@ -491,16 +531,11 @@ class AppDetectionRpcService : Service() {
         }
         instanceSessions.clear()
         activeRpc = null
-        lastHadPresence = false
-        resetTrackedAppState()
-    }
-
-    private fun resetTrackedAppState() {
-        activeAppOverride = false
-        detectedAppPackage = null
-        detectedAppStartMs = null
-        lastSentPresenceKey = null
-        lastPublishedAppRpc = null
+        for (state in instanceStates.values) {
+            state.lastHadPresence = false
+            state.resetTrackedAppState()
+        }
+        instanceStates.clear()
     }
 
     @Suppress("DEPRECATION")
@@ -646,6 +681,14 @@ class AppDetectionRpcService : Service() {
         val second: B,
         val third: C,
         val fourth: D,
+    )
+
+    private data class Quint<A, B, C, D, E>(
+        val first: A,
+        val second: B,
+        val third: C,
+        val fourth: D,
+        val fifth: E,
     )
 
     companion object {
