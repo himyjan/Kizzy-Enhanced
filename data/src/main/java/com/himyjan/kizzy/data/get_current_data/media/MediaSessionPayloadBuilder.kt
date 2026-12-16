@@ -404,13 +404,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val isSoundCloudSource = MediaServiceResolver.isSoundCloud(pkg) ||
             metadataResolver.getTrackUrl(metadata, pkg)?.contains("soundcloud.com", ignoreCase = true) == true ||
             metadataResolver.getMediaUrl(metadata, pkg)?.contains("soundcloud.com", ignoreCase = true) == true // Detect SoundCloud app or browser playback
-        val soundCloudTrackArt = if (isSoundCloudSource) {
-            metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() && !it.contains("sndcdn.com/avatars", ignoreCase = true) } // Prefer SoundCloud track artwork over artist avatar
+        val rawSoundCloudArt = if (isSoundCloudSource) {
+            metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)?.trim()?.takeIf { it.isNotEmpty() }
         } else {
             null
         }
+        val soundCloudTrackArt = rawSoundCloudArt
+            ?.takeIf { !it.contains("sndcdn.com/avatars", ignoreCase = true) } // Prefer SoundCloud track artwork over artist avatar
 
         // Prefer SoundCloud track artwork or explicit cover art before YouTube thumbnail fallbacks.
         val directMetadataCoverUrl = metadataResolver.getCoverArtUrl(
@@ -426,7 +426,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             ?: resolvedYouTubeVideo?.thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }
             ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
                 ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
-            ?: metadataResolver.lookupSoundCloudArtworkUrl(metadata, pkg)?.trim()?.takeIf { it.isNotEmpty() } // Final SoundCloud artwork fallback
+            ?: rawSoundCloudArt // Reuse already-fetched SoundCloud artwork without a second lookup
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
