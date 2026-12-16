@@ -1426,7 +1426,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             null
         }
         val smallImage = channelIconResolved?.let { RpcImage.ExternalImage(it) }
-            ?: if (showCoverArtGlobal && showCoverArt) {
+            ?: if (!showChannelIcon && showCoverArtGlobal && showCoverArt) {
                 Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""].takeIf { it.isNotEmpty() }?.let { RpcImage.ExternalImage(it) }
             } else {
                 null
@@ -1458,7 +1458,14 @@ class MediaRpcService : Service(), RpcTargetHost {
         val stateUrl = playingMedia.stateUrl
 
         val directTrackUrl = detailsUrl ?: playingMedia.mediaUrl?.takeIf { isDirectMediaUrl(it) }
-        val smallUrl = playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) } ?: playingMedia.stateUrl?.takeIf { isDirectMediaUrl(it) } ?: playingMedia.smallImageChannelUrl?.takeIf { isDirectMediaUrl(it) }
+        val smallUrl = when {
+            smallImage == null -> null
+            showChannelIcon && channelIconResolved != null -> playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: playingMedia.stateUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: playingMedia.smallImageChannelUrl?.takeIf { isDirectMediaUrl(it) }
+            playingMedia.smallImage is RpcImage.ApplicationIcon -> MediaServiceResolver.appDownloadUrl(playingMedia.appPackage.ifBlank { playingMedia.appName })?.takeIf { isDirectMediaUrl(it) }
+            else -> playingMedia.smallUrl?.takeIf { isDirectMediaUrl(it) }
+        }
         val finalLargeUrl = YouTubeResolver.largeImageUrl(
             playingMedia.mediaUrl,
             playingMedia.albumUrl,

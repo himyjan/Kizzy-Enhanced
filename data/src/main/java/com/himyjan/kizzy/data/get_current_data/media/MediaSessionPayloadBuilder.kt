@@ -240,7 +240,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Prioritize remote channel avatar > app icon > playback state icon.
         val smallImageRpc: RpcImage? = when {
             channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
-            showAppIconSmall || showChannelIcon -> appIcon
+            showAppIconSmall -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
             else -> null
         }
@@ -248,14 +248,20 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Keep small hover text aligned with whichever small image slot was selected.
         val smallTextRpc: String? = when {
             channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
-            showAppIconSmall || showChannelIcon -> appName
+            showAppIconSmall -> appName
             showPlaybackIconSmall -> playbackStateLabel(playbackState)
             else -> null
         }
 
         val mediaUrl = mediaUrlForExtras // Reuse resolved media URL across RPC and metadata payloads
         val detailsUrl = mediaUrl // Link track details text to the resolved media/track URL
-        val smallImageChannelUrl = artistUrl ?: mediaUrl ?: channelAvatarUrl // Preserve clickable link on small channel/source icon
+        val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
+        val smallImageChannelUrl = if (channelAvatarUrl != null) (artistUrl ?: mediaUrl ?: channelAvatarUrl) else null
+        val resolvedSmallUrl = when {
+            channelAvatarUrl != null -> artistUrl ?: mediaUrl ?: channelAvatarUrl
+            showAppIconSmall -> appStoreOrReleaseUrl
+            else -> null
+        }
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
 
@@ -281,6 +287,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             largeText = largeTextValue,
             smallText = smallTextRpc,
             largeUrl = mediaUrl,
+            smallUrl = resolvedSmallUrl,
             packageName = "$title::$pkg",
             startOffset = elapsedOffset,
             endOffset = remainingOffset,
