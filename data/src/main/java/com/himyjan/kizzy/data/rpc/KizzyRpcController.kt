@@ -10,6 +10,8 @@
 
 package com.himyjan.kizzy.data.rpc
 
+import com.himyjan.kizzy.domain.model.rpc.ActivityAssets
+
 import androidx.appfunctions.AppFunctionSerializable
 import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
@@ -34,6 +36,10 @@ data class CustomStatusInput(
     val state: String? = null,
     /** Activity type. Must be one of: PLAYING, STREAMING, LISTENING, WATCHING, COMPETING. */
     val activityType: String = "PLAYING",
+    /** Optional resolved large image key or URL (e.g. mp:external/...). */
+    val largeImage: String? = null,
+    /** Optional resolved small image key or URL (e.g. mp:external/...). */
+    val smallImage: String? = null,
 )
 
 /**
@@ -152,11 +158,19 @@ class KizzyRpcController @Inject constructor(
         val type = activityTypeToInt(input.activityType)
         val detailsTrimmed = input.details?.trim().takeIf { it?.isNotEmpty() == true }
         val stateTrimmed = input.state?.trim().takeIf { it?.isNotEmpty() == true }
+        val largeImg = input.largeImage?.trim()?.takeIf { it.isNotEmpty() }
+        val smallImg = input.smallImage?.trim()?.takeIf { it.isNotEmpty() }
+        val rpcAssets = if (largeImg != null || smallImg != null) {
+            ActivityAssets(largeImage = largeImg, smallImage = smallImg)
+        } else {
+            null
+        }
         val commonRpc = CommonRpc(
             name = title.takeIf { it.isNotEmpty() } ?: "Kizzy Enhanced",
             type = type,
             details = detailsTrimmed,
             state = stateTrimmed,
+            assets = rpcAssets,
             source = "assistant",
         )
         val sent = rpc.updateRPC(commonRpc)
