@@ -10,6 +10,17 @@
 
 package com.himyjan.kizzy.feature_home.feature_home
 
+import com.himyjan.kizzy.preference.DarkThemePreference
+import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
+import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
+import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
+import com.himyjan.kizzy.preference.RpcInstance
+import com.himyjan.kizzy.preference.WideColor
+import com.himyjan.kizzy.preference.WideColorSpaceKey
+import com.himyjan.kizzy.preference.languages
+import com.himyjan.kizzy.preference.modifyCustomThreeWideColors
+import com.himyjan.kizzy.preference.modifyDarkThemePreference
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -52,6 +63,7 @@ data class VoiceRpcUiState(
     val hasRecordAudioPermission: Boolean = false,
     val showPermissionRationaleDialog: Boolean = false,
     val turnState: VoiceRpcTurnState? = null,
+    val lastReply: String? = null,
     val continuousMode: Boolean = false,
 )
 
@@ -320,10 +332,260 @@ class VoiceRpcViewModel @Inject constructor(
             Manifest.permission.RECORD_AUDIO,
         ) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Toggles a built-in RPC instance on/off by adding or removing it from the active
+     * instance set. Built-in instances always exist in [Prefs.getHomeRpcInstances]; this
+     * only flips their active state so presence starts/stops without mutating the
+     * instance registry.
+     */
+    private fun toggleBuiltInRpcInstance(instanceId: String, enabled: Boolean) {
+        val active = Prefs.getActiveRpcInstanceIds().toMutableSet()
+        if (enabled) {
+            active.add(instanceId)
+        } else {
+            active.remove(instanceId)
+        }
+        Prefs.setActiveRpcInstanceIds(active)
+    }
+
     override fun onCleared() {
         voiceJob?.cancel()
         confirmationJob?.cancel()
         confirmationSpeaker.shutdown()
         super.onCleared()
+    }
+
+    /**
+     * Attempts deterministic hands-free action execution before or when LLM/LiteRT-LM is unavailable.
+     *
+     * @param input Raw spoken transcript or text command.
+     * @param readOnlyLogSnapshot Optional read-only log or screen text for diagnosis.
+     * @return True if a deterministic action handled [input] and updated UI state.
+     */
+    fun tryExecuteDeterministicCommand(
+        input: String,
+        readOnlyLogSnapshot: String? = null,
+    ): Boolean {
+        val action = KizzyAssistantIntentParser.parse(
+            rawInput = input,
+            readOnlyLogContext = readOnlyLogSnapshot,
+        ) ?: return false
+        val executor = KizzyAssistantExecutor(
+            onToggleRpcFeature = { feature, enabled ->
+                val key = feature.lowercase()
+                when {
+                    key in setOf("media", "media rpc", "media_rpc") -> {
+                        Prefs[Prefs.MEDIA_RPC_ENABLED] = enabled
+                        true
+                    }
+                    key in setOf("voice", "voice rpc", "voice_to_rpc") -> {
+                        Prefs[Prefs.VOICE_RPC_ENABLED] = enabled
+                        true
+                    }
+                    key in setOf("manual", "manual rpc", "manual_rpc") -> {
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_MANUAL, enabled)
+                        true
+                    }
+                    key in setOf("custom", "custom rpc", "custom_rpc") -> {
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_CUSTOM, enabled)
+                        true
+                    }
+                    key in setOf("app detection", "app_detection", "app_detection_rpc") -> {
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_APP_DETECTION, enabled)
+                        true
+                    }
+                    else -> false
+                }
+            },
+            onControlScrobbler = { service, enabled ->
+                val target = service.lowercase().replace(".", "")
+                if (enabled == null) {
+                    return@KizzyAssistantExecutor when (target) {
+                        "lastfm" -> "Last.fm is ${if (Prefs[Prefs.LASTFM_ENABLED, false]) "enabled" else "disabled"}."
+                        "librefm" -> "Libre.fm is ${if (Prefs[Prefs.LIBREFM_ENABLED, false]) "enabled" else "disabled"}."
+                        "listenbrainz" -> "ListenBrainz is ${if (Prefs[Prefs.LISTENBRAINZ_ENABLED, false]) "enabled" else "disabled"}."
+                        else -> null
+                    }
+                }
+                when (target) {
+                    "lastfm" -> {
+                        Prefs[Prefs.LASTFM_ENABLED] = enabled
+                        "Last.fm ${if (enabled) "enabled" else "disabled"}."
+                    }
+                    "librefm" -> {
+                        Prefs[Prefs.LIBREFM_ENABLED] = enabled
+                        "Libre.fm ${if (enabled) "enabled" else "disabled"}."
+                    }
+                    "listenbrainz" -> {
+                        Prefs[Prefs.LISTENBRAINZ_ENABLED] = enabled
+                        "ListenBrainz ${if (enabled) "enabled" else "disabled"}."
+                    }
+                    else -> null
+                }
+            },
+            onChangeTheme = { theme, colorSpace, customColors ->
+                when (theme.lowercase()) {
+                    "dark", "on" -> {
+                        modifyDarkThemePreference(DarkThemePreference.ON)
+                        true
+                    }
+                    "light", "off" -> {
+                        modifyDarkThemePreference(DarkThemePreference.OFF)
+                        true
+                    }
+                    "system", "follow_system" -> {
+                        modifyDarkThemePreference(DarkThemePreference.FOLLOW_SYSTEM)
+                        true
+                    }
+                    else -> {
+                        val space = colorSpace?.let { WideColorSpaceKey.fromId(it) }
+                            ?: WideColorSpaceKey.entries.firstOrNull {
+                                theme.contains(it.id, ignoreCase = true) || theme.contains(it.label, ignoreCase = true)
+                            }
+                        if (space != null) {
+                            val wideColors = customColors.take(3).mapNotNull { colorStr ->
+                                WideColor.parse(colorStr)?.let { wc ->
+                                    if (wc.space == WideColorSpaceKey.SRGB && colorSpace != null) {
+                                        wc.copy(space = space)
+                                    } else wc
+                                }
+                            }
+                            when (wideColors.size) {
+                                0 -> {
+                                    modifyCustomThreeWideColors(
+                                        primary = WideColor(space, 0.4f, 0.3f, 0.65f, 1f),
+                                        enabled = true,
+                                    )
+                                }
+                                1 -> modifyCustomThreeWideColors(primary = wideColors[0], enabled = true)
+                                2 -> modifyCustomThreeWideColors(primary = wideColors[0], secondary = wideColors[1], enabled = true)
+                                else -> modifyCustomThreeWideColors(
+                                    primary = wideColors[0],
+                                    secondary = wideColors[1],
+                                    tertiary = wideColors[2],
+                                    enabled = true,
+                                )
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                }
+            },
+            onChangeLanguage = { lang ->
+                val normalized = lang.trim().lowercase()
+                if (normalized == "system" || normalized == "default") {
+                    Prefs[Prefs.LANGUAGE] = 0
+                    true
+                } else {
+                    var matchedKey: Int? = null
+                    for (i in 0 until languages.size()) {
+                        val key = languages.keyAt(i)
+                        val tag = languages.valueAt(i)
+                        if (tag.equals(normalized, ignoreCase = true)) {
+                            matchedKey = key
+                            break
+                        }
+                    }
+                    if (matchedKey != null) {
+                        Prefs[Prefs.LANGUAGE] = matchedKey
+                        true
+                    } else {
+                        false
+                    }
+                }
+            },
+            onReadDiagnosticLogs = {
+                // Safely inspect recent diagnostic entries without mutating read-only log state.
+                runCatching {
+                    val store = diagnosticLogStore
+                    val method = store.javaClass.methods.firstOrNull {
+                        it.parameterCount == 0 && (
+                            it.name.contains("snapshot", true) ||
+                                it.name.contains("dump", true) ||
+                                it.name.contains("entries", true) ||
+                                it.name.contains("logs", true)
+                        )
+                    }
+                    method?.invoke(store)?.toString().orEmpty()
+                }.getOrDefault("")
+            },
+            onAddRpc = { name, details, cloneInstance ->
+                val instances = Prefs.getHomeRpcInstances()
+                val target = if (cloneInstance && name != null) {
+                    instances.firstOrNull { it.label.equals(name, ignoreCase = true) }
+                        ?: instances.firstOrNull { it.id.equals(name, ignoreCase = true) }
+                } else null
+                val newInstance = if (target != null) {
+                    RpcInstance(
+                        id = RpcInstance.newId(target.type),
+                        type = target.type,
+                        label = name?.takeIf { it.isNotEmpty() } ?: "${target.label} (clone)",
+                        config = target.config,
+                        appId = target.appId,
+                        oauthIndex = target.oauthIndex,
+                    )
+                } else {
+                    RpcInstance(
+                        id = RpcInstance.newId("custom_rpc"),
+                        type = "custom_rpc",
+                        label = name ?: "New RPC",
+                        config = details.orEmpty(),
+                        appId = "",
+                        oauthIndex = -1,
+                    )
+                }
+                Prefs.addHomeRpcInstance(newInstance)
+                true
+            },
+            onEditRpcSettings = { title, details, state, timerMode ->
+                var applied = false
+                if (title != null) {
+                    Prefs[Prefs.MANUAL_RPC_TEMPLATE_NAME] = title
+                    applied = true
+                }
+                if (details != null) {
+                    Prefs[Prefs.MANUAL_RPC_TEMPLATE_DETAILS] = details
+                    applied = true
+                }
+                if (state != null) {
+                    Prefs[Prefs.MANUAL_RPC_TEMPLATE_STATE] = state
+                    applied = true
+                }
+                if (timerMode != null) {
+                    Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS] = timerMode.equals("timestamps", ignoreCase = true)
+                    applied = true
+                }
+                applied
+            },
+        )
+        val result = executor.execute(action)
+        _uiState.update {
+            it.copy(
+                turnState = VoiceRpcTurnState.Completed(
+                    transcript = input,
+                    reply = result.spokenOrDisplayReply,
+                ),
+                lastReply = result.spokenOrDisplayReply,
+            )
+        }
+        val _ = runCatching {
+            diagnosticLogStore.record("Assistant", "Action ${action::class.simpleName}: ${result.spokenOrDisplayReply}")
+        }
+        return true
+    }
+
+    /**
+     * Submits a typed or agent text command through deterministic hands-free execution.
+     *
+     * @param rawPrompt Raw text command from the assistant bottom sheet.
+     */
+    fun submitTextCommand(rawPrompt: String) {
+        val prompt = rawPrompt.trim()
+        if (prompt.isEmpty()) return
+        if (tryExecuteDeterministicCommand(prompt)) return
+        val fallback = "Command not recognized yet. Try toggling Media/Manual/Custom/App Detection RPC, adding/cloning RPC, Last.fm/Libre.fm/ListenBrainz, theme, language, or checking logs."
+        _uiState.update { it.copy(turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = fallback), lastReply = fallback) }
     }
 }
