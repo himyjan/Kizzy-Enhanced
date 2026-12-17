@@ -12,6 +12,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.content.Context
+import android.content.Intent
 import com.himyjan.kizzy.data.BuildConfig
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.discord_ipc.LocalRpcLog
@@ -330,6 +331,49 @@ class MultiRpcManager @Inject constructor(
             customSessions.remove(instanceId)
         } ?: return
         launchCloseSafely(removed)
+    }
+
+    /**
+     * Starts the foreground service for the RPC watcher at [slotId].
+     * Slot IDs: "1"=Media RPC, "2"=Custom RPC, "3"=Manual RPC, "4"=App Detection RPC.
+     */
+    fun startWatcher(slotId: String) {
+        val className = when (slotId) {
+            "1" -> "com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService"
+            "2" -> "com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService"
+            "3" -> "com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService"
+            "4" -> "com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
+            else -> null
+        }
+        if (className != null) {
+            val intent = Intent().setClassName(context.packageName, className)
+            try {
+                context.startForegroundService(intent)
+            } catch (e: Exception) {
+                logger.w("MultiRpcManager", "Failed to start watcher service for slot $slotId", e)
+            }
+        }
+    }
+
+    /**
+     * Stops the foreground service for the RPC watcher at [slotId].
+     */
+    fun stopWatcher(slotId: String) {
+        val className = when (slotId) {
+            "1" -> "com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService"
+            "2" -> "com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService"
+            "3" -> "com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService"
+            "4" -> "com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService"
+            else -> null
+        }
+        if (className != null) {
+            val intent = Intent().setClassName(context.packageName, className)
+            try {
+                context.stopService(intent)
+            } catch (e: Exception) {
+                logger.w("MultiRpcManager", "Failed to stop watcher service for slot $slotId", e)
+            }
+        }
     }
 
     /** Returns or lazily creates an isolated session for built-in Custom RPC. */

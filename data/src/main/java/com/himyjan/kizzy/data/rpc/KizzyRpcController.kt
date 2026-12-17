@@ -233,27 +233,6 @@ class KizzyRpcController @Inject constructor(
     }
 
     /**
-     * Enables or disables an automatic Kizzy RPC watcher mode.
-     * Call this when the user asks to turn on or off media tracking, app detection, or manual RPC.
-     */
-    suspend fun setWatchMode(mode: String, enabled: Boolean): ActionResult = withContext(Dispatchers.IO) {
-        val normalized = WatchMode.normalize(mode) ?: return@withContext ActionResult(
-            success = false,
-            message = "Unknown watch mode '$mode'. Must be one of: MEDIA_RPC, APP_DETECTION, MANUAL_RPC, EXPERIMENTAL.",
-        )
-
-        val result = when (normalized) {
-            WatchMode.MEDIA_RPC -> if (enabled) enableMediaRpc() else disableMediaRpc()
-            WatchMode.APP_DETECTION -> if (enabled) enableAppDetection() else disableAppDetection()
-            WatchMode.MANUAL_RPC -> if (enabled) enableManualRpc() else disableManualRpc()
-            WatchMode.EXPERIMENTAL -> if (enabled) enableExperimental() else disableExperimental()
-            else -> ActionResult(false, "Unsupported watch mode '$normalized'.")
-        }
-
-        return@withContext result
-    }
-
-    /**
      * Stops active Discord Rich Presence and clears the current status.
      * Call this when the user asks to stop, clear, or turn off their Discord status.
      */
@@ -266,7 +245,7 @@ class KizzyRpcController @Inject constructor(
     }
 
     /**
-     * Returns the current Discord Rich Presence state and available preset names.
+     * Returns the current Discord Rich Presence state and lists available presets.
      * Call this when the user asks what status is active or which presets exist.
      */
     suspend fun getPresenceStatus(): ActionResult = withContext(Dispatchers.IO) {
@@ -288,6 +267,56 @@ class KizzyRpcController @Inject constructor(
         )
     }
 
+    /**
+     * Enables or disables an automatic Kizzy RPC watcher mode.
+     * Call this when the user asks to turn on or off media tracking, app detection, or manual RPC.
+     *
+     * This starts/stops the backing foreground service so presence is actually published
+     * to Discord, not just the session transport.
+     */
+    suspend fun setWatchMode(mode: String, enabled: Boolean): ActionResult = withContext(Dispatchers.IO) {
+        val normalized = WatchMode.normalize(mode) ?: return@withContext ActionResult(
+            success = false,
+            message = "Unknown watch mode '$mode'. Must be one of: MEDIA_RPC, APP_DETECTION, MANUAL_RPC, EXPERIMENTAL.",
+        )
+
+        val result = when (normalized) {
+            WatchMode.MEDIA_RPC -> if (enabled) {
+                multiRpc.startWatcher("1")
+                ActionResult(true, "Media RPC watcher enabled.")
+            } else {
+                multiRpc.stopWatcher("1")
+                ActionResult(true, "Media RPC watcher disabled.")
+            }
+            WatchMode.APP_DETECTION -> if (!BuildConfig.ENABLE_APP_DETECTION) {
+                ActionResult(false, "App Detection is not available in this build variant.")
+            } else if (enabled) {
+                multiRpc.startWatcher("4")
+                ActionResult(true, "App Detection watcher enabled.")
+            } else {
+                multiRpc.stopWatcher("4")
+                ActionResult(true, "App Detection watcher disabled.")
+            }
+            WatchMode.MANUAL_RPC -> if (enabled) {
+                multiRpc.startWatcher("3")
+                ActionResult(true, "Manual RPC watcher enabled.")
+            } else {
+                multiRpc.stopWatcher("3")
+                ActionResult(true, "Manual RPC watcher disabled.")
+            }
+            WatchMode.EXPERIMENTAL -> if (enabled) {
+                multiRpc.startWatcher("2")
+                ActionResult(true, "Experimental (Custom RPC) mode enabled.")
+            } else {
+                multiRpc.stopWatcher("2")
+                ActionResult(true, "Experimental (Custom RPC) mode disabled.")
+            }
+            else -> ActionResult(false, "Unsupported watch mode '$normalized'.")
+        }
+
+        return@withContext result
+    }
+
     // ------------------------------------------------------------------
     // Private helpers
     // ------------------------------------------------------------------
@@ -303,70 +332,6 @@ class KizzyRpcController @Inject constructor(
 
     private fun presetList(): String = BUILT_IN_PRESETS.keys.joinToString(", ")
 
-    // Watcher-mode enable/disable via MultiRpcManager session lifecycle.
-    // Slot IDs "1", "2", "3", "4" map to MEDIA, CUSTOM, MANUAL, APP_DETECTION respectively.
-    // These are string literals because the companion constants in MultiRpcManager are private.
-
-    private fun enableMediaRpc(): ActionResult {
-        val rpc = multiRpc.session("1")
-        return if (rpc != null) {
-            ActionResult(true, "Media RPC watcher enabled.")
-        } else {
-            ActionResult(false, "Media RPC could not be started. Check your credentials and application ID in settings.")
-        }
-    }
-
-    private fun disableMediaRpc(): ActionResult {
-        multiRpc.closeSessionGroup("1")
-        return ActionResult(true, "Media RPC watcher disabled.")
-    }
-
-    private fun enableAppDetection(): ActionResult {
-        if (!BuildConfig.ENABLE_APP_DETECTION) {
-            return ActionResult(false, "App Detection is not available in this build variant.")
-        }
-        val rpc = multiRpc.session("4")
-        return if (rpc != null) {
-            ActionResult(true, "App Detection watcher enabled.")
-        } else {
-            ActionResult(false, "App Detection could not be started. Configure an OAuth2 app or local appId first.")
-        }
-    }
-
-    private fun disableAppDetection(): ActionResult {
-        multiRpc.closeSessionGroup("4")
-        return ActionResult(true, "App Detection watcher disabled.")
-    }
-
-    private fun enableManualRpc(): ActionResult {
-        val rpc = multiRpc.session("3")
-        return if (rpc != null) {
-            ActionResult(true, "Manual RPC watcher enabled.")
-        } else {
-            ActionResult(false, "Manual RPC could not be started. Check your credentials in settings.")
-        }
-    }
-
-    private fun disableManualRpc(): ActionResult {
-        multiRpc.closeSessionGroup("3")
-        return ActionResult(true, "Manual RPC watcher disabled.")
-    }
-
-    private fun enableExperimental(): ActionResult {
-        // Experimental maps to the Custom RPC slot, which is the free-form presence channel.
-        val rpc = multiRpc.customRpcSession()
-        return if (rpc != null) {
-            ActionResult(true, "Experimental (Custom RPC) mode enabled.")
-        } else {
-            ActionResult(false, "Experimental mode requires a Custom RPC session. Configure an application ID first.")
-        }
-    }
-
-    private fun disableExperimental(): ActionResult {
-        multiRpc.closeCustomSession(RPC_INSTANCE_CUSTOM)
-        return ActionResult(true, "Experimental (Custom RPC) mode disabled.")
-    }
-
     /**
      * Applies recommended Kizzy RPC defaults (foreground app detection, cover art, activity type).
      * Used by auto-setup flows after a model is installed and activated.
@@ -379,8 +344,12 @@ class KizzyRpcController @Inject constructor(
         val results = mutableListOf<String>()
 
         if (useAppsRpc) {
-            val appDetectionMsg = enableAppDetection().message
-            results.add(if (appDetectionMsg.startsWith("App Detection")) appDetectionMsg else "App Detection configured.")
+            if (!BuildConfig.ENABLE_APP_DETECTION) {
+                results.add("App Detection is not available in this build variant.")
+            } else {
+                multiRpc.startWatcher("4")
+                results.add("App Detection watcher enabled.")
+            }
         }
 
         if (showCoverArt) {

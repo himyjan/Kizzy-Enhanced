@@ -56,6 +56,9 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     lateinit var multiRpcManager: MultiRpcManager
 
     @Inject
+    lateinit var rpcManager: RpcManager
+
+    @Inject
     lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
 
     private val scope = CoroutineScope(
@@ -110,9 +113,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
     override fun onCreate() {
         super.onCreate()
 
-        // Expose the Hilt-injected MultiRpcManager to the KSP-generated AppFunctions
-        // service (KizzyAssistantFunctions) which is not Hilt-injected directly.
+        // Expose the Hilt-injected MultiRpcManager and RpcManager to the KSP-generated
+        // AppFunctions service (KizzyAppFunctionsService) which is not Hilt-injected directly.
         com.himyjan.kizzy.assistant.MultiRpcManagerHolder.instance = multiRpcManager
+        com.himyjan.kizzy.assistant.RpcManagerHolder.instance = rpcManager
 
         // Initialize PreferenceConfig (ThemePrefs) synchronously BEFORE any UI composition
         // so Composables that access ThemePrefs don't crash on first launch (release builds
