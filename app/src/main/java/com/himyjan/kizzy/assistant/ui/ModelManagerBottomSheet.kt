@@ -358,10 +358,10 @@ private fun ManagedModelCard(
             Spacer(Modifier.height(10.dp))
 
             // Action buttons
-            Row(
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 when (item.status) {
                     ModelInstallStatus.ERROR -> {
@@ -370,33 +370,33 @@ private fun ManagedModelCard(
                                 text = item.errorMessage,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(end = 8.dp).weight(1f),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
                         }
                         Button(onClick = onInstallOrResume) {
-                            Text("Install")
+                            Text("Install", maxLines = 1, softWrap = false)
                         }
                     }
 
                     ModelInstallStatus.NOT_INSTALLED -> {
                         Button(onClick = onInstallOrResume) {
-                            Text("Install")
+                            Text("Install", maxLines = 1, softWrap = false)
                         }
                     }
 
                     ModelInstallStatus.DOWNLOADING -> {
                         OutlinedButton(onClick = onPause) {
-                            Text("Pause")
+                            Text("Pause", maxLines = 1, softWrap = false)
                         }
                     }
 
                     ModelInstallStatus.PAUSED -> {
                         FilledTonalButton(onClick = onInstallOrResume) {
-                            Text("Resume")
+                            Text("Resume", maxLines = 1, softWrap = false)
                         }
                         Spacer(Modifier.width(8.dp))
                         TextButton(onClick = onRequestUninstall) {
-                            Text("Delete", style = MaterialTheme.typography.labelSmall)
+                            Text("Delete", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -406,32 +406,32 @@ private fun ManagedModelCard(
 
                     ModelInstallStatus.UPDATE_AVAILABLE -> {
                         FilledTonalButton(onClick = onUpdate) {
-                            Text("Update")
+                            Text("Update", maxLines = 1, softWrap = false)
                         }
                         Spacer(Modifier.width(8.dp))
                         TextButton(onClick = onRequestUninstall) {
-                            Text("Uninstall", style = MaterialTheme.typography.labelSmall)
+                            Text("Uninstall", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                     }
 
                     ModelInstallStatus.INSTALLED -> {
                         TextButton(onClick = onCopyUri) {
-                            Text("Copy URI", style = MaterialTheme.typography.labelSmall)
+                            Text("Copy URI", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                         TextButton(onClick = onShareModel) {
-                            Text("Share URI", style = MaterialTheme.typography.labelSmall)
+                            Text("Share URI", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                         TextButton(onClick = onExportModel) {
-                            Text("Export", style = MaterialTheme.typography.labelSmall)
+                            Text("Export", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                         if (!item.isActive) {
                             OutlinedButton(onClick = onSelectActive) {
-                                Text("Use Model")
+                                Text("Use Model", maxLines = 1, softWrap = false)
                             }
                             Spacer(Modifier.width(8.dp))
                         }
                         TextButton(onClick = onRequestUninstall) {
-                            Text("Uninstall", style = MaterialTheme.typography.labelSmall)
+                            Text("Uninstall", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                         }
                     }
                 }
