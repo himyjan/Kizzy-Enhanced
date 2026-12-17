@@ -10,6 +10,7 @@ androidx-test-uiautomator = "2.4.1"
 app-compat = "1.8.0"
 # Android AppFunctions (system Gemini / on-device agent tool declarations)
 appfunctions = "1.1.0-alpha02"
+appfunctions-compiler = "1.1.0-alpha02"
 # Baseline profile, benchmark & tracing
 baselineprofile = "1.6.0-alpha04"
 # Networking, media & security
@@ -79,6 +80,7 @@ androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", 
 app-compat = { module = "androidx.appcompat:appcompat", version.ref = "app-compat" }
 # Android AppFunctions (system Gemini / on-device agent tool declarations)
 appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions-compiler" }
 baselineprofile-gradle-plugin = { module = "androidx.baselineprofile:androidx.baselineprofile.gradle.plugin", version.ref = "baselineprofile" }
 # Coil 3, security & utility
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
