@@ -944,25 +944,28 @@ class RpcManager @Inject constructor(
     /**
      * Stops a backing service cleanly without racing start and stop commands on the same tick.
      *
-     * Only [MediaRpcService] receives [Constants.ACTION_STOP_SERVICE] via `startService` when
-     * running — its handler tears down cleanly without calling back into RpcManager. The other
-     * services (Custom/Console/Manual/AppDetection/OAuth2) are stopped with plain `stopService`:
-     * their ACTION_STOP_SERVICE handlers call back into `stopAllInstancesOfType` → `stopRpcTypes`
-     * → `stopServiceGracefully`, so re-delivering ACTION_STOP_SERVICE here would recurse and
-     * hang the app. Explicit-stop bookkeeping for those services is handled by the durable
-     * `RPC_MANUAL_STOP_SUPPRESSED` pref (set in stopInstance/stopRpcTypes/stopAllRpcServices)
-     * and checked in each service's onDestroy/onTaskRemoved.
+     * [MediaRpcService] and [AppDetectionRpcService] receive [Constants.ACTION_STOP_SERVICE] via
+     * `startService` when running. Their handlers set `explicitStop=true` and cancel pending
+     * recovery before tearing down, which prevents an async onDestroy/onTaskRemoved from
+     * scheduling a WorkManager recovery that resurrects the just-stopped presence (the "ghost
+     * RPC" bug). Their re-entry into stopAllInstancesOfType is safe: stopRpcTypes' AtomicBoolean
+     * guard blocks recursion and the nested stopServiceGracefully uses plain stopService.
+     *
+     * Custom/Console/Manual/OAuth2 are stopped with plain `stopService` because their
+     * ACTION_STOP_SERVICE handlers call back into RpcManager in a way that previously recursed
+     * and hung the app; their explicit-stop bookkeeping is covered by the durable
+     * `RPC_MANUAL_STOP_SUPPRESSED` pref plus their onDestroy/onTaskRemoved guards.
      */
     private fun stopServiceGracefully(serviceClass: Class<*>) {
+        val sendsStopAction = serviceClass == MediaRpcService::class.java ||
+            serviceClass == AppDetectionRpcService::class.java
         runCatching {
             val stopIntent = Intent(appContext, serviceClass).apply {
-                if (serviceClass == MediaRpcService::class.java) {
+                if (sendsStopAction) {
                     action = Constants.ACTION_STOP_SERVICE
                 }
             }
-            if (serviceClass == MediaRpcService::class.java &&
-                AppUtils.isServiceClassRunning(serviceClass.name)
-            ) {
+            if (sendsStopAction && AppUtils.isServiceClassRunning(serviceClass.name)) {
                 appContext.startService(stopIntent)
             } else {
                 appContext.stopService(stopIntent)
