@@ -112,6 +112,7 @@ class VoiceRpcViewModel @Inject constructor(
 
     private var voiceJob: Job? = null
     private var confirmationJob: Job? = null
+    private var llmJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -355,6 +356,7 @@ class VoiceRpcViewModel @Inject constructor(
     override fun onCleared() {
         voiceJob?.cancel()
         confirmationJob?.cancel()
+        llmJob?.cancel()
         confirmationSpeaker.shutdown()
         super.onCleared()
     }
@@ -593,33 +595,65 @@ class VoiceRpcViewModel @Inject constructor(
         // Fast path: deterministic command parser (instant, zero-latency toggles)
         if (tryExecuteDeterministicCommand(prompt)) return
         // Smart path: fall back to on-device LLM agent for natural language
-        viewModelScope.launch {
-            diagnosticLogStore.record("Voice", "Fallback to LLM agent: $prompt")
-            val result = hybridAssistantRouter.executeTextPrompt(
-                prompt = prompt,
-                onPartialText = { partial ->
-                    Log.d(TAG, "LLM partial: $partial")
-                },
-                onToolExecuting = { toolName ->
-                    diagnosticLogStore.record("Voice", "LLM tool: $toolName")
-                }
+        diagnosticLogStore.record("Voice", "Fallback to LLM agent: $prompt")
+        // Cancel any in-flight LLM job so rapid taps don't race or corrupt responses.
+        llmJob?.cancel()
+        confirmationJob?.cancel()
+        confirmationSpeaker.stopSpeaking()
+        _uiState.update {
+            it.copy(
+                voiceRpcEnabled = true,
+                turnState = VoiceRpcTurnState.ExecutingTool(toolName = "llm"),
             )
-            when {
-                result.isSuccess -> {
-                    val reply = result.getOrNull()?.takeIf { it.isNotEmpty() }
-                        ?: "I'm not sure how to help with that."
-                    _uiState.update { it.copy(
-                        turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = reply),
-                        lastReply = reply
-                    ) }
+        }
+        llmJob = viewModelScope.launch {
+            try {
+                val result = hybridAssistantRouter.executeTextPrompt(
+                    prompt = prompt,
+                    onPartialText = { partial ->
+                        _uiState.update { current ->
+                            current.copy(
+                                turnState = VoiceRpcTurnState.StreamingResponse(partialReply = partial),
+                            )
+                        }
+                    },
+                    onToolExecuting = { toolName ->
+                        diagnosticLogStore.record("Voice", "LLM tool: $toolName")
+                        _uiState.update { current ->
+                            current.copy(
+                                turnState = VoiceRpcTurnState.ExecutingTool(toolName = toolName),
+                            )
+                        }
+                    },
+                )
+                when {
+                    result.isSuccess -> {
+                        val reply = result.getOrNull()?.takeIf { it.isNotEmpty() }
+                            ?: "I'm not sure how to help with that."
+                        _uiState.update { it.copy(
+                            turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = reply),
+                            lastReply = reply,
+                        ) }
+                    }
+                    result.isFailure -> {
+                        val error = result.exceptionOrNull()?.message ?: "Unknown error"
+                        Log.e(TAG, "LLM error: $error")
+                        diagnosticLogStore.record("Voice", "LLM error: $error")
+                        _uiState.update { it.copy(
+                            turnState = VoiceRpcTurnState.Completed(transcript = prompt,
+                                reply = "Sorry, I couldn't process that right now. Please try again."),
+                            lastReply = "Sorry, I couldn't process that right now. Please try again.",
+                        ) }
+                    }
                 }
-                result.isFailure -> {
-                    val error = result.exceptionOrNull()?.message ?: "Unknown error"
-                    _uiState.update { it.copy(
-                        turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = "Sorry, I couldn't process that: $error"),
-                        lastReply = "Sorry, I couldn't process that: $error"
-                    ) }
-                }
+            } catch (e: Exception) {
+                Log.e(TAG, "LLM exception: ${e.message}", e)
+                diagnosticLogStore.record("Voice", "LLM exception: ${e.message}")
+                _uiState.update { it.copy(
+                    turnState = VoiceRpcTurnState.Completed(transcript = prompt,
+                        reply = "Sorry, I couldn't process that right now. Please try again."),
+                    lastReply = "Sorry, I couldn't process that right now. Please try again.",
+                ) }
             }
         }
     }
