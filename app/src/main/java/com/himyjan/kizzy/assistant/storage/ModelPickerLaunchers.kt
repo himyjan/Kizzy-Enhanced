@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 class ModelPickerLaunchers(
     private val openFileLauncher: ManagedActivityResultLauncher<Array<String>, Uri?>,
     private val openFolderLauncher: ManagedActivityResultLauncher<Uri?, Uri?>,
+    private val createExportLauncher: ManagedActivityResultLauncher<String, Uri?>? = null,
 ) {
     /** Launches the `.litertlm` file picker. */
     fun launchModelFilePicker() {
@@ -33,6 +34,11 @@ class ModelPickerLaunchers(
     /** Launches the custom directory picker, optionally starting at [initialUri]. */
     fun launchCustomDirectoryPicker(initialUri: Uri? = null) {
         openFolderLauncher.launch(initialUri)
+    }
+
+    /** Launches SAF document creation to export a model to [suggestedFileName]. */
+    fun launchExportModel(suggestedFileName: String) {
+        createExportLauncher?.launch(suggestedFileName)
     }
 }
 
@@ -70,7 +76,19 @@ fun rememberModelPickerLaunchers(
         }
     }
 
-    return remember(openFileLauncher, openFolderLauncher) {
-        ModelPickerLaunchers(openFileLauncher, openFolderLauncher)
+    val createExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { destUri: Uri? ->
+        if (destUri == null) {
+            onOutcome(ModelPickerOutcome.Cancelled)
+        } else {
+            scope.launch {
+                onOutcome(ModelPickerOutcome.CustomDirectorySelected(destUri))
+            }
+        }
+    }
+
+    return remember(openFileLauncher, openFolderLauncher, createExportLauncher) {
+        ModelPickerLaunchers(openFileLauncher, openFolderLauncher, createExportLauncher)
     }
 }

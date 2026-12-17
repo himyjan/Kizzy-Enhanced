@@ -11,11 +11,13 @@
 package com.himyjan.kizzy.assistant.storage
 
 import android.content.Context
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -152,6 +154,46 @@ class ModelStoragePickerHelper(
             }
         } catch (_: SecurityException) {
             uri.lastPathSegment
+        }
+    }
+
+    /** Builds a temporary read-grantable share Intent backed by FileProvider for [modelFile]. */
+    fun buildShareModelIntent(modelFile: File): Intent {
+        val uri = ModelStoragePaths.contentUriForModel(context, modelFile)
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(context.contentResolver, modelFile.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    /** Streams [sourceFile] into a SAF destination [destUri] on [ioDispatcher]. */
+    suspend fun exportModelFileToUri(sourceFile: File, destUri: Uri): Result<Long> = withContext(ioDispatcher) {
+        if (!sourceFile.exists() || sourceFile.length() <= 0L) {
+            return@withContext Result.failure(IOException("Model file is missing or empty."))
+        }
+        try {
+            val out = context.contentResolver.openOutputStream(destUri, "w")
+                ?: return@withContext Result.failure(IOException("Unable to open destination URI."))
+            var total = 0L
+            out.use { dst ->
+                sourceFile.inputStream().use { src ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        ensureActive()
+                        val read = src.read(buffer)
+                        if (read <= 0) break
+                        dst.write(buffer, 0, read)
+                        total += read
+                    }
+                    dst.flush()
+                }
+            }
+            Result.success(total)
+        } catch (e: Exception) {
+            val _ = runCatching { context.contentResolver.delete(destUri, null, null) }
+            Result.failure(e)
         }
     }
 

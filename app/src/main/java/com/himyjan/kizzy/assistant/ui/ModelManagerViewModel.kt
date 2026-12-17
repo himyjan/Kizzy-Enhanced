@@ -247,10 +247,31 @@ class ModelManagerViewModel @Inject constructor(
 
     /** Handles a chosen custom directory URI (persisted by the SAF helper). */
     fun onCustomDirectorySelected(treeUri: android.net.Uri) {
-        // Permission is persisted by ModelStoragePickerHelper; notify catalog to re-check disk.
+        val ctx = appContext
+        val resolvedDir = com.himyjan.kizzy.assistant.storage.ModelStoragePaths.resolveTreeUriToDirectory(ctx, treeUri)
+        if (resolvedDir != null) {
+            com.himyjan.kizzy.assistant.storage.ModelStoragePaths.setPreferredModelsDirectory(ctx, resolvedDir)
+            repository.notifyDiskChanged()
+            controls.update {
+                it.copy(bannerMessage = "Active model folder set to: ${resolvedDir.absolutePath}")
+            }
+        } else {
+            repository.notifyDiskChanged()
+            controls.update {
+                it.copy(bannerMessage = "Folder URI persisted (${treeUri.lastPathSegment ?: treeUri}). Use Export/Import for SAF transfer.")
+            }
+        }
+    }
+
+    /** Persists and activates a mounted SD card model directory. */
+    fun onSdCardSelected(sdDirPath: String) {
+        com.himyjan.kizzy.assistant.storage.ModelStoragePaths.setPreferredModelsDirectory(
+            appContext,
+            java.io.File(sdDirPath),
+        )
         repository.notifyDiskChanged()
         controls.update {
-            it.copy(bannerMessage = "Custom folder selected. Downloads still use the managed model folder.")
+            it.copy(bannerMessage = "Active storage set to SD card: $sdDirPath")
         }
     }
 

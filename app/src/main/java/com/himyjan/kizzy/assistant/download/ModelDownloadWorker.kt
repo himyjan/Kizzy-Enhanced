@@ -95,7 +95,7 @@ class ModelDownloadWorker @AssistedInject constructor(
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
-        val modelsDir = File(applicationContext.filesDir, MODELS_DIR_NAME).apply { mkdirs() }
+        val modelsDir = com.himyjan.kizzy.assistant.storage.ModelStoragePaths.modelsDirectory(applicationContext)
         val targetFile = File(modelsDir, fileName)
 
         ensureNotificationChannel()
