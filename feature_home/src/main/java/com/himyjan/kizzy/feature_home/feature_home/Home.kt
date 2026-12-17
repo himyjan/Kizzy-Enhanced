@@ -887,6 +887,28 @@ fun Home(
                                     progress = { progress },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                                val totalBytes = ota.totalBytes
+                                val bytesRead = ota.bytesRead
+                                val progressDetailText = if (totalBytes != null && totalBytes > 0L) {
+                                    val pct = ((bytesRead.toDouble() / totalBytes.toDouble()) * 100.0)
+                                        .coerceIn(0.0, 100.0)
+                                        .toInt()
+                                    val readMb = bytesRead / (1024.0 * 1024.0)
+                                    val totalMb = totalBytes / (1024.0 * 1024.0)
+                                    String.format(java.util.Locale.US, "%.1f / %.1f MB (%d%%)", readMb, totalMb, pct)
+                                } else if (bytesRead > 0L) {
+                                    val readMb = bytesRead / (1024.0 * 1024.0)
+                                    String.format(java.util.Locale.US, "%.1f MB", readMb)
+                                } else {
+                                    null
+                                }
+                                if (progressDetailText != null) {
+                                    Text(
+                                        text = progressDetailText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         },
                         confirmButton = {},

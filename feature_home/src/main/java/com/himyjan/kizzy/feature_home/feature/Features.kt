@@ -30,11 +30,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -63,7 +65,7 @@ import com.himyjan.kizzy.ui.components.KSwitch
  * Renders a list of [HomeFeature] cards, an "Add RPC" action card, and a dialog
  * for creating new RPC instance clones.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Features(
     homeItems: List<HomeFeature> = emptyList(),
@@ -345,7 +347,7 @@ private fun FeatureCard(
             Spacer(modifier = Modifier.width(12.dp))
             if (feature.isSwitching) {
                 // Show loading indicator while RPC start/stop is in progress.
-                CircularProgressIndicator(
+                CircularWavyProgressIndicator(
                     modifier = Modifier.size(20.dp).padding(start = 12.dp),
                 )
             } else {

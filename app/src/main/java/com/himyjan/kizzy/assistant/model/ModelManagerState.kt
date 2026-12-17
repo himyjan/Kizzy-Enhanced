@@ -10,6 +10,10 @@
 
 package com.himyjan.kizzy.assistant.model
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+
 /**
  * Install status of one model, derived from disk files, persisted version tags, and
  * WorkManager state.
@@ -42,7 +46,7 @@ data class ModelItemUiState(
     val totalBytes: Long = spec.expectedBytes,
     val errorMessage: String? = null,
 ) {
-    /** Download fraction in `0f..1f`, safe for `LinearProgressIndicator`. */
+    /** Download fraction in `0f..1f`, safe for `LinearWavyProgressIndicator`. */
     val progressFraction: Float
         get() = if (totalBytes > 0L) {
             (downloadedBytes.toDouble() / totalBytes).toFloat().coerceIn(0f, 1f)

@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +65,7 @@ import kotlinx.coroutines.launch
  * @param modelManagerViewModel Supplies model install/active state.
  * @param modifier Optional [Modifier].
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VoiceRpcControlCard(
     voiceController: VoiceToRpcController,
@@ -239,7 +242,7 @@ private fun PushToTalkMicButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             when {
-                isProcessing -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                isProcessing -> CircularWavyProgressIndicator(Modifier.size(24.dp))
                 isRecording -> Text(stringResource(R.string.voice_rpc_mic_rec), style = MaterialTheme.typography.labelSmall)
                 else -> Text(stringResource(R.string.voice_rpc_mic_idle), style = MaterialTheme.typography.labelSmall)
             }

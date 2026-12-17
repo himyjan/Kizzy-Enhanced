@@ -25,11 +25,14 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import com.himyjan.kizzy.ui.frosted.components.FrostedModalBottomSheet
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -38,6 +41,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,7 +64,7 @@ import com.himyjan.kizzy.assistant.model.ModelItemUiState
 import com.himyjan.kizzy.assistant.model.ModelManagerUiState
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ModelManagerBottomSheet(
     state: ModelManagerUiState,
@@ -269,8 +279,14 @@ private fun ManagedModelCard(
                     0f
                 }
                 Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
+                val animatedProgress by animateFloatAsState(
+                    targetValue = progress,
+                    animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                    label = "model_download_progress",
+                )
+                LinearWavyProgressIndicator(
+                    progress = { animatedProgress },
+                    waveSpeed = if (item.status == ModelInstallStatus.DOWNLOADING) WavyProgressIndicatorDefaults.LinearDeterminateWavelength else 0.dp,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(4.dp))
@@ -346,3 +362,4 @@ private fun ManagedModelCard(
 
 private fun formatGb(bytes: Long): String =
     String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+
