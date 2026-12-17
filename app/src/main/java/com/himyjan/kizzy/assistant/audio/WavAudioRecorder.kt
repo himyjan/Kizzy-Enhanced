@@ -50,6 +50,7 @@ class WavAudioRecorder(
     private val isRecording = AtomicBoolean(false)
     private var recorderScope: CoroutineScope? = null
     private var captureJob: Job? = null
+    private var pendingWavDeferred: Deferred<ByteArray>? = null
     private var audioRecord: AudioRecord? = null
 
     /** Returns true when [Manifest.permission.RECORD_AUDIO] has been granted. */
@@ -122,6 +123,7 @@ class WavAudioRecorder(
             )
         }
 
+        pendingWavDeferred = pendingWav
         captureJob = scope.launch { pendingWav.await() }
         return Result.success(Unit)
     }
@@ -134,8 +136,10 @@ class WavAudioRecorder(
         val wasRecording = isRecording.getAndSet(false)
         val scope = recorderScope
         val currentRecord = audioRecord
+        val wavDeferred = pendingWavDeferred
 
-        if (!wasRecording || scope == null) {
+        if (!wasRecording || scope == null || wavDeferred == null) {
+            cancelRecording()
             return wrapPcm16MonoAsWav(ByteArray(0), sampleRateHz, CHANNELS_MONO, BITS_PER_SAMPLE)
         }
 
@@ -146,11 +150,13 @@ class WavAudioRecorder(
                         currentRecord.stop()
                     }
                 }
-                captureJob?.join()
+                wavDeferred.await()
+            } catch (_: Throwable) {
                 wrapPcm16MonoAsWav(ByteArray(0), sampleRateHz, CHANNELS_MONO, BITS_PER_SAMPLE)
             } finally {
                 audioRecord = null
                 captureJob = null
+                pendingWavDeferred = null
                 recorderScope = null
                 scope.cancel()
             }
@@ -165,6 +171,8 @@ class WavAudioRecorder(
         }
         val _ = runCatching { audioRecord?.release() }
         audioRecord = null
+        pendingWavDeferred?.cancel()
+        pendingWavDeferred = null
         captureJob?.cancel()
         captureJob = null
         recorderScope?.cancel()
