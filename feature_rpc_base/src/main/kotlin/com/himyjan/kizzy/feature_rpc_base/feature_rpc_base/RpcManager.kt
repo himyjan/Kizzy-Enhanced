@@ -944,21 +944,25 @@ class RpcManager @Inject constructor(
     /**
      * Stops a backing service cleanly without racing start and stop commands on the same tick.
      *
-     * Every RPC service handles [Constants.ACTION_STOP_SERVICE] in `onStartCommand` to set its
-     * in-memory `explicitStop` flag and cancel pending recovery work. Dispatching that action
-     * (via [android.content.Context.startService] when the service is running) is what prevents
-     * a swiped-from-Recents `onTaskRemoved` from scheduling a "ghost" recovery presence.
-     * Only when the service is not running do we call `stopService` directly (a no-op that
-     * cannot deliver an action).
+     * Only [MediaRpcService] receives [Constants.ACTION_STOP_SERVICE] via `startService` when
+     * running — its handler tears down cleanly without calling back into RpcManager. The other
+     * services (Custom/Console/Manual/AppDetection/OAuth2) are stopped with plain `stopService`:
+     * their ACTION_STOP_SERVICE handlers call back into `stopAllInstancesOfType` → `stopRpcTypes`
+     * → `stopServiceGracefully`, so re-delivering ACTION_STOP_SERVICE here would recurse and
+     * hang the app. Explicit-stop bookkeeping for those services is handled by the durable
+     * `RPC_MANUAL_STOP_SUPPRESSED` pref (set in stopInstance/stopRpcTypes/stopAllRpcServices)
+     * and checked in each service's onDestroy/onTaskRemoved.
      */
     private fun stopServiceGracefully(serviceClass: Class<*>) {
         runCatching {
             val stopIntent = Intent(appContext, serviceClass).apply {
-                action = Constants.ACTION_STOP_SERVICE
+                if (serviceClass == MediaRpcService::class.java) {
+                    action = Constants.ACTION_STOP_SERVICE
+                }
             }
-            if (AppUtils.isServiceClassRunning(serviceClass.name)) {
-                // Deliver the explicit stop action so the service marks explicitStop=true
-                // and cancels any queued RpcRecoveryHiltWorker before tearing down.
+            if (serviceClass == MediaRpcService::class.java &&
+                AppUtils.isServiceClassRunning(serviceClass.name)
+            ) {
                 appContext.startService(stopIntent)
             } else {
                 appContext.stopService(stopIntent)
