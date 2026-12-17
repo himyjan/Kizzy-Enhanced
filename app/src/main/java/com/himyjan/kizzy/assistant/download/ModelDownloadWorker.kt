@@ -16,6 +16,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
@@ -107,6 +108,7 @@ class ModelDownloadWorker @AssistedInject constructor(
         )
 
         var lastUiNotifyMs = 0L
+        var runAttemptCount = 0L
         var finalResult: Result = Result.failure(
             workDataOf(KEY_ERROR_MESSAGE to "Download stream ended unexpectedly")
         )
@@ -155,7 +157,9 @@ class ModelDownloadWorker @AssistedInject constructor(
                 }
 
                 is DownloadState.Error -> {
+                    runAttemptCount++
                     finalResult = if (isTransientErrorMessage(state.message) && runAttemptCount < MAX_WORK_RETRY_ATTEMPTS) {
+                        Log.d(TAG, "Transient download error, retry $runAttemptCount/$MAX_WORK_RETRY_ATTEMPTS: ${state.message}")
                         Result.retry()
                     } else {
                         Result.failure(
@@ -252,6 +256,7 @@ class ModelDownloadWorker @AssistedInject constructor(
 
         const val KEY_DOWNLOAD_URL = "download_url"
         const val KEY_FILE_NAME = "file_name"
+        const val KEY_MODEL_ID = "model_id"
         const val KEY_EXPECTED_BYTES = "expected_bytes"
         const val KEY_EXPECTED_SHA256 = "expected_sha256"
 
@@ -281,6 +286,8 @@ class ModelDownloadWorker @AssistedInject constructor(
 
         private const val PROGRESS_THROTTLE_MS = 350L
         internal const val MAX_WORK_RETRY_ATTEMPTS = 5
+
+        private const val TAG = "ModelDownloadWorker"
     }
 }
 
@@ -297,6 +304,7 @@ class ModelDownloadWorker @AssistedInject constructor(
 fun WorkManager.enqueueGemmaModelDownload(
     url: String,
     fileName: String = ModelDownloadWorker.MODEL_FILE_NAME,
+    modelId: String = fileName.substringBeforeLast("."),
     expectedBytes: Long = -1L,
     expectedSha256: String? = null,
     requireUnmetered: Boolean = false,
@@ -313,11 +321,12 @@ fun WorkManager.enqueueGemmaModelDownload(
         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         // Retry failed downloads with exponential backoff (1s → 4s → 9s …) so transient
         // network blips during a multi-GB transfer don't require manual re-tap.
-        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.SECONDS)
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
         .setInputData(
             workDataOf(
                 ModelDownloadWorker.KEY_DOWNLOAD_URL to url,
                 ModelDownloadWorker.KEY_FILE_NAME to fileName,
+                ModelDownloadWorker.KEY_MODEL_ID to modelId,
                 ModelDownloadWorker.KEY_EXPECTED_BYTES to expectedBytes,
                 ModelDownloadWorker.KEY_EXPECTED_SHA256 to expectedSha256,
             )
@@ -325,8 +334,8 @@ fun WorkManager.enqueueGemmaModelDownload(
         .build()
 
     enqueueUniqueWork(
-        ModelDownloadWorker.UNIQUE_WORK_NAME,
-        ExistingWorkPolicy.KEEP,
+        "${ModelDownloadWorker.UNIQUE_WORK_NAME}_$modelId",
+        ExistingWorkPolicy.REPLACE,
         request,
     )
 }
