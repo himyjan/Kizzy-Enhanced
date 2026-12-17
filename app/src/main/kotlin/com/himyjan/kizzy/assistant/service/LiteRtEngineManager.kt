@@ -203,13 +203,13 @@ class LiteRtEngineManager @Inject constructor(
         currentEngine = null
         activeModelId = null
         activeModelPath = null
-        if (engine != null) { val _ = kotlin.runCatching { engine.close() } }
+        if (engine != null) { kotlin.runCatching { engine.close() } }
     }
 
     private fun closeSessionConversationLocked() {
         val convo = sessionConversation
         sessionConversation = null
-        if (convo != null) { val _ = kotlin.runCatching { convo.close() } }
+        if (convo != null) { kotlin.runCatching { convo.close() } }
     }
 
     companion object {

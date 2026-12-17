@@ -64,7 +64,7 @@ class AssistantActionDispatcher(
             AssistantActionOutcome.Applied(action, summary)
         } catch (ex: Exception) {
             // Best-effort rollback; if rollback itself fails, still report the original error.
-            val _ = runCatching { sink.restoreSnapshot(snapshot) }
+            runCatching { sink.restoreSnapshot(snapshot) }
             AssistantActionOutcome.MutationFailed(
                 ex.message?.takeIf { it.isNotBlank() } ?: "App settings update failed.", ex,
             )

@@ -43,7 +43,7 @@ fun buildPhotoPickerRequest(
     val builder = PickVisualMediaRequest.Builder()
         .setMediaType(mediaType)
     if (Build.VERSION.SDK_INT >= 38) {
-        val _ = runCatching {
+        runCatching {
             val method = builder::class.java.getMethod(
                 "setCameraButtonEnabled",
                 Boolean::class.javaPrimitiveType ?: java.lang.Boolean.TYPE,
