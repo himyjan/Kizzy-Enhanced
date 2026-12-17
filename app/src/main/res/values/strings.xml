@@ -17,7 +17,7 @@
     <string name="voice_assistant_engine_dialog_nano_body">Gemini Nano via Android AICore is available for on-device agentic RPC execution.</string>
     <string name="voice_assistant_engine_dialog_fallback_body">This device is not on the supported AICore / Gemini Nano hardware list (com.google.android.aicore unavailable or unsupported). Kizzy routes offline commands through LiteRT-LM instead.</string>
     <string name="voice_assistant_ok">OK</string>
-    <string name="voice_rpc_card_title">Voice to RPC</string>
+    <string name="voice_rpc_card_title">AI Model Assistant</string>
     <string name="voice_rpc_what_it_does">What it does: Speak a command to update Discord Rich Presence or assistant actions.</string>
     <string name="voice_rpc_what_to_use_prefix">What to use: %1$s</string>
     <string name="voice_rpc_use_gemini_nano">Uses Gemini Nano (ML Kit GenAI) on-device</string>
@@ -43,7 +43,7 @@
     <string name="voice_rpc_stop">Stop</string>
 
     <!-- Voice Assistant Screen Strings -->
-    <string name="voice_assistant_screen_title">Voice Assistant</string>
+    <string name="voice_assistant_screen_title">AI Model Assistant</string>
     <string name="voice_assistant_type_command">Type a Discord RPC command…</string>
     <string name="voice_assistant_send">Send</string>
     <string name="voice_assistant_clear_text">Clear text</string>

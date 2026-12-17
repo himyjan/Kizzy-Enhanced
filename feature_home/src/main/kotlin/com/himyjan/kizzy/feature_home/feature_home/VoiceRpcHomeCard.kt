@@ -39,13 +39,12 @@ import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.resources.R
 
 /**
- * Home card for voice-to-RPC showing persisted toggle state, live [VoiceRpcTurnState]
+ * Home card for AI Model Assistant showing persisted toggle state, live [VoiceRpcTurnState]
  * status text, and a button to launch the assistant flow.
  *
  * @param eligible Whether the device meets local-AI hardware/runtime requirements.
  * @param turnState Active voice-to-RPC turn state emitted by the router, or null when idle.
- * @param onOpenAssistant Invoked when the user taps to open the voice assistant.
- * @param onViewDiagnosticLogs Invoked when the user taps to view diagnostic logs.
+ * @param onOpenAssistant Invoked when the user taps to open the assistant.
  * @param modifier Optional [Modifier] applied to the card.
  */
 @Composable
@@ -53,7 +52,6 @@ fun VoiceRpcHomeCard(
     eligible: Boolean,
     turnState: VoiceRpcTurnState? = null,
     onOpenAssistant: () -> Unit = {},
-    onViewDiagnosticLogs: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!eligible) return
@@ -71,7 +69,7 @@ fun VoiceRpcHomeCard(
             "Updated from: ${turnState.transcript}"
         }
         is VoiceRpcTurnState.Failed -> turnState.reason
-        null -> "Update Discord RPC config via voice"
+        null -> "Local AI Model • Gemma 4"
     }
 
     // Explicit theme colors so the card follows light/dark and dynamic color schemes.
@@ -119,7 +117,7 @@ fun VoiceRpcHomeCard(
                     )
                     Column {
                         Text(
-                            text = "Voice to RPC",
+                            text = "AI Model Assistant",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = contentColor,
@@ -146,13 +144,7 @@ fun VoiceRpcHomeCard(
             if (voiceRpcEnabled) {
                 TextButton(onClick = onOpenAssistant) {
                     Text(
-                        "Open Voice Assistant",
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                TextButton(onClick = onViewDiagnosticLogs) {
-                    Text(
-                        "View Diagnostic Logs",
+                        "Open Assistant",
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }

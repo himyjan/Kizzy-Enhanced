@@ -20,41 +20,33 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.himyjan.kizzy.domain.rpc.DiagnosticLogEntry
-import com.himyjan.kizzy.domain.rpc.DiagnosticLogStore
+import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcViewModel
 
 /**
  * Screen-level host connecting runtime `RECORD_AUDIO` permission handling, lifecycle events,
  * and [VoiceRpcViewModel] turn state to [VoiceRpcHomeCard].
  *
- * Also hosts a read-only [DiagnosticLogPage] for voice/AI/RPC diagnostic events, toggled
- * via a "View Diagnostic Logs" button on the card.
- *
  * @param eligible Whether the current device satisfies local-AI hardware/runtime requirements.
  * @param onOpenAssistant Optional callback invoked after triggering or opening the assistant flow.
  * @param modifier Optional [Modifier] applied to the hosted card.
  * @param voiceRpcViewModel Hilt-injected [VoiceRpcViewModel] managing voice turns and audio permissions.
- * @param diagnosticLogViewModel Hilt-injected [DiagnosticLogViewModel] for diagnostic log access.
  */
 @Composable
 fun VoiceRpcHomeCardHost(
@@ -62,13 +54,10 @@ fun VoiceRpcHomeCardHost(
     onOpenAssistant: () -> Unit = {},
     modifier: Modifier = Modifier,
     voiceRpcViewModel: VoiceRpcViewModel = hiltViewModel(),
-    diagnosticLogStore: DiagnosticLogStore? = null,
 ) {
     val uiState by voiceRpcViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    var showDiagnosticLogs by remember { mutableStateOf(false) }
 
     // Request RECORD_AUDIO and surface a settings rationale dialog when denied with rationale.
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -114,22 +103,7 @@ fun VoiceRpcHomeCardHost(
                 )
                 onOpenAssistant()
             },
-            onViewDiagnosticLogs = {
-                showDiagnosticLogs = !showDiagnosticLogs
-            },
         )
-
-        if (showDiagnosticLogs) {
-            diagnosticLogStore?.let {
-                DiagnosticLogPage(
-                    logStore = it,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-                    .padding(top = 8.dp),
-                )
-            }
-        }
 
         if (uiState.showPermissionRationaleDialog) {
             AlertDialog(
@@ -163,9 +137,3 @@ fun VoiceRpcHomeCardHost(
         }
     }
 }
-
-/**
- * Reads the latest diagnostic log entry to show a compact chip count on the card.
- */
-val DiagnosticLogEntry.latestSummary: String
-    get() = message.take(60)
