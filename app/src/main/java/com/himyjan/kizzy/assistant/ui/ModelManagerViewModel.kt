@@ -294,7 +294,12 @@ class ModelManagerViewModel @Inject constructor(
             val result = assistantBridge.switchActiveModel(modelId = spec.id, modelPath = modelFile.absolutePath)
             result.onSuccess {
                 repository.setActiveModelId(spec.id)
-                controls.update { it.copy(isSwitchingEngine = false) }
+                controls.update {
+                    it.copy(
+                        isSwitchingEngine = false,
+                        bannerMessage = "Active model: ${spec.displayName}",
+                    )
+                }
             }.onFailure { error ->
                 controls.update {
                     it.copy(
