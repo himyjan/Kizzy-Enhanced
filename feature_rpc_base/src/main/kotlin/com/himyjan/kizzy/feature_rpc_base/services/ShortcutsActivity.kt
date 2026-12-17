@@ -75,17 +75,18 @@ class ShortcutsActivity : Activity() {
         }
     }
 
-    private fun stopOtherRpcServices(except: Class<*>? = null) {
-        val allServices = listOf(
+    /**
+     * Stops every RPC service. Used only by the dedicated STOP_RPC shortcut; START shortcuts
+     * never call this because all RPC types now run in parallel with isolated sessions.
+     */
+    private fun stopAllRpcServices() {
+        listOf(
             AppDetectionRpcService::class.java,
             MediaRpcService::class.java,
             ManualRpcService::class.java,
             CustomRpcService::class.java,
             DiscordOAuth2RpcService::class.java,
-        )
-        allServices
-            .filter { it != except }
-            .forEach(::requestStopService)
+        ).forEach(::requestStopService)
     }
 
     private fun handleShortcut() {
@@ -99,7 +100,6 @@ class ShortcutsActivity : Activity() {
                     ).show()
                     return
                 }
-                stopOtherRpcServices(except = AppDetectionRpcService::class.java)
                 startRpcService(AppDetectionRpcService::class.java)
                 Toast.makeText(
                     this,
@@ -109,7 +109,6 @@ class ShortcutsActivity : Activity() {
             }
 
             Intents.START_MEDIA_RPC_SHORTCUT -> {
-                stopOtherRpcServices(except = MediaRpcService::class.java)
                 startRpcService(MediaRpcService::class.java)
                 Toast.makeText(
                     this,
@@ -119,7 +118,6 @@ class ShortcutsActivity : Activity() {
             }
 
             Intents.START_MANUAL_RPC_SHORTCUT -> {
-                stopOtherRpcServices(except = ManualRpcService::class.java)
                 startRpcService(ManualRpcService::class.java)
                 Toast.makeText(
                     this,
@@ -129,7 +127,7 @@ class ShortcutsActivity : Activity() {
             }
 
             Intents.STOP_RPC -> {
-                stopOtherRpcServices(except = null)
+                stopAllRpcServices()
                 Toast.makeText(
                     this,
                     getString(R.string.stop_rpc_toast),

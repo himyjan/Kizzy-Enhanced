@@ -720,10 +720,12 @@ class MultiRpcManager @Inject constructor(
 
         val homeAppId = Prefs.getHomeRpcInstances().firstOrNull { it.id == builtInId }?.appId
             ?.takeIf { it.isNotBlank() }
-        // Assign distinct Discord application IDs per built-in instance in remote modes so
-        // multiple presences (e.g. Media RPC + Manual RPC) display simultaneously instead of
-        // collapsing to a single card per application_id.
-        val explicitAppId = homeAppId ?: if (isLocalMode()) credential.appId else null
+        // Every built-in instance (Media, Manual, Custom, App Detection) must use a DISTINCT
+        // Discord application ID so all four presences display simultaneously without racing.
+        // Passing null lets buildRpcInstance -> assignAppIdLocked pick an unused ID from the pool.
+        // Previously local mode forced `credential.appId` (the same ID for all sessions), which
+        // collapsed every presence into one card. This mirrors the working OAuth2/Gateway path.
+        val explicitAppId = homeAppId
         val candidate = buildRpcInstance(
             instanceId = builtInId,
             credential = credential,
@@ -828,6 +830,9 @@ class MultiRpcManager @Inject constructor(
                         DEFAULT_OAUTH_APP_ID_1,
                         DEFAULT_OAUTH_APP_ID_2,
                         DEFAULT_OAUTH_APP_ID_3,
+                        // 4th distinct ID so all four built-in RPC types (Media, Manual,
+                        // Custom, App Detection) can display simultaneously in local mode.
+                        Constants.APPLICATION_ID,
                     )
             ).filter { it.isNotBlank() }.distinct()
 
