@@ -14,6 +14,7 @@ import android.util.Log
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Backend
 import com.google.mlkit.genai.agent.AgentEvent
+import com.himyjan.kizzy.assistant.download.WebFetchTool
 import com.himyjan.kizzy.assistant.model.ModelCatalogRepository
 import com.himyjan.kizzy.assistant.service.LiteRtEngineManager
 import com.himyjan.kizzy.data.ai.MlKitGenAiEngineManager
@@ -49,6 +50,7 @@ class HybridAssistantRouterImpl @Inject constructor(
     private val liteRtManager: LiteRtEngineManager,
     private val modelCatalogRepository: ModelCatalogRepository,
     private val diagnosticLogStore: DiagnosticLogStore,
+    private val webFetchTool: WebFetchTool,
 ) : HybridAssistantRouter {
 
     companion object {
@@ -196,7 +198,14 @@ class HybridAssistantRouterImpl @Inject constructor(
         return runLiteRtFallback(prompt, onPartialText)
     }
 
+    override suspend fun releaseAll() {
+        // Clean up active assistant managers if needed
+    }
+
+
     // LiteRtEngineManager exposes streamTurnAudio rather than a text-only runTextPrompt helper.
+    // LiteRT-LM doesn't have built-in tool calling, so we implement a manual tool-calling loop:
+    // send prompt -> parse for tool calls -> execute tool -> feed result back -> repeat.
     private suspend fun runLiteRtFallback(
         prompt: String,
         onPartialText: (String) -> Unit,
@@ -229,21 +238,105 @@ class HybridAssistantRouterImpl @Inject constructor(
             )
         }
 
-        val buffer = StringBuilder()
-        liteRtManager.streamTurnAudio(
-            audioBytes = ByteArray(0),
-            prompt = prompt,
-            conversationConfig = ConversationConfig(),
-        ).collect { chunk ->
-            buffer.append(chunk)
-            onPartialText(buffer.toString())
+        // System prompt instructing Gemma 4 E2B on available tools
+        val systemPrompt = """
+        You are Kizzy's on-device AI assistant. You have access to the following tools:
+        
+        1. fetch_web_page(url: String): Fetches a web page and returns extracted text.
+           Use this when the user asks about current information, news, weather, or anything
+           that requires live data from the internet. Returns truncated text (~2000 chars).
+        
+        Instructions:
+        - Use tools ONLY when the user asks for current/live information or facts you don't know.
+        - For general conversation, answer directly without tools.
+        - When you need to call a tool, output ONLY: {"tool": "fetch_web_page", "args": {"url": "..."}}
+        - After receiving tool results, continue the conversation with the new information.
+        - Do NOT call tools for general knowledge questions you can answer directly.
+        - Keep responses concise and helpful.
+        """
+        
+        val fullPrompt = "$systemPrompt\n\nUser: $prompt\n\nAssistant:"
+        
+        var currentPrompt = fullPrompt
+        var finalResponse = ""
+        var iteration = 0
+        val maxIterations = 5 // Prevent infinite loops
+        
+        while (iteration < maxIterations) {
+            iteration++
+            val buffer = StringBuilder()
+            
+            liteRtManager.streamTurnAudio(
+                audioBytes = ByteArray(0),
+                prompt = currentPrompt,
+                conversationConfig = ConversationConfig(),
+            ).collect { chunk ->
+                buffer.append(chunk)
+                onPartialText(buffer.toString())
+            }
+            
+            val response = buffer.toString().trim()
+            
+            // Check if the response contains a tool call
+            val toolCall = extractToolCall(response)
+            if (toolCall == null) {
+                // No tool call - this is the final response
+                finalResponse = response
+                break
+            }
+            
+            // Execute the tool
+            val toolResult = when (toolCall.name) {
+                "fetch_web_page" -> {
+                    val url = toolCall.args["url"] ?: "No URL provided"
+                    webFetchTool.fetchWebPage(url)
+                }
+                else -> "Error: Unknown tool: ${toolCall.name}"
+            }
+            
+            // Feed the result back to Gemma 4 E2B
+            currentPrompt = "$fullPrompt\n\nTool result for ${toolCall.name}:\n$toolResult\n\nContinue your response based on the tool result above."
         }
-        buffer.toString().trim()
+        
+        if (iteration >= maxIterations) {
+            finalResponse = "I reached the maximum number of tool calls. Here's what I found so far:\n$finalResponse"
+        }
+        
+        finalResponse
     }
 
-    override suspend fun releaseAll() {
-        mlKitManager.releaseAll()
-        liteRtManager.releaseAll()
-        speechTranscriber.close()
+    /**
+     * Parses a tool call from Gemma 4 E2B's response text.
+     * Expected format: {"tool": "fetch_web_page", "args": {"url": "..."}}
+     */
+    private fun extractToolCall(response: String): ToolCall? {
+        // Strip markdown code fences (```json ... ```) that Gemma 4 E2B often wraps
+        val cleaned = response
+            .replace(Regex("```(?:json)?\\s*"), "")
+            .replace(Regex("```\\s*$"), "")
+            .trim()
+        val jsonMatch = Regex("\\{\\s*\"tool\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"args\"\\s*:\\s*\\{([^}]*)\\}\\s*\\}").find(cleaned)
+        val toolName = jsonMatch?.groups?.get(1) ?: return null
+        val argsJson = jsonMatch?.groups?.get(2) ?: return null
+        
+        val args = mutableMapOf<String, String>()
+        for (pair in argsJson.split(",")) {
+            val kv = pair.trim().split(":", limit = 2)
+            if (kv.size == 2) {
+                val key = kv[0].trim().trim('"')
+                val value = kv[1].trim().trim('"').trim('"')
+                args[key] = value
+            }
+        }
+        return ToolCall(toolName, args)
     }
+
+    /**
+     * Represents a tool call parsed from Gemma 4 E2B's response.
+     */
+    private data class ToolCall(
+        val name: String,
+        val args: Map<String, String>,
+    )
 }
+

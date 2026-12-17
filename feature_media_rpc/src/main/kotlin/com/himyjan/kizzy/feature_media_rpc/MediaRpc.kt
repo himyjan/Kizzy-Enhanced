@@ -609,7 +609,8 @@ fun MediaRPCContent(
                 } else {
                     items(
                         count = filteredApps.size,
-                        key = { index -> filteredApps[index].pkg }
+                        key = { index -> filteredApps[index].pkg },
+                        contentType = { index -> filteredApps[index].pkg }
                     ) { index ->
                         val app = filteredApps[index]
                         AppsItem(

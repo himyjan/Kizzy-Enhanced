@@ -109,6 +109,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -249,8 +250,8 @@ fun Home(
 
     // Ordered clone-only instances used as the source of truth during drag reordering.
     val rpcInstances = remember {
-        mutableStateListOf<RpcInstance>().apply {
-            addAll(Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds })
+        mutableStateOf(emptyList<RpcInstance>(), neverEqualPolicy()).apply {
+            value = Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds }
         }
     }
 
@@ -269,15 +270,14 @@ fun Home(
 
     // Persists the current in-memory clone ordering to Prefs.
     fun commitInstancesToPrefs() {
-        Prefs.reorderHomeRpcInstances(rpcInstances.toList())
+        Prefs.reorderHomeRpcInstances(rpcInstances.value)
     }
 
     // Refreshes clone instances from Prefs only when no drag gesture is in progress.
     fun syncInstancesFromPrefs() {
         if (isDragging) return
         val latestClones = Prefs.getHomeRpcInstances().filterNot { it.id in builtInIds }
-        rpcInstances.clear()
-        rpcInstances.addAll(latestClones)
+        rpcInstances.value = latestClones
     }
 
     // Keep local clone order aligned with Prefs updates outside active drag gestures.
@@ -310,10 +310,10 @@ fun Home(
     )
 
     // Keep built-in items in place and order clone items according to rpcInstances.
-    val displayFeatures = remember(features, rpcInstances.toList()) {
+    val displayFeatures = remember(features, rpcInstances.value) {
         val featureById = features.associateBy { it.instanceId }
         val builtIns = features.filter { !it.isDeletable && !it.isAddButton }
-        val orderedClones = rpcInstances.mapNotNull { inst ->
+        val orderedClones = rpcInstances.value.mapNotNull { inst ->
             val baseFeature = featureById[inst.id] ?: return@mapNotNull null
             val resolvedTitle = inst.label.ifBlank { inst.displayLabel(ctx) }.ifBlank { baseFeature.title }
             baseFeature.copy(
@@ -321,7 +321,7 @@ fun Home(
                 isDeletable = true,
             )
         }
-        val trackedIds = rpcInstances.mapTo(hashSetOf()) { it.id }
+        val trackedIds = rpcInstances.value.mapTo(hashSetOf()) { it.id }
         val remainingClones = features.filter {
             it.isDeletable && !it.isAddButton && it.instanceId !in trackedIds
         }
@@ -336,7 +336,7 @@ fun Home(
             "custom_rpc" -> customRpcLabel
             else -> type
         }
-        val existingCount = rpcInstances.count { it.type == type }
+        val existingCount = rpcInstances.value.count {  it.type == type }
         val label = if (existingCount > 0) {
             "$baseLabel #${existingCount + 1}"
         } else {
@@ -348,8 +348,8 @@ fun Home(
             label = label,
             oauthIndex = Prefs.getRoundRobinOAuthIndex(existingCount),
         )
-        if (rpcInstances.none { it.id == newInstance.id }) {
-            rpcInstances.add(newInstance)
+        if (rpcInstances.value.none { it.id == newInstance.id }) {
+            rpcInstances.value = rpcInstances.value + listOf(newInstance)
         }
         Prefs.addHomeRpcInstance(newInstance)
     }
@@ -359,9 +359,11 @@ fun Home(
         val trimmed = newLabel.trim()
         if (trimmed.isEmpty() || target.instanceId.isBlank()) return
 
-        val idx = rpcInstances.indexOfFirst { it.id == target.instanceId }
+        val idx = rpcInstances.value.indexOfFirst { it.id == target.instanceId }
         if (idx >= 0) {
-            rpcInstances[idx] = rpcInstances[idx].copy(label = trimmed)
+            val updated = rpcInstances.value.toMutableList()
+            updated[idx] = updated[idx].copy(label = trimmed)
+            rpcInstances.value = updated
             commitInstancesToPrefs()
         }
     }
@@ -369,7 +371,7 @@ fun Home(
     // Deletes a clone instance, invokes its feature cleanup callback, and persists deletion.
     fun deleteCloneRpc(target: HomeFeature) {
         if (target.instanceId.isBlank()) return
-        rpcInstances.removeAll { it.id == target.instanceId }
+        rpcInstances.value = rpcInstances.value.filter { it.id != target.instanceId }
         target.onDelete()
         Prefs.deleteHomeRpcInstance(target.instanceId)
         commitInstancesToPrefs()
@@ -632,17 +634,20 @@ fun Home(
                     val handleDragDelta: (Float) -> Unit = { deltaY ->
                         if (isDragging && draggedInstanceId == item.instanceId) {
                             dragOffsetY += deltaY
-                            val currentCloneIdx = rpcInstances.indexOfFirst { it.id == item.instanceId }
+                            val currentCloneIdx = rpcInstances.value.indexOfFirst { it.id == item.instanceId }
                             if (currentCloneIdx >= 0) {
-                                if (dragOffsetY > swapThresholdPx && currentCloneIdx < rpcInstances.lastIndex) {
+                                val updated = rpcInstances.value.toMutableList()
+                                if (dragOffsetY > swapThresholdPx && currentCloneIdx < updated.size - 1) {
                                     val targetIdx = currentCloneIdx + 1
-                                    val moved = rpcInstances.removeAt(currentCloneIdx)
-                                    rpcInstances.add(targetIdx, moved)
+                                    val moved = updated.removeAt(currentCloneIdx)
+                                    updated.add(targetIdx, moved)
+                                    rpcInstances.value = updated
                                     dragOffsetY -= itemPitchPx
                                 } else if (dragOffsetY < -swapThresholdPx && currentCloneIdx > 0) {
                                     val targetIdx = currentCloneIdx - 1
-                                    val moved = rpcInstances.removeAt(currentCloneIdx)
-                                    rpcInstances.add(targetIdx, moved)
+                                    val moved = updated.removeAt(currentCloneIdx)
+                                    updated.add(targetIdx, moved)
+                                    rpcInstances.value = updated
                                     dragOffsetY += itemPitchPx
                                 }
                             }

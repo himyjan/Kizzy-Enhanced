@@ -16,7 +16,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.himyjan.kizzy.domain.model.logs.LogEvent
@@ -68,7 +67,7 @@ class LogsViewModel @Inject constructor(
     )
     val uiState: StateFlow<LogsUiState> = _uiState.asStateFlow()
 
-    val logsSnapshot: SnapshotStateList<LogEvent> = kLogger.getLogs()
+    val logsSnapshot: List<LogEvent> = kLogger.getLogs()
     private val _pausedSnapshot = MutableStateFlow<List<LogEvent>>(emptyList())
     val pausedSnapshot: StateFlow<List<LogEvent>> = _pausedSnapshot.asStateFlow()
 

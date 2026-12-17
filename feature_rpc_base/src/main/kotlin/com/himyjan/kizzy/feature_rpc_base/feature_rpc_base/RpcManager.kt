@@ -943,6 +943,11 @@ class RpcManager @Inject constructor(
         AppUtils.invalidateRunningServicesCache()
     }
 
+    /** Releases all RPC resources and stops all RPC services. */
+    fun releaseAll() {
+        stopAllRpcServices()
+    }
+
     companion object {
         private const val SERVICE_GRACE_PERIOD_MS = 600L
         private const val TRANSITION_LOCK_MS = 800L
