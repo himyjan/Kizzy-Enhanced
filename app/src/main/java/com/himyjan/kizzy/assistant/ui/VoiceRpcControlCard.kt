@@ -9,6 +9,10 @@
  */
 
 package com.himyjan.kizzy.assistant.ui
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
+import androidx.compose.runtime.mutableStateOf
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -78,7 +82,7 @@ fun VoiceRpcControlCard(
     val voiceState by voiceController.uiState.collectAsState()
     val managerState by modelManagerViewModel.uiState.collectAsState()
 
-    var activeTurnJob: Job? = null
+    var activeTurnJob by remember { mutableStateOf<Job?>(null) }
 
     val activeModel = managerState.models.firstOrNull { it.isActive }
     val hasUsableModel = managerState.models.any {
@@ -173,7 +177,11 @@ fun VoiceRpcControlCard(
                     enabled = hasUsableModel && voiceState !is VoiceRpcUiState.Processing,
                     onPressStart = { requestStartRecording() },
                     onPressRelease = {
-                        if (voiceState is VoiceRpcUiState.Recording) stopAndRunTurn()
+                        if (voiceState is VoiceRpcUiState.Recording) {
+                            stopAndRunTurn()
+                        } else {
+                            voiceController.cancelPushToTalk()
+                        }
                     },
                 )
 
