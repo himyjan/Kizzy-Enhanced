@@ -502,7 +502,7 @@ fun Context.shareAsFile(content: String?, fileName: String) {
 /** Shares a file via ACTION_SEND through FileProvider. */
 fun Context.shareFile(file: File?) {
     if (file == null || !file.exists()) return
-    val _ = runCatching {
+    runCatching {
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
         val intent = ShareCompat.IntentBuilder(this)
             .setType("text/plain")

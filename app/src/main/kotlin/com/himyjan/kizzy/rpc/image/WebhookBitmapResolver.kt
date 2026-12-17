@@ -109,7 +109,7 @@ class WebhookBitmapResolver(
         val rawPath = assets.firstOrNull()?.externalAssetPath?.trim()?.removePrefix("mp:")?.takeIf { it.isNotBlank() } ?: return null
         val mpPath = "mp:$rawPath".asValidMpAsset() ?: return null
         if (autoDeleteMessage && msg.id.isNotBlank()) {
-            scope.launch { val _ = runCatching { httpClient.delete("$cleanWebhook/messages/${msg.id}") } }
+            scope.launch { runCatching { httpClient.delete("$cleanWebhook/messages/${msg.id}") } }
         }
         return mpPath
     }

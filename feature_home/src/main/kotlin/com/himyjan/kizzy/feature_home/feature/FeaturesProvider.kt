@@ -104,7 +104,7 @@ private fun Context.launchUsageAccessSettings() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
-    val _ = runCatching { startActivity(intent) }
+    runCatching { startActivity(intent) }
 }
 
 /**

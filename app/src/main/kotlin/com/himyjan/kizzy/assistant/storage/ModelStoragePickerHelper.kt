@@ -192,7 +192,7 @@ class ModelStoragePickerHelper(
             }
             Result.success(total)
         } catch (e: Exception) {
-            val _ = runCatching { context.contentResolver.delete(destUri, null, null) }
+            runCatching { context.contentResolver.delete(destUri, null, null) }
             Result.failure(e)
         }
     }

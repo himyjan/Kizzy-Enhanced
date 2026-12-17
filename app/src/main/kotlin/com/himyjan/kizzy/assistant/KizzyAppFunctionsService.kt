@@ -11,6 +11,7 @@
 package com.himyjan.kizzy.assistant
 
 import android.content.Context
+import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
@@ -41,6 +42,7 @@ import kotlinx.coroutines.withContext
  * to the same underlying controllers so Gemma 4 E2B and system Gemini have identical
  * semantics, valid-value constraints, and confirmation messages.
  */
+@RequiresApi(36)
 @AppFunctionServiceEntryPoint(
     serviceName = "KizzyAppFunctions",
     appFunctionXmlFileName = "kizzy_assistant_functions",
