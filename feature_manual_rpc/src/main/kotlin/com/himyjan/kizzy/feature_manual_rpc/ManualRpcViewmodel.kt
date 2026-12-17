@@ -1,4 +1,4 @@
-package xyz.dead8309.feature_manual_rpc
+package com.himyjan.kizzy.feature_manual_rpc
 
 import android.content.ComponentName
 import android.content.Context

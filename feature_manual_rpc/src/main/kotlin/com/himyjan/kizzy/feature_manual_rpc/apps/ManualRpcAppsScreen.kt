@@ -1,4 +1,4 @@
-package xyz.dead8309.feature_manual_rpc.apps
+package com.himyjan.kizzy.feature_manual_rpc.apps
 
 import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
 
@@ -62,8 +62,8 @@ import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.KSwitch
 import com.himyjan.kizzy.ui.components.SearchBar
 import com.himyjan.kizzy.ui.components.rememberAppIconBitmap
-import xyz.dead8309.feature_manual_rpc.UiEvent
-import xyz.dead8309.feature_manual_rpc.UiState
+import com.himyjan.kizzy.feature_manual_rpc.UiEvent
+import com.himyjan.kizzy.feature_manual_rpc.UiState
 
 /*
  *

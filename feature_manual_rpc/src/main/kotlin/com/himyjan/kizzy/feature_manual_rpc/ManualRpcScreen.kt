@@ -1,4 +1,4 @@
-package xyz.dead8309.feature_manual_rpc
+package com.himyjan.kizzy.feature_manual_rpc
 
 import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
 
@@ -73,7 +73,7 @@ import com.himyjan.kizzy.ui.components.preference.PreferencesHint
 import com.himyjan.kizzy.ui.theme.KizzyTheme
 import java.io.File
 import kotlinx.coroutines.launch
-import xyz.dead8309.feature_manual_rpc.components.ImagePicker
+import com.himyjan.kizzy.feature_manual_rpc.components.ImagePicker
 import com.himyjan.kizzy.feature_custom_rpc.components.DateTimePickerDialog
 
 
