@@ -16,6 +16,7 @@ import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.himyjan.kizzy.data.rpc.CustomStatusInput
 import com.himyjan.kizzy.data.rpc.KizzyRpcController
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.assistant.action.AssistantAction
 import com.himyjan.kizzy.assistant.action.AssistantActionDispatcher
 import com.himyjan.kizzy.assistant.action.PrefsAssistantActionSink
@@ -57,7 +58,12 @@ abstract class KizzyAppFunctionsService : AppFunctionService() {
 
     /** Lazily-initialized action sink backed by real preferences. */
     private val sink: PrefsAssistantActionSink by lazy {
-        PrefsAssistantActionSink(applicationContext)
+        PrefsAssistantActionSink(
+            applicationContext,
+            requireNotNull(RpcManagerHolder.instance) {
+                "RpcManager not initialized. App must set RpcManagerHolder.instance in Application.onCreate()."
+            },
+        )
     }
 
     /** Lazily-initialized action dispatcher with snapshot/rollback protection. */
@@ -265,4 +271,13 @@ abstract class KizzyAppFunctionsService : AppFunctionService() {
 object MultiRpcManagerHolder {
     @Volatile
     var instance: com.himyjan.kizzy.data.rpc.MultiRpcManager? = null
+}
+
+/**
+ * Holds a reference to the Hilt-injected [RpcManager] so the AppFunctions service
+ * (which is KSP-generated and not Hilt-injected) can access it.
+ */
+object RpcManagerHolder {
+    @Volatile
+    var instance: RpcManager? = null
 }

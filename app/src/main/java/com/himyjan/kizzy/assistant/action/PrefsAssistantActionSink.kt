@@ -12,6 +12,7 @@ package com.himyjan.kizzy.assistant.action
 
 import android.content.Context
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
@@ -39,6 +40,7 @@ import kotlinx.serialization.json.Json
  */
 class PrefsAssistantActionSink @Inject constructor(
     @ApplicationContext private val appContext: Context,
+    private val rpcManager: RpcManager,
 ) : AssistantActionSink {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -71,6 +73,24 @@ class PrefsAssistantActionSink @Inject constructor(
             val key = FEATURE_PREFS_KEYS[feature]
                 ?: throw IllegalArgumentException("Feature '$feature' is not assistant-editable.")
             Prefs[key] = enabled
+
+            // Also start/stop the backing foreground service so the toggle takes effect immediately.
+            when (feature) {
+                AssistantFeature.MEDIA_RPC -> if (enabled) {
+                    rpcManager.switchToInstance(RPC_INSTANCE_MEDIA, RpcType.MediaRpc)
+                } else {
+                    rpcManager.stopInstance(RPC_INSTANCE_MEDIA, RpcType.MediaRpc)
+                }
+                AssistantFeature.VOICE_RPC -> {
+                    // Voice RPC is a pref-only flag; no backing service to start/stop.
+                }
+                AssistantFeature.COVER_ART, AssistantFeature.TIMESTAMPS -> {
+                    // Preference-only flags; no backing service to start/stop.
+                }
+                else -> {
+                    // Other features don't have backing services.
+                }
+            }
         }
 
     override suspend fun createProfile(draft: ProfileDraft): ProfileMutationResult =
