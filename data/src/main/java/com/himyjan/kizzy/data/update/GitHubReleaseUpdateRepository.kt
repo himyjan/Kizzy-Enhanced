@@ -323,12 +323,31 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                         totalBytes = entryDelta.size,
                     )
                 )
+                // Bridge entry-bundle fraction progress (0f..1f) into UpdateDownloadState.Progress.
                 val patchedApk = try {
-                    applyEntryDeltaBundle(
-                        baseApk = installedApk,
-                        bundleInfo = entryDelta,
-                        onProgress = {},
-                    )
+                    kotlinx.coroutines.coroutineScope {
+                        val ch = kotlinx.coroutines.channels.Channel<UpdateDownloadState.Progress>(kotlinx.coroutines.channels.Channel.BUFFERED)
+                        val job = this@coroutineScope.launch { for (st in ch) emit(st) }
+                        try {
+                            applyEntryDeltaBundle(
+                                baseApk = installedApk,
+                                bundleInfo = entryDelta,
+                                onProgress = { fraction ->
+                                    val total = entryDelta.size.takeIf { it > 0L } ?: 100L
+                                    ch.trySend(
+                                        UpdateDownloadState.Progress(
+                                            stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_ENTRY_BUNDLE,
+                                            bytesRead = (fraction.coerceIn(0f, 1f) * total).toLong(),
+                                            totalBytes = total,
+                                        ),
+                                    )
+                                },
+                            )
+                        } finally {
+                            ch.close()
+                            job.cancel(); job.join()
+                        }
+                    }
                 } catch (e: Exception) {
                     logger.w(TAG, "Entry delta patching failed: ${e.message}")
                     null
@@ -380,10 +399,30 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                     totalBytes = delta.size,
                 )
             )
-            val deltaSucceeded = tryApplyDelta(
-                delta = delta,
-                targetApkFile = targetApkFile,
-            )
+            // Bridge delta download progress into UpdateDownloadState.Progress.
+            val deltaSucceeded = kotlinx.coroutines.coroutineScope {
+                val ch = kotlinx.coroutines.channels.Channel<UpdateDownloadState.Progress>(kotlinx.coroutines.channels.Channel.BUFFERED)
+                val job = this@coroutineScope.launch { for (st in ch) emit(st) }
+                try {
+                    tryApplyDelta(
+                        delta = delta,
+                        targetApkFile = targetApkFile,
+                        onProgress = { frac ->
+                            val total = delta.size.takeIf { it > 0L } ?: 100L
+                            ch.trySend(
+                                UpdateDownloadState.Progress(
+                                    stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_DELTA,
+                                    bytesRead = ((frac ?: 0f).coerceIn(0f, 1f) * total).toLong(),
+                                    totalBytes = total,
+                                ),
+                            )
+                        },
+                    )
+                } finally {
+                    ch.close()
+                    job.cancel(); job.join()
+                }
+            }
             if (deltaSucceeded) {
                 logger.d(TAG, "Update applied via .hdiff delta")
                 emit(
@@ -419,11 +458,31 @@ class GitHubReleaseUpdateRepository @Inject constructor(
         )
         val tempApkFile = File(stagingDir, "${targetApkFile.name}.download.tmp")
         try {
-            downloader.download(
-                url = fullApk.url,
-                destination = tempApkFile,
-                expectedSize = fullApk.size,
-            )
+            // Bridge full APK download progress into UpdateDownloadState.Progress.
+            kotlinx.coroutines.coroutineScope {
+                val ch = kotlinx.coroutines.channels.Channel<UpdateDownloadState.Progress>(kotlinx.coroutines.channels.Channel.BUFFERED)
+                val job = this@coroutineScope.launch { for (st in ch) emit(st) }
+                try {
+                    downloader.downloadBytes(
+                        url = fullApk.url,
+                        destination = tempApkFile,
+                        expectedSize = fullApk.size.takeIf { it > 0L },
+                        onProgress = { byteProgress ->
+                            val total = byteProgress.totalBytes ?: fullApk.size.takeIf { it > 0L }
+                            ch.trySend(
+                                UpdateDownloadState.Progress(
+                                    stage = UpdateDownloadState.Progress.Stage.DOWNLOADING_FULL_APK,
+                                    bytesRead = byteProgress.bytesRead,
+                                    totalBytes = total,
+                                ),
+                            )
+                        },
+                    )
+                } finally {
+                    ch.close()
+                    job.cancel(); job.join()
+                }
+            }
 
             if (!verifier.verifySha256(tempApkFile, fullApk.sha256)) {
                 tempApkFile.delete()
@@ -496,6 +555,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
     private suspend fun tryApplyDelta(
         delta: DeltaPatchInfo,
         targetApkFile: File,
+        onProgress: ((Float?) -> Unit)? = null,
     ): Boolean {
         val patchFile = File(stagingDir, delta.file)
         val tempPatchedFile = File(stagingDir, "${targetApkFile.name}.patched.tmp")
@@ -506,6 +566,7 @@ class GitHubReleaseUpdateRepository @Inject constructor(
                 url = delta.url,
                 destination = patchFile,
                 expectedSize = delta.size,
+                onProgress = onProgress,
             )
             if (!verifier.verifySha256(patchFile, delta.patchSha256)) {
                 return false
