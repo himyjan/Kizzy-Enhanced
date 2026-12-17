@@ -712,6 +712,7 @@ object Prefs {
         "anddea.youtube",
         "anddea.youtube.music",
         "com.foobar2000.foobar2000",
+        "app.symfonik.music.player",
         "com.netflix.mediaclient",
         "com.kick.mobile",
         "tv.twitch.android.app",

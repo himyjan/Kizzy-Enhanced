@@ -685,6 +685,7 @@ object MediaServiceResolver {
             "auxio" in pkg || "oxycblt" in pkg -> "https://github.com/OxygenCobalt/Auxio/releases"
             "gramophone" in pkg || "akanework" in pkg -> "https://github.com/FoedusProgramme/Gramophone/releases"
             "nextplayer" in pkg || "anilbeesetti" in pkg -> "https://github.com/anilbeesetti/nextplayer/releases"
+            "symfonik" in pkg || "app.symfonik" in pkg -> "https://github.com/symfonik/symfonik/releases"
 
             else -> null
         }
