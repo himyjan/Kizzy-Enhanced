@@ -11,16 +11,25 @@
 package com.himyjan.kizzy.assistant.model
 
 import android.content.Context
-import android.content.SharedPreferences
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.himyjan.kizzy.assistant.di.ModelCatalogDataStore
 import com.himyjan.kizzy.assistant.download.ModelDownloadWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -54,20 +63,59 @@ data class GemmaModelSpec(
 @Singleton
 class ModelCatalogRepository @Inject constructor(
     @ApplicationContext private val appContext: Context,
+    @ModelCatalogDataStore private val catalogDataStore: DataStore<Preferences>,
 ) {
-    private val prefs: SharedPreferences =
-        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    // Application-lifetime IO scope so async DataStore writes are not cancelled by short-lived callers.
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val modelsDir: File
         get() = File(appContext.filesDir, ModelDownloadWorker.MODELS_DIR_NAME).apply { mkdirs() }
 
-    private val _activeModelId = MutableStateFlow(prefs.getString(KEY_ACTIVE_MODEL_ID, null))
+    // Collect DataStore asynchronously on repoScope so init and recomposition never block on runBlocking.
+    private val _activeModelId = MutableStateFlow<String?>(null)
     /** Currently active model id, or null when no model is loaded. */
     val activeModelId: StateFlow<String?> = _activeModelId.asStateFlow()
+
+    private val _installedVersions = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** Map of model id to persisted version tag; updated reactively from Preferences DataStore. */
+    val installedVersions: StateFlow<Map<String, String>> = _installedVersions.asStateFlow()
 
     private val _catalogVersion = MutableStateFlow(0)
     /** Monotonic counter bumped on every disk/metadata change; drives UI recomposition. */
     val catalogVersion: StateFlow<Int> = _catalogVersion.asStateFlow()
+
+    init {
+        repoScope.launch {
+            catalogDataStore.data
+                .map { prefs -> prefs[ACTIVE_MODEL_ID_KEY] }
+                .distinctUntilChanged()
+                .collect { activeId ->
+                    _activeModelId.value = activeId
+                    _catalogVersion.value += 1
+                }
+        }
+        repoScope.launch {
+            catalogDataStore.data
+                .map { prefs ->
+                    prefs.asMap().entries
+                        .mapNotNull { (key, value) ->
+                            val name = key.name
+                            val tag = value as? String
+                            if (name.startsWith(KEY_INSTALLED_VERSION_PREFIX) && tag != null) {
+                                name.removePrefix(KEY_INSTALLED_VERSION_PREFIX) to tag
+                            } else {
+                                null
+                            }
+                        }
+                        .toMap()
+                }
+                .distinctUntilChanged()
+                .collect { versions ->
+                    _installedVersions.value = versions
+                    _catalogVersion.value += 1
+                }
+        }
+    }
 
     /** Returns the immutable default model catalog. */
     fun getAvailableSpecs(): List<GemmaModelSpec> = DEFAULT_SPECS
@@ -78,27 +126,53 @@ class ModelCatalogRepository @Inject constructor(
     /** Resumable `.part` path for [spec]. */
     fun partFileFor(spec: GemmaModelSpec): File = File(modelsDir, "${spec.fileName}.part")
 
-    /** Persisted version tag written at install time. */
-    fun installedVersionFor(modelId: String): String? =
-        prefs.getString("$KEY_INSTALLED_VERSION_PREFIX$modelId", null)
+    /**
+     * Returns the cached persisted version tag for [modelId] without blocking the calling thread.
+     */
+    fun installedVersionFor(modelId: String): String? = _installedVersions.value[modelId]
 
-    /** Records the installed version tag after a verified download. */
+    /**
+     * Persists [versionTag] for [modelId] in Preferences DataStore and notifies catalog observers.
+     */
     fun recordInstalledVersion(modelId: String, versionTag: String) {
-        prefs.edit().putString("$KEY_INSTALLED_VERSION_PREFIX$modelId", versionTag).apply()
-        notifyDiskChanged()
+        val key = installedVersionKey(modelId)
+        repoScope.launch {
+            catalogDataStore.edit { prefs -> prefs[key] = versionTag }
+            _installedVersions.value = _installedVersions.value + (modelId to versionTag)
+            notifyDiskChanged()
+        }
     }
 
-    /** Clears the persisted version tag for [modelId]. */
+    /**
+     * Clears any persisted version tag for [modelId] in Preferences DataStore and notifies observers.
+     */
     fun clearInstalledVersion(modelId: String) {
-        prefs.edit().remove("$KEY_INSTALLED_VERSION_PREFIX$modelId").apply()
-        notifyDiskChanged()
+        val key = installedVersionKey(modelId)
+        repoScope.launch {
+            catalogDataStore.edit { prefs -> prefs.remove(key) }
+            _installedVersions.value = _installedVersions.value - modelId
+            notifyDiskChanged()
+        }
     }
 
-    /** Sets (or clears with null) the active model id and persists it. */
+    /**
+     * Persists [modelId] (or clears it when `null`) as the active model and updates [activeModelId].
+     */
     fun setActiveModelId(modelId: String?) {
-        prefs.edit().putString(KEY_ACTIVE_MODEL_ID, modelId).apply()
         _activeModelId.value = modelId
+        repoScope.launch {
+            catalogDataStore.edit { prefs ->
+                if (modelId != null) {
+                    prefs[ACTIVE_MODEL_ID_KEY] = modelId
+                } else {
+                    prefs.remove(ACTIVE_MODEL_ID_KEY)
+                }
+            }
+        }
     }
+
+    private fun installedVersionKey(modelId: String) =
+        stringPreferencesKey("$KEY_INSTALLED_VERSION_PREFIX$modelId")
 
     /** Bumps [catalogVersion] to notify observers of a disk/metadata change. */
     fun notifyDiskChanged() {
@@ -115,9 +189,9 @@ class ModelCatalogRepository @Inject constructor(
     }
 
     companion object {
-        private const val PREFS_NAME = "kizzy_litertlm_catalog_prefs"
         private const val KEY_ACTIVE_MODEL_ID = "active_model_id"
         private const val KEY_INSTALLED_VERSION_PREFIX = "installed_version_"
+        private val ACTIVE_MODEL_ID_KEY = stringPreferencesKey(KEY_ACTIVE_MODEL_ID)
 
         /** Default catalog: E2B (light/fast) and E4B (higher capability/heavier). */
         val DEFAULT_SPECS = listOf(

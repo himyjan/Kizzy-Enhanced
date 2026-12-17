@@ -307,7 +307,21 @@ private fun ManagedModelCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (item.status) {
-                    ModelInstallStatus.NOT_INSTALLED, ModelInstallStatus.ERROR -> {
+                    ModelInstallStatus.ERROR -> {
+                        if (!item.errorMessage.isNullOrBlank()) {
+                            Text(
+                                text = item.errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(end = 8.dp).weight(1f),
+                            )
+                        }
+                        Button(onClick = onInstallOrResume) {
+                            Text("Install")
+                        }
+                    }
+
+                    ModelInstallStatus.NOT_INSTALLED -> {
                         Button(onClick = onInstallOrResume) {
                             Text("Install")
                         }
