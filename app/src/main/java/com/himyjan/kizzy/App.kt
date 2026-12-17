@@ -19,6 +19,7 @@ import androidx.work.ScheduleEventListener
 import androidx.work.WorkInfo
 import com.google.android.material.color.DynamicColors
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
+import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.feature_logs.LoggerProvider
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
@@ -50,6 +51,9 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
      *  AtomicBoolean for thread-safe compare-and-set across potential concurrent callback
      *  dispatches. */
     private val configChangeGuard = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    @Inject
+    lateinit var multiRpcManager: MultiRpcManager
 
     @Inject
     lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
@@ -105,6 +109,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
 
     override fun onCreate() {
         super.onCreate()
+
+        // Expose the Hilt-injected MultiRpcManager to the KSP-generated AppFunctions
+        // service (KizzyAssistantFunctions) which is not Hilt-injected directly.
+        com.himyjan.kizzy.assistant.MultiRpcManagerHolder.instance = multiRpcManager
 
         // Initialize PreferenceConfig (ThemePrefs) synchronously BEFORE any UI composition
         // so Composables that access ThemePrefs don't crash on first launch (release builds

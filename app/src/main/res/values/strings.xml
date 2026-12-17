@@ -4,6 +4,7 @@
     <string name="voice_assistant_downloading">Downloading %1$d%%</string>
     <string name="voice_assistant_no_model_active">No model active</string>
     <string name="voice_assistant_app_functions_ready">AppFunctions ready</string>
+    <string name="appfunctions_display_description">Kizzy Enhanced — Discord Rich Presence control for on-device AI agents</string>
     <string name="voice_assistant_local_rpc_tools_ready">Local RPC tools ready</string>
     <string name="voice_assistant_engine_gemini_nano">Engine: Gemini Nano</string>
     <string name="voice_assistant_engine_litert_no_aicore">Engine: LiteRT-LM (No AICore)</string>

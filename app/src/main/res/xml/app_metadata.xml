@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AppFunctions app metadata. Describes Kizzy Enhanced's capabilities to the on-device
+  system Gemini agent so it can discover and invoke functions that control Discord
+  Rich Presence, RPC watchers, saved profiles, and allow-listed settings.
+-->
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="Kizzy Enhanced is a Discord Rich Presence assistant. You can set custom Discord status and activity, activate saved presets, turn watchers (Media RPC, Manual RPC, Custom RPC, App Detection) on/off, stop all presence, read current presence status, update allow-listed settings, enable/disable features (media_rpc, manual_rpc, custom_rpc, app_detection_rpc, cover_art, timestamps), create/update/delete/clone/reorder saved RPC profiles, and start/stop/restart RPC instances. Always confirm with the user before making changes."
+    appfn:displayDescription="@string/appfunctions_display_description" />

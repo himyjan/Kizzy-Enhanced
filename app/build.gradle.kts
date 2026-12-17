@@ -216,6 +216,9 @@ dependencies {
     ksp(libs.hilt.compiler)
     ksp(libs.hilt.androidx.compiler)
 
+    // Android AppFunctions KSP compiler (generates AppFunctionService from @AppFunctionServiceEntryPoint)
+    ksp(libs.appfunctions.compiler)
+
     // Baseline Profiles & Macrobenchmark
     implementation(libs.profileinstaller)
     androidTestImplementation(libs.androidx.macrobenchmark.junit4)
