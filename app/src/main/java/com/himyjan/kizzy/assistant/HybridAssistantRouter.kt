@@ -12,7 +12,9 @@ package com.himyjan.kizzy.assistant
 
 import android.util.Log
 import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Backend
 import com.google.mlkit.genai.agent.AgentEvent
+import com.himyjan.kizzy.assistant.model.ModelCatalogRepository
 import com.himyjan.kizzy.assistant.service.LiteRtEngineManager
 import com.himyjan.kizzy.data.ai.MlKitGenAiEngineManager
 import com.himyjan.kizzy.data.ai.MlKitSpeechEvent
@@ -26,6 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,6 +39,7 @@ import javax.inject.Singleton
  * @property speechTranscriber On-device speech recognizer flow provider.
  * @property mlKitManager Manager for ML Kit GenAI Gemini Nano + AppFunctions agent turns.
  * @property liteRtManager Fallback LiteRT-LM engine manager for offline/non-AICore devices.
+ * @property modelCatalogRepository Repository for model specs and active model ID.
  * @property diagnosticLogStore Bounded diagnostic log store for backend selection events.
  */
 @Singleton
@@ -43,6 +47,7 @@ class HybridAssistantRouterImpl @Inject constructor(
     private val speechTranscriber: MlKitSpeechTranscriber,
     private val mlKitManager: MlKitGenAiEngineManager,
     private val liteRtManager: LiteRtEngineManager,
+    private val modelCatalogRepository: ModelCatalogRepository,
     private val diagnosticLogStore: DiagnosticLogStore,
 ) : HybridAssistantRouter {
 
@@ -196,6 +201,34 @@ class HybridAssistantRouterImpl @Inject constructor(
         prompt: String,
         onPartialText: (String) -> Unit,
     ): kotlin.Result<String> = runCatching {
+        // Ensure the LiteRT-LM engine is initialized with the active Gemma model before
+        // streaming a turn. Without this, streamTurnAudio() throws
+        // "No active LiteRT-LM Engine initialized" because currentEngine is null.
+        val activeModelId = modelCatalogRepository.activeModelId.value
+        val spec = modelCatalogRepository.getAvailableSpecs().firstOrNull { it.id == activeModelId }
+            ?: modelCatalogRepository.getAvailableSpecs().firstOrNull()
+        if (spec == null) {
+            throw IllegalStateException(
+                "No Gemma model available in catalog. Download a model first via the Model Manager.",
+            )
+        }
+        val modelFile = modelCatalogRepository.modelFileFor(spec)
+        if (!modelFile.exists() || modelFile.length() <= 0L) {
+            throw IllegalStateException(
+                "Model file not found: ${modelFile.absolutePath}. Download ${spec.displayName} first.",
+            )
+        }
+        val initResult = liteRtManager.switchActiveModel(
+            modelId = spec.id,
+            modelPath = modelFile.absolutePath,
+            backend = Backend.CPU(4),
+        )
+        if (initResult.isFailure) {
+            throw initResult.exceptionOrNull() ?: IllegalStateException(
+                "Failed to initialize LiteRT-LM engine with ${spec.displayName}",
+            )
+        }
+
         val buffer = StringBuilder()
         liteRtManager.streamTurnAudio(
             audioBytes = ByteArray(0),
