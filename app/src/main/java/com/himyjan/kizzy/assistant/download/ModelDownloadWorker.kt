@@ -278,7 +278,7 @@ class ModelDownloadWorker @AssistedInject constructor(
         return "transient http" in lower ||
             "http 408" in lower ||
             "http 429" in lower ||
-            Regex("""http 5\d\d""").containsMatchIn(lower) ||
+            Regex("""\bhttp 5\d\d\b""").containsMatchIn(lower) ||
             "ioexception" in lower ||
             "sockettimeout" in lower ||
             "connectexception" in lower ||

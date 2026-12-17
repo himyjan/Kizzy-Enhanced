@@ -72,7 +72,7 @@ object AssistantModule {
     @Singleton
     fun provideResumableDownloader(
         okHttpClient: OkHttpClient,
-    ): OkHttpResumableDownloader = OkHttpResumableDownloader(okHttpClient)
+    ): OkHttpResumableDownloader = OkHttpResumableDownloader(okHttpClient, maxParallelChunks = 1)
 
     /**
      * Provides the shared [KizzyAssistantBridge] backed by [LiteRtEngineManager].
