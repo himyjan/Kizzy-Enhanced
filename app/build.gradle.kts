@@ -167,6 +167,9 @@ gradle.taskGraph.whenReady {
 }
 
 dependencies {
+    // Jetpack DataStore for catalog/preferences and Tink AEAD-encrypted secrets.
+    implementation(libs.datastore.preferences)
+    implementation(libs.datastore.tink)
     implementation(projects.domain)
     implementation(projects.data)
     implementation(projects.theme)
