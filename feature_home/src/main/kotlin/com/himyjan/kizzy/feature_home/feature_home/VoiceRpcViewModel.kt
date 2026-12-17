@@ -24,6 +24,7 @@ import com.himyjan.kizzy.preference.modifyDarkThemePreference
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.Result
 
 /**
  * UI state rendered by [VoiceRpcHomeCard] and its surrounding screen.
@@ -97,6 +99,8 @@ class VoiceRpcViewModel @Inject constructor(
     private val confirmationSpeaker: VoiceConfirmationSpeaker,
     private val diagnosticLogStore: DiagnosticLogStore,
 ) : ViewModel() {
+
+    private val TAG = "VoiceRpcViewModel"
 
     private val _uiState = MutableStateFlow(
         VoiceRpcUiState(
@@ -577,15 +581,46 @@ class VoiceRpcViewModel @Inject constructor(
     }
 
     /**
-     * Submits a typed or agent text command through deterministic hands-free execution.
+     * Submits a typed or agent text command through deterministic hands-free execution,
+     * falling back to the on-device LLM agent (Gemma 4 E2B / LiteRT-LM) for natural language
+     * understanding when no deterministic rule matches.
      *
      * @param rawPrompt Raw text command from the assistant bottom sheet.
      */
     fun submitTextCommand(rawPrompt: String) {
         val prompt = rawPrompt.trim()
         if (prompt.isEmpty()) return
+        // Fast path: deterministic command parser (instant, zero-latency toggles)
         if (tryExecuteDeterministicCommand(prompt)) return
-        val fallback = "Command not recognized yet. Try toggling Media/Manual/Custom/App Detection RPC, adding/cloning RPC, Last.fm/Libre.fm/ListenBrainz, theme, language, or checking logs."
-        _uiState.update { it.copy(turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = fallback), lastReply = fallback) }
+        // Smart path: fall back to on-device LLM agent for natural language
+        viewModelScope.launch {
+            diagnosticLogStore.record("Voice", "Fallback to LLM agent: $prompt")
+            val result = hybridAssistantRouter.executeTextPrompt(
+                prompt = prompt,
+                onPartialText = { partial ->
+                    Log.d(TAG, "LLM partial: $partial")
+                },
+                onToolExecuting = { toolName ->
+                    diagnosticLogStore.record("Voice", "LLM tool: $toolName")
+                }
+            )
+            when {
+                result.isSuccess -> {
+                    val reply = result.getOrNull()?.takeIf { it.isNotEmpty() }
+                        ?: "I'm not sure how to help with that."
+                    _uiState.update { it.copy(
+                        turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = reply),
+                        lastReply = reply
+                    ) }
+                }
+                result.isFailure -> {
+                    val error = result.exceptionOrNull()?.message ?: "Unknown error"
+                    _uiState.update { it.copy(
+                        turnState = VoiceRpcTurnState.Completed(transcript = prompt, reply = "Sorry, I couldn't process that: $error"),
+                        lastReply = "Sorry, I couldn't process that: $error"
+                    ) }
+                }
+            }
+        }
     }
 }
