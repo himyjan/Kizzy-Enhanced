@@ -99,9 +99,17 @@ class AppDetectionRpcService : Service() {
         instanceStates.computeIfAbsent(instanceId) { InstanceDetectionState() }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!explicitStop) {
+        // Guard against both the in-memory flag and the durable manual-stop preference.
+        // A plain stopService (e.g. from another RPC type's stop path) can leave explicitStop
+        // false while the user deliberately turned App Detection off; the durable guard keeps
+        // onTaskRemoved from scheduling a recovery that resurrects the stopped presence.
+        val userStoppedAllRpc = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false] ||
+            Prefs[Prefs.RPC_LOGOUT_SUPPRESSED, false]
+        if (!explicitStop && !userStoppedAllRpc) {
             // Schedule WorkManager recovery when swiped from Recents without an explicit stop.
             WorkManagerHelper.scheduleRpcRecovery(this)
+        } else {
+            WorkManagerHelper.cancelRpcRecovery(this)
         }
         super.onTaskRemoved(rootIntent)
     }
@@ -662,6 +670,11 @@ class AppDetectionRpcService : Service() {
     }
 
     override fun onDestroy() {
+        // Cancel pending recovery when this is an explicit/manual stop so an async
+        // onTaskRemoved cannot rebuild the presence the user just turned off.
+        if (explicitStop || Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+            WorkManagerHelper.cancelRpcRecovery(this)
+        }
         pollJob?.cancel()
         pollJob = null
         serviceScope.cancel()
