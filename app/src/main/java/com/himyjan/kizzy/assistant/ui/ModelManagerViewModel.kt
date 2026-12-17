@@ -92,6 +92,7 @@ class ModelManagerViewModel @Inject constructor(
     private data class Controls(
         val isSheetOpen: Boolean = false,
         val pendingUninstall: GemmaModelSpec? = null,
+        val pendingInstall: GemmaModelSpec? = null,
         val isSwitchingEngine: Boolean = false,
         val bannerMessage: String? = null,
         val isVoiceRunning: Boolean = false,
@@ -102,13 +103,24 @@ class ModelManagerViewModel @Inject constructor(
     /** Single source of truth combining controls, repository state, and WorkManager progress. */
     val uiState: StateFlow<ModelManagerUiState> = combine(
         combine(controls, repository.activeModelId, repository.catalogVersion) { c, a, v -> Triple(c, a, v) },
-        workManager.getWorkInfosForUniqueWorkFlow(ModelDownloadWorker.UNIQUE_WORK_NAME),
+        kotlinx.coroutines.flow.combine(
+            repository.getAvailableSpecs().map { s ->
+                workManager.getWorkInfosForUniqueWorkFlow("${ModelDownloadWorker.UNIQUE_WORK_NAME}_${s.id}")
+            } + listOf(workManager.getWorkInfosForUniqueWorkFlow(ModelDownloadWorker.UNIQUE_WORK_NAME))
+        ) { arrays -> arrays.flatMap { it.toList() } },
         mlKitAvailableFlow,
     ) { (ctrl, activeId, _), workInfos, mlKitReady ->
-        val activeWork = workInfos.firstOrNull { !it.state.isFinished } ?: workInfos.firstOrNull()
         val eligibility = checkLocalAiEligibility(appContext)
         val items = repository.getAvailableSpecs().map { spec ->
-            buildItemState(spec, activeId, activeWork)
+            val matchingWorks = workInfos.filter { info ->
+                val fName = info.progress.getString(ModelDownloadWorker.KEY_FILE_NAME)
+                    ?: info.outputData.getString(ModelDownloadWorker.KEY_FILE_NAME)
+                val mId = info.progress.getString(ModelDownloadWorker.KEY_MODEL_ID)
+                    ?: info.outputData.getString(ModelDownloadWorker.KEY_MODEL_ID)
+                fName == spec.fileName || mId == spec.id
+            }
+            val modelWork = matchingWorks.firstOrNull { !it.state.isFinished } ?: matchingWorks.firstOrNull()
+            buildItemState(spec, activeId, modelWork)
         }
 
         ModelManagerUiState(
@@ -163,47 +175,58 @@ class ModelManagerViewModel @Inject constructor(
      * never start a multi-GB download.
      */
     fun installOrResumeModel(spec: GemmaModelSpec, requireUnmetered: Boolean = false) {
-        val eligibility = checkLocalAiEligibility(appContext)
-        if (!eligibility.isSupported) {
-            controls.update {
-                it.copy(
-                    bannerMessage = eligibility.disableReason ?: "Device does not meet requirements.",
-                )
+        viewModelScope.launch(Dispatchers.IO) {
+            val eligibility = checkLocalAiEligibility(appContext)
+            if (!eligibility.isSupported) {
+                controls.update {
+                    it.copy(
+                        bannerMessage = eligibility.disableReason ?: "Device does not meet requirements.",
+                    )
+                }
+                return@launch
             }
-            return
-        }
-        if (repository.modelFileFor(spec).exists() && repository.modelFileFor(spec).length() > 0L) {
-            runAutoSetupNow()
-            return
-        }
-        // Per-model storage check: E4B (~3.49 GB) needs more headroom than the generic
-        // 3.5 GB eligibility gate. Reserve the remaining bytes after any existing .part.
-        val partBytes = if (repository.partFileFor(spec).exists()) repository.partFileFor(spec).length() else 0L
-        val remainingNeeded = (spec.expectedBytes - partBytes).coerceAtLeast(0L)
-        if (queryAvailableStorageBytes() < remainingNeeded) {
-            controls.update {
-                it.copy(
-                    bannerMessage = "Not enough free storage for ${spec.displayName}: " +
-                        "need ~${remainingNeeded / (1024 * 1024)} MB more.",
-                )
+            val modelFile = repository.modelFileFor(spec)
+            if (modelFile.exists() && modelFile.length() > 0L) {
+                controls.update { it.copy(pendingInstall = null) }
+                runAutoSetupNow()
+                return@launch
             }
-            return
+            // Per-model storage check: E4B (~3.49 GB) needs more headroom than the generic
+            // 3.5 GB eligibility gate. Reserve the remaining bytes after any existing .part.
+            val partFile = repository.partFileFor(spec)
+            val partBytes = if (partFile.exists()) partFile.length() else 0L
+            val remainingNeeded = (spec.expectedBytes - partBytes).coerceAtLeast(0L)
+            if (queryAvailableStorageBytes() < remainingNeeded) {
+                controls.update {
+                    it.copy(
+                        bannerMessage = "Not enough free storage for ${spec.displayName}: " +
+                            "need ~${remainingNeeded / (1024 * 1024)} MB more.",
+                    )
+                }
+                return@launch
+            }
+            // Mark pending install immediately so the UI shows DOWNLOADING without
+            // waiting for WorkManager state propagation (~0.5s gap that caused flicker).
+            controls.update { it.copy(bannerMessage = null, pendingInstall = spec) }
+            workManager.enqueueGemmaModelDownload(
+                url = spec.downloadUrl,
+                fileName = spec.fileName,
+                modelId = spec.id,
+                expectedBytes = spec.expectedBytes,
+                expectedSha256 = spec.expectedSha256.takeIf { it.isNotBlank() },
+                requireUnmetered = requireUnmetered,
+            )
         }
-        controls.update { it.copy(bannerMessage = null) }
-        workManager.enqueueGemmaModelDownload(
-            url = spec.downloadUrl,
-            fileName = spec.fileName,
-            expectedBytes = spec.expectedBytes,
-            expectedSha256 = spec.expectedSha256.takeIf { it.isNotBlank() },
-            requireUnmetered = requireUnmetered,
-        )
     }
 
     /** Cancels unique download work; `.part` is preserved for HTTP Range resume. */
     fun pauseModelDownload() {
         workManager.cancelUniqueWork(ModelDownloadWorker.UNIQUE_WORK_NAME)
+        repository.getAvailableSpecs().forEach { s ->
+            workManager.cancelUniqueWork("${ModelDownloadWorker.UNIQUE_WORK_NAME}_${s.id}")
+        }
         repository.notifyDiskChanged()
-        controls.update { it.copy(bannerMessage = "Download paused. Partial data is preserved.") }
+        controls.update { it.copy(bannerMessage = "Download paused. Partial data is preserved.", pendingInstall = null) }
     }
 
     /** Shows a transient message via the Snackbar-driven banner. */
@@ -277,6 +300,7 @@ class ModelManagerViewModel @Inject constructor(
         val target = controls.value.pendingUninstall ?: return
         viewModelScope.launch {
             workManager.cancelUniqueWork(ModelDownloadWorker.UNIQUE_WORK_NAME)
+            workManager.cancelUniqueWork("${ModelDownloadWorker.UNIQUE_WORK_NAME}_${target.id}")
             repository.deleteModelFiles(target)
             controls.update { it.copy(pendingUninstall = null) }
         }
@@ -344,16 +368,34 @@ class ModelManagerViewModel @Inject constructor(
         val partFile = repository.partFileFor(spec)
         val isInstalled = finalFile.exists() && finalFile.length() > 0L
 
+        // Record installed version when work succeeds and file is on disk.
         if (workInfo?.state == WorkInfo.State.SUCCEEDED && isInstalled &&
             repository.installedVersionFor(spec.id) != spec.versionTag
         ) {
             repository.recordInstalledVersion(spec.id, spec.versionTag)
+            // Clear pending install so UI reflects INSTALLED instead of stuck DOWNLOADING.
+            if (controls.value.pendingInstall?.id == spec.id) {
+                controls.update { it.copy(pendingInstall = null) }
+            }
         }
 
         val installedVersion = repository.installedVersionFor(spec.id)
         val hasUpdate = isInstalled && installedVersion != null && installedVersion != spec.versionTag
 
         return when {
+            // Pending install takes priority for immediate UI feedback before WorkManager
+            // state propagates (~0.5s gap that caused Install button flicker).
+            // Only applies when not installed and work hasn't already failed.
+            controls.value.pendingInstall?.id == spec.id && !isInstalled &&
+                workInfo?.state != WorkInfo.State.FAILED ->
+                ModelItemUiState(
+                    spec = spec,
+                    status = ModelInstallStatus.DOWNLOADING,
+                    isActive = false,
+                    downloadedBytes = if (partFile.exists()) partFile.length() else 0L,
+                    totalBytes = spec.expectedBytes,
+                )
+
             workInfo?.state == WorkInfo.State.RUNNING || workInfo?.state == WorkInfo.State.ENQUEUED ->
                 ModelItemUiState(
                     spec = spec,
@@ -376,15 +418,21 @@ class ModelManagerViewModel @Inject constructor(
                 totalBytes = finalFile.length(),
             )
 
-            workInfo?.state == WorkInfo.State.FAILED -> ModelItemUiState(
-                spec = spec,
-                status = ModelInstallStatus.ERROR,
-                isActive = false,
-                downloadedBytes = if (partFile.exists()) partFile.length() else 0L,
-                totalBytes = spec.expectedBytes,
-                errorMessage = workInfo.outputData.getString(ModelDownloadWorker.KEY_ERROR_MESSAGE)
-                    ?: "Download failed",
-            )
+            workInfo?.state == WorkInfo.State.FAILED -> {
+                // Clear pending install so UI shows ERROR instead of stuck DOWNLOADING.
+                if (controls.value.pendingInstall?.id == spec.id) {
+                    controls.update { it.copy(pendingInstall = null) }
+                }
+                ModelItemUiState(
+                    spec = spec,
+                    status = ModelInstallStatus.ERROR,
+                    isActive = false,
+                    downloadedBytes = if (partFile.exists()) partFile.length() else 0L,
+                    totalBytes = spec.expectedBytes,
+                    errorMessage = workInfo.outputData.getString(ModelDownloadWorker.KEY_ERROR_MESSAGE)
+                        ?: "Download failed",
+                )
+            }
 
             partFile.exists() && partFile.length() > 0L -> ModelItemUiState(
                 spec = spec,

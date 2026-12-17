@@ -232,7 +232,7 @@ class OkHttpResumableDownloader(
     }
 
     companion object {
-        const val DEFAULT_MAX_PARALLEL_CHUNKS = 4
+        const val DEFAULT_MAX_PARALLEL_CHUNKS = 6
         const val DEFAULT_MIN_PARALLEL_BYTES = 16L * 1024L * 1024L
         const val DEFAULT_MAX_TRANSIENT_RETRIES = 3
         const val INITIAL_RETRY_DELAY_MS = 500L

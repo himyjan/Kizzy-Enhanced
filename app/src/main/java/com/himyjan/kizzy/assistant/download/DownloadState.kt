@@ -26,7 +26,7 @@ sealed interface DownloadState {
      *
      * @param downloadedBytes cumulative bytes written so far (including pre-existing `.part` bytes)
      * @param totalBytes expected total size, or -1L when the server did not report `Content-Length`
-     * @param fraction convenience value in `0f..1f` suitable for [androidx.compose.material3.LinearProgressIndicator]
+     * @param fraction convenience value in `0f..1f` suitable for [androidx.compose.material3.LinearWavyProgressIndicator]
      */
     data class Progress(
         val downloadedBytes: Long,
