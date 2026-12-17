@@ -62,6 +62,9 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 Dispatchers.IO
     )
 
+    /**
+     * Supplies the Hilt-backed WorkManager [Configuration] with [HiltWorkerFactory].
+     */
     @OptIn(ExperimentalEventsApi::class)
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
