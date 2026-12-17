@@ -1,7 +1,7 @@
 name: Build Release Apk
 
 on:
-  # Allow manual workflow dispatch with optional English release notes input.
+  # Allow manual workflow dispatch with optional English release notes.
   workflow_dispatch:
     inputs:
       notes_en:
@@ -10,7 +10,7 @@ on:
         default: ""
 
 permissions:
-  # Required to create/delete GitHub Releases and tags, and upload release assets.
+  # Needed to create/delete GitHub Releases and tags, and upload release assets.
   contents: write
 
 concurrency:
@@ -22,7 +22,7 @@ jobs:
   build:
     name: Build Signed Release Artifacts
     runs-on: ubuntu-latest
-    # Expose signing credentials to every step in the job (including Gradle builds, R8 analysis, and apksigner/jarsigner/bundletool).
+    # Expose signing secrets to steps in this job; never echo them to logs.
     env:
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -31,14 +31,14 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          # Full history and tags are needed so version sequence checks and changelog scripts see all tags.
+          # Full history and tags ensure accurate changelog generation and sequence checks.
           fetch-depth: 0
           fetch-tags: true
 
       - name: Setup JDK 28
         uses: actions/setup-java@v6
         with:
-          # Pin to a stable JDK release in production if 28-ea causes upstream runner/tool issues.
+          # Pin to a stable JDK tag in production if 28-ea causes upstream issues.
           java-version: "28-ea"
           distribution: "temurin"
           cache: gradle
@@ -52,8 +52,7 @@ jobs:
           "$SDKMANAGER" --update
           "$SDKMANAGER" "platforms;android-38" || "$SDKMANAGER" "platforms;android-38.0-beta1"
 
-          # AGP resolves platforms;android-38.0, whereas preview sdkmanager packages may land under android-38.0-beta1.
-          # Normalize directory and metadata files only when the beta preview folder is used.
+          # Normalize preview SDK folder naming if AGP expects platforms;android-38.0.
           SDK_PLATFORMS="$SDK_ROOT/platforms"
           if [ -d "$SDK_PLATFORMS/android-38.0-beta1" ] && [ ! -d "$SDK_PLATFORMS/android-38.0" ]; then
             mv "$SDK_PLATFORMS/android-38.0-beta1" "$SDK_PLATFORMS/android-38.0"
@@ -70,7 +69,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
       - name: Setup Ruby and Fastlane for IzzyOnDroid
-        # Never reference `secrets` in `if:`; restrict publishing steps to the repository owner.
+        # Never reference `secrets` in `if:`; gate on repository owner instead.
         if: github.repository_owner == 'himyjan'
         uses: ruby/setup-ruby@v1
         with:
@@ -84,7 +83,6 @@ jobs:
           IZZY_REPO_URL: ${{ secrets.IZZY_REPO_URL }}
         run: |
           set -euo pipefail
-          # Exit cleanly when optional IzzyOnDroid publishing secrets are not configured.
           if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
             echo "Skipping Fastlane install: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
             exit 0
@@ -105,12 +103,11 @@ jobs:
             exit 1
           fi
 
-          # Strip whitespace/newlines before base64 decoding and store outside the workspace in $RUNNER_TEMP.
+          # Write decoded keystore outside the workspace in $RUNNER_TEMP with restricted permissions.
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           printf "%s" "$KEYSTORE_B64" | tr -d "[:space:]" | base64 -d > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
 
-          # Persist KEYSTORE_FILE and normalized signing variables for all subsequent steps.
           {
             echo "KEYSTORE_FILE=$KEYSTORE_PATH"
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
@@ -127,10 +124,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Use UTC YYYYMMDD so versionCode stays deterministic and well inside a signed 32-bit Int.
           DATE_PREFIX=$(date -u +%Y%m%d)
 
-          # Query up to 200 recent releases so busy release days never miss an earlier sequence number.
           RELEASE_SEQS=$(gh release list --limit 200 --json tagName -q ".[].tagName" 2>/dev/null \
             | grep -E "^enhanced-${DATE_PREFIX}[0-9]{2}$" \
             | sed -E "s/^enhanced-${DATE_PREFIX}([0-9]{2})$/\1/" || true)
@@ -143,7 +138,7 @@ jobs:
             | sort -n \
             | tail -n 1 || true)
 
-          # Force base-10 arithmetic (10#...) so leading zeros like "08" or "09" never trigger octal errors.
+          # Force base-10 arithmetic (10#...) so leading zeros like "08" or "09" don't fail as octal.
           NEXT_NUM=$((10#${LAST_SEQ:-0} + 1))
           if [ "$NEXT_NUM" -gt 99 ]; then
             echo "Exceeded 99 builds for UTC date ${DATE_PREFIX}" >&2
@@ -161,20 +156,19 @@ jobs:
             echo "TAG_NAME=${TAG_NAME}"
           } >> "$GITHUB_ENV"
 
-          # Update version metadata in-place during the runner build without committing back to git.
           sed -i "s/version-name = \".*\"/version-name = \"${VERSION_NAME}\"/" gradle/libs.versions.toml
           sed -i "s/version-code = \".*\"/version-code = \"${VERSION_CODE}\"/" gradle/libs.versions.toml
 
           echo "Computed VERSION_CODE=${VERSION_CODE}, VERSION_NAME=${VERSION_NAME}, TAG_NAME=${TAG_NAME}"
 
-      - name: Install system tools and HDiffPatch
+      - name: Install system tools, 7zip, and HDiffPatch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          sudo apt-get update && sudo apt-get install -y imagemagick curl unzip make g++ zlib1g-dev jq
+          # Install p7zip-full (`7z`) for creating max-compressed (.7z) full-update ABI archives.
+          sudo apt-get update && sudo apt-get install -y imagemagick curl unzip p7zip-full make g++ zlib1g-dev jq
 
-          # Authenticate API calls with GITHUB_TOKEN to reduce shared-runner rate-limit failures.
           HDIFF_JSON=$(curl -fsSL \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
@@ -214,7 +208,6 @@ jobs:
             fi
           fi
 
-          # Compile hdiffz from source only when no prebuilt Linux x86_64 binary is found.
           if [ "$INSTALLED_HDIFF" -eq 0 ]; then
             git clone --depth 1 https://github.com/sisong/HDiffPatch.git "$RUNNER_TEMP/HDiffPatch"
             make -C "$RUNNER_TEMP/HDiffPatch" -j"$(nproc)" hdiffz
@@ -227,7 +220,6 @@ jobs:
           SRC="kizzy-fork-icon.png"
           [ -f "$SRC" ] || { echo "Missing source icon: $SRC" >&2; exit 1; }
 
-          # Generate standard launcher icons plus adaptive foreground/background/monochrome densities.
           convert "$SRC" -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert "$SRC" -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
           convert "$SRC" -resize 96x96   app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -252,12 +244,10 @@ jobs:
           convert "$SRC" -resize 324x324 -colorspace gray app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png
           convert "$SRC" -resize 432x432 -colorspace gray app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
 
-      - name: Build GitHub Release APKs (sensitive permissions retained)
-        # Ensure `enableAbiSplits` in app/build.gradle(.kts) enables splits for arm64-v8a/armeabi-v7a/x86_64/x86 + universal.
+      - name: Build GitHub Release APKs
         run: ./gradlew --no-daemon --max-workers=2 clean :app:assembleGithubRelease -PenableAbiSplits=true
 
-      - name: Build Play Release App Bundle (no sensitive permissions)
-        # Keep ABI splits disabled on the AAB so Google Play / bundletool generates per-device split APKs.
+      - name: Build Play Release App Bundle
         run: ./gradlew --no-daemon --max-workers=2 :app:bundlePlayRelease -PenableAbiSplits=false
 
       - name: Analyze R8 Configuration
@@ -293,11 +283,7 @@ jobs:
           BUNDLETOOL_OUT="$RUNNER_TEMP/bundletool-out"
           mkdir -p "$STAGED_APK_DIR" "$STAGED_AAB_DIR" "$BUNDLETOOL_OUT"
 
-          echo "=== Raw APKs in $RAW_APK_DIR ==="
-          find "$RAW_APK_DIR" -maxdepth 2 -name "*.apk" -type f -ls
-
           APK_COUNT=0
-          # Stage every generated APK (including all ABI splits + universal) and sign with apksigner.
           while IFS= read -r -d '' APK; do
             APK_COUNT=$((APK_COUNT + 1))
             BASE_NAME=$(basename "$APK" .apk)
@@ -314,7 +300,7 @@ jobs:
             DEST_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
             cp "$APK" "$DEST_APK"
 
-            # Disable v4 signing so no extra .idsig sidecar files are produced in release staging.
+            # Keep v1-v3 APK signing without v4 .idsig sidecar files.
             "$APKSIGNER" sign \
               --v4-signing-enabled false \
               --ks "$KEYSTORE_FILE" \
@@ -330,11 +316,7 @@ jobs:
             echo "ERROR: No APKs were generated in $RAW_APK_DIR" >&2
             exit 1
           fi
-          if [ "$APK_COUNT" -le 1 ]; then
-            echo "WARNING: Only $APK_COUNT APK was generated in $RAW_APK_DIR. Check how -PenableAbiSplits=true is handled in app/build.gradle(.kts)." >&2
-          fi
 
-          # Sign Play AAB with jarsigner, validate APK generation via bundletool, and fail fast if missing.
           RAW_AAB=$(find "$RAW_AAB_DIR" -maxdepth 2 -name "*.aab" -type f | head -n 1 || true)
           if [ -z "$RAW_AAB" ]; then
             echo "ERROR: Play AAB not found under $RAW_AAB_DIR" >&2
@@ -359,19 +341,46 @@ jobs:
             --mode=default \
             --overwrite
 
-          # Inspect merged Play manifest so targetSdk and stripped battery permissions are logged in CI.
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB_OUT" | head -n 40 || true
-
           {
+            echo "APKSIGNER=$APKSIGNER"
             echo "STAGED_APK_DIR=$STAGED_APK_DIR"
             echo "STAGED_AAB_DIR=$STAGED_AAB_DIR"
             echo "PLAY_AAB_FILE=$AAB_OUT"
           } >> "$GITHUB_ENV"
 
-          echo "=== Staged & Signed GitHub APKs ==="
-          ls -lh "$STAGED_APK_DIR"
-          echo "=== Staged & Signed Play AAB ==="
-          ls -lh "$STAGED_AAB_DIR"
+      - name: Build Max-Compressed (.7z) Full APK Archives for All ABIs
+        id: max_compress
+        run: |
+          set -euo pipefail
+          VER="${VERSION_CODE}"
+          MAX_DIR="$RUNNER_TEMP/max-compressed"
+          VERIFY_DIR="$RUNNER_TEMP/max-verify"
+          mkdir -p "$MAX_DIR"
+          : > "$MAX_DIR/manifest.tsv"
+
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
+            SRC_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+            [ -f "$SRC_APK" ] || continue
+
+            ARCHIVE_NAME="KizzyEnhanced-${VER}-${ABI}-max.7z"
+            ARCHIVE_PATH="$MAX_DIR/$ARCHIVE_NAME"
+
+            # Maximum LZMA2 compression (-mx=9, solid mode on) wrapping the signed ABI APK.
+            7z a -t7z -m0=LZMA2 -mx=9 -ms=on "$ARCHIVE_PATH" "$SRC_APK"
+
+            # Round-trip test extraction and verify the extracted APK signature stays valid.
+            rm -rf "$VERIFY_DIR"
+            mkdir -p "$VERIFY_DIR"
+            7z x -y -o"$VERIFY_DIR" "$ARCHIVE_PATH" >/dev/null
+            "$APKSIGNER" verify "$VERIFY_DIR/$(basename "$SRC_APK")"
+
+            Z7_SIZE=$(stat -c%s "$ARCHIVE_PATH")
+            Z7_SHA256=$(sha256sum "$ARCHIVE_PATH" | awk '{print $1}')
+            printf '%s\t%s\t%s\t%s\t%s\n' "$ABI" "$ARCHIVE_NAME" "$ARCHIVE_PATH" "$Z7_SIZE" "$Z7_SHA256" >> "$MAX_DIR/manifest.tsv"
+          done
+
+          echo "MAX_ARCHIVE_DIR=$MAX_DIR" >> "$GITHUB_ENV"
+          ls -lh "$MAX_DIR"/*.7z 2>/dev/null || true
 
       - name: Download Prior Release APKs for Delta Generation
         id: fetch_prior_releases
@@ -394,11 +403,8 @@ jobs:
               OLD_VER="${OLD_TAG#enhanced-}"
               OLD_ABI_DIR="$PREV_DIR/$OLD_VER"
               mkdir -p "$OLD_ABI_DIR"
-              echo "Downloading prior release APKs from $OLD_TAG (versionCode=$OLD_VER)..."
               gh release download "$OLD_TAG" --pattern "KizzyEnhanced-${OLD_VER}-*.apk" --dir "$OLD_ABI_DIR" || true
             done
-          else
-            echo "No previous enhanced-* release found; skipping delta generation."
           fi
 
       - name: Generate Per-Entry Delta Bundles
@@ -428,7 +434,6 @@ jobs:
               rm -rf "$WORK_DIR"
               mkdir -p "$OLD_UNPACK" "$NEW_UNPACK" "$PATCH_STAGE"
 
-              # Exclude META-INF signature entries because re-signing changes signature files.
               unzip -q "$OLD_APK" -x "META-INF/*" -d "$OLD_UNPACK"
               unzip -q "$NEW_APK" -x "META-INF/*" -d "$NEW_UNPACK"
 
@@ -471,9 +476,7 @@ jobs:
               BUNDLE_SIZE=$(stat -c%s "$BUNDLE_PATH")
               MAX_SIZE=$((NEW_APK_SIZE * 80 / 100))
 
-              # Drop entry bundles >= 80% of target APK size so users don't download near-full APKs as deltas.
               if [ "$BUNDLE_SIZE" -ge "$MAX_SIZE" ]; then
-                echo "Skipping entry bundle $BUNDLE_NAME (${BUNDLE_SIZE}B >= 80% of ${NEW_APK_SIZE}B)"
                 rm -f "$BUNDLE_PATH"
                 continue
               fi
@@ -482,8 +485,17 @@ jobs:
               TARGET_SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
               BUNDLE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${BUNDLE_NAME}"
 
-              printf '    { "fromVersionCode": %s, "toVersionCode": %s, "abi": "%s", "file": "%s", "url": "%s", "size": %s, "bundleSha256": "%s", "targetApkSha256": "%s" }\n' \
-                "$OLD_VER" "$VER" "$ABI" "$BUNDLE_NAME" "$BUNDLE_URL" "$BUNDLE_SIZE" "$BUNDLE_SHA256" "$TARGET_SHA256" >> "$ENTRY_LINES_FILE"
+              jq -nc \
+                --argjson fromVer "$OLD_VER" \
+                --argjson toVer "$VER" \
+                --arg abi "$ABI" \
+                --arg file "$BUNDLE_NAME" \
+                --arg url "$BUNDLE_URL" \
+                --argjson size "$BUNDLE_SIZE" \
+                --arg bundleSha256 "$BUNDLE_SHA256" \
+                --arg targetApkSha256 "$TARGET_SHA256" \
+                '{fromVersionCode:$fromVer,toVersionCode:$toVer,abi:$abi,file:$file,url:$url,size:$size,bundleSha256:$bundleSha256,targetApkSha256:$targetApkSha256}' \
+                >> "$ENTRY_LINES_FILE"
             done
           done
 
@@ -513,7 +525,6 @@ jobs:
               PATCH_PATH="$DELTA_DIR/$PATCH_NAME"
 
               if ! hdiffz -m-8 "$OLD_APK" "$NEW_APK" "$PATCH_PATH" >/dev/null 2>&1; then
-                echo "Warning: hdiffz failed for $PATCH_NAME; skipping delta."
                 rm -f "$PATCH_PATH"
                 continue
               fi
@@ -523,7 +534,6 @@ jobs:
               MAX_PATCH_SIZE=$((NEW_APK_SIZE * 80 / 100))
 
               if [ "$PATCH_SIZE" -ge "$MAX_PATCH_SIZE" ]; then
-                echo "Skipping delta $PATCH_NAME (${PATCH_SIZE}B >= 80% of full APK ${NEW_APK_SIZE}B)"
                 rm -f "$PATCH_PATH"
                 continue
               fi
@@ -532,57 +542,79 @@ jobs:
               TARGET_SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
               PATCH_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${PATCH_NAME}"
 
-              printf '    { "fromVersionCode": %s, "toVersionCode": %s, "abi": "%s", "file": "%s", "url": "%s", "size": %s, "patchSha256": "%s", "targetApkSha256": "%s" }\n' \
-                "$OLD_VER" "$VER" "$ABI" "$PATCH_NAME" "$PATCH_URL" "$PATCH_SIZE" "$PATCH_SHA256" "$TARGET_SHA256" >> "$DELTA_LINES_FILE"
+              jq -nc \
+                --argjson fromVer "$OLD_VER" \
+                --argjson toVer "$VER" \
+                --arg abi "$ABI" \
+                --arg file "$PATCH_NAME" \
+                --arg url "$PATCH_URL" \
+                --argjson size "$PATCH_SIZE" \
+                --arg patchSha256 "$PATCH_SHA256" \
+                --arg targetApkSha256 "$TARGET_SHA256" \
+                '{fromVersionCode:$fromVer,toVersionCode:$toVer,abi:$abi,file:$file,url:$url,size:$size,patchSha256:$patchSha256,targetApkSha256:$targetApkSha256}' \
+                >> "$DELTA_LINES_FILE"
             done
           done
 
           NOTES_RAW="${{ github.event.inputs.notes_en }}"
           [ -z "$NOTES_RAW" ] && NOTES_RAW="Automated release build ${VNAME} (${VER})."
-          # Encode release notes safely as a JSON string with jq.
-          NOTES_JSON=$(printf "%s" "$NOTES_RAW" | jq -Rs .)
 
-          {
-            echo "{"
-            echo "  \"versionCode\": ${VER},"
-            echo "  \"versionName\": \"${VNAME}\","
-            echo "  \"tag\": \"${TAG}\","
-            echo "  \"notes\": ${NOTES_JSON},"
-            echo "  \"apks\": {"
+          APKS_JSON="{}"
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
+            NEW_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
+            [ -f "$NEW_APK" ] || continue
+            NAME=$(basename "$NEW_APK")
+            SIZE=$(stat -c%s "$NEW_APK")
+            SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
+            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
 
-            FIRST_APK=1
-            for ABI in arm64-v8a armeabi-v7a x86_64 x86 universal; do
-              NEW_APK="$STAGED_APK_DIR/KizzyEnhanced-${VER}-${ABI}.apk"
-              [ -f "$NEW_APK" ] || continue
-              NAME=$(basename "$NEW_APK")
-              SIZE=$(stat -c%s "$NEW_APK")
-              SHA256=$(sha256sum "$NEW_APK" | awk '{print $1}')
-              URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
-              [ "$FIRST_APK" -eq 0 ] && echo ","
-              FIRST_APK=0
-              printf '    "%s": { "file": "%s", "url": "%s", "size": %s, "sha256": "%s" }' \
-                "$ABI" "$NAME" "$URL" "$SIZE" "$SHA256"
-            done
-            echo ""
-            echo "  },"
-            echo "  \"deltas\": ["
-
-            if [ -s "$DELTA_LINES_FILE" ]; then
-              awk 'NR > 1 { printf ",\n" } { printf "%s", $0 } END { if (NR > 0) printf "\n" }' "$DELTA_LINES_FILE"
+            MAX_ROW=$(awk -F'\t' -v a="$ABI" '$1 == a {print; exit}' "${MAX_ARCHIVE_DIR:-/nonexistent}/manifest.tsv" 2>/dev/null || true)
+            if [ -n "$MAX_ROW" ]; then
+              IFS=$'\t' read -r _ Z7_FILE Z7_PATH Z7_SIZE Z7_SHA256 <<< "$MAX_ROW"
+              Z7_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${Z7_FILE}"
+              APKS_JSON=$(printf '%s' "$APKS_JSON" | jq \
+                --arg abi "$ABI" \
+                --arg file "$NAME" \
+                --arg url "$URL" \
+                --argjson size "$SIZE" \
+                --arg sha256 "$SHA256" \
+                --arg z7File "$Z7_FILE" \
+                --arg z7Url "$Z7_URL" \
+                --argjson z7Size "$Z7_SIZE" \
+                --arg z7Sha256 "$Z7_SHA256" \
+                '. + {($abi): {file:$file,url:$url,size:$size,sha256:$sha256,maxArchive:{file:$z7File,url:$z7Url,size:$z7Size,sha256:$z7Sha256}}}')
+            else
+              APKS_JSON=$(printf '%s' "$APKS_JSON" | jq \
+                --arg abi "$ABI" \
+                --arg file "$NAME" \
+                --arg url "$URL" \
+                --argjson size "$SIZE" \
+                --arg sha256 "$SHA256" \
+                '. + {($abi): {file:$file,url:$url,size:$size,sha256:$sha256}}')
             fi
+          done
 
-            echo "  ],"
-            echo "  \"entryDeltas\": ["
+          DELTAS_JSON="[]"
+          if [ -s "$DELTA_LINES_FILE" ]; then
+            DELTAS_JSON=$(jq -s '.' "$DELTA_LINES_FILE")
+          fi
 
-            if [ -s "$ENTRY_LINES_FILE" ]; then
-              awk 'NR > 1 { printf ",\n" } { printf "%s", $0 } END { if (NR > 0) printf "\n" }' "$ENTRY_LINES_FILE"
-            fi
+          ENTRY_DELTAS_JSON="[]"
+          if [ -s "$ENTRY_LINES_FILE" ]; then
+            ENTRY_DELTAS_JSON=$(jq -s '.' "$ENTRY_LINES_FILE")
+          fi
 
-            echo "  ]"
-            echo "}"
-          } > release.json
+          jq -n \
+            --argjson versionCode "$VER" \
+            --arg versionName "$VNAME" \
+            --arg tag "$TAG" \
+            --arg notes "$NOTES_RAW" \
+            --argjson apks "$APKS_JSON" \
+            --argjson deltas "$DELTAS_JSON" \
+            --argjson entryDeltas "$ENTRY_DELTAS_JSON" \
+            '{versionCode:$versionCode,versionName:$versionName,tag:$tag,notes:$notes,apks:$apks,deltas:$deltas,entryDeltas:$entryDeltas}' \
+            > release.json
 
-          jq empty release.json
           cat release.json
 
       - name: Generate Performance Reports
@@ -590,7 +622,6 @@ jobs:
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/build/reports"
           find app/build/outputs/mapping/githubRelease app/build/outputs/mapping/playRelease -name "mapping.txt" -o -name "usage.txt" 2>/dev/null | while read -r f; do
-            echo "R8 Report: $f"
             cp "$f" "$GITHUB_WORKSPACE/build/reports/r8-$(basename "$f")" 2>/dev/null || true
           done
           ./gradlew :app:problemsGithubRelease :app:problemsPlayRelease --no-daemon 2>/dev/null || true
@@ -608,7 +639,6 @@ jobs:
             chmod +x .github/scripts/generate-changelog.sh
             .github/scripts/generate-changelog.sh
           fi
-          # Ensure changelog.md exists so downstream notes assembly and artifact upload never fail.
           if [ ! -f "changelog.md" ]; then
             printf "## Changelog\n\nRelease %s (%s).\n" "${VERSION_NAME}" "${VERSION_CODE}" > changelog.md
           fi
@@ -626,18 +656,28 @@ jobs:
             echo "| :--- | :--- | :--- | :--- |"
             for FILE in \
               "$STAGED_APK_DIR/KizzyEnhanced-${VER}-arm64-v8a.apk" \
+              "${MAX_ARCHIVE_DIR:-/nonexistent}/KizzyEnhanced-${VER}-arm64-v8a-max.7z" \
               "$STAGED_APK_DIR/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
+              "${MAX_ARCHIVE_DIR:-/nonexistent}/KizzyEnhanced-${VER}-armeabi-v7a-max.7z" \
               "$STAGED_APK_DIR/KizzyEnhanced-${VER}-x86_64.apk" \
+              "${MAX_ARCHIVE_DIR:-/nonexistent}/KizzyEnhanced-${VER}-x86_64-max.7z" \
               "$STAGED_APK_DIR/KizzyEnhanced-${VER}-x86.apk" \
+              "${MAX_ARCHIVE_DIR:-/nonexistent}/KizzyEnhanced-${VER}-x86-max.7z" \
               "$STAGED_APK_DIR/KizzyEnhanced-${VER}-universal.apk" \
+              "${MAX_ARCHIVE_DIR:-/nonexistent}/KizzyEnhanced-${VER}-universal-max.7z" \
               "$PLAY_AAB_FILE"
             do
-              [ -f "$FILE" ] || continue
+              [ -n "$FILE" ] && [ -f "$FILE" ] || continue
               NAME=$(basename "$FILE")
               URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
               SIZE=$(du -h "$FILE" | cut -f1)
               HASH=$(sha256sum "$FILE" | cut -d" " -f1)
               case "$NAME" in
+                *arm64-v8a-max.7z*) ARCH="ARM64 Max-Compressed .7z (Full update)" ;;
+                *armeabi-v7a-max.7z*) ARCH="ARMv7 Max-Compressed .7z (Full update)" ;;
+                *x86_64-max.7z*) ARCH="x86_64 Max-Compressed .7z (Full update)" ;;
+                *x86-max.7z*) ARCH="x86 Max-Compressed .7z (Full update)" ;;
+                *universal-max.7z*) ARCH="Universal Max-Compressed .7z (Full update)" ;;
                 *arm64-v8a*) ARCH="ARM64 (Recommended for modern phones)" ;;
                 *armeabi-v7a*) ARCH="ARMv7 (32-bit ARM devices)" ;;
                 *x86_64*) ARCH="x86_64 (64-bit emulators & Chromebooks)" ;;
@@ -650,34 +690,8 @@ jobs:
             done
           } > download-table.md
 
-          {
-            printf '## Download All APKs\n\n'
-            printf 'Download every architecture at once:\n\n'
-            for FILE in \
-              "$STAGED_APK_DIR/KizzyEnhanced-${VER}-arm64-v8a.apk" \
-              "$STAGED_APK_DIR/KizzyEnhanced-${VER}-armeabi-v7a.apk" \
-              "$STAGED_APK_DIR/KizzyEnhanced-${VER}-x86_64.apk" \
-              "$STAGED_APK_DIR/KizzyEnhanced-${VER}-x86.apk" \
-              "$STAGED_APK_DIR/KizzyEnhanced-${VER}-universal.apk"
-            do
-              [ -f "$FILE" ] || continue
-              NAME=$(basename "$FILE")
-              case "$NAME" in
-                *arm64-v8a*) ARCH="ARM64 (Recommended for modern phones)" ;;
-                *armeabi-v7a*) ARCH="ARMv7 (32-bit ARM devices)" ;;
-                *x86_64*) ARCH="x86_64 (64-bit emulators & Chromebooks)" ;;
-                *x86*) ARCH="x86 (32-bit emulators)" ;;
-                *universal*) ARCH="Universal (Standalone, all architectures)" ;;
-              esac
-              printf '%s\n' "- **${NAME}** (${ARCH}): https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
-            done
-            printf '\n'
-          } > download-all.md
-
           NOTES="${{ github.event.inputs.notes_en }}"
-          if [ -z "$NOTES" ]; then
-            NOTES="Automated release build ${VNAME} (${VER})."
-          fi
+          [ -z "$NOTES" ] && NOTES="Automated release build ${VNAME} (${VER})."
 
           {
             printf '## Kizzy Enhanced %s (%s)\n\n' "$VNAME" "$VER"
@@ -685,42 +699,17 @@ jobs:
             printf '%s\n\n' '---'
             printf '## Downloads\n\n'
             cat download-table.md
-            printf '\n'
-            cat download-all.md
-            printf '%s\n\n' '---'
-            printf '## R8 Configuration Analysis Report\n\n'
-            printf 'R8 mapping, usage, and configuration analyzer artifacts are attached to the workflow run artifacts for crash symbolication and build diagnostics.\n\n'
-            printf '%s\n\n' '---'
-            cat changelog.md
             printf '\n%s\n\n' '---'
-            printf '## Release Summary\n\n'
-            printf '| Field | Value |\n'
-            printf '| :--- | :--- |\n'
-            printf '| Play Package | `com.himyjan.kizzy.play` |\n'
-            printf '| Version | `%s` |\n' "$VNAME"
-            printf '| Version Code | `%s` |\n' "$VER"
-            printf '| Base Project | Kizzy by dead8309 |\n'
-            printf '| Base Commit | `5e494d94a2c05e4d56b75ac80aae51dba4436905` |\n'
-            printf '| Full Feature List | [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) |\n'
-            printf '| Compare to Base | [himyjan/Kizzy-Enhanced -> master](https://github.com/himyjan/Kizzy-Enhanced/compare/ac7338da99ba2f4b95fa588d9b1cfd0ecfc4b919...master) |\n\n'
-            printf '%s\n\n' '---'
-            printf '## Installation\n\n'
-            printf '1. Download [**KizzyEnhanced-%s-arm64-v8a.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-arm64-v8a.apk) (or [**KizzyEnhanced-%s-universal.apk**](https://github.com/%s/releases/download/%s/KizzyEnhanced-%s-universal.apk) if you are unsure of your device'\''s CPU).\n' \
-              "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER" \
-              "$VER" "${GITHUB_REPOSITORY}" "$TAG" "$VER"
-            printf '2. Open the APK file on your Android device.\n'
-            printf '3. If prompted, allow "Install from unknown sources".\n'
-            printf '4. If upgrading from an older build signed with a different key, uninstall the previous version first (export your RPC configs beforehand).\n\n'
-            printf '%s\n\n' '---'
-            printf '## Full Feature History\n\n'
-            printf 'See [docs/RELEASE_FEATURES.md](docs/RELEASE_FEATURES.md) for the complete list of features, bug fixes, and dependency changes.\n\n'
+            cat changelog.md
           } > release-notes.md
 
-      - name: Upload Standalone Release APKs
+      - name: Upload Standalone Release APKs and Max Archives
         uses: actions/upload-artifact@v7
         with:
           name: apks-release
-          path: ${{ env.STAGED_APK_DIR }}/KizzyEnhanced-${{ env.VERSION_CODE }}-*.apk
+          path: |
+            ${{ env.STAGED_APK_DIR }}/KizzyEnhanced-${{ env.VERSION_CODE }}-*.apk
+            ${{ env.MAX_ARCHIVE_DIR }}/*.7z
 
       - name: Upload App Bundle
         uses: actions/upload-artifact@v7
@@ -755,8 +744,10 @@ jobs:
           STAGE_DIR="$RUNNER_TEMP/gh-release-assets"
           mkdir -p "$STAGE_DIR"
 
-          # Stage all signed ABI/universal APKs, Play AAB, release.json, and accepted delta artifacts.
           cp "$STAGED_APK_DIR"/KizzyEnhanced-"${VERSION_CODE}"-*.apk "$STAGE_DIR/" 2>/dev/null || true
+          if [ -d "${MAX_ARCHIVE_DIR:-}" ] && compgen -G "$MAX_ARCHIVE_DIR/*.7z" >/dev/null; then
+            cp "$MAX_ARCHIVE_DIR"/*.7z "$STAGE_DIR/"
+          fi
           [ -f "$PLAY_AAB_FILE" ] && cp "$PLAY_AAB_FILE" "$STAGE_DIR/"
           [ -f "release.json" ] && cp "release.json" "$STAGE_DIR/"
 
@@ -768,7 +759,6 @@ jobs:
             cp "$RUNNER_TEMP/entry-deltas"/*.zip "$STAGE_DIR/"
           fi
 
-          echo "=== Staged Release Assets ==="
           ls -lh "$STAGE_DIR"
 
       - name: Publish to Releases
@@ -785,21 +775,18 @@ jobs:
 
       - name: Check Play Console Upload Prerequisites
         id: check_play_upload
-        # Avoid referencing secrets directly in `if:`; evaluate presence inside the step instead.
         if: github.repository_owner == 'himyjan'
         env:
           PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
           if [ -z "${PLAY_SA_JSON:-}" ] || [ ! -f "${PLAY_AAB_FILE:-}" ]; then
-            echo "Skipping Play Console upload: PLAY_SERVICE_ACCOUNT_JSON or PLAY_AAB_FILE not ready."
             echo "should_upload=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "should_upload=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload Play App Bundle to Closed Testing
-        # Keep `status: draft` until versionCode and track countries/regions are confirmed, then switch to `completed`.
         if: github.repository_owner == 'himyjan' && steps.check_play_upload.outputs.should_upload == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
@@ -824,7 +811,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
-            echo "Skipping fdroidserver install: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
             exit 0
           fi
           pip3 install --break-system-packages fdroidserver --quiet
@@ -837,23 +823,15 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${FDROID_GIT_URL:-}" ] && [ -z "${FDROID_REPO_PATH:-}" ]; then
-            echo "Skipping F-Droid publish: FDROID_GIT_URL and FDROID_REPO_PATH not configured."
             exit 0
           fi
 
           APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
           UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
+          FDROID_APK="${APK_PATH}"
+          [ -f "$FDROID_APK" ] || FDROID_APK="$UNIVERSAL_APK"
+          [ -f "$FDROID_APK" ] || { echo "ERROR: No APK found for F-Droid" >&2; exit 1; }
 
-          if [ -f "$APK_PATH" ]; then
-            FDROID_APK="$APK_PATH"
-          elif [ -f "$UNIVERSAL_APK" ]; then
-            FDROID_APK="$UNIVERSAL_APK"
-          else
-            echo "ERROR: No staged GitHub APK found for F-Droid publishing" >&2
-            exit 1
-          fi
-
-          echo "Publishing $FDROID_APK to F-Droid repo..."
           FDROID_WORK=$(mktemp -d)
           echo "FDROID_WORK=$FDROID_WORK" >> "$GITHUB_ENV"
 
@@ -864,10 +842,7 @@ jobs:
           fi
 
           cp "$FDROID_APK" "$FDROID_WORK/repo/"
-          (
-            cd "$FDROID_WORK"
-            fdroid update --verbose
-          )
+          (cd "$FDROID_WORK" && fdroid update --verbose)
 
           if [ -n "$FDROID_GIT_URL" ]; then
             git -C "$FDROID_WORK/repo" config user.name "github-actions[bot]"
@@ -886,23 +861,15 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${IZZY_API_TOKEN:-}" ] || [ -z "${IZZY_REPO_URL:-}" ]; then
-            echo "Skipping IzzyOnDroid publish: IZZY_API_TOKEN or IZZY_REPO_URL not configured."
             exit 0
           fi
 
           APK_PATH="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-arm64-v8a.apk"
           UNIVERSAL_APK="$STAGED_APK_DIR/KizzyEnhanced-${VERSION_CODE}-universal.apk"
+          IZZY_APK="${APK_PATH}"
+          [ -f "$IZZY_APK" ] || IZZY_APK="$UNIVERSAL_APK"
+          [ -f "$IZZY_APK" ] || { echo "ERROR: No APK found for IzzyOnDroid" >&2; exit 1; }
 
-          if [ -f "$APK_PATH" ]; then
-            IZZY_APK="$APK_PATH"
-          elif [ -f "$UNIVERSAL_APK" ]; then
-            IZZY_APK="$UNIVERSAL_APK"
-          else
-            echo "ERROR: No staged GitHub APK found for IzzyOnDroid upload" >&2
-            exit 1
-          fi
-
-          echo "Uploading $IZZY_APK to IzzyOnDroid via Fastlane..."
           bundle exec fastlane android izzy_publish \
             apk_path:"$IZZY_APK" \
             api_token:"$IZZY_API_TOKEN" \
@@ -910,7 +877,6 @@ jobs:
             app_id:"$IZZY_APP_ID"
 
       - name: Rollback partial release and tag on failure
-        # Only roll back if Publish to Releases actually succeeded before a later step failed.
         if: failure() && steps.publish_release.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -918,7 +884,6 @@ jobs:
           set -euo pipefail
           TAG="${TAG_NAME:-}"
           if [ -n "$TAG" ]; then
-            echo "Rolling back release and tag ${TAG} after post-release workflow failure..."
             gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             git push origin ":refs/tags/${TAG}" 2>/dev/null || true
           fi

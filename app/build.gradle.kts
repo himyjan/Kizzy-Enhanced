@@ -12,7 +12,7 @@ plugins {
 val libsCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val enableAbiSplits = providers.gradleProperty("enableAbiSplits")
     .map { it.toBoolean() }
-    .orElse(false)
+    .orElse(true)
 
 val gamesApiUrl = providers.gradleProperty("GAMES_API_URL")
     .orElse("https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/refs/heads/master/games.json")
@@ -41,17 +41,18 @@ android {
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
 
-        splits {
-            abi {
-                // Disabled by default: AAB handles multiple architectures natively.
-                // Enable only via -PenableAbiSplits=true for GitHub split-APK distribution.
-                isEnable = enableAbiSplits.get()
-                reset()
-                include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-                isUniversalApk = true
-            }
-        }
         missingDimensionStrategy("distribution", "play")
+    }
+
+    splits {
+        abi {
+            // Disabled by default: AAB handles multiple architectures natively.
+            // Enable only via -PenableAbiSplits=true for GitHub split-APK distribution.
+            isEnable = enableAbiSplits.get()
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     flavorDimensions += "distribution"
@@ -130,7 +131,12 @@ android {
         }
     }
 
-    packaging.resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
+    }
     packaging.resources.excludes.add("/META-INF/gradle/incremental.annotation.processors")
 
     dependenciesInfo {
@@ -205,6 +211,7 @@ dependencies {
 
     // Hilt KSP processor
     ksp(libs.hilt.compiler)
+    ksp(libs.hilt.androidx.compiler)
 
     // Baseline Profiles & Macrobenchmark
     implementation(libs.profileinstaller)
