@@ -114,6 +114,12 @@ object WorkManagerHelper {
         if (Prefs[Prefs.RPC_LOGOUT_SUPPRESSED, false]) {
             return
         }
+        // Do not resurrect a presence the user explicitly turned off. Services tear down
+        // asynchronously after the stop command, so their onDestroy/onTaskRemoved would
+        // otherwise queue a recovery worker that rebuilds the "ghost" Custom RPC presence.
+        if (Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+            return
+        }
         val request = OneTimeWorkRequestBuilder<RpcRecoveryHiltWorker>().apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

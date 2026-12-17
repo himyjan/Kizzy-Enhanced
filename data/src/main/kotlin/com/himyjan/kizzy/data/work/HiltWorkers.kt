@@ -160,6 +160,16 @@ class RpcRecoveryHiltWorker @AssistedInject constructor(
         logger.d(LOG_TAG, "[$startTime] Recovery worker started")
 
         try {
+            // Never rebuild presence after the user explicitly turned RPC off. A recovery
+            // worker may already be queued from an earlier onTaskRemoved before the stop;
+            // the durable guard is the source of truth at execution time.
+            if (Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false] ||
+                Prefs[Prefs.RPC_LOGOUT_SUPPRESSED, false]
+            ) {
+                logger.d(LOG_TAG, "Recovery work skipped: RPC was explicitly stopped")
+                return@withContext Result.success()
+            }
+
             val rpcFeaturesEnabled = Prefs[Prefs.RPC_DEFAULT_BUTTON1_LABEL, ""].isNotBlank() ||
                 Prefs[Prefs.RPC_DEFAULT_BUTTON2_LABEL, ""].isNotBlank()
 
