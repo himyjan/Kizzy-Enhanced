@@ -8,6 +8,7 @@ import android.util.Log
 import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
+import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.CustomRpcService
@@ -540,6 +541,9 @@ class RpcManager @Inject constructor(
             Log.d(LogTags.RPC_MANAGER, "Ignoring $rpcType: unavailable in this flavor")
             return
         }
+        // A fresh user-initiated start means presence should be recoverable again.
+        Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED] = false
+        WorkManagerHelper.cancelRpcRecovery(appContext)
         suppressServiceDetection()
         markSwitching(instanceId)
 
@@ -608,6 +612,13 @@ class RpcManager @Inject constructor(
         applyActive(remaining)
         removePresenceConfig(instanceId)
 
+        // When the last active instance is removed, mark this as a deliberate stop so
+        // async service teardown cannot schedule a recovery worker that resurrects it.
+        if (remaining.isEmpty()) {
+            Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED] = true
+            WorkManagerHelper.cancelRpcRecovery(appContext)
+        }
+
         val serviceClass = serviceClassFor(rpcType) ?: return
         val hasSiblingOnSameService = remaining.any { id ->
             val otherType = typeFor(id)
@@ -638,6 +649,9 @@ class RpcManager @Inject constructor(
     ) {
         val resolvedType = rpcType ?: typeFor(instanceId) ?: return
         if (!resolvedType.isAvailableInFlavor()) return
+        // Any deliberate service start (user toggle, cold-start restore, login restore,
+        // transport switch) clears the manual-stop guard so recovery works going forward.
+        Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED] = false
         val instance = Prefs.getHomeRpcInstances().firstOrNull { it.id == instanceId }
 
         val intent = when (resolvedType) {
@@ -801,6 +815,13 @@ class RpcManager @Inject constructor(
         val remainingIds = currentIds - removedIds
         applyActive(remainingIds)
 
+        // No instances left means the user deliberately turned everything off. Keep the
+        // durable guard set so onDestroy/onTaskRemoved recovery cannot rebuild a ghost RPC.
+        if (remainingIds.isEmpty()) {
+            Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED] = true
+            WorkManagerHelper.cancelRpcRecovery(appContext)
+        }
+
         removedIds.forEach(::removePresenceConfig)
         for (rpcType in effectiveStops) {
             removePresenceConfig(instanceIdFor(rpcType))
@@ -847,6 +868,13 @@ class RpcManager @Inject constructor(
         Log.d(LogTags.RPC_MANAGER, "Stopping all RPC services (clearPersistedActive=$clearPersistedActive)")
         suppressServiceDetection(SERVICE_GRACE_PERIOD_MS + TRANSITION_LOCK_MS)
 
+        // Explicit teardown: cancel any queued recovery and keep the durable guard set so
+        // async onDestroy/onTaskRemoved callbacks cannot resurrect a stopped presence.
+        WorkManagerHelper.cancelRpcRecovery(appContext)
+        if (clearPersistedActive) {
+            Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED] = true
+        }
+
         listOfNotNull(
             serviceClassFor(RpcType.MediaRpc),
             serviceClassFor(RpcType.CustomRpc),
@@ -872,19 +900,22 @@ class RpcManager @Inject constructor(
 
     /**
      * Stops a backing service cleanly without racing start and stop commands on the same tick.
-     * For [MediaRpcService], dispatches [Constants.ACTION_STOP_SERVICE] when running so it can
-     * tear down cleanly, and calls `stopService` directly when it is not running.
+     *
+     * Every RPC service handles [Constants.ACTION_STOP_SERVICE] in `onStartCommand` to set its
+     * in-memory `explicitStop` flag and cancel pending recovery work. Dispatching that action
+     * (via [android.content.Context.startService] when the service is running) is what prevents
+     * a swiped-from-Recents `onTaskRemoved` from scheduling a "ghost" recovery presence.
+     * Only when the service is not running do we call `stopService` directly (a no-op that
+     * cannot deliver an action).
      */
     private fun stopServiceGracefully(serviceClass: Class<*>) {
         runCatching {
             val stopIntent = Intent(appContext, serviceClass).apply {
-                if (serviceClass == MediaRpcService::class.java) {
-                    action = Constants.ACTION_STOP_SERVICE
-                }
+                action = Constants.ACTION_STOP_SERVICE
             }
-            if (serviceClass == MediaRpcService::class.java &&
-                AppUtils.isServiceClassRunning(serviceClass.name)
-            ) {
+            if (AppUtils.isServiceClassRunning(serviceClass.name)) {
+                // Deliver the explicit stop action so the service marks explicitStop=true
+                // and cancels any queued RpcRecoveryHiltWorker before tearing down.
                 appContext.startService(stopIntent)
             } else {
                 appContext.stopService(stopIntent)

@@ -771,6 +771,12 @@ class CustomRpcService : Service(), RpcTargetHost {
     }
 
     override fun onDestroy() {
+        // If this is an explicit stop, cancel pending recovery here as well. onTaskRemoved
+        // may fire after onDestroy when the app is swiped away; without this and the durable
+        // Prefs guard, a queued RpcRecoveryHiltWorker rebuilds the stopped "ghost" presence.
+        if (explicitStop || Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+            WorkManagerHelper.cancelRpcRecovery(this)
+        }
         consoleDetectionJob?.cancel()
         consoleDetectionJob = null
         presenceRefreshJob?.cancel()
@@ -832,11 +838,20 @@ class CustomRpcService : Service(), RpcTargetHost {
     }
 
     override fun onTaskRemoved(intent: Intent?) {
-        if (!explicitStop) {
+        // Guard against both the in-memory explicit-stop flag and the durable preference.
+        // The preference survives service teardown/process death, so an intentional "turn
+        // off all RPC" can never be undone by a swiped-from-Recents recovery schedule.
+        val userStoppedAllRpc = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false] ||
+            Prefs[Prefs.RPC_LOGOUT_SUPPRESSED, false]
+        if (!explicitStop && !userStoppedAllRpc) {
             Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: app swiped from Recents - scheduling RPC recovery")
             WorkManagerHelper.scheduleRpcRecovery(this)
         } else {
-            Log.d(LogTags.CUSTOM_RPC, "onTaskRemoved: explicit stop, skipping RPC recovery scheduling")
+            Log.d(
+                LogTags.CUSTOM_RPC,
+                "onTaskRemoved: explicit stop / manual stop guard active, skipping RPC recovery scheduling",
+            )
+            WorkManagerHelper.cancelRpcRecovery(this)
         }
         super.onTaskRemoved(intent)
     }

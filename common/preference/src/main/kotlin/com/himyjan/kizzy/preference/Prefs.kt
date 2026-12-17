@@ -581,6 +581,17 @@ object Prefs {
      * token-less local session and makes logout appear to auto re-login.
      */
     const val RPC_LOGOUT_SUPPRESSED = "rpc_logout_suppressed"
+
+    /**
+     * Durable guard set when the user (or RpcManager) explicitly stops all RPC instances.
+     *
+     * RPC services tear down asynchronously via onDestroy/onTaskRemoved and would otherwise
+     * schedule RpcRecoveryHiltWorker, rebuilding a presence the user intentionally turned off
+     * (the "ghost Custom RPC" bug). Unlike a Service's in-memory `explicitStop` flag, this
+     * preference survives service teardown and process death. Cleared whenever an RPC is
+     * started again so normal recovery works on subsequent sessions.
+     */
+    const val RPC_MANUAL_STOP_SUPPRESSED = "rpc_manual_stop_suppressed"
     /**
      * Active RPC instance IDs captured at logout. Logout clears [ACTIVE_RPC_INSTANCES]
      * and [ACTIVE_RPC_TYPES]; this snapshot lets the next login (OAuth2, Gateway or
