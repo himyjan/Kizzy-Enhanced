@@ -298,11 +298,14 @@ class ModelManagerViewModel @Inject constructor(
     /** Deletes both `.litertlm` and `.part` for the staged model and clears its metadata. */
     fun confirmUninstall() {
         val target = controls.value.pendingUninstall ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             workManager.cancelUniqueWork(ModelDownloadWorker.UNIQUE_WORK_NAME)
             workManager.cancelUniqueWork("${ModelDownloadWorker.UNIQUE_WORK_NAME}_${target.id}")
             repository.deleteModelFiles(target)
-            controls.update { it.copy(pendingUninstall = null) }
+            kotlinx.coroutines.delay(250)
+            repository.partFileFor(target).delete()
+            repository.notifyDiskChanged()
+            controls.update { it.copy(pendingUninstall = null, pendingInstall = null) }
         }
     }
 
@@ -406,10 +409,11 @@ class ModelManagerViewModel @Inject constructor(
                     spec = spec,
                     status = ModelInstallStatus.DOWNLOADING,
                     isActive = activeModelId == spec.id,
-                    downloadedBytes = workInfo.progress.getLong(
-                        ModelDownloadWorker.KEY_DOWNLOADED_BYTES,
-                        if (partFile.exists()) partFile.length() else 0L,
-                    ),
+                    downloadedBytes = if (partFile.exists()) {
+                        workInfo.progress.getLong(ModelDownloadWorker.KEY_DOWNLOADED_BYTES, partFile.length())
+                    } else {
+                        0L
+                    },
                     totalBytes = workInfo.progress.getLong(
                         ModelDownloadWorker.KEY_TOTAL_BYTES, spec.expectedBytes,
                     ),
