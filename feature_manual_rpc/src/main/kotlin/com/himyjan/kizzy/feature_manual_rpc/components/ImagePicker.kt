@@ -9,7 +9,7 @@
  *
  */
 
-package xyz.dead8309.feature_manual_rpc.components
+package com.himyjan.kizzy.feature_manual_rpc.components
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Column

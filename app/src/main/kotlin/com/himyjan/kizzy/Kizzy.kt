@@ -67,9 +67,9 @@ import com.himyjan.kizzy.feature_settings.rpc_settings.RpcSettings
 import com.himyjan.kizzy.feature_settings.style.Appearance
 import com.himyjan.kizzy.feature_settings.style.DarkThemePreferences
 import com.himyjan.kizzy.feature_startup.StartUp
-import xyz.dead8309.feature_manual_rpc.ManualRpcScreen
-import xyz.dead8309.feature_manual_rpc.ManualRpcViewmodel
-import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen
+import com.himyjan.kizzy.feature_manual_rpc.ManualRpcScreen
+import com.himyjan.kizzy.feature_manual_rpc.ManualRpcViewmodel
+import com.himyjan.kizzy.feature_manual_rpc.apps.ManualRpcAppsScreen
 
 /**
  * Root Navigation 3 host composable for Kizzy.
