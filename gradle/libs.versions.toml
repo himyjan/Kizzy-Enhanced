@@ -9,17 +9,17 @@ androidx-test-runner = "1.8.0-alpha04"
 androidx-test-uiautomator = "2.4.1"
 app-compat = "1.8.0"
 # Android AppFunctions (system Gemini / on-device agent tool declarations)
-appfunctions = "1.1.0-alpha01"
+appfunctions = "1.1.0-alpha02"
 # Baseline profile, benchmark & tracing
-baselineprofile = "1.6.0-alpha03"
+baselineprofile = "1.6.0-alpha04"
 # Networking, media & security
 coil = "3.7.0"
-compose-bom = "2026.12.00"
-core-ktx = "1.20.0-rc01"
-datastore-preferences = "1.3.0"
-datastore-tink = "1.3.0"
+compose-bom = "2026.12.01"
+core-ktx = "1.20.0"
+datastore-preferences = "1.4.0-alpha01"
+datastore-tink = "1.4.0-alpha01"
 foundation = "1.14.0-alpha02"
-foundation-version = "1.14.0-alpha02"
+foundation-version = "1.14.0-alpha03"
 glance = "1.3.0-alpha02"
 # Project & build metadata (keep in versionCatalogUpdate)
 gradle = "9.9.2"
@@ -33,22 +33,22 @@ junit = "4.13.2"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization-json = "1.13.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 ktor = "3.6.2"
 leakcanary = "3.0-alpha-9"
-lifecycle-runtime-compose = "2.12.0-alpha07"
-lifecycle-viewmodel-navigation3 = "2.12.0-alpha07"
+lifecycle-runtime-compose = "2.12.0-rc01"
+lifecycle-viewmodel-navigation3 = "2.12.0-rc01"
 # LiteRT-LM (Gemma 4 E2B on-device model + tool calling)
 litertlm-android = "0.20.1"
-macrobenchmark = "1.6.0-alpha03"
+macrobenchmark = "1.6.0-alpha04"
 material = "1.14.0"
-material3 = "1.6.0-alpha02"
+material3 = "1.6.0-alpha03"
 material3-adaptive = "1.4.0-alpha03"
 mlkitGenaiAgent = "1.0.0-alpha2"
 mlkitGenaiDecision = "1.0.0-alpha1"
 mlkitGenaiPrompt = "1.0.0"
 mockk = "1.14.13"
-navigation3 = "1.3.0-alpha06"
+navigation3 = "1.3.0-alpha07"
 profileinstaller = "1.4.1"
 slf4j-android = "2.0.20-0"
 slf4j-nop = "2.1.0-alpha1"
@@ -56,7 +56,7 @@ tink-android = "1.24.0"
 tracing = "1.0.1"
 version-code = "2026113002"
 version-name = "6.2-enhanced-0"
-window = "1.6.0-alpha05"
+window = "1.6.0-alpha06"
 workmanager = "2.12.0"
 
 [libraries]
@@ -100,10 +100,10 @@ glance-material3 = { module = "androidx.glance:glance-material3", version.ref = 
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "guava-listenablefuture" }
 # Hilt & DI
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-androidx-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hilt-androidx" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hilt-androidx" }
 hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hilt-androidx" }
-hilt-androidx-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hilt-androidx" }
 jakarta-inject = { module = "jakarta.inject:jakarta.inject-api", version.ref = "jakarta-inject" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
