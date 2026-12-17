@@ -14,8 +14,8 @@ package com.himyjan.kizzy.feature_logs
 
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.model.logs.LogEvent
 import com.himyjan.kizzy.domain.model.logs.LogLevel
@@ -25,7 +25,7 @@ import java.util.ArrayDeque
 
 @Singleton
 class KLogger @Inject constructor() : Logger {
-    private val logs = mutableStateListOf<LogEvent>()
+    private val logs = mutableStateOf(emptyList<LogEvent>(), neverEqualPolicy())
 
     /**
      * Compose snapshot state is not thread-safe. The media service and the
@@ -51,19 +51,19 @@ class KLogger @Inject constructor() : Logger {
         // Single snapshot write for the whole burst.
         while (pending.isNotEmpty()) {
             val entry = pending.removeFirst()
-            if (logs.size >= MAX_LOG_ENTRIES) logs.removeAt(0)
-            logs.add(entry)
+            if (logs.value.size >= MAX_LOG_ENTRIES) logs.value = logs.value.drop(1)
+            logs.value = logs.value + listOf(entry)
         }
     }
 
-    fun getLogs(): SnapshotStateList<LogEvent> = logs
+    fun getLogs(): List<LogEvent> = logs.value
 
     override fun clear() {
         // Drop buffered entries as well, then clear the visible list in ONE
         // mutation (instead of 300 individual invalidations).
         mainHandler.post {
             pending.clear()
-            if (logs.isNotEmpty()) logs.removeRange(0, logs.size)
+            logs.value = emptyList()
         }
     }
 

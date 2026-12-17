@@ -10,6 +10,13 @@
 
 package com.himyjan.kizzy.assistant.ui
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlin.math.min
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -89,6 +97,8 @@ import com.himyjan.kizzy.assistant.storage.ModelPickerOutcome
 import com.himyjan.kizzy.assistant.storage.rememberModelPickerLaunchers
 import com.himyjan.kizzy.assistant.voice.VoiceToRpcController
 import com.himyjan.kizzy.domain.rpc.ConversationHistoryManager
+import com.himyjan.kizzy.domain.rpc.ConversationEntry
+import com.himyjan.kizzy.domain.rpc.ConversationRole
 import com.himyjan.kizzy.domain.rpc.DiagnosticLogStore
 import com.himyjan.kizzy.domain.rpc.HybridAssistantRouter
 import com.himyjan.kizzy.domain.rpc.RpcSessionState
@@ -162,6 +172,9 @@ fun VoiceAssistantScreen(
     val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
     val currentSession by sessionViewModel.currentSession.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Collect conversation history for scrollable conversation view
+    val conversationEntries by conversationHistoryManager.entries.collectAsStateWithLifecycle()
 
     // Text input state for typed RPC commands (shares the same pipeline as voice).
     val promptState = rememberTextFieldState()
@@ -281,6 +294,26 @@ fun VoiceAssistantScreen(
                 currentSession = currentSession,
                 continuousMode = uiState.continuousMode,
             )
+
+            // ┌─────────────────────────────────────────────────────────────────┐
+            // │ Conversation History                                            │
+            // │ Scrollable list of user prompts and agent responses.            │
+            // └─────────────────────────────────────────────────────────────────┘
+            if (conversationEntries.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(
+                        items = conversationEntries,
+                        key = { it.id },
+                    ) { entry ->
+                        ConversationMessageItem(
+                            entry = entry,
+                        )
+                    }
+                }
+            }
 
             // ┌─────────────────────────────────────────────────────────────────┐
             // │ Interactive Text Input Area                                   │
@@ -762,5 +795,59 @@ private fun AssistantStatusIcon(
             color = tint,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * Displays a single conversation turn as a chat bubble.
+ *
+ * User messages are right-aligned; assistant responses are left-aligned.
+ */
+@Composable
+private fun ConversationMessageItem(entry: ConversationEntry) {
+    val isUser = entry.role == ConversationRole.USER
+    val containerColor = if (isUser) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val contentColor = if (isUser) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .width(IntrinsicSize.Max)
+                .padding(vertical = 4.dp),
+        ) {
+            Text(
+                text = entry.content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor,
+                modifier = Modifier
+                    .padding(12.dp)
+                    .background(containerColor)
+                    .clip(RoundedCornerShape(16.dp)),
+                maxLines = Int.MAX_VALUE,
+            )
+            Text(
+                text = entry.content.substring(0, min(entry.content.length, 5)),
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                    .align(if (isUser) Alignment.End else Alignment.Start),
+            )
+        }
     }
 }

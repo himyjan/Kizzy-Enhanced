@@ -32,14 +32,16 @@ import com.himyjan.kizzy.rpc.image.ArtworkBitmapResolver
 import com.himyjan.kizzy.rpc.image.WebhookBitmapResolver
 import com.himyjan.kizzy.rpc.image.YouTubeThumbnailResolver
 import io.ktor.client.HttpClient
+import okhttp3.OkHttpClient
+import com.himyjan.kizzy.assistant.download.WebFetchTool
 import com.himyjan.kizzy.domain.interfaces.NoOpLogger
+import java.util.concurrent.TimeUnit
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import okhttp3.OkHttpClient
 
 /**
  * Hilt module providing dependencies for the local AI assistant feature:
@@ -74,6 +76,10 @@ object AssistantModule {
         okHttpClient: OkHttpClient,
     ): OkHttpResumableDownloader = OkHttpResumableDownloader(okHttpClient, maxParallelChunks = 1)
 
+    @Provides
+    @Singleton
+    fun provideWebFetchTool(): WebFetchTool = WebFetchTool(WebFetchTool.createDefaultHttpClient())
+
     /**
      * Provides the shared [KizzyAssistantBridge] backed by [LiteRtEngineManager].
      * Delegates model operations to [KizzyAssistantBridge] and RPC mutations to
@@ -91,7 +97,7 @@ object AssistantModule {
     @Provides
     @Singleton
     fun provideArtworkBitmapResolver(
-        httpClient: HttpClient,
+        httpClient: HttpClient = com.himyjan.kizzy.assistant.download.WebFetchTool.createDefaultHttpClient(),
     ): ArtworkBitmapResolver {
         val webhookUrl = runCatching { Prefs[Prefs.CUSTOM_IMAGE_WORKER_URL, ""] }.getOrDefault("").trim()
         val appId = runCatching { Prefs[Prefs.DISCORD_OAUTH2_APPLICATION_CLIENT_ID, Prefs.DEFAULT_OAUTH_APP_ID_1] }.getOrDefault(Prefs.DEFAULT_OAUTH_APP_ID_1).trim().ifBlank { Prefs.DEFAULT_OAUTH_APP_ID_1 }
