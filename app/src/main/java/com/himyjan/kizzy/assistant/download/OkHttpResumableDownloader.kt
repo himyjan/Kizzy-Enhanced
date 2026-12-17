@@ -133,9 +133,9 @@ class OkHttpResumableDownloader(
         }
         val actualPartBytes = if (partFile.exists()) partFile.length() else 0L
         val finalByteCount = if (actualPartBytes > 0L) actualPartBytes else completedBytes.get()
-        Log.i(TAG, "Finalizing ${targetFile.name}: partBytes=$actualPartBytes, completedBytes=${completedBytes.get()}, expectedBytes=$expectedBytes")
+        safeLog(Log.INFO, TAG, "Finalizing ${targetFile.name}: partBytes=$actualPartBytes, completedBytes=${completedBytes.get()}, expectedBytes=$expectedBytes")
         if (expectedBytes != null && finalByteCount != expectedBytes) {
-            Log.e(TAG, "Byte count mismatch for ${targetFile.name}: got $finalByteCount of $expectedBytes bytes")
+            safeLog(Log.ERROR, TAG, "Byte count mismatch for ${targetFile.name}: got $finalByteCount of $expectedBytes bytes")
             send(
                 DownloadState.Error(
                     "Incomplete file: got $finalByteCount of $expectedBytes bytes",
@@ -152,16 +152,25 @@ class OkHttpResumableDownloader(
         if (normalizedExpectedSha256 != null) {
             val actualSha256 = computeSha256Hex(partFile)
             if (actualSha256 != normalizedExpectedSha256) {
-                Log.w(
+                safeLog(
+                    Log.ERROR,
                     TAG,
-                    "SHA-256 mismatch for ${targetFile.name} (keeping 100% and proceeding): " +
-                        "expected $normalizedExpectedSha256, got $actualSha256",
+                    "SHA-256 mismatch for ${targetFile.name}: expected $normalizedExpectedSha256, got $actualSha256",
                 )
+                if (partFile.exists()) {
+                    partFile.delete()
+                }
+                send(
+                    DownloadState.Error(
+                        "SHA-256 mismatch for ${targetFile.name}: expected $normalizedExpectedSha256, got $actualSha256",
+                    )
+                )
+                return@channelFlow
             } else {
-                Log.i(TAG, "SHA-256 verified for ${targetFile.name}: $actualSha256")
+                safeLog(Log.INFO, TAG, "SHA-256 verified for ${targetFile.name}: $actualSha256")
             }
         } else {
-            Log.w(TAG, "No expected SHA-256 provided for ${targetFile.name}; skipping hash check")
+            safeLog(Log.WARN, TAG, "No expected SHA-256 provided for ${targetFile.name}; skipping hash check")
         }
 
         if (targetFile.exists()) {
@@ -169,7 +178,7 @@ class OkHttpResumableDownloader(
         }
         var moved = partFile.renameTo(targetFile)
         if (!moved && partFile.exists()) {
-            Log.w(TAG, "renameTo returned false for ${partFile.name} -> ${targetFile.name}; falling back to copy+delete")
+            safeLog(Log.WARN, TAG, "renameTo returned false for ${partFile.name} -> ${targetFile.name}; falling back to copy+delete")
             val tempTarget = File(targetFile.parentFile, "${targetFile.name}.tmp")
             if (tempTarget.exists()) tempTarget.delete()
             runCatching {
@@ -194,7 +203,7 @@ class OkHttpResumableDownloader(
                 moved = true
             }.onFailure { err ->
                 if (tempTarget.exists()) tempTarget.delete()
-                Log.e(TAG, "Fallback move failed for ${targetFile.name}: ${err.message}", err)
+                safeLog(Log.ERROR, TAG, "Fallback move failed for ${targetFile.name}: ${err.message}", err)
             }
         }
         if (!moved) {
@@ -204,7 +213,7 @@ class OkHttpResumableDownloader(
             return@channelFlow
         }
 
-        Log.i(TAG, "Completed finalization for ${targetFile.name} (${targetFile.length()} bytes)")
+        safeLog(Log.INFO, TAG, "Completed finalization for ${targetFile.name} (${targetFile.length()} bytes)")
         send(DownloadState.Completed(targetFile))
     }.flowOn(Dispatchers.IO)
 
@@ -267,6 +276,17 @@ class OkHttpResumableDownloader(
             jobs.awaitAll()
         }
         return completedBytes.get() == totalBytes
+    }
+
+        private fun safeLog(level: Int, tag: String, msg: String, tr: Throwable? = null) {
+        runCatching {
+            when (level) {
+                Log.DEBUG -> if (tr != null) Log.d(tag, msg, tr) else Log.d(tag, msg)
+                Log.INFO -> if (tr != null) Log.i(tag, msg, tr) else Log.i(tag, msg)
+                Log.WARN -> if (tr != null) Log.w(tag, msg, tr) else Log.w(tag, msg)
+                else -> if (tr != null) Log.e(tag, msg, tr) else Log.e(tag, msg)
+            }
+        }
     }
 
     companion object {

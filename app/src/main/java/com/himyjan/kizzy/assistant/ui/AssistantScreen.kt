@@ -54,6 +54,10 @@ import com.himyjan.kizzy.assistant.audio.WavAudioRecorder
 import com.himyjan.kizzy.assistant.model.GemmaModelSpec
 import com.himyjan.kizzy.assistant.model.ModelInstallStatus
 import com.himyjan.kizzy.assistant.rpc.RpcCommandDispatcher
+import androidx.compose.runtime.rememberCoroutineScope
+import com.himyjan.kizzy.assistant.storage.ModelStoragePaths
+import com.himyjan.kizzy.assistant.storage.ModelStoragePickerHelper
+import kotlinx.coroutines.launch
 import com.himyjan.kizzy.assistant.storage.ModelPickerOutcome
 import com.himyjan.kizzy.assistant.storage.rememberModelPickerLaunchers
 import com.himyjan.kizzy.assistant.voice.VoiceToRpcController
@@ -98,20 +102,47 @@ fun AssistantScreen(
         pendingDownloadAction = null
     }
 
-    // SAF pickers for importing a pre-downloaded .litertlm file or choosing a save folder.
+    val exportScope = rememberCoroutineScope()
+    val storageHelper = remember(context) { ModelStoragePickerHelper(context.applicationContext) }
+    var pendingExportSpec by remember { mutableStateOf<GemmaModelSpec?>(null) }
+
+    // SAF pickers for importing a pre-downloaded .litertlm file, choosing a save folder, or exporting.
     val pickerLaunchers = rememberModelPickerLaunchers { outcome ->
         when (outcome) {
             is ModelPickerOutcome.ImportedModelFile -> {
+                pendingExportSpec = null
                 modelManagerViewModel.onModelFileImported(
                     path = outcome.localModelPath,
                     displayName = outcome.displayName,
                 )
             }
             is ModelPickerOutcome.CustomDirectorySelected -> {
-                modelManagerViewModel.onCustomDirectorySelected(outcome.treeUri)
+                val exportSpec = pendingExportSpec
+                pendingExportSpec = null
+                if (exportSpec != null) {
+                    val sourceFile = ModelStoragePaths.modelFile(context.applicationContext, exportSpec.fileName)
+                    exportScope.launch {
+                        storageHelper.exportModelFileToUri(sourceFile, outcome.treeUri)
+                            .onSuccess { writtenBytes ->
+                                modelManagerViewModel.showMessage(
+                                    "Exported ${exportSpec.fileName} (${writtenBytes / (1024 * 1024)} MB)",
+                                )
+                            }
+                            .onFailure { err ->
+                                modelManagerViewModel.showMessage(
+                                    err.message ?: "Failed to export ${exportSpec.fileName}",
+                                )
+                            }
+                    }
+                } else {
+                    modelManagerViewModel.onCustomDirectorySelected(outcome.treeUri)
+                }
             }
-            ModelPickerOutcome.Cancelled -> Unit
+            ModelPickerOutcome.Cancelled -> {
+                pendingExportSpec = null
+            }
             is ModelPickerOutcome.Error -> {
+                pendingExportSpec = null
                 modelManagerViewModel.showMessage(outcome.message)
             }
         }
@@ -231,5 +262,15 @@ fun AssistantScreen(
         onCancelUninstall = { modelManagerViewModel.cancelUninstall() },
         onPickModelFile = { pickerLaunchers.launchModelFilePicker() },
         onPickCustomFolder = { pickerLaunchers.launchCustomDirectoryPicker() },
+        onSelectSdCard = {
+            val sdDir = ModelStoragePaths.mountedSdModelDirectories(context.applicationContext).firstOrNull()
+            if (sdDir != null) {
+                if (!sdDir.exists()) sdDir.mkdirs()
+                modelManagerViewModel.onSdCardSelected(sdDir.absolutePath)
+            } else {
+                modelManagerViewModel.showMessage("No SD card mounted; opening folder picker.")
+                pickerLaunchers.launchCustomDirectoryPicker()
+            }
+        },
     )
 }

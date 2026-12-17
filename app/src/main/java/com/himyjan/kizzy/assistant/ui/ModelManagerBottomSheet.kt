@@ -51,6 +51,7 @@ import kotlin.math.sin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,11 @@ import com.himyjan.kizzy.assistant.model.GemmaModelSpec
 import com.himyjan.kizzy.assistant.model.ModelInstallStatus
 import com.himyjan.kizzy.assistant.model.ModelItemUiState
 import com.himyjan.kizzy.assistant.model.ModelManagerUiState
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import com.himyjan.kizzy.assistant.storage.ModelStoragePaths
+import java.io.File
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -78,6 +84,9 @@ fun ModelManagerBottomSheet(
     onCancelUninstall: () -> Unit,
     onPickModelFile: () -> Unit = {},
     onPickCustomFolder: () -> Unit = {},
+    onSelectSdCard: () -> Unit = {},
+    onShareModel: (GemmaModelSpec) -> Unit = {},
+    onExportModel: (GemmaModelSpec) -> Unit = {},
 ) {
     if (!state.isSheetOpen) return
 
@@ -138,6 +147,7 @@ fun ModelManagerBottomSheet(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             ) {
                 items(state.models, key = { it.spec.id }) { item ->
+                    val sheetContext = LocalContext.current
                     ManagedModelCard(
                         item = item,
                         onInstallOrResume = { onInstallOrResume(item.spec) },
@@ -145,21 +155,65 @@ fun ModelManagerBottomSheet(
                         onUpdate = { onUpdate(item.spec) },
                         onSelectActive = { onSelectActive(item.spec) },
                         onRequestUninstall = { onRequestUninstall(item.spec) },
+                        onCopyUri = {
+                            val file = ModelStoragePaths.modelFile(sheetContext.applicationContext, item.spec.fileName)
+                            if (file.exists() && file.length() > 0L) {
+                                val uri = ModelStoragePaths.contentUriForModel(sheetContext.applicationContext, file)
+                                val clipboard = sheetContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(ClipData.newPlainText(item.spec.fileName, uri.toString()))
+                            }
+                        },
+                        onShareModel = { onShareModel(item.spec) },
+                        onExportModel = { onExportModel(item.spec) },
                     )
                 }
 
-                // Import / custom-folder actions (SAF). Heavy file I/O stays in helper/VM.
+                // Import / custom-folder actions (SAF) + clear text storage & sharing guide.
                 item(key = "storage_actions") {
                     val context = LocalContext.current
+                    val activeModelsDir = remember(context, state) { ModelStoragePaths.modelsDirectory(context).absolutePath }
+                    val sdModelDirs = remember(context) { ModelStoragePaths.mountedSdModelDirectories(context).map { it.absolutePath } }
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Storage & Cross-App Access",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Active model folder: $activeModelsDir",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = if (sdModelDirs.isNotEmpty()) {
+                                    "SD storage detected: ${sdModelDirs.joinToString(", ")}"
+                                } else {
+                                    "SD storage: None mounted (models stay in app-private storage)"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "Export saves a standalone copy to a public/chosen folder (such as Downloads). Share URI and Copy URI let other apps read via FileProvider with temporary read permission (FLAG_GRANT_READ_URI_PERMISSION) rather than a permanent raw path.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        OutlinedButton(onClick = onPickModelFile, modifier = Modifier.weight(1f)) {
-                            Text("Import .litertlm file")
+                        OutlinedButton(onClick = onPickModelFile, modifier = Modifier.weight(1.2f)) {
+                            Text("Import file", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
                         }
-                        OutlinedButton(onClick = onPickCustomFolder, modifier = Modifier.weight(1f)) {
-                            Text("Choose folder")
+                        OutlinedButton(onClick = onPickCustomFolder, modifier = Modifier.weight(1.1f)) {
+                            Text("Folder", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedButton(onClick = onSelectSdCard, modifier = Modifier.weight(1f)) {
+                            Text("SD card", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -214,6 +268,9 @@ private fun ManagedModelCard(
     onUpdate: () -> Unit,
     onSelectActive: () -> Unit,
     onRequestUninstall: () -> Unit,
+    onCopyUri: () -> Unit = {},
+    onShareModel: () -> Unit = {},
+    onExportModel: () -> Unit = {},
 ) {
     val isUsable = item.status == ModelInstallStatus.INSTALLED ||
         item.status == ModelInstallStatus.UPDATE_AVAILABLE
@@ -358,6 +415,15 @@ private fun ManagedModelCard(
                     }
 
                     ModelInstallStatus.INSTALLED -> {
+                        TextButton(onClick = onCopyUri) {
+                            Text("Copy URI", style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = onShareModel) {
+                            Text("Share URI", style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = onExportModel) {
+                            Text("Export", style = MaterialTheme.typography.labelSmall)
+                        }
                         if (!item.isActive) {
                             OutlinedButton(onClick = onSelectActive) {
                                 Text("Use Model")
