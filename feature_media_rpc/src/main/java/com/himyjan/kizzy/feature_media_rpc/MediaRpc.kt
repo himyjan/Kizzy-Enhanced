@@ -61,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.utils.AppsInfo
+import com.himyjan.kizzy.ui.components.SearchBar
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
@@ -411,6 +412,18 @@ fun MediaRPCContent(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues)) {
+            AnimatedVisibility(visible = isSearchBarVisible) {
+                SearchBar(
+                    text = searchText,
+                    onTextChanged = { searchText = it },
+                    onClose = {
+                        isSearchBarVisible = false
+                        searchText = ""
+                    },
+                    placeholder = stringResource(R.string.search_placeholder),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
             AnimatedVisibility(visible = !hasNotificationAccess) {
                 PreferencesHint(
                     title = stringResource(id = R.string.permission_required),
