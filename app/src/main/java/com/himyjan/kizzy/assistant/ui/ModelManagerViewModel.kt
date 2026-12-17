@@ -368,26 +368,31 @@ class ModelManagerViewModel @Inject constructor(
         val partFile = repository.partFileFor(spec)
         val isInstalled = finalFile.exists() && finalFile.length() > 0L
 
-        // Record installed version when work succeeds and file is on disk.
-        if (workInfo?.state == WorkInfo.State.SUCCEEDED && isInstalled &&
-            repository.installedVersionFor(spec.id) != spec.versionTag
-        ) {
-            repository.recordInstalledVersion(spec.id, spec.versionTag)
-            // Clear pending install so UI reflects INSTALLED instead of stuck DOWNLOADING.
-            if (controls.value.pendingInstall?.id == spec.id) {
+        val isWorkActive = workInfo?.state == WorkInfo.State.RUNNING || workInfo?.state == WorkInfo.State.ENQUEUED
+        val hasPendingInstall = controls.value.pendingInstall?.id == spec.id
+
+        // Record installed version and clear pendingInstall once work succeeds with a valid final file.
+        if (workInfo?.state == WorkInfo.State.SUCCEEDED && isInstalled) {
+            if (repository.installedVersionFor(spec.id) != spec.versionTag) {
+                repository.recordInstalledVersion(spec.id, spec.versionTag)
+            }
+            if (hasPendingInstall) {
                 controls.update { it.copy(pendingInstall = null) }
             }
+        } else if (workInfo?.state == WorkInfo.State.FAILED && hasPendingInstall) {
+            // Clear pendingInstall on terminal failure so ERROR state and errorMessage are displayed.
+            controls.update { it.copy(pendingInstall = null) }
+        } else if (isWorkActive && hasPendingInstall) {
+            // Once a replacement worker is ENQUEUED/RUNNING, hand off from optimistic pendingInstall to live WorkInfo.
+            controls.update { it.copy(pendingInstall = null) }
         }
 
         val installedVersion = repository.installedVersionFor(spec.id)
         val hasUpdate = isInstalled && installedVersion != null && installedVersion != spec.versionTag
 
         return when {
-            // Pending install takes priority for immediate UI feedback before WorkManager
-            // state propagates (~0.5s gap that caused Install button flicker).
-            // Only applies when not installed and work hasn't already failed.
-            controls.value.pendingInstall?.id == spec.id && !isInstalled &&
-                workInfo?.state != WorkInfo.State.FAILED ->
+            // Hold DOWNLOADING immediately after tapping Install/Resume until the replacement worker becomes ENQUEUED/RUNNING.
+            hasPendingInstall && !isInstalled && workInfo?.state != WorkInfo.State.FAILED ->
                 ModelItemUiState(
                     spec = spec,
                     status = ModelInstallStatus.DOWNLOADING,
