@@ -1041,14 +1041,15 @@ class RpcManager @Inject constructor(
             return instance ?: synchronized(this) {
                 instance ?: run {
                     val appContext = context.applicationContext
-                    // RpcManager now also needs the session cache to drop transports that
-                    // belong to a previous login method. Resolve it through Hilt when no
-                    // injected singleton has been created yet.
-                    val multiRpc = EntryPointAccessors.fromApplication(
+                    // Always resolve the Hilt @Singleton so UI (getInstance) and services
+                    // (@Inject) share ONE _activeInstances flow. Constructing a second
+                    // RpcManager here desynced toggles from service teardown and caused
+                    // RPC cards to disappear when App Detection was enabled.
+                    val entryPoint = EntryPointAccessors.fromApplication(
                         appContext,
                         RpcManagerEntryPoint::class.java,
-                    ).multiRpcManager()
-                    RpcManager(appContext, multiRpc).also { instance = it }
+                    )
+                    entryPoint.rpcManager().also { instance = it }
                 }
             }
         }
@@ -1060,4 +1061,5 @@ class RpcManager @Inject constructor(
 @InstallIn(SingletonComponent::class)
 internal interface RpcManagerEntryPoint {
     fun multiRpcManager(): MultiRpcManager
+    fun rpcManager(): RpcManager
 }

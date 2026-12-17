@@ -285,10 +285,12 @@ class CloneRpcHiltWorker @AssistedInject constructor(
             val restoredCount: Int = coroutineScope {
                 clonesToRestore.map { instance ->
                     async {
+                        // Slot IDs must match MultiRpcManager constants:
+                        // "1"=Media, "2"=Custom, "3"=Manual, "4"=App Detection.
                         val slotId = when (instance.type) {
                             "media_rpc" -> "1"
-                            "manual_rpc" -> "2"
-                            "custom_rpc" -> "3"
+                            "custom_rpc" -> "2"
+                            "manual_rpc" -> "3"
                             "app_detection_rpc" -> "4"
                             else -> return@async 0
                         }
