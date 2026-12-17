@@ -152,18 +152,30 @@ class RpcManager @Inject constructor(
         }
 
         // Seed initial state from currently available prefs without mutating prefs before DataStore primes.
-        val initialIds = Prefs.getActiveRpcInstanceIds()
-            .takeIf { it.isNotEmpty() }
-            ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
+        // A durable manual-stop guard means the user deliberately turned everything off; seed empty
+        // so no stale ACTIVE_RPC_TYPES / LAST_RUN_CUSTOM_RPC pref can resurrect a ghost presence.
+        val stopSuppressed = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]
+        val initialIds = if (stopSuppressed) {
+            emptySet()
+        } else {
+            Prefs.getActiveRpcInstanceIds()
+                .takeIf { it.isNotEmpty() }
+                ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
+        }
         seedStateWithoutPersisting(initialIds)
 
         // Wait for DataStore to prime on cold start before sanitizing or reconciling running services.
         scope.launch {
             try {
                 Prefs.awaitInitialized()
-                val primedIds = Prefs.getActiveRpcInstanceIds()
-                    .takeIf { it.isNotEmpty() }
-                    ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
+                val primedStopSuppressed = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]
+                val primedIds = if (primedStopSuppressed) {
+                    emptySet()
+                } else {
+                    Prefs.getActiveRpcInstanceIds()
+                        .takeIf { it.isNotEmpty() }
+                        ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
+                }
                 val sanitizedIds = sanitizeActiveInstanceIds(primedIds)
                 if (sanitizedIds.isNotEmpty()) {
                     applyActive(sanitizedIds)
@@ -322,12 +334,27 @@ class RpcManager @Inject constructor(
     fun refreshFromServices() {
         if (isServiceDetectionSuppressed()) return
 
+        // A deliberate "stop all RPC" must survive service reconciliation. Without this,
+        // console_rpc (a sibling on CustomRpcService) is seen as enabled and restarted here,
+        // bypassing the restoreActiveRpc guard and resurrecting the ghost Custom RPC notification.
+        if (Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+            Log.d(LogTags.RPC_MANAGER, "refreshFromServices skipped: user explicitly stopped all RPC")
+            return
+        }
+
         AppUtils.invalidateRunningServicesCache()
         val running = runningRpcTypes()
         val snapshotIds = synchronized(stateLock) { _activeInstances.value.toList() }
         val toStart = snapshotIds.filter { id ->
             val type = typeFor(id)
-            type != null && type != RpcType.None && type.isAvailableInFlavor() && type !in running
+            type != null && type != RpcType.None && type.isAvailableInFlavor() && type !in running &&
+                // Don't restart built-in slots whose persisted last-run config was cleared —
+                // that is the signal the user turned them off.
+                when (id) {
+                    INSTANCE_ID_CONSOLE -> Prefs[Prefs.LAST_RUN_CONSOLE_RPC, ""].isNotBlank()
+                    RPC_INSTANCE_CUSTOM -> Prefs[Prefs.LAST_RUN_CUSTOM_RPC, ""].isNotBlank()
+                    else -> true
+                }
         }
         for (id in toStart) {
             Log.d(LogTags.RPC_MANAGER, "RPC instance $id is enabled but not running; restarting")
@@ -344,6 +371,15 @@ class RpcManager @Inject constructor(
      * re-binds to the new local Discord WebSocket session.
      */
     fun restoreActiveRpc(forceRestart: Boolean = false) {
+        // Cold-start restoration must honor the user's explicit "stop all RPC" decision.
+        // Otherwise App.onCreate()'s delayed restore re-launches a service the user turned
+        // off, showing a ghost "Custom RPC / Kizzy Enhanced" notification. forceRestart is
+        // used only for deliberate login/transport rebinds, which should still proceed.
+        if (!forceRestart && Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+            Log.d(LogTags.RPC_MANAGER, "Cold-start RPC restore skipped: user explicitly stopped all RPC")
+            return
+        }
+
         val types = restorableRpcTypes()
         val hasOAuthToken = Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].isNotBlank()
         val validTypes = if (!hasOAuthToken) types - RpcType.DiscordOAuth2Rpc else types
@@ -611,6 +647,13 @@ class RpcManager @Inject constructor(
         val remaining = synchronized(stateLock) { _activeInstances.value - instanceId }
         applyActive(remaining)
         removePresenceConfig(instanceId)
+
+        // Clear the built-in slot's persisted config so stale LAST_RUN_* prefs cannot
+        // re-arm refreshFromServices()/restoreActiveRpc() for this stopped instance.
+        when (instanceId) {
+            INSTANCE_ID_CONSOLE -> Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = ""
+            RPC_INSTANCE_CUSTOM -> Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = ""
+        }
 
         // When the last active instance is removed, mark this as a deliberate stop so
         // async service teardown cannot schedule a recovery worker that resurrects it.

@@ -327,8 +327,20 @@ class CustomRpcService : Service(), RpcTargetHost {
                 val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
                 if (!instanceId.isNullOrBlank()) {
                     removeInstanceState(instanceId)
+                    // Clear the stopped built-in slot's persisted config so a stale LAST_RUN_*
+                    // pref cannot re-arm refreshFromServices()/restoreActiveRpc() on cold start.
+                    when (instanceId) {
+                        RPC_INSTANCE_CUSTOM -> Prefs[Prefs.LAST_RUN_CUSTOM_RPC] = ""
+                        "console_rpc" -> Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = ""
+                    }
                 }
                 if (customRpcs.isEmpty()) {
+                    // No instances left on this service. Clear console fallback and cancel
+                    // recovery so the shared service cannot be resurrected as a ghost. The
+                    // global manual-stop guard is set by RpcManager.stopInstance when the last
+                    // instance across ALL services is removed.
+                    Prefs[Prefs.LAST_RUN_CONSOLE_RPC] = ""
+                    WorkManagerHelper.cancelRpcRecovery(this)
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return START_NOT_STICKY
