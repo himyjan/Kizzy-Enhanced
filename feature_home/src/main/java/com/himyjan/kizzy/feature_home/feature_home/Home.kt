@@ -11,6 +11,16 @@
 
 package com.himyjan.kizzy.feature_home
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Button
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.himyjan.kizzy.domain.rpc.VoiceRpcTurnState
+
 import com.himyjan.kizzy.feature_home.feature_home.VoiceAssistantFab
 import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcHomeCardHost
 import com.himyjan.kizzy.feature_home.feature_home.VoiceRpcViewModel
@@ -70,6 +80,11 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -1022,22 +1037,57 @@ fun Home(
     }
 
     // ┌─────────────────────────────────────────────────────────────────────┐
-    // │ Floating Voice Assistant Button (FAB) — hands-free entry point      │
-    // │ Always visible at bottom-right so users can start a voice turn      │
-    // │ from anywhere on the Home screen with a single tap.                 │
+    // │ Floating Voice Assistant Button + Jetpacker-style Popup Bottom Sheet  │
+    // │ Opens a live ModalBottomSheet over Home with VoiceRpcTurnState and  │
+    // │ quick Stop / Full Assistant actions.                                │
     // └─────────────────────────────────────────────────────────────────────┘
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomEnd,
-    ) {
-        VoiceAssistantFab(
-            onVoiceTriggered = {
-                navigateTo(AppRoute.Assistant)
-            },
-            modifier = Modifier
-                .padding(16.dp)
-                .padding(bottom = 32.dp), // Avoid system navigation bar
-        )
+    val voiceRpcViewModel: VoiceRpcViewModel = hiltViewModel()
+    val voiceUiState by voiceRpcViewModel.uiState.collectAsStateWithLifecycle()
+    var showAssistantSheet by remember { mutableStateOf(false) }
+    // Capture Compose context explicitly so Activity rationale checks never collide with Kotlin context().
+    val assistantContext = LocalContext.current
+    // Request RECORD_AUDIO permission when starting a voice turn from the sheet.
+    val audioPermissionLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) { isGranted -> val activity = assistantContext as? Activity; val shouldShowRationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) ?: false; voiceRpcViewModel.onPermissionResult(isGranted = isGranted, shouldShowRationale = shouldShowRationale) }
+    // Map active VoiceRpcTurnState values to concise status text inside the sheet.
+    val assistantStatusText = when (val turn = voiceUiState.turnState) { VoiceRpcTurnState.Listening -> "Listening for voice command..."; is VoiceRpcTurnState.DownloadingModel -> "Downloading model (${turn.bytesDownloaded / (1024 * 1024)} MB)..."; is VoiceRpcTurnState.Transcribing -> "Heard: ${turn.partialText}"; is VoiceRpcTurnState.ExecutingTool -> "Running ${turn.toolName}..."; is VoiceRpcTurnState.StreamingResponse -> turn.partialReply; is VoiceRpcTurnState.Completed -> turn.reply.ifBlank { "Updated from: ${turn.transcript}" }; is VoiceRpcTurnState.Failed -> turn.reason; null -> if (voiceUiState.isSpeakingConfirmation) "Speaking confirmation..." else "Ready for voice RPC command" }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) { VoiceAssistantFab(onVoiceTriggered = { showAssistantSheet = true; voiceRpcViewModel.onVoiceRpcTriggered(onRequestSystemPermission = { audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) }, modifier = Modifier.padding(16.dp).padding(bottom = 32.dp)) }
+    if (showAssistantSheet) {
+        var textReplyInput by remember { mutableStateOf("") }
+        val activeReplyText = when (val turn = voiceUiState.turnState) {
+            is VoiceRpcTurnState.StreamingResponse -> turn.partialReply.ifBlank { voiceUiState.lastReply.orEmpty() }
+            is VoiceRpcTurnState.Completed -> turn.reply.ifBlank { voiceUiState.lastReply.orEmpty() }
+            else -> voiceUiState.lastReply.orEmpty()
+        }
+        val sendTextReply = {
+            val trimmed = textReplyInput.trim()
+            if (trimmed.isNotEmpty()) {
+                voiceRpcViewModel.submitTextCommand(trimmed)
+                textReplyInput = ""
+            }
+        }
+        @OptIn(ExperimentalMaterial3Api::class)
+        ModalBottomSheet(onDismissRequest = { voiceRpcViewModel.stopVoiceListening(); showAssistantSheet = false }) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = "Voice RPC Assistant", style = MaterialTheme.typography.titleMedium)
+                Text(text = assistantStatusText, style = MaterialTheme.typography.bodyMedium)
+                // Dedicated agent reply area so streamed/completed responses stay visible inside the popup sheet.
+                Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(text = "Agent Reply", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(text = activeReplyText.ifBlank { "No agent reply yet. Speak or type a command below." }, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                // Text reply / fallback command input inside the bottom sheet for typed interaction.
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = textReplyInput, onValueChange = { textReplyInput = it }, modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Type command or reply...") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { sendTextReply() }))
+                    Button(onClick = sendTextReply, enabled = textReplyInput.isNotBlank()) { Text("Send") }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { voiceRpcViewModel.stopVoiceListening() }, modifier = Modifier.weight(1f)) { Text("Stop") }
+                    Button(onClick = { voiceRpcViewModel.stopVoiceListening(); showAssistantSheet = false; navigateTo(AppRoute.Assistant) }, modifier = Modifier.weight(1f)) { Text("Full Assistant") }
+                }
+            }
+        }
     }
 }
 
