@@ -10,11 +10,14 @@
 
 package com.himyjan.kizzy.feature_home.feature_home
 
+import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.preference.DarkThemePreference
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
+import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
 import com.himyjan.kizzy.preference.RpcInstance
 import com.himyjan.kizzy.preference.WideColor
 import com.himyjan.kizzy.preference.WideColorSpaceKey
@@ -98,6 +101,7 @@ class VoiceRpcViewModel @Inject constructor(
     private val hybridAssistantRouter: HybridAssistantRouter,
     private val confirmationSpeaker: VoiceConfirmationSpeaker,
     private val diagnosticLogStore: DiagnosticLogStore,
+    private val rpcManager: RpcManager,
 ) : ViewModel() {
 
     private val TAG = "VoiceRpcViewModel"
@@ -343,14 +347,12 @@ class VoiceRpcViewModel @Inject constructor(
      * only flips their active state so presence starts/stops without mutating the
      * instance registry.
      */
-    private fun toggleBuiltInRpcInstance(instanceId: String, enabled: Boolean) {
-        val active = Prefs.getActiveRpcInstanceIds().toMutableSet()
+    private fun toggleBuiltInRpcInstance(instanceId: String, rpcType: RpcType, enabled: Boolean) {
         if (enabled) {
-            active.add(instanceId)
+            rpcManager.switchToInstance(instanceId, rpcType)
         } else {
-            active.remove(instanceId)
+            rpcManager.stopInstance(instanceId, rpcType)
         }
-        Prefs.setActiveRpcInstanceIds(active)
     }
 
     override fun onCleared() {
@@ -381,7 +383,11 @@ class VoiceRpcViewModel @Inject constructor(
                 val key = feature.lowercase()
                 when {
                     key in setOf("media", "media rpc", "media_rpc") -> {
-                        Prefs[Prefs.MEDIA_RPC_ENABLED] = enabled
+                        if (enabled) {
+                            rpcManager.switchToInstance(RPC_INSTANCE_MEDIA, RpcType.MediaRpc)
+                        } else {
+                            rpcManager.stopInstance(RPC_INSTANCE_MEDIA, RpcType.MediaRpc)
+                        }
                         true
                     }
                     key in setOf("voice", "voice rpc", "voice_to_rpc") -> {
@@ -389,15 +395,15 @@ class VoiceRpcViewModel @Inject constructor(
                         true
                     }
                     key in setOf("manual", "manual rpc", "manual_rpc") -> {
-                        toggleBuiltInRpcInstance(RPC_INSTANCE_MANUAL, enabled)
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_MANUAL, RpcType.ManualRpc, enabled)
                         true
                     }
                     key in setOf("custom", "custom rpc", "custom_rpc") -> {
-                        toggleBuiltInRpcInstance(RPC_INSTANCE_CUSTOM, enabled)
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_CUSTOM, RpcType.CustomRpc, enabled)
                         true
                     }
                     key in setOf("app detection", "app_detection", "app_detection_rpc") -> {
-                        toggleBuiltInRpcInstance(RPC_INSTANCE_APP_DETECTION, enabled)
+                        toggleBuiltInRpcInstance(RPC_INSTANCE_APP_DETECTION, RpcType.AppDetectionRpc, enabled)
                         true
                     }
                     else -> false

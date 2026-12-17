@@ -211,8 +211,15 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 }
                 kotlinx.coroutines.delay(1500L)
                 withContext(Dispatchers.Main) {
-                    RpcManager.getInstance(appContext).restoreActiveRpc()
-                    Log.d(LogTags.APP, "Restored RPC state after cold start")
+                    // Do not resurrect RPCs the user deliberately stopped. The guard lives in
+                    // Prefs (survives process death) and is also checked inside restoreActiveRpc,
+                    // but checking here keeps the log honest and avoids an unnecessary restore pass.
+                    if (Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]) {
+                        Log.d(LogTags.APP, "Skipping cold-start RPC restore: user stopped all RPC")
+                    } else {
+                        RpcManager.getInstance(appContext).restoreActiveRpc()
+                        Log.d(LogTags.APP, "Restored RPC state after cold start")
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(LogTags.APP, "Failed during startup RPC restoration", e)

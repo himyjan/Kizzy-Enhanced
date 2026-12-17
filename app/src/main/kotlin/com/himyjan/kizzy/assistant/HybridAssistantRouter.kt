@@ -320,7 +320,8 @@ class HybridAssistantRouterImpl @Inject constructor(
         val argsJson = jsonMatch?.groups?.get(2) ?: return null
         
         val args = mutableMapOf<String, String>()
-        for (pair in argsJson.split(",")) {
+        val argsJsonText = argsJson.value
+        for (pair in argsJsonText.split(",")) {
             val kv = pair.trim().split(":", limit = 2)
             if (kv.size == 2) {
                 val key = kv[0].trim().trim('"')
@@ -328,7 +329,7 @@ class HybridAssistantRouterImpl @Inject constructor(
                 args[key] = value
             }
         }
-        return ToolCall(toolName, args)
+        return ToolCall(toolName.value, args)
     }
 
     /**
