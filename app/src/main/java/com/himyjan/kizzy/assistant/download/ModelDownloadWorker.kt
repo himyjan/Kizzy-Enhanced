@@ -122,22 +122,27 @@ class ModelDownloadWorker @AssistedInject constructor(
             when (state) {
                 is DownloadState.Progress -> {
                     val now = System.currentTimeMillis()
-                    if (now - lastUiNotifyMs >= PROGRESS_THROTTLE_MS || state.downloadedBytes == state.totalBytes) {
+                    val total = if (state.totalBytes > 0L) state.totalBytes else (expectedBytes ?: 0L)
+                    val isFinalByte = total > 0L && state.downloadedBytes >= total
+                    if (now - lastUiNotifyMs >= PROGRESS_THROTTLE_MS || isFinalByte) {
+                        val shouldPostForeground = isFinalByte || (now - lastUiNotifyMs >= PROGRESS_THROTTLE_MS * 2L)
                         lastUiNotifyMs = now
-                        val total = if (state.totalBytes > 0L) state.totalBytes else (expectedBytes ?: 0L)
                         setProgress(
                             workDataOf(
                                 KEY_DOWNLOADED_BYTES to state.downloadedBytes,
                                 KEY_TOTAL_BYTES to total,
                             )
                         )
-                        setForeground(
-                            createForegroundInfo(
-                                downloadedBytes = state.downloadedBytes,
-                                totalBytes = total,
-                                statusText = formatProgressLabel(state.downloadedBytes, total),
+                        // Pace foreground notification posts to avoid NotificationService rate-limit shedding.
+                        if (shouldPostForeground) {
+                            setForeground(
+                                createForegroundInfo(
+                                    downloadedBytes = state.downloadedBytes,
+                                    totalBytes = total,
+                                    statusText = formatProgressLabel(state.downloadedBytes, total),
+                                )
                             )
-                        )
+                        }
                     }
                 }
 
