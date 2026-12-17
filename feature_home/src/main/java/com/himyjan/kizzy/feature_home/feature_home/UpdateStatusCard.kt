@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ private const val INSTALLER_RESULT_REQUEST_CODE = 9001
  * @param onRetryPrepare Callback to retry update preparation after failure.
  * @param modifier Optional modifier.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UpdateStatusCard(
     viewModel: HomeScreenViewModel,
@@ -134,7 +137,7 @@ fun UpdateStatusCard(
             }
 
             AnimatedVisibility(visible = isWorking) {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { uiState.progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
                 )

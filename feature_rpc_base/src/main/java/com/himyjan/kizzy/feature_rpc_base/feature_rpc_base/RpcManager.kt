@@ -494,6 +494,7 @@ class RpcManager @Inject constructor(
         }
         if (RpcType.DiscordOAuth2Rpc in normalizedInput) {
             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+            multiRpc.dropSessionsForStaleTransport(forceRemoteReset = true)
         }
 
         val idsToStart = normalizedInput

@@ -71,7 +71,9 @@ import com.himyjan.kizzy.feature_profile.ui.component.ProfileNetworkError
 import com.himyjan.kizzy.feature_profile.ui.component.findActivity
 import com.himyjan.kizzy.feature_settings.rpc_settings.DiscordOAuth2Auth
 import com.himyjan.kizzy.feature_settings.rpc_settings.WebViewActivity
+import com.himyjan.kizzy.feature_settings.rpc_settings.LocalRpcEntryPoint
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import dagger.hilt.android.EntryPointAccessors
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
@@ -109,6 +111,12 @@ fun UserScreen(
     onStartLocalLogin: suspend () -> Unit = {},
 ) {
     val ctx = LocalContext.current
+    fun dropStaleSessions(forceRemoteReset: Boolean) {
+        EntryPointAccessors.fromApplication(
+            ctx.applicationContext,
+            LocalRpcEntryPoint::class.java,
+        ).multiRpcManager().dropSessionsForStaleTransport(forceRemoteReset = forceRemoteReset)
+    }
     val activity = ctx.findActivity()
     val scope = rememberCoroutineScope()
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -155,6 +163,7 @@ fun UserScreen(
                 Prefs[Prefs.GATEWAY_USER_TOKEN] = token
                 Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                dropStaleSessions(forceRemoteReset = true)
                 Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                 val user = fetchDiscordUser(token)
                 if (user != null) {
@@ -190,6 +199,7 @@ fun UserScreen(
                 val result = discordAuth.authorize(hostActivity)
                 Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = result.accessToken
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                dropStaleSessions(forceRemoteReset = true)
                 Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                 // Mark identity as established so OAuth login doesn't route to Setup on cold launch.
                 Prefs[Prefs.IS_FIRST_LAUNCHED] = false
@@ -262,6 +272,7 @@ fun UserScreen(
                 Log.w("LocalDiscordLogin", "Local Discord login failed: ${e.message}")
                 localLoginError = e.message ?: "Local Discord login failed"
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                dropStaleSessions(forceRemoteReset = true)
                 Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
             } finally {
                 isLocalAuthorizing = false
@@ -461,7 +472,10 @@ fun UserScreen(
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        TokenLoginSection(onLoginSuccess = onRefreshUser)
+                        TokenLoginSection(
+                            onLoginSuccess = onRefreshUser,
+                            onDropStaleSessions = ::dropStaleSessions,
+                        )
                         Spacer(Modifier.height(24.dp))
                     }
                 }
@@ -521,6 +535,7 @@ fun UserScreen(
 @Composable
 private fun TokenLoginSection(
     onLoginSuccess: () -> Unit = {},
+    onDropStaleSessions: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     // State-based text field state replaces mutableStateOf(String) for OutlinedTextField(state = ...).
@@ -572,6 +587,7 @@ private fun TokenLoginSection(
                         // GATEWAY_USER_TOKEN, clear OAuth2, set GatewayRPC, and refresh/restore RPC.
                         Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        onDropStaleSessions(true)
                         Prefs[Prefs.IS_FIRST_LAUNCHED] = false
                         Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                         persistDiscordUser(

@@ -37,14 +37,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -144,7 +145,7 @@ import javax.inject.Inject
  * @param engineBridge Hilt-provided model/streaming bridge.
  * @param rpcDispatcher Hilt-provided validated command dispatcher.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VoiceAssistantScreen(
     modifier: Modifier = Modifier,
@@ -491,9 +492,8 @@ fun VoiceAssistantProgressCard(
                     turnState is VoiceRpcTurnState.DownloadingModel ||
                     sessionState is RpcSessionState.Executing
                 ) {
-                    CircularProgressIndicator(
+                    CircularWavyProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        strokeWidth = 3.dp,
                         color = iconColor,
                     )
                 }

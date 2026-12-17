@@ -122,6 +122,13 @@ fun RpcSettings(
     val rpcAppAuthorizedToast3 = stringResource(R.string.rpc_app_authorized_toast, "3")
     val scope = rememberCoroutineScope()
 
+    fun dropStaleSessions(forceRemoteReset: Boolean) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            LocalRpcEntryPoint::class.java,
+        ).multiRpcManager().dropSessionsForStaleTransport(forceRemoteReset = forceRemoteReset)
+    }
+
     var isAuthorizingOAuth by remember { mutableStateOf(false) }
     var isLowResIconsEnabled by remember { mutableStateOf(Prefs[Prefs.RPC_USE_LOW_RES_ICON, false]) }
     var autoCheckUpdateEnabled by remember { mutableStateOf(Prefs[Prefs.AUTO_CHECK_UPDATE, true]) }
@@ -883,6 +890,7 @@ fun RpcSettings(
                             ) {
                                 connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                                dropStaleSessions(forceRemoteReset = true)
                                 showConnectionMethodDialog = false
                                 gatewayTokenMode = true
                                 showUserLogin = true
@@ -895,6 +903,7 @@ fun RpcSettings(
                         ) {
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                            dropStaleSessions(forceRemoteReset = true)
                             showConnectionMethodDialog = false
                         }
                         SingleChoiceItem(
@@ -903,6 +912,7 @@ fun RpcSettings(
                         ) {
                             connectionMethod = Prefs.RPC_CONNECTION_METHOD_LOCAL
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
+                            dropStaleSessions(forceRemoteReset = false)
                             showConnectionMethodDialog = false
 
                             // Tear down stale transports first so switching to Local Binder IPC
@@ -937,6 +947,7 @@ fun RpcSettings(
                                 } else {
                                     Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
                                     Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                                    dropStaleSessions(forceRemoteReset = true)
                                     connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                                     Toast.makeText(
                                         context,
@@ -1338,11 +1349,13 @@ fun RpcSettings(
                         Prefs[Prefs.TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_GATEWAY
+                        dropStaleSessions(forceRemoteReset = true)
                         Toast.makeText(context, gatewayTokenSavedToastText, Toast.LENGTH_SHORT).show()
                     } else {
                         Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] = token
                         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                         connectionMethod = Prefs.RPC_CONNECTION_METHOD_OAUTH2
+                        dropStaleSessions(forceRemoteReset = true)
                         Toast.makeText(context, discordAccountConnectedToastText, Toast.LENGTH_SHORT).show()
                     }
                     showUserLogin = false

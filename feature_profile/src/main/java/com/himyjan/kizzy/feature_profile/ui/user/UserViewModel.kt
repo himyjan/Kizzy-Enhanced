@@ -346,6 +346,7 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.OAUTH2_APPS)
             Prefs.remove(Prefs.OAUTH2_APPS_MIGRATED)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
+            multiRpc.dropSessionsForStaleTransport(forceRemoteReset = true)
             Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
 
             // Clear cached user profile fields.
@@ -405,6 +406,7 @@ class UserViewModel @Inject constructor(
 
         // Ensure local connection method is selected.
         Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_LOCAL
+        multiRpc.dropSessionsForStaleTransport(forceRemoteReset = false)
 
         // After logout the old local-IPC client is permanently closed; reuse it
         // would hang forever. Always replace any existing slot-1 session so the

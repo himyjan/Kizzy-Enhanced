@@ -15,7 +15,7 @@ import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -99,6 +99,7 @@ import xyz.dead8309.feature_manual_rpc.apps.ManualRpcAppsScreen
  * @param onBindAuthTabCallback Callback to bind the auth tab callback.
  */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun Kizzy(
     enableUsageAccess: Boolean = BuildConfig.ENABLE_USAGE_ACCESS,
@@ -246,7 +247,7 @@ internal fun Kizzy(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
-                androidx.compose.material3.CircularProgressIndicator()
+                androidx.compose.material3.CircularWavyProgressIndicator()
             }
         } else {
             NavDisplay(
