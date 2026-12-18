@@ -22,7 +22,7 @@ android {
 }
 
 dependencies {
-    implementation(libs.androidx.foundation)
+    implementation(libs.foundation)
     implementation(projects.theme)
     implementation(projects.gateway)
     implementation(projects.common.navigation)
