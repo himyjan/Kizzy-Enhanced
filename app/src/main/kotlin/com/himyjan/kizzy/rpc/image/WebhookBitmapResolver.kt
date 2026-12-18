@@ -27,10 +27,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.himyjan.kizzy.preference.SecretBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.text.Charsets.UTF_8
 
 enum class IconSlot(val tag: String) { LARGE("large"), SMALL("small") }
 
@@ -99,12 +101,17 @@ class WebhookBitmapResolver(
             ).body()
         }
         val cdnUrl = msg.attachments.firstOrNull()?.url ?: return null
-        val assets: List<ExternalAssetResponse> = retryOn429(deadlineMs) {
-            httpClient.post("https://discord.com/api/v10/applications/$appId/external-assets") {
-                header(HttpHeaders.Authorization, authHeader)
-                contentType(ContentType.Application.Json)
-                setBody(mapOf("urls" to listOf(cdnUrl)))
-            }.body()
+        // Zeroing boundary: build the Authorization header inside SecretBytes.use so the
+        // transient plaintext ByteArray is wiped after the request completes (including retries).
+        val assets: List<ExternalAssetResponse> = SecretBytes.from(authHeader.toByteArray(UTF_8)).use { bytes ->
+            val headerValue = String(bytes, UTF_8)
+            retryOn429(deadlineMs) {
+                httpClient.post("https://discord.com/api/v10/applications/$appId/external-assets") {
+                    header(HttpHeaders.Authorization, headerValue)
+                    contentType(ContentType.Application.Json)
+                    setBody(mapOf("urls" to listOf(cdnUrl)))
+                }.body()
+            }
         }
         val rawPath = assets.firstOrNull()?.externalAssetPath?.trim()?.removePrefix("mp:")?.takeIf { it.isNotBlank() } ?: return null
         val mpPath = "mp:$rawPath".asValidMpAsset() ?: return null

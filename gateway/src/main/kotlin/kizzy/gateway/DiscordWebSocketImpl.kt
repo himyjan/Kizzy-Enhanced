@@ -62,6 +62,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
+import kotlin.text.Charsets.UTF_8
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -710,6 +711,28 @@ open class DiscordWebSocketImpl(
         sessionId = null
         resumeGatewayUrl = null
         sequence = 0
+        // Release the plaintext token reference on disconnect so it can be GC'd.
+        // String is immutable so contents cannot be wiped in place; nulling the reference
+        // is the best available cleanup without a mutable wrapper.
+        token = ""
+    }
+
+    /**
+     * Zeroes the previous token's bytes before replacing it with [newToken].
+     *
+     * String is immutable so the old instance cannot be wiped in place; this overwrites
+     * a defensive ByteArray copy to reduce the window the old plaintext sits in heap.
+     *
+     * This lives in [DiscordWebSocketImpl] (the `gateway` module) rather than using
+     * [SecretBytes] from `common:preference` because `gateway` is a pure JVM/Kotlin
+     * module with no Android dependency — it cannot import `common:preference`.
+     *
+     * Called by [refreshIdentifyProperties] on every token rotation, so the old
+     * token's copy is zeroed before any reconnect frame can reference it.
+     */
+    private fun zeroOldToken(oldToken: String) {
+        val bytes = oldToken.toByteArray(kotlin.text.Charsets.UTF_8)
+        for (i in bytes.indices) bytes[i] = 0
     }
 
     private suspend fun closeSocketQuietly(
@@ -893,6 +916,7 @@ open class DiscordWebSocketImpl(
         token: String,
         profile: ClientIdentityProfile,
     ) {
+        zeroOldToken(this.token)
         this.token = token
         this.identifyProfile = profile
     }

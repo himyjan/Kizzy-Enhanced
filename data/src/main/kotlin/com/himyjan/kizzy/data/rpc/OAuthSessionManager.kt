@@ -13,6 +13,7 @@ package com.himyjan.kizzy.data.rpc
 
 import com.himyjan.kizzy.preference.OAuthTokenProvider
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.SecretBytes
 import jakarta.inject.Inject
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.text.Charsets.UTF_8
 
 /**
  * Authorization/token state for a single Discord application session slot.
@@ -92,6 +94,31 @@ class OAuthSessionManager @Inject constructor(
         }
         val resolved = refreshTokenSingleFlight()
         return (resolved as? OAuthSessionState.Authorized)?.accessToken
+    }
+
+    /**
+     * Resolves a valid token and hands it to [block] inside a [SecretBytes] zeroing boundary.
+     *
+     * The resolved token is read from [Prefs] / `OAuthSessionManager` state, both of which
+     * retain their own `String` copies in memory. This method therefore only zeros the
+     * transient copy passed to [block]; it does not erase the copy already held by the
+     * state flow. Treat this as defense-in-depth at the final consumption point
+     * (e.g. building an `Authorization` header), not as a way to cache the token longer.
+     *
+     * Returns the result of [block], or `null` when no valid token exists.
+     *
+     * ```kotlin
+     * val header = oauthSessionManager.useValidToken { token ->
+     *     "Bearer $token"
+     * }
+     * // The `SecretBytes` copy is zeroed here; `header` is a new String you control.
+     * ```
+     */
+    suspend fun <T> useValidToken(block: (String) -> T): T? {
+        val token = ensureValidToken() ?: return null
+        return SecretBytes.from(token.toByteArray(UTF_8)).use { bytes ->
+            block(String(bytes, UTF_8))
+        }
     }
 
     /**

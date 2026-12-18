@@ -71,12 +71,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.SecretBytes
 import com.himyjan.kizzy.preference.getLanguageDesc
 import com.himyjan.kizzy.preference.languages
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.Subtitle
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.text.Charsets.UTF_8
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -146,8 +148,10 @@ fun StartUp(
     LaunchedEffect(activeToken) {
         val existingUserId = prefsState[Prefs.USER_ID] as? String
         if (activeToken != null && existingUserId.isNullOrEmpty()) {
-            fetchDiscordUserId(activeToken)?.let { fetchedUserId ->
-                Prefs[Prefs.USER_ID] = fetchedUserId
+            SecretBytes.from(activeToken.toByteArray(UTF_8)).use { tokenSecret ->
+                fetchDiscordUserId(httpClient, tokenSecret)?.let { fetchedUserId ->
+                    Prefs[Prefs.USER_ID] = fetchedUserId
+                }
             }
         }
     }
@@ -429,26 +433,31 @@ private fun extractUserIdFromToken(token: String?): String? {
     return firstPart.takeIf { it.isNotBlank() && it.all(Char::isDigit) }
 }
 
-private suspend fun fetchDiscordUserId(token: String): String? = withContext(Dispatchers.IO) {
-    try {
-        val connection = (URL("https://discord.com/api/v10/users/@me").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            setRequestProperty("Authorization", "Bearer $token")
-            connectTimeout = DISCORD_API_TIMEOUT_MS
-            readTimeout = DISCORD_API_TIMEOUT_MS
-        }
+private suspend fun fetchDiscordUserId(
+    tokenSecret: SecretBytes,
+): String? = withContext(Dispatchers.IO) {
+    tokenSecret.use { bytes ->
+        val headerValue = String(bytes, UTF_8)
         try {
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.getOrNull(1)
-            } else {
-                null
+            val connection = (URL("https://discord.com/api/v10/users/@me").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("Authorization", "Bearer $headerValue")
+                connectTimeout = DISCORD_API_TIMEOUT_MS
+                readTimeout = DISCORD_API_TIMEOUT_MS
             }
-        } finally {
-            connection.disconnect()
+            try {
+                if (connection.responseCode == HttpURLConnection.HTTP_OK) {
+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                    Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.getOrNull(1)
+                } else {
+                    null
+                }
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
         }
-    } catch (_: Exception) {
-        null
     }
 }
 

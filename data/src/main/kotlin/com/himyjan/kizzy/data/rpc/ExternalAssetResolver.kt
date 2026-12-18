@@ -28,6 +28,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Deferred
 import kotlinx.serialization.SerialName
+import com.himyjan.kizzy.preference.SecretBytes
+import kotlin.text.Charsets.UTF_8
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -246,7 +248,7 @@ class ExternalAssetResolver(
             val assetKey = tryResolveDirectDiscord(
                 imageUrl = imageUrl,
                 applicationId = appId,
-                authToken = token,
+                authTokenSecret = SecretBytes.from(token.toByteArray(UTF_8)),
             )
             if (!assetKey.isNullOrBlank()) {
                 logger.d("ExternalAssetResolver", "Direct Discord resolved key=$assetKey for url=$imageUrl")
@@ -269,72 +271,84 @@ class ExternalAssetResolver(
         return tryResolveViaCloudflare(imageUrl)
     }
 
+    /**
+     * Resolves a Discord external-asset URL using [authToken] inside a [SecretBytes] zeroing
+     * boundary. The Bearer header is built and the request executed inside [use]; the
+     * transient plaintext ByteArray is zeroed when [use] exits, even on error or 429/401.
+     *
+     * Note: [authToken] is a caller-supplied String that may already exist elsewhere in memory.
+     * This method only zeros the transient copy it creates — callers should also avoid
+     * retaining the raw token longer than necessary.
+     */
     private suspend fun tryResolveDirectDiscord(
         imageUrl: String,
         applicationId: String,
-        authToken: String,
+        authTokenSecret: SecretBytes,
     ): String? {
-        return try {
-            val response = httpClient.post(
-                "https://discord.com/api/v10/applications/$applicationId/external-assets",
-            ) {
-                timeout {
-                    requestTimeoutMillis = this@ExternalAssetResolver.requestTimeoutMs
-                }
-                header(HttpHeaders.Authorization, authToken)
-                contentType(ContentType.Application.Json)
-                setBody(DiscordExternalAssetRequest(urls = listOf(imageUrl)))
-            }
-
-            when {
-                response.status == HttpStatusCode.TooManyRequests -> {
-                    val retryAfterMs = parseRetryAfterMs(response.headers[HttpHeaders.RetryAfter])
-                        ?: defaultRateLimitBackoffMs
-                    val clampedBackoff = retryAfterMs.coerceIn(1_000L, maxRateLimitBackoffMs)
-                    discordBlockedUntilByAppId[applicationId] = nowMs() + clampedBackoff
-                    logger.w(
-                        "ExternalAssetResolver",
-                        "Direct Discord 429 on appId=$applicationId; backing off for ${clampedBackoff}ms",
-                    )
-                    null
-                }
-
-                !response.status.isSuccess() -> {
-                    val errorBody = runCatching { response.bodyAsText() }.getOrDefault("").take(300)
-                    logger.w(
-                        "ExternalAssetResolver",
-                        "Direct Discord failed: status=${response.status.value} appId=$applicationId body='$errorBody'",
-                    )
-                    null
-                }
-
-                else -> {
-                    val items = runCatching {
-                        response.body<List<DiscordExternalAssetItem>>()
-                    }.getOrNull() ?: run {
-                        logger.w("ExternalAssetResolver", "Failed to decode Discord external-assets body for appId=$applicationId")
-                        return null
+        return authTokenSecret.use { bytes ->
+            val authHeader = String(bytes, UTF_8)
+            try {
+                val response = httpClient.post(
+                    "https://discord.com/api/v10/applications/$applicationId/external-assets",
+                ) {
+                    timeout {
+                        requestTimeoutMillis = this@ExternalAssetResolver.requestTimeoutMs
                     }
+                    header(HttpHeaders.Authorization, authHeader)
+                    contentType(ContentType.Application.Json)
+                    setBody(DiscordExternalAssetRequest(urls = listOf(imageUrl)))
+                }
 
-                    val rawPath = items.firstOrNull()?.externalAssetPath?.trim()
-                    val normalizedKey = normalizeDiscordExternalAssetKey(rawPath)
-                    if (normalizedKey == null) {
+                when {
+                    response.status == HttpStatusCode.TooManyRequests -> {
+                        val retryAfterMs = parseRetryAfterMs(response.headers[HttpHeaders.RetryAfter])
+                            ?: defaultRateLimitBackoffMs
+                        val clampedBackoff = retryAfterMs.coerceIn(1_000L, maxRateLimitBackoffMs)
+                        discordBlockedUntilByAppId[applicationId] = nowMs() + clampedBackoff
                         logger.w(
                             "ExternalAssetResolver",
-                            "Direct Discord returned invalid external_asset_path='$rawPath' for url=$imageUrl",
+                            "Direct Discord 429 on appId=$applicationId; backing off for ${clampedBackoff}ms",
                         )
+                        null
                     }
-                    normalizedKey
+
+                    !response.status.isSuccess() -> {
+                        val errorBody = runCatching { response.bodyAsText() }.getOrDefault("").take(300)
+                        logger.w(
+                            "ExternalAssetResolver",
+                            "Direct Discord failed: status=${response.status.value} appId=$applicationId body='$errorBody'",
+                        )
+                        null
+                    }
+
+                    else -> {
+                        val items = runCatching {
+                            response.body<List<DiscordExternalAssetItem>>()
+                        }.getOrNull() ?: run {
+                            logger.w("ExternalAssetResolver", "Failed to decode Discord external-assets body for appId=$applicationId")
+                            return@use null
+                        }
+
+                        val rawPath = items.firstOrNull()?.externalAssetPath?.trim()
+                        val normalizedKey = normalizeDiscordExternalAssetKey(rawPath)
+                        if (normalizedKey == null) {
+                            logger.w(
+                                "ExternalAssetResolver",
+                                "Direct Discord returned invalid external_asset_path='$rawPath' for url=$imageUrl",
+                            )
+                        }
+                        normalizedKey
+                    }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w(
+                    "ExternalAssetResolver",
+                    "Direct Discord request error for appId=$applicationId: ${e::class.simpleName}: ${e.message}",
+                )
+                null
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w(
-                "ExternalAssetResolver",
-                "Direct Discord request error for appId=$applicationId: ${e::class.simpleName}: ${e.message}",
-            )
-            null
         }
     }
 

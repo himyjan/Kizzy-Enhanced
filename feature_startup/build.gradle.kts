@@ -23,6 +23,7 @@ android {
 
 dependencies {
     implementation(projects.theme)
+    implementation(projects.common.preference)
     implementation(libs.activity.compose)
     
     implementation(libs.kotlinx.serialization.json)

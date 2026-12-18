@@ -207,26 +207,56 @@ object SecurePrefs {
     }
 
     /**
+    /**
      * Decrypts [stored] if it carries [ENCRYPTED_PREFIX]; returns unprefixed values as-is.
+     *
+     * Delegates to [decryptToSecretBytes] so GCM/IV/error handling never diverges between
+     * the `String` and `SecretBytes` paths. The returned plaintext `String` is a live copy
+     * on the heap and cannot be deterministically wiped—prefer [decryptToSecretBytes] at
+     * auth-header / IDENTIFY call sites where you can zero after a single use.
      *
      * If decryption fails (such as after a Keystore key invalidation or corrupted payload),
      * logs the error and returns an empty string so invalid ciphertext is never treated as
      * a raw token.
      */
+    @Deprecated(
+        "Use decryptToSecretBytes(context, stored) instead so the plaintext ByteArray can " +
+        "be zeroed after a single use. This String overload cannot be deterministically wiped.",
+        ReplaceWith("decryptToSecretBytes(context, stored)?.use { String(it, UTF_8) } ?: \"\""),
+    )
     fun decrypt(context: Context, stored: String): String {
-        if (stored.isEmpty()) return ""
+        return decryptToSecretBytes(context, stored)?.use { bytes ->
+            String(bytes, UTF_8)
+        } ?: ""
+    }
+
+    /**
+     * Decrypts [stored] if it carries [ENCRYPTED_PREFIX]; returns unprefixed values as-is,
+     * wrapped in a [SecretBytes] so the caller can zero the plaintext after use.
+     *
+     * If decryption fails (such as after a Keystore key invalidation or corrupted payload),
+     * logs the error and returns `null` so invalid ciphertext is never treated as a raw token.
+     *
+     * The returned [SecretBytes] must be [use]d or [close]d to zero the underlying bytes.
+     * Do not store the [SecretBytes] instance in a [StateFlow] or retain it across
+     * coroutines: `ByteArray` uses reference equality, and mutating it in place will not
+     * notify collectors.
+     */
+    fun decryptToSecretBytes(context: Context, stored: String): SecretBytes? {
+        if (stored.isEmpty()) return null
         if (!stored.startsWith(ENCRYPTED_PREFIX)) {
-            return stored
+            return SecretBytes.from(stored.toByteArray(UTF_8))
         }
 
         val primitive = getAead(context)
         return try {
             val encodedPayload = stored.removePrefix(ENCRYPTED_PREFIX)
             val cipherText = Base64.decode(encodedPayload, Base64.NO_WRAP)
-            String(primitive.decrypt(cipherText, ASSOCIATED_DATA), UTF_8)
+            val plain = String(primitive.decrypt(cipherText, ASSOCIATED_DATA), UTF_8)
+            SecretBytes.from(plain.toByteArray(UTF_8))
         } catch (e: Exception) {
             Log.w(TAG, "Failed to decrypt value; Keystore key may have changed or data is invalid", e)
-            ""
+            null
         }
     }
 
