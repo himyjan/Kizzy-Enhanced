@@ -65,13 +65,20 @@ class SecretBytes private constructor(
      */
     inline fun <T> use(block: (ByteArray) -> T): T {
         if (isClosed) throw IllegalStateException("SecretBytes already closed")
-        val b = bytes ?: throw IllegalStateException("SecretBytes bytes are null")
+        val b = getBytes() ?: throw IllegalStateException("SecretBytes bytes are null")
         return try {
             block(b)
         } finally {
             zero()
         }
     }
+
+    /**
+     * Returns the wrapped bytes, or `null` if already closed/zeroed.
+     * Public so that the [inline] [use] function can access them without
+     * triggering NON_PUBLIC_CALL_FROM_PUBLIC_INLINE.
+     */
+    public fun getBytes(): ByteArray? = bytes
 
     /**
      * Alias for [use]. Keeps call sites readable when the secret is consumed inline.

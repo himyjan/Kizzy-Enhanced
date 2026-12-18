@@ -4,7 +4,7 @@
  *  *  * Copyright (C) 2022
  *  *  * SecurePrefs.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
+ *  *  *  permission of yzziK(Vaibhav)
  *  *  ******************************************************************
  *
  *
@@ -71,6 +71,9 @@ object SecurePrefs {
      * Safe to call multiple times; if Keystore initialization fails (e.g., on restricted
      * devices/emulators or after a Keystore state reset), marks encryption unavailable
      * and logs the failure rather than crashing startup.
+     *
+     * This is called automatically by [initDataStore] in [Prefs] before the DataStore is
+     * created, so callers generally do not need to invoke it directly.
      */
     @Suppress("DEPRECATION")
     fun init(context: Context) {
@@ -116,6 +119,8 @@ object SecurePrefs {
      * so callers must not invoke this on the Main thread during cold start.
      *
      * Subsequent calls return the cached instance under no lock (volatile read).
+     *
+     * @return The configured Tink [Aead] primitive backed by Android Keystore.
      */
     fun getAead(context: Context): Aead {
         aead?.let { return it }
@@ -132,6 +137,8 @@ object SecurePrefs {
      * Call this from a background coroutine (e.g. Dispatchers.IO) when you know encrypted
      * preferences will be needed soon, so the first real encryption doesn't pay the
      * Keyset build cost on the user's critical path.
+     *
+     * No-op if the AEAD primitive has already been initialized.
      */
     suspend fun warmUp(context: Context) {
         if (aead != null) return
@@ -188,8 +195,15 @@ object SecurePrefs {
     /**
      * Encrypts [plainText] with AES256-GCM and returns a prefixed Base64 payload.
      *
+     * Keys are managed through Tink and backed by the Android Keystore so raw key material
+     * is never exposed to application code or stored in plain text on disk.
+     *
      * Returns `null` when AEAD is unavailable so callers can decide whether to store
      * a fallback or skip overwriting existing values.
+     *
+     * The ciphertext is authenticated (AEAD) — any tampering will cause decryption to fail.
+     * Associated data binds the ciphertext to this store's domain so ciphertexts cannot be
+     * swapped between different SecurePrefs instances.
      */
     fun encrypt(context: Context, plainText: String): String? {
         if (plainText.isEmpty()) return plainText
@@ -206,7 +220,6 @@ object SecurePrefs {
         }
     }
 
-    /**
     /**
      * Decrypts [stored] if it carries [ENCRYPTED_PREFIX]; returns unprefixed values as-is.
      *
@@ -241,6 +254,9 @@ object SecurePrefs {
      * Do not store the [SecretBytes] instance in a [StateFlow] or retain it across
      * coroutines: `ByteArray` uses reference equality, and mutating it in place will not
      * notify collectors.
+     *
+     * @return `null` if [stored] is empty or decryption fails; otherwise a zeroable
+     *         [SecretBytes] handle containing the plaintext bytes.
      */
     fun decryptToSecretBytes(context: Context, stored: String): SecretBytes? {
         if (stored.isEmpty()) return null
@@ -260,7 +276,7 @@ object SecurePrefs {
         }
     }
 
-    /** Returns `true` if [stored] uses the encrypted prefix format. */
+    /** Returns `true` if [stored] uses the encrypted prefix format (`enc:`). */
     fun isEncrypted(stored: String): Boolean = stored.startsWith(ENCRYPTED_PREFIX)
 
     /** Returns `true` if encryption is available (Keystore initialized successfully). */

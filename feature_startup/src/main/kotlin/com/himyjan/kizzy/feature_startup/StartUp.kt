@@ -148,10 +148,13 @@ fun StartUp(
     LaunchedEffect(activeToken) {
         val existingUserId = prefsState[Prefs.USER_ID] as? String
         if (activeToken != null && existingUserId.isNullOrEmpty()) {
-            SecretBytes.from(activeToken.toByteArray(UTF_8)).use { tokenSecret ->
-                fetchDiscordUserId(httpClient, tokenSecret)?.let { fetchedUserId ->
+            val secret = SecretBytes.from(activeToken.toByteArray(UTF_8))
+            try {
+                fetchDiscordUserId(secret)?.let { fetchedUserId ->
                     Prefs[Prefs.USER_ID] = fetchedUserId
                 }
+            } finally {
+                secret.close()
             }
         }
     }
