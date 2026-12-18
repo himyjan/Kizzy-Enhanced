@@ -758,6 +758,22 @@ object Prefs {
     const val APP_DETECTION_STATUS = "app_detection_status"
     const val APP_DETECTION_LARGE_IMAGE = "app_detection_large_image"
     const val APP_DETECTION_SMALL_IMAGE = "app_detection_small_image"
+    const val APP_DETECTION_LARGE_TEXT = "app_detection_large_text"
+    const val APP_DETECTION_SMALL_TEXT = "app_detection_small_text"
+    const val APP_DETECTION_DETAILS_URL = "app_detection_details_url"
+    const val APP_DETECTION_STATE_URL = "app_detection_state_url"
+    const val APP_DETECTION_LARGE_URL = "app_detection_large_url"
+    const val APP_DETECTION_SMALL_URL = "app_detection_small_url"
+    const val APP_DETECTION_STREAM_URL = "app_detection_stream_url"
+    const val APP_DETECTION_TIMESTAMP_CUSTOM_START = "app_detection_timestamp_custom_start"
+    const val APP_DETECTION_TIMESTAMP_CUSTOM_END = "app_detection_timestamp_custom_end"
+    const val APP_DETECTION_PARTY_ID = "app_detection_party_id"
+    const val APP_DETECTION_PARTY_CURRENT_SIZE = "app_detection_party_current_size"
+    const val APP_DETECTION_PARTY_MAX_SIZE = "app_detection_party_max_size"
+    const val APP_DETECTION_SECRETS_JOIN = "app_detection_secrets_join"
+    const val APP_DETECTION_SECRETS_SPECTATE = "app_detection_secrets_spectate"
+    const val APP_DETECTION_SECRETS_MATCH = "app_detection_secrets_match"
+    const val APP_DETECTION_FLAGS = "app_detection_flags"
 
     const val MANUAL_RPC_USE_MEDIA_RPC = "manual_rpc_use_media"
     const val MANUAL_RPC_TEMPLATE_NAME = "manual_rpc_template_name"
@@ -806,6 +822,13 @@ object Prefs {
     const val MANUAL_RPC_STATE_URL = "manual_rpc_state_url"
     const val MANUAL_RPC_LARGE_URL = "manual_rpc_large_url"
     const val MANUAL_RPC_SMALL_URL = "manual_rpc_small_url"
+    // Canonical capability fields (matching Custom RPC RpcConfig) — secrets, party id, flags.
+    const val MANUAL_RPC_PARTY_ID = "manual_rpc_party_id"
+    const val MANUAL_RPC_SECRETS_JOIN = "manual_rpc_secrets_join"
+    const val MANUAL_RPC_SECRETS_SPECTATE = "manual_rpc_secrets_spectate"
+    const val MANUAL_RPC_SECRETS_MATCH = "manual_rpc_secrets_match"
+    const val MANUAL_RPC_FLAGS = "manual_rpc_flags"
+    const val MANUAL_RPC_PARENT_APP_ID = "manual_rpc_parent_app_id"
 
     /** Saves a per-package activity type override for [instanceId]. */
     fun saveAppActivityType(packageName: String, activityType: Int, instanceId: String? = null) =
@@ -1108,6 +1131,22 @@ object Prefs {
                     APP_DETECTION_STATUS,
                     APP_DETECTION_LARGE_IMAGE,
                     APP_DETECTION_SMALL_IMAGE,
+                    APP_DETECTION_LARGE_TEXT,
+                    APP_DETECTION_SMALL_TEXT,
+                    APP_DETECTION_DETAILS_URL,
+                    APP_DETECTION_STATE_URL,
+                    APP_DETECTION_LARGE_URL,
+                    APP_DETECTION_SMALL_URL,
+                    APP_DETECTION_STREAM_URL,
+                    APP_DETECTION_TIMESTAMP_CUSTOM_START,
+                    APP_DETECTION_TIMESTAMP_CUSTOM_END,
+                    APP_DETECTION_PARTY_ID,
+                    APP_DETECTION_PARTY_CURRENT_SIZE,
+                    APP_DETECTION_PARTY_MAX_SIZE,
+                    APP_DETECTION_SECRETS_JOIN,
+                    APP_DETECTION_SECRETS_SPECTATE,
+                    APP_DETECTION_SECRETS_MATCH,
+                    APP_DETECTION_FLAGS,
                     AUTO_ACTIVITY_TYPE,
                     APP_ACTIVITY_TYPES,
                 )
@@ -1156,6 +1195,12 @@ object Prefs {
                     MANUAL_RPC_STATE_URL,
                     MANUAL_RPC_LARGE_URL,
                     MANUAL_RPC_SMALL_URL,
+                    MANUAL_RPC_PARTY_ID,
+                    MANUAL_RPC_SECRETS_JOIN,
+                    MANUAL_RPC_SECRETS_SPECTATE,
+                    MANUAL_RPC_SECRETS_MATCH,
+                    MANUAL_RPC_FLAGS,
+                    MANUAL_RPC_PARENT_APP_ID,
                     AUTO_ACTIVITY_TYPE,
                     ENABLED_EXPERIMENTAL_APPS,
                     APP_ACTIVITY_TYPES,

@@ -34,6 +34,7 @@ import kizzy.gateway.entities.presence.Assets
 import kizzy.gateway.entities.presence.Metadata
 import kizzy.gateway.entities.presence.Party
 import kizzy.gateway.entities.presence.Presence
+import kizzy.gateway.entities.presence.Secrets
 import kizzy.gateway.entities.presence.Timestamps
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.ConcurrentHashMap
@@ -916,7 +917,23 @@ class KizzyRPC @Inject constructor(
                             largeUrl = sanitizeFieldUrl(commonRpc.largeUrl)?.takeIf { it.isNotBlank() }, // Keep large image clickable
                             smallUrl = sanitizeFieldUrl(smallUrlFallback)?.takeIf { it.isNotBlank() }, // Keep small image clickable
                         ).takeIf { finalLargeImageWithDefault != null || finalSmallImageWithDefault != null },
-                        party = party,
+                        party = party?.let { cached ->
+                            cached.copy(
+                                id = commonRpc.party?.id?.takeIf { it.isNotBlank() } ?: cached.id,
+                            )
+                        },
+                        // Canonical capability mapping: secrets (join/spectate/match), flags,
+                        // parent app id, and status display type from the CommonRpc payload.
+                        secrets = commonRpc.secrets?.let {
+                            Secrets(
+                                join = it.join?.takeIf { v -> v.isNotBlank() },
+                                spectate = it.spectate?.takeIf { v -> v.isNotBlank() },
+                                match = it.match?.takeIf { v -> v.isNotBlank() },
+                            )
+                        },
+                        flags = commonRpc.flags.takeIf { it != 0 },
+                        parentApplicationId = commonRpc.parentApplicationId.takeIf { it.isNotBlank() },
+                        statusDisplayType = commonRpc.statusDisplayType,
                         buttons = cleanButtons?.map { it.label },
                         metadata = cleanButtons?.let { Metadata(buttonUrls = it.map { b -> b.url }) },
                         applicationId = applicationIdNumber.takeIf { it.isNotEmpty() },

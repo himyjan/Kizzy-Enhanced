@@ -24,6 +24,8 @@ import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.domain.model.rpc.ActivityParty
+import com.himyjan.kizzy.domain.model.rpc.ActivitySecrets
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.enhanced.rpc.pause.PauseRpcHostRegistry
 import com.himyjan.kizzy.enhanced.rpc.pause.RpcTargetHost
@@ -1281,6 +1283,14 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalName ?: ""
         }
 
+        // Canonical capability overrides: secrets, party id, flags, parent app id.
+        val partyId = manualPref(Prefs.MANUAL_RPC_PARTY_ID, "")
+        val secretsJoin = manualPref(Prefs.MANUAL_RPC_SECRETS_JOIN, "")
+        val secretsSpectate = manualPref(Prefs.MANUAL_RPC_SECRETS_SPECTATE, "")
+        val secretsMatch = manualPref(Prefs.MANUAL_RPC_SECRETS_MATCH, "")
+        val flagsStr = manualPref(Prefs.MANUAL_RPC_FLAGS, "")
+        val parentAppId = manualPref(Prefs.MANUAL_RPC_PARENT_APP_ID, "")
+
         val commonRpc = CommonRpc(
             name = presenceName,
             type = resolvedActivityType,
@@ -1302,6 +1312,22 @@ class ManualRpcService : Service(), RpcTargetHost {
             appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
             mediaUrl = mediaUrl,
+            parentApplicationId = parentAppId.takeIf { it.isNotBlank() } ?: "",
+            flags = flagsStr.toIntOrNull() ?: 0,
+            party = if (partyId.isNotBlank() || currentPartyCurrentSize.isNotBlank()) {
+                ActivityParty(
+                    id = partyId.takeIf { it.isNotBlank() } ?: "kizzy",
+                    currentSize = currentPartyCurrentSize.toIntOrNull() ?: 0,
+                    maxSize = currentPartyMaxSize.toIntOrNull() ?: 0,
+                )
+            } else null,
+            secrets = if (secretsJoin.isNotBlank() || secretsSpectate.isNotBlank() || secretsMatch.isNotBlank()) {
+                ActivitySecrets(
+                    join = secretsJoin.takeIf { it.isNotBlank() },
+                    spectate = secretsSpectate.takeIf { it.isNotBlank() },
+                    match = secretsMatch.takeIf { it.isNotBlank() },
+                )
+            } else null,
             partyCurrentSize = currentPartyCurrentSize.toIntOrNull(),
             partyMaxSize = currentPartyMaxSize.toIntOrNull(),
         )

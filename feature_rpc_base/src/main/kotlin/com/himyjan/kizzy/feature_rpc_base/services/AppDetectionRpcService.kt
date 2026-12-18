@@ -20,6 +20,8 @@ import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.TemplateProcessor
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.domain.model.rpc.ActivityButton
+import com.himyjan.kizzy.domain.model.rpc.ActivityParty
+import com.himyjan.kizzy.domain.model.rpc.ActivitySecrets
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.LastPresence
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
@@ -462,6 +464,23 @@ class AppDetectionRpcService : Service() {
             val button2Text = appPref(Prefs.APP_DETECTION_BUTTON2_TEXT, "")
             val button2Url = appPref(Prefs.APP_DETECTION_BUTTON2_URL, "")
             val enableTimestamps = appPref(Prefs.APP_DETECTION_ENABLE_TIMESTAMPS, true)
+            // Canonical capability overrides: assets text, URLs, timestamps, party + secrets, flags.
+            val largeText = appPref(Prefs.APP_DETECTION_LARGE_TEXT, "")
+            val smallText = appPref(Prefs.APP_DETECTION_SMALL_TEXT, "")
+            val detailsUrl = appPref(Prefs.APP_DETECTION_DETAILS_URL, "")
+            val stateUrl = appPref(Prefs.APP_DETECTION_STATE_URL, "")
+            val largeUrl = appPref(Prefs.APP_DETECTION_LARGE_URL, "")
+            val smallUrl = appPref(Prefs.APP_DETECTION_SMALL_URL, "")
+            val streamUrl = appPref(Prefs.APP_DETECTION_STREAM_URL, "")
+            val tsStartStr = appPref(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_START, "")
+            val tsEndStr = appPref(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_END, "")
+            val partyId = appPref(Prefs.APP_DETECTION_PARTY_ID, "")
+            val partyCurrentSizeStr = appPref(Prefs.APP_DETECTION_PARTY_CURRENT_SIZE, "")
+            val partyMaxSizeStr = appPref(Prefs.APP_DETECTION_PARTY_MAX_SIZE, "")
+            val secretsJoin = appPref(Prefs.APP_DETECTION_SECRETS_JOIN, "")
+            val secretsSpectate = appPref(Prefs.APP_DETECTION_SECRETS_SPECTATE, "")
+            val secretsMatch = appPref(Prefs.APP_DETECTION_SECRETS_MATCH, "")
+            val flagsStr = appPref(Prefs.APP_DETECTION_FLAGS, "")
 
             // Templates: app-detection context uses detectedAppInfo (no media session).
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
@@ -503,13 +522,35 @@ class AppDetectionRpcService : Service() {
                     type = activityType,
                     details = resolvedDetails,
                     state = resolvedState,
+                    detailsUrl = detailsUrl.takeIf { it.isNotBlank() },
+                    stateUrl = stateUrl.takeIf { it.isNotBlank() },
                     largeImage = resolvedLargeImage,
                     smallImage = resolvedSmallImage,
+                    largeUrl = largeUrl.takeIf { it.isNotBlank() },
+                    smallUrl = smallUrl.takeIf { it.isNotBlank() },
+                    largeText = largeText.takeIf { it.isNotBlank() },
+                    smallText = smallText.takeIf { it.isNotBlank() },
+                    mediaUrl = streamUrl.takeIf { it.isNotBlank() },
                     startOffset = elapsedOffset,
                     endOffset = null,
                     statusDisplayType = null,
                     status = overrideStatus.takeIf { it.isNotBlank() },
                     applicationId = customAppId.takeIf { useCustomAppId && it.isNotBlank() } ?: "",
+                    flags = flagsStr.toIntOrNull() ?: 0,
+                    party = if (partyId.isNotBlank() || partyCurrentSizeStr.isNotBlank()) {
+                        ActivityParty(
+                            id = partyId.takeIf { it.isNotBlank() } ?: "kizzy",
+                            currentSize = partyCurrentSizeStr.toIntOrNull() ?: 0,
+                            maxSize = partyMaxSizeStr.toIntOrNull() ?: 0,
+                        )
+                    } else null,
+                    secrets = if (secretsJoin.isNotBlank() || secretsSpectate.isNotBlank() || secretsMatch.isNotBlank()) {
+                        ActivitySecrets(
+                            join = secretsJoin.takeIf { it.isNotBlank() },
+                            spectate = secretsSpectate.takeIf { it.isNotBlank() },
+                            match = secretsMatch.takeIf { it.isNotBlank() },
+                        )
+                    } else null,
                     packageName = runningApp.packageName,
                     appName = appLabel,
                     buttons = if (useButtons) buildList {
