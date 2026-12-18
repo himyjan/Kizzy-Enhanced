@@ -69,4 +69,15 @@ data class WidgetConfig(
     /** Display order for drag-and-drop reordering in settings. Lower numbers appear first. */
     @SerialName("order")
     val order: Int = 0,
+
+    /** Auto-disabled by WidgetUpdater after [FORBIDDEN_AUTO_PAUSE_THRESHOLD] consecutive 403s.
+     *
+     * Kept separate from [enabled] so the UI can show different indicators:
+     *   - enabled = false, autoPausedFor403 = false → user manually turned off
+     *   - enabled = false, autoPausedFor403 = true → auto-paused due to repeated 403s
+     *
+     * Re-enabling via settings should reset this to false.
+     */
+    @SerialName("auto_paused_for_403")
+    val autoPausedFor403: Boolean = false,
 )

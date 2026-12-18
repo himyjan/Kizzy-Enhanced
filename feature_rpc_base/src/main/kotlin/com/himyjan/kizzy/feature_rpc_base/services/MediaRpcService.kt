@@ -1747,12 +1747,12 @@ class MediaRpcService : Service(), RpcTargetHost {
                                         ),
                                     ),
                                     onAutoPaused = { paused ->
-                                        WidgetPrefs.setWidgetEnabled(
+                                        WidgetPrefs.setWidgetAutoPausedFor403(
                                             context = this@MediaRpcService,
                                             appId = paused.appId,
                                             providerIssuedUserId =
                                                 paused.providerIssuedUserId,
-                                            enabled = false,
+                                            autoPaused = true,
                                         )
                                     },
                                 )

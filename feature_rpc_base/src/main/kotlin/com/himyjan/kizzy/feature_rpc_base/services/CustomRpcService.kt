@@ -603,17 +603,31 @@ class CustomRpcService : Service(), RpcTargetHost {
             if (Prefs[ENABLE_PROFILE_WIDGETS, false]) {
                 widgetScope.launch {
                     runCatching {
-                        val config = WidgetPrefs.getWidgetConfigForTrigger(
+                        val configs = WidgetPrefs.getWidgetConfigsForTrigger(
                             this@CustomRpcService,
                             "custom",
-                        ) ?: return@launch
-                        val payload = WidgetPatchRequest.fromDynamic(
-                            dynamicValues = mapOf(
-                                "details" to JsonPrimitive(data.details.orEmpty()),
-                                "state" to JsonPrimitive(data.state.orEmpty()),
-                            ),
                         )
-                        widgetUpdater.updateWidget(config, payload, forceRefresh = true)
+                        configs.forEach { config ->
+                            widgetUpdater.updateWidget(
+                                config = config,
+                                request = WidgetPatchRequest.fromDynamic(
+                                    dynamicValues = mapOf(
+                                        "details" to JsonPrimitive(data.details.orEmpty()),
+                                        "state" to JsonPrimitive(data.state.orEmpty()),
+                                    ),
+                                ),
+                                forceRefresh = true,
+                                onAutoPaused = { paused ->
+                                    WidgetPrefs.setWidgetAutoPausedFor403(
+                                        context = this@CustomRpcService,
+                                        appId = paused.appId,
+                                        providerIssuedUserId =
+                                            paused.providerIssuedUserId,
+                                        autoPaused = true,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }

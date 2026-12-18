@@ -90,7 +90,7 @@ object WidgetPrefs {
         trigger: String,
     ): List<WidgetConfig> {
         return loadWidgetConfigs(context)
-            .filter { it.trigger == trigger && it.enabled }
+            .filter { it.trigger == trigger && it.enabled && !it.autoPausedFor403 }
             .sortedWith(compareBy({ it.order }, { it.name }))
     }
 
@@ -176,6 +176,41 @@ object WidgetPrefs {
     ): List<WidgetConfig> {
         return loadWidgetConfigs(context)
             .sortedWith(compareBy({ it.order }, { it.name }))
+    }
+
+    /**
+     * Sets the auto-paused-for-403 flag on a specific widget config.
+     *
+     * When [autoPaused] is true, also sets [enabled] = false so the widget stops
+     * receiving updates. When [autoPaused] is false (manual re-enable), clears the
+     * auto-pause flag and sets [enabled] = true.
+     *
+     * Keying by (appId, providerIssuedUserId) prevents toggling two linked identities
+     * under the same app together.
+     *
+     * @param context Android Context.
+     * @param appId Discord Application ID.
+     * @param providerIssuedUserId The provider-issued user ID / identity_id.
+     * @param autoPaused Whether to auto-pause (true) or manually re-enable (false).
+     * @throws IllegalStateException if encryption is unavailable.
+     */
+    fun setWidgetAutoPausedFor403(
+        context: android.content.Context,
+        appId: String,
+        providerIssuedUserId: String,
+        autoPaused: Boolean,
+    ) {
+        val updated = loadWidgetConfigs(context).map { config ->
+            if (config.appId == appId && config.providerIssuedUserId == providerIssuedUserId) {
+                config.copy(
+                    enabled = if (autoPaused) false else true,
+                    autoPausedFor403 = autoPaused,
+                )
+            } else {
+                config
+            }
+        }
+        saveWidgetConfigs(context, updated)
     }
 
     /** Clears all widget configs from storage (e.g., on logout). */
