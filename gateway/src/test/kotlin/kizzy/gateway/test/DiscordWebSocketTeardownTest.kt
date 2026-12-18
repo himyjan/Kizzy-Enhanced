@@ -23,11 +23,11 @@ class DiscordWebSocketTeardownTest {
     fun `close transitions to Disconnected and is idempotent`() {
         val gw = gateway()
         gw.close()
-        assertEquals(ConnectionState.Disconnected, gw.connectionState)
+        assertEquals(ConnectionState.Disconnected, gw.connectionState.value)
 
         // Second close must not throw or resurrect the connection.
         gw.close()
-        assertEquals(ConnectionState.Disconnected, gw.connectionState)
+        assertEquals(ConnectionState.Disconnected, gw.connectionState.value)
     }
 
     @Test
@@ -39,7 +39,7 @@ class DiscordWebSocketTeardownTest {
         )
         gw.refreshIdentifyProperties("rotated-token", newProfile)
         // No exception thrown; connection state remains Disconnected until connect() is called.
-        assertEquals(ConnectionState.Disconnected, gw.connectionState)
+        assertEquals(ConnectionState.Disconnected, gw.connectionState.value)
     }
 
     @Test
@@ -52,6 +52,6 @@ class DiscordWebSocketTeardownTest {
         gw.refreshIdentifyProperties("token-1", profile)
         gw.refreshIdentifyProperties("token-2", profile)
         gw.refreshIdentifyProperties("token-3", profile)
-        assertEquals(ConnectionState.Disconnected, gw.connectionState)
+        assertEquals(ConnectionState.Disconnected, gw.connectionState.value)
     }
 }
