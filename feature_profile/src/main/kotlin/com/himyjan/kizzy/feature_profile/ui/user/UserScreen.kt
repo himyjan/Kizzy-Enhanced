@@ -76,6 +76,7 @@ import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import dagger.hilt.android.EntryPointAccessors
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.ui.components.BackButton
+import com.himyjan.kizzy.ui.components.dialog.SingleChoiceItem
 import com.himyjan.kizzy.ui.components.shimmer.AnimatedShimmer
 import com.himyjan.kizzy.ui.components.shimmer.ShimmerProfileCard
 import com.himyjan.kizzy.ui.theme.DISCORD_LOGOUT_RED
@@ -120,7 +121,13 @@ fun UserScreen(
     val activity = ctx.findActivity()
     val scope = rememberCoroutineScope()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showConnectionMethodDialog by remember { mutableStateOf(false) }
     var clearScrobblingOnLogout by remember { mutableStateOf(false) }
+    var profileConnectionMethod by remember {
+        mutableStateOf(
+            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2],
+        )
+    }
     var oauth2Error by remember { mutableStateOf("") }
     var isOAuth2Authorizing by remember { mutableStateOf(false) }
     var gatewayError by remember { mutableStateOf("") }
@@ -280,10 +287,68 @@ fun UserScreen(
         }
     }
 
+    /**
+     * Switches the Discord connection method from the profile page. Mirrors the settings
+     * screen behavior: persist the choice, drop stale transports, and (re)build active RPC
+     * sessions on the newly selected transport. A fresh login is only launched when no
+     * usable credential for the target method is stored.
+     */
+    fun switchConnectionMethod(method: String) {
+        showConnectionMethodDialog = false
+        profileConnectionMethod = method
+        Prefs[Prefs.RPC_CONNECTION_METHOD] = method
+        when (method) {
+            Prefs.RPC_CONNECTION_METHOD_GATEWAY -> {
+                dropStaleSessions(forceRemoteReset = true)
+                val hasToken = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim().isNotBlank() ||
+                    Prefs[Prefs.TOKEN, ""].trim().isNotBlank()
+                if (!hasToken) startGatewayLogin()
+                else RpcManager.getInstance(ctx.applicationContext).rebuildActiveRpcSessions()
+            }
+            Prefs.RPC_CONNECTION_METHOD_OAUTH2 -> {
+                dropStaleSessions(forceRemoteReset = true)
+                scope.launch {
+                    Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
+                    RpcManager.getInstance(ctx.applicationContext).rebuildActiveRpcSessions()
+                }
+            }
+            Prefs.RPC_CONNECTION_METHOD_LOCAL -> {
+                dropStaleSessions(forceRemoteReset = false)
+                scope.launch { startLocalLogin() }
+            }
+        }
+    }
+
     val sureMessage = stringResource(R.string.are_you_sure)
     val yesLabel = stringResource(R.string.yes)
     val cancelLabel = stringResource(android.R.string.cancel)
     val logoutLabel = stringResource(R.string.logout)
+
+    if (showConnectionMethodDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showConnectionMethodDialog = false },
+            confirmButton = {},
+            title = { Text(stringResource(R.string.rpc_connection_method)) },
+            text = {
+                Column {
+                    if (ENABLE_GATEWAY_RPC) {
+                        SingleChoiceItem(
+                            text = stringResource(R.string.rpc_connection_method_gateway),
+                            selected = profileConnectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY,
+                        ) { switchConnectionMethod(Prefs.RPC_CONNECTION_METHOD_GATEWAY) }
+                    }
+                    SingleChoiceItem(
+                        text = stringResource(R.string.rpc_connection_method_oauth2),
+                        selected = profileConnectionMethod == Prefs.RPC_CONNECTION_METHOD_OAUTH2,
+                    ) { switchConnectionMethod(Prefs.RPC_CONNECTION_METHOD_OAUTH2) }
+                    SingleChoiceItem(
+                        text = stringResource(R.string.rpc_connection_method_local),
+                        selected = profileConnectionMethod == Prefs.RPC_CONNECTION_METHOD_LOCAL,
+                    ) { switchConnectionMethod(Prefs.RPC_CONNECTION_METHOD_LOCAL) }
+                }
+            },
+        )
+    }
 
     if (showLogoutDialog) {
         FrostedAlertDialog(
@@ -514,6 +579,12 @@ fun UserScreen(
                                 onClick = {
                                     onNavigateToRpcPreview(state.rpcConfigs.firstOrNull()?.instanceId)
                                 },
+                            )
+                            MenuDivider()
+                            MenuRow(
+                                icon = ImageVector.vectorResource(R.drawable.ic_app_settings_alt),
+                                label = stringResource(R.string.rpc_connection_method),
+                                onClick = { showConnectionMethodDialog = true },
                             )
                             MenuDivider()
                             MenuRow(

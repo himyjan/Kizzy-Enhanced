@@ -41,4 +41,12 @@ data class HomeFeature(
     val isAddButton: Boolean = false,
     /** True while an RPC start/stop transition is in progress for this instance. */
     val isSwitching: Boolean = false,
+    /** Whether this card shows a second "media data" toggle (Manual RPC instances only). */
+    val showSecondarySwitch: Boolean = false,
+    /** State of the per-instance media-data toggle (on = live media data, off = custom config). */
+    val isSecondaryChecked: Boolean = true,
+    /** Called when the per-instance media-data toggle changes. */
+    val onSecondaryCheckedChange: (Boolean) -> Unit = {},
+    /** Label shown next to the secondary toggle. */
+    val secondaryLabel: String = "",
 )

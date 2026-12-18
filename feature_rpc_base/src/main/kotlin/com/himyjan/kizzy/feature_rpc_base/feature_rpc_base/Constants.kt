@@ -35,6 +35,8 @@ object Constants {
     const val NOTIFICATION_ID_MANUAL_RPC = 2022_03_03
     const val NOTIFICATION_ID_APP_DETECTION = 2022_03_04
     const val NOTIFICATION_ID_OAUTH2_RPC = 2022_03_05
+    /** Dedicated scrobbler service (Last.fm / Libre.fm / ListenBrainz), Discord-independent. */
+    const val NOTIFICATION_ID_SCROBBLER = 2022_03_06
 
     // Per-instance clone notifications must never overlap the fixed service IDs
     // above (20220301..20220305). Each clone gets its own incrementing id from

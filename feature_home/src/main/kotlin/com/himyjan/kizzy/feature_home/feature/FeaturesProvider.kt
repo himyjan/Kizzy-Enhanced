@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
+import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.navigation.AppRoute
 import com.himyjan.kizzy.preference.BUILT_IN_INSTANCES
 import com.himyjan.kizzy.preference.Prefs
@@ -150,11 +151,25 @@ fun homeFeaturesProvider(
         rpcManager.refreshFromServices()
     }
 
-    return instances.map { instance ->
+    // Home screen shows only the two unified entry points:
+    //   - Manual RPC (can add more instances, with a per-instance media-data toggle)
+    //   - App Detection RPC
+    // Media RPC and Custom RPC built-ins/clones remain in code and services but are
+    // hidden from the home UI; their capabilities are reachable via Manual RPC overrides.
+    val visibleTypes = setOf("manual_rpc", "app_detection_rpc")
+    val visibleInstances = instances.filter { it.type in visibleTypes }
+
+    return visibleInstances.map { instance ->
         val isClone = instance.id !in builtInIds
         val isRunning = instance.id in activeInstances
         val spec = resolveRpcTypeSpec(instance.type)
         val requiresUsageAccess = spec.rpcType == RpcType.AppDetectionRpc
+        // Per-instance media-data toggle (Manual RPC only). ON = live media session data;
+        // OFF = static custom config from the editor. Scoped by instance id so each
+        // Manual RPC card can be toggled independently.
+        val isManual = instance.type == "manual_rpc"
+        val mediaDataKey = Prefs.scopedKey(Prefs.MANUAL_RPC_USE_MEDIA_RPC, instance.id)
+        val mediaDataEnabled = prefsMap[mediaDataKey] as? Boolean ?: true
 
         val tooltipText = when (spec.tooltipRes) {
             R.string.media_rpc_details -> mediaRpcTooltip
@@ -214,6 +229,28 @@ fun homeFeaturesProvider(
                 }
             },
             showSwitch = true,
+            // Per-instance media-data toggle on Manual RPC cards only.
+            showSecondarySwitch = isManual,
+            isSecondaryChecked = mediaDataEnabled,
+            secondaryLabel = if (isManual) "Media data" else "",
+            onSecondaryCheckedChange = { newEnabled ->
+                if (isManual) {
+                    Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_MEDIA_RPC, instance.id)] = newEnabled
+                    // Apply immediately: the service re-evaluates this instance's dedup state
+                    // and publishes either live media or the static override config. Without
+                    // this, the toggle only took effect on the next media event.
+                    if (isRunning) {
+                        runCatching {
+                            context.startService(
+                                Intent(context, ManualRpcService::class.java).apply {
+                                    action = ManualRpcService.ACTION_RESTART_SERVICE
+                                    putExtra(ManualRpcService.EXTRA_INSTANCE_ID, instance.id)
+                                },
+                            )
+                        }
+                    }
+                }
+            },
             tooltipText = tooltipText,
             featureDocsLink = spec.docsLink,
             onDelete = {

@@ -47,11 +47,18 @@ class LocalDiscordWebSocket(
 
     @Volatile
     private var firstActivityPushed = false
-    private var activityDispatchSeq = 0L
+
+    /**
+     * Most recent non-null activity, used by the one-shot initial-activity boost. A `null`
+     * value means a clear/teardown happened and any pending boost must not re-apply presence.
+     */
+    @Volatile
+    private var latestActivity: Activity? = null
 
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
             firstActivityPushed = false
+            latestActivity = null
             onPresenceDropped?.invoke()
         }
     }
@@ -62,6 +69,7 @@ class LocalDiscordWebSocket(
 
     override suspend fun connect() {
         firstActivityPushed = false
+        latestActivity = null
         client.connect(applicationId)
     }
 
@@ -99,14 +107,19 @@ class LocalDiscordWebSocket(
 
         // Discord's local client can delay registering an initial activity until a follow-up
         // frame arrives; push a single delayed duplicate on the first non-null activity.
-        val dispatchSeq = ++activityDispatchSeq
+        // A rapid second update (media sources re-emit within ~500ms with only timestamp
+        // changes) must not cancel that boost, so track the latest payload instead of keying
+        // off a raw dispatch sequence. A clear (activity == null) nulls the slot so a pending
+        // boost can never resurrect presence after teardown.
+        latestActivity = activity
         if (sent && activity != null && !firstActivityPushed) {
             firstActivityPushed = true
             scope.launch {
                 try {
                     delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
-                    if (isWebSocketConnected() && activityDispatchSeq == dispatchSeq) {
-                        client.setActivity(activity)
+                    val boosted = latestActivity
+                    if (boosted != null && isWebSocketConnected()) {
+                        client.setActivity(boosted)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -119,7 +132,10 @@ class LocalDiscordWebSocket(
     companion object {
         private const val TAG = "LocalDiscordWebSocket"
         private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
-        private const val FIRST_ACTIVITY_BOOST_DELAY_MS = 700L
+        // Must land outside the 500ms force-update burst window so a same-song refresh cannot
+        // race the one-shot echo. The boost is one-shot per session (firstActivityPushed), so
+        // 14.5s same-song keepalives never re-arm it.
+        private const val FIRST_ACTIVITY_BOOST_DELAY_MS = 900L
     }
 
     override fun isWebSocketConnected(): Boolean =
@@ -132,6 +148,7 @@ class LocalDiscordWebSocket(
 
     override fun close() {
         firstActivityPushed = false
+        latestActivity = null
         client.removeHandler(handler)
         client.close()
         scope.cancel()

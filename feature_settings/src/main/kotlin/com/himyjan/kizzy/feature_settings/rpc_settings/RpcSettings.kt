@@ -63,6 +63,7 @@ import com.himyjan.kizzy.domain.interfaces.LogTags
 import com.himyjan.kizzy.domain.model.rpc.RpcButtons
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
+import com.himyjan.kizzy.feature_rpc_base.services.ScrobblerService
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
@@ -892,9 +893,22 @@ fun RpcSettings(
                                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                                 dropStaleSessions(forceRemoteReset = true)
                                 showConnectionMethodDialog = false
-                                gatewayTokenMode = true
-                                showUserLogin = true
-                                activity?.let { discordAuth.launchGatewayLogin(it) }
+                                // Only force a fresh login when no gateway credential is stored.
+                                // Re-switching after a prior login must reuse the saved token,
+                                // otherwise it bounces back to the login WebView every time.
+                                val hasGatewayToken = (prefsMap[Prefs.GATEWAY_USER_TOKEN] as? String)
+                                        ?.isNotBlank() == true ||
+                                    (prefsMap[Prefs.TOKEN] as? String)?.isNotBlank() == true
+                                if (!hasGatewayToken) {
+                                    gatewayTokenMode = true
+                                    showUserLogin = true
+                                    activity?.let { discordAuth.launchGatewayLogin(it) }
+                                } else {
+                                    // Reuse the stored credential: rebuild active RPCs on the
+                                    // newly selected Gateway transport without a fresh login.
+                                    RpcManager.getInstance(context.applicationContext)
+                                        .rebuildActiveRpcSessions()
+                                }
                             }
                         }
                         SingleChoiceItem(
@@ -905,6 +919,10 @@ fun RpcSettings(
                             Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_OAUTH2
                             dropStaleSessions(forceRemoteReset = true)
                             showConnectionMethodDialog = false
+                            // Restart active RPCs on the OAuth2 transport so the switch applies
+                            // immediately instead of leaving cached sessions on the old method.
+                            RpcManager.getInstance(context.applicationContext)
+                                .rebuildActiveRpcSessions()
                         }
                         SingleChoiceItem(
                             text = stringResource(id = R.string.rpc_connection_method_local),
@@ -1383,6 +1401,7 @@ fun RpcSettings(
                         Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT] = lastfmShowPartyCurrent
                         Prefs[Prefs.LASTFM_SHOW_PARTY_MAX] = lastfmShowPartyMax
                         Prefs[Prefs.LASTFM_ENABLED] = isLastFmEnabled
+                        ScrobblerService.startIfEnabled(context)
                         showLastFmDialog = false
                     }) {
                         Text(stringResource(R.string.save))
@@ -1674,6 +1693,7 @@ fun RpcSettings(
                         Prefs[Prefs.LIBREFM_PASSWORD] = librefmPassword
                         Prefs[Prefs.LIBREFM_ENABLED] = isLibreFmEnabled
                         if (credentialsChanged) Prefs[Prefs.LIBREFM_SESSION_KEY] = ""
+                        ScrobblerService.startIfEnabled(context)
                         showLibreFmDialog = false
                     }) {
                         Text(stringResource(R.string.save))
@@ -1841,6 +1861,7 @@ Toast.makeText(
                         Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART] = listenbrainzShowCoverArt
                         Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT] = listenbrainzShowPartyCurrent
                         Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX] = listenbrainzShowPartyMax
+                        ScrobblerService.startIfEnabled(context)
                         showListenBrainzDialog = false
                     }) {
                         Text(stringResource(R.string.save))

@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
+import com.himyjan.kizzy.domain.model.Game
+import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.ui.components.RpcField
@@ -110,4 +112,12 @@ sealed interface UiEvent {
     data class SetStateUrl(val value: String) : UiEvent
     data class SetLargeUrl(val value: String) : UiEvent
     data class SetSmallUrl(val value: String) : UiEvent
+
+    // Instance-scoped bulk actions. All writes go through the ViewModel's key()
+    // helper, so they never touch a sibling clone's preferences.
+    data object TriggerGamePresetDialog : UiEvent
+    data class GamesLoaded(val games: List<Game>, val loading: Boolean = false) : UiEvent
+    data class ApplyGamePreset(val game: Game) : UiEvent
+    data class ApplyCurrentPresenceToOverrides(val config: RpcConfig) : UiEvent
+    data object ClearAllOverrides : UiEvent
 }

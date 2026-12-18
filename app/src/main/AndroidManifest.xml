@@ -147,6 +147,11 @@
             android:name="com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Dedicated, Discord-independent music scrobbler (Last.fm / Libre.fm / ListenBrainz). -->
+        <service
+            android:name="com.himyjan.kizzy.feature_rpc_base.services.ScrobblerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <service
             android:name="com.himyjan.kizzy.feature_rpc_base.services.NotificationListener"
             android:exported="false"

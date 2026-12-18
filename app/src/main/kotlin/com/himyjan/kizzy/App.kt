@@ -209,6 +209,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 withContext(Dispatchers.IO) {
                     runCatching { dynamicActivityDetectionEngine.refreshPresets(force = false) }
                 }
+                // Start the independent scrobbler if any target is enabled. This is separate
+                // from RPC restoration: scrobbling needs no Discord login and must run even
+                // when every RPC type is stopped.
+                com.himyjan.kizzy.feature_rpc_base.services.ScrobblerService.startIfEnabled(appContext)
                 kotlinx.coroutines.delay(1500L)
                 withContext(Dispatchers.Main) {
                     // Do not resurrect RPCs the user deliberately stopped. The guard lives in

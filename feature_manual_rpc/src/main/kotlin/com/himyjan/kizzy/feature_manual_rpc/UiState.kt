@@ -11,6 +11,7 @@ import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import com.himyjan.kizzy.data.utils.AppsInfo
+import com.himyjan.kizzy.domain.model.Game
 import com.himyjan.kizzy.resources.R
 
 /*
@@ -127,4 +128,9 @@ data class UiState(
     // Dropdown expansion states
     val activityTypeIsExpanded: Boolean = false,
     val statusIsExpanded: Boolean = false,
+
+    // Game preset picker. Every selection writes ONLY this instance's scoped prefs.
+    val showGamePresetDialog: Boolean = false,
+    val gamePresets: List<Game> = emptyList(),
+    val gamePresetsLoading: Boolean = false,
 )

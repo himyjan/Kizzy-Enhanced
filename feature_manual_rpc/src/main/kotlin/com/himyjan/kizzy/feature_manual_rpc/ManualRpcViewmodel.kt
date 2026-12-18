@@ -11,6 +11,9 @@ import com.himyjan.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.utils.getInstalledApps
+import com.himyjan.kizzy.domain.model.Resource
+import com.himyjan.kizzy.domain.model.rpc.RpcConfig
+import com.himyjan.kizzy.domain.use_case.get_games.GetGamesUseCase
 import com.himyjan.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.Constants
@@ -71,6 +74,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
     @ApplicationContext private val context: Context,
     private val uploadGalleryImageUseCase: UploadGalleryImageUseCase,
     private val getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll,
+    private val getGamesUseCase: GetGamesUseCase,
     @Assisted private val instanceId: String?,
 ) : ViewModel() {
     @AssistedFactory
@@ -139,6 +143,7 @@ class ManualRpcViewmodel @AssistedInject constructor(
             _uiState.update { it.copy(showCoverArt = true) }
         }
         loadInstalledApps()
+        loadGamePresets()
         startPreviewMediaPolling()
     }
 
@@ -253,6 +258,179 @@ class ManualRpcViewmodel @AssistedInject constructor(
             context.startService(intent)
         } catch (_: Exception) {
         }
+    }
+
+    /** Loads the console/PC game catalog for the self-instance preset picker. */
+    private fun loadGamePresets() {
+        viewModelScope.launch {
+            getGamesUseCase().collect { result ->
+                when (result) {
+                    is Resource.Loading -> _uiState.update { it.copy(gamePresetsLoading = true) }
+                    is Resource.Success -> _uiState.update {
+                        it.copy(gamePresets = result.data.orEmpty(), gamePresetsLoading = false)
+                    }
+                    is Resource.Error -> _uiState.update { it.copy(gamePresetsLoading = false) }
+                }
+            }
+        }
+    }
+
+    /**
+     * Applies a full [RpcConfig] into this instance's override fields. Every write goes
+     * through [key], so a sibling clone's scoped preferences are never touched.
+     */
+    private fun applyOverridesFromConfig(config: RpcConfig) {
+        val mode = if (config.timestampsStart.isNotBlank() || config.timestampsStop.isNotBlank()) {
+            "custom"
+        } else {
+            "default"
+        }
+        Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_NAME)] = config.name
+        Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_DETAILS)] = config.details
+        Prefs[key(Prefs.MANUAL_RPC_TEMPLATE_STATE)] = config.state
+        Prefs[key(Prefs.MANUAL_RPC_ACTIVITY_TYPE)] = config.type
+        Prefs[key(Prefs.MANUAL_RPC_STATUS)] = config.status?.takeIf { it.isNotBlank() } ?: "online"
+        Prefs[key(Prefs.MANUAL_RPC_LARGE_IMAGE)] = config.largeImage
+        Prefs[key(Prefs.MANUAL_RPC_SMALL_IMAGE)] = config.smallImage
+        Prefs[key(Prefs.MANUAL_RPC_ALBUM_NAME)] = config.largeText
+        Prefs[key(Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT)] = config.smallText
+        Prefs[key(Prefs.MANUAL_RPC_STREAM_URL)] = config.url
+        Prefs[key(Prefs.MANUAL_RPC_DETAILS_URL)] = config.detailsUrl
+        Prefs[key(Prefs.MANUAL_RPC_STATE_URL)] = config.stateUrl
+        Prefs[key(Prefs.MANUAL_RPC_LARGE_URL)] = config.largeUrl
+        Prefs[key(Prefs.MANUAL_RPC_SMALL_URL)] = config.smallUrl
+        Prefs[key(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE)] = config.partyCurrentSize
+        Prefs[key(Prefs.MANUAL_RPC_PARTY_MAX_SIZE)] = config.partyMaxSize
+        Prefs[key(Prefs.MANUAL_RPC_USE_BUTTONS)] =
+            config.button1.isNotBlank() || config.button2.isNotBlank()
+        Prefs[key(Prefs.MANUAL_RPC_BUTTON1_TEXT)] = config.button1
+        Prefs[key(Prefs.MANUAL_RPC_BUTTON1_URL)] = config.button1link
+        Prefs[key(Prefs.MANUAL_RPC_BUTTON2_TEXT)] = config.button2
+        Prefs[key(Prefs.MANUAL_RPC_BUTTON2_URL)] = config.button2link
+        Prefs[key(Prefs.MANUAL_RPC_PLATFORM)] = config.platform
+        Prefs[key(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID)] = config.useCustomAppId
+        Prefs[key(Prefs.MANUAL_RPC_APPLICATION_ID)] = config.applicationId
+        Prefs[key(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS)] = config.enableTimestamps
+        Prefs[key(Prefs.MANUAL_RPC_TIMESTAMP_MODE)] = mode
+        Prefs[key(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START)] = config.timestampsStart
+        Prefs[key(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_END)] = config.timestampsStop
+
+        _uiState.update { state ->
+            state.copy(
+                templateName = config.name,
+                templateDetails = config.details,
+                templateState = config.state,
+                activityType = config.type,
+                status = config.status?.takeIf { it.isNotBlank() } ?: "online",
+                largeImage = config.largeImage,
+                smallImage = config.smallImage,
+                albumName = config.largeText,
+                playbackStatusText = config.smallText,
+                streamUrl = config.url,
+                detailsUrl = config.detailsUrl,
+                stateUrl = config.stateUrl,
+                largeUrl = config.largeUrl,
+                smallUrl = config.smallUrl,
+                partyCurrentSize = config.partyCurrentSize,
+                partyMaxSize = config.partyMaxSize,
+                buttonsEnabled = config.button1.isNotBlank() || config.button2.isNotBlank(),
+                button1Text = config.button1,
+                button1Url = config.button1link,
+                button2Text = config.button2,
+                button2Url = config.button2link,
+                platform = config.platform,
+                useCustomAppId = config.useCustomAppId,
+                applicationId = config.applicationId,
+                enableTimestamps = config.enableTimestamps,
+                timestampMode = mode,
+                customTimestampStart = config.timestampsStart,
+                customTimestampEnd = config.timestampsStop,
+            )
+        }
+        restartServiceIfRunning()
+    }
+
+    /** Clears every override belonging to THIS instance and resets its UI fields. */
+    private fun clearAllOverrides() {
+        val stringKeys = listOf(
+            Prefs.MANUAL_RPC_TEMPLATE_NAME,
+            Prefs.MANUAL_RPC_TEMPLATE_DETAILS,
+            Prefs.MANUAL_RPC_TEMPLATE_STATE,
+            Prefs.MANUAL_RPC_ACTIVITY_TYPE,
+            Prefs.MANUAL_RPC_LARGE_IMAGE,
+            Prefs.MANUAL_RPC_SMALL_IMAGE,
+            Prefs.MANUAL_RPC_ALBUM_NAME,
+            Prefs.MANUAL_RPC_PLAYBACK_STATUS_TEXT,
+            Prefs.MANUAL_RPC_STREAM_URL,
+            Prefs.MANUAL_RPC_DETAILS_URL,
+            Prefs.MANUAL_RPC_STATE_URL,
+            Prefs.MANUAL_RPC_LARGE_URL,
+            Prefs.MANUAL_RPC_SMALL_URL,
+            Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE,
+            Prefs.MANUAL_RPC_PARTY_MAX_SIZE,
+            Prefs.MANUAL_RPC_BUTTON1_TEXT,
+            Prefs.MANUAL_RPC_BUTTON1_URL,
+            Prefs.MANUAL_RPC_BUTTON2_TEXT,
+            Prefs.MANUAL_RPC_BUTTON2_URL,
+            Prefs.MANUAL_RPC_PLATFORM,
+            Prefs.MANUAL_RPC_APPLICATION_ID,
+            Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START,
+            Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_END,
+            Prefs.MANUAL_RPC_PARTY_ID,
+            Prefs.MANUAL_RPC_SECRETS_JOIN,
+            Prefs.MANUAL_RPC_SECRETS_SPECTATE,
+            Prefs.MANUAL_RPC_SECRETS_MATCH,
+            Prefs.MANUAL_RPC_FLAGS,
+            Prefs.MANUAL_RPC_PARENT_APP_ID,
+        )
+        stringKeys.forEach { Prefs[key(it)] = "" }
+        listOf(
+            Prefs.MANUAL_RPC_USE_BUTTONS,
+            Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID,
+            Prefs.MANUAL_RPC_HIDE_ON_PAUSE,
+            Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE,
+            Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS,
+            Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON,
+        ).forEach { Prefs[key(it)] = false }
+        Prefs[key(Prefs.MANUAL_RPC_STATUS)] = "online"
+        Prefs[key(Prefs.MANUAL_RPC_TIMESTAMP_MODE)] = "default"
+
+        _uiState.update { state ->
+            state.copy(
+                templateName = "",
+                templateDetails = "",
+                templateState = "",
+                activityType = "",
+                status = "online",
+                largeImage = "",
+                smallImage = "",
+                albumName = "",
+                playbackStatusText = "",
+                streamUrl = "",
+                detailsUrl = "",
+                stateUrl = "",
+                largeUrl = "",
+                smallUrl = "",
+                partyCurrentSize = "",
+                partyMaxSize = "",
+                buttonsEnabled = false,
+                button1Text = "",
+                button1Url = "",
+                button2Text = "",
+                button2Url = "",
+                platform = "",
+                useCustomAppId = false,
+                applicationId = "",
+                timestampMode = "default",
+                customTimestampStart = "",
+                customTimestampEnd = "",
+                hideOnPause = false,
+                showSongAsTitle = false,
+                showAppNameInDetails = false,
+                showChannelIcon = false,
+            )
+        }
+        restartServiceIfRunning()
     }
 
     fun onEvent(event: UiEvent) {
@@ -605,6 +783,35 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 _uiState.update { it.copy(smallUrl = event.value) }
                 restartServiceIfRunning()
             }
+
+            is UiEvent.TriggerGamePresetDialog -> {
+                _uiState.update { it.copy(showGamePresetDialog = !it.showGamePresetDialog) }
+            }
+
+            is UiEvent.GamesLoaded -> {
+                _uiState.update {
+                    it.copy(gamePresets = event.games, gamePresetsLoading = event.loading)
+                }
+            }
+
+            is UiEvent.ApplyGamePreset -> {
+                // Preset writes ONLY this instance's scoped keys.
+                applyOverridesFromConfig(
+                    RpcConfig(
+                        name = event.game.game_title,
+                        largeImage = event.game.large_image.orEmpty(),
+                        smallImage = event.game.small_image,
+                        platform = event.game.platform,
+                    )
+                )
+                _uiState.update { it.copy(showGamePresetDialog = false) }
+            }
+
+            is UiEvent.ApplyCurrentPresenceToOverrides -> {
+                applyOverridesFromConfig(event.config)
+            }
+
+            UiEvent.ClearAllOverrides -> clearAllOverrides()
         }
     }
 }

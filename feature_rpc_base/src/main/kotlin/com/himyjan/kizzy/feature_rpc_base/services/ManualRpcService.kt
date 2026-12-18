@@ -94,15 +94,21 @@ class ManualRpcService : Service(), RpcTargetHost {
     @Inject
     lateinit var rpcManager: RpcManager
 
+    @Inject
+    lateinit var stateStore: ManualRpcStateStore
+
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
     private val presenceMutex = Mutex()
 
-    private var kizzyRPC: KizzyRPC? = null
     private var lastNotificationUpdateMs: Long = 0L
     private var lastNotificationSignature: String? = null
-    private var currentInstanceId: String = RPC_INSTANCE_MANUAL
+    /** Per-clone notification throttles — a clone's presence must not gate another clone's notification. */
+    private val cloneNotificationUpdateMs = mutableMapOf<String, Long>()
+    private val cloneNotificationSignature = mutableMapOf<String, String?>()
+    /** UI/notification focus only — never used by presence dispatch. */
+    private var focusedInstanceId: String = RPC_INSTANCE_MANUAL
     private val manualCloneInstanceIds = mutableSetOf<String>()
     private var explicitStop = false
 
@@ -142,9 +148,134 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private val instancePresenceStates = mutableMapOf<String, InstancePresenceState>()
-    private fun presenceState(instanceId: String = currentInstanceId): InstancePresenceState {
+    private fun presenceState(instanceId: String = focusedInstanceId): InstancePresenceState {
         val key = instanceId.ifBlank { RPC_INSTANCE_MANUAL }
         return instancePresenceStates.getOrPut(key) { InstancePresenceState() }
+    }
+
+    /**
+     * Guards all mutations of the focus id, the clone-id set and per-instance presence state.
+     * A plain JVM monitor (not a Mutex) is used because lifecycle paths (onStartCommand /
+     * onDestroy) are non-suspend while the fan-out wrapper is suspend; the protected critical
+     * sections contain only simple field reads/writes (no suspend calls), so synchronized()
+     * is safe in both contexts.
+     */
+    private val serviceStateLock = Any()
+
+    /**
+     * Publishes an immutable snapshot to the process-scoped [ManualRpcStateStore].
+     * Must be called with [serviceStateLock] held; reads only in-memory state.
+     */
+    private fun publishServiceStateLocked() {
+        val active = targetInstances()
+        val focus = if (focusedInstanceId in active) focusedInstanceId else active.firstOrNull() ?: RPC_INSTANCE_MANUAL
+        focusedInstanceId = focus
+        stateStore.update(ManualRpcServiceState(activeInstanceIds = active, focusedInstanceId = focus))
+    }
+
+    /** Self-contained per-instance execution context passed through fan-out (no mutable swap). */
+    private data class ManualRpcTarget(val instanceId: String, val session: KizzyRPC)
+
+    /**
+     * Resolves all active Manual RPC instance ids for fan-out dispatch.
+     * Deterministic order: built-in primary first, then clones in insertion order.
+     *
+     * The built-in is included only when it is active; every tracked clone is included.
+     * [focusedInstanceId] is used only as a UI/notification focus target, never as the
+     * sole dispatch target.
+     */
+    private fun targetInstances(): List<String> {
+        val builtInActive = rpcManager.activeInstances.value.contains(RPC_INSTANCE_MANUAL)
+        val result = linkedSetOf<String>()
+        if (builtInActive) result += RPC_INSTANCE_MANUAL
+        result += manualCloneInstanceIds
+        // Fallback: if the manager state has not caught up yet, still dispatch to the
+        // focused instance so a freshly-started clone is not skipped.
+        if (result.isEmpty()) result += focusedInstanceId
+        return result.toList()
+    }
+
+    /**
+     * Resolves the [KizzyRPC] session for [instanceId] without clobbering siblings.
+     * Built-in uses the dedicated Manual slot; clones use their own custom session.
+     */
+    private fun sessionFor(instanceId: String): KizzyRPC? =
+        if (instanceId == RPC_INSTANCE_MANUAL) {
+            multiRpc.session(ManualRpcSlot.ID)
+        } else {
+            multiRpc.customSession(instanceId)
+        }
+
+    /**
+     * Fan-out wrapper: runs [updatePresenceLocked] once per active instance.
+     *
+     * For each instance it temporarily focuses [focusedInstanceId] and [kizzyRPC] so the
+     * existing per-instance prefs ([manualPref]), dedup state ([presenceState]) and session
+     * all resolve to that instance, then restores the UI focus afterwards. Failures are
+     * isolated per instance via [runCatching] so one reconnecting socket cannot block the
+     * rest. Widget/REST side-effects stay outside this gateway path (see widget hooks in
+     * [dispatchPresenceUpdate] which run in their own coroutine).
+     */
+    /**
+     * Snapshots active instance ids under [serviceStateLock], resolves each session OUTSIDE
+     * the lock (avoids nested MultiRpcManager lock), then dispatches with an explicit
+     * [instanceId]/[session] pair. No mutable focus swap and no finally-restore needed.
+     */
+    private suspend fun updatePresenceAcrossInstances(
+        appInfo: CommonRpc? = null,
+        richMediaInfo: RichMediaMetadata? = null,
+        rawMediaMetadata: MediaMetadata? = null,
+        forceRefresh: Boolean = false,
+        onlyInstanceId: String? = null,
+    ) {
+        val instanceIds = synchronized(serviceStateLock) { targetInstances() }
+            .let { all -> if (onlyInstanceId == null) all else all.filter { it == onlyInstanceId } }
+        if (instanceIds.isEmpty()) return
+
+        val targets = instanceIds.mapNotNull { id ->
+            val session = runCatching { sessionFor(id) }
+                .onFailure { e -> logger.e(TAG, "Failed resolving session for instance=$id: ${e.message}") }
+                .getOrNull() ?: return@mapNotNull null
+            ManualRpcTarget(id, session)
+        }
+
+        for (target in targets) {
+            runCatching {
+                updatePresenceLocked(
+                    instanceId = target.instanceId,
+                    session = target.session,
+                    appInfo = appInfo,
+                    richMediaInfo = richMediaInfo,
+                    rawMediaMetadata = rawMediaMetadata,
+                    forceRefresh = forceRefresh,
+                )
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                logger.e(TAG, "Presence dispatch failed for instance=${target.instanceId}: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Re-applies one instance's presence from scratch (used by the notification Restart
+     * action): clears that instance's dedup/pacing only, then forces a single-instance
+     * fan-out so sibling instances are not disturbed.
+     */
+    private fun forceRepublishInstance(instanceId: String) {
+        presenceState(instanceId).reset()
+        pacerFor(instanceId).reset()
+        serviceScope.launch {
+            presenceMutex.withLock {
+                val rich = runCatching { withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() } }
+                    .getOrNull()
+                updatePresenceAcrossInstances(
+                    richMediaInfo = rich?.takeIf { it.appName != null && !isOtherMediaRpcActive() },
+                    rawMediaMetadata = null,
+                    forceRefresh = true,
+                    onlyInstanceId = instanceId,
+                )
+            }
+        }
     }
 
     private var isMediaSessionActive = false
@@ -171,11 +302,56 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private val soundCloudUrlCache = mutableMapOf<String, String?>()
 
-    private val rpcPacer = RpcPacer(
-        minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
-        maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
-        debugTag = "ManualRpc",
-    )
+    /**
+     * UNLIMITED parallel pacers — one per instance, created lazily on first dispatch.
+     *
+     * A single shared pacer let the first dispatched instance consume the send slot and
+     * made every clone look "unchanged", so clones silently skipped their presence update.
+     * There is no cap on the number of pacers (or sessions): each built-in/clone gets its
+     * own transport in MultiRpcManager and its own pacing state, so any number of Manual
+     * RPC instances can publish independently in parallel. Pacers are evicted when an
+     * instance is removed and cleared on teardown, so long-running unbounded clone churn
+     * does not leak. Mirrors CustomRpcService.pacerFor().
+     */
+    private val instancePacers = mutableMapOf<String, RpcPacer>()
+
+    /** Returns the dedicated pacer for [instanceId], creating it on first use. */
+    private fun pacerFor(instanceId: String): RpcPacer = synchronized(serviceStateLock) {
+        instancePacers.getOrPut(instanceId) {
+            RpcPacer(
+                minIntervalMs = MIN_RPC_INTERVAL.inWholeMilliseconds,
+                maxIdleIntervalMs = MAX_RPC_IDLE_INTERVAL.inWholeMilliseconds,
+                debugTag = "ManualRpc:$instanceId",
+            )
+        }
+    }
+
+    /** Resets pacing for every instance (used on a deliberate service start). */
+    private fun resetAllPacers() = synchronized(serviceStateLock) {
+        instancePacers.values.forEach { it.reset() }
+    }
+
+    /** Resets per-instance dedup state — used on transport rebind and service restart. */
+    private fun resetAllPresenceStates() = synchronized(serviceStateLock) {
+        instancePresenceStates.values.forEach { it.reset() }
+    }
+
+    /** `true` when any instance currently has published presence (focus-independent). */
+    private fun anyPresence(): Boolean = synchronized(serviceStateLock) {
+        instancePresenceStates.values.any { it.lastHadPresence }
+    }
+
+    /** Re-applies the last payload on every active instance's own session. */
+    private suspend fun rebuildActiveSessions(forceRefresh: Boolean, priority: Int = 1) {
+        synchronized(serviceStateLock) { targetInstances() }.forEach { id ->
+            runCatching {
+                val session = sessionFor(id)
+                if (session?.isRpcRunning() == true) {
+                    session.build(forceRefresh = forceRefresh, priority = priority)
+                }
+            }.onFailure { e -> logger.d(TAG, "Rebuild failed for instance=$id: ${e.message}") }
+        }
+    }
 
 
     private var periodicRefreshJob: Job? = null
@@ -185,15 +361,20 @@ class ManualRpcService : Service(), RpcTargetHost {
     private var enabledExperimentalApps: List<String> = readEnabledExperimentalApps()
     private var usageAccessWarned = false
 
-    /** Reads a Manual RPC pref scoped to the current instance (built-in or a clone). */
     private fun isOtherMediaRpcActive(): Boolean =
         PauseRpcHostRegistry.current()?.isMediaRpcRunning() == true
 
-    private fun manualPref(key: String, default: String): String =
-        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+    /** Focus-only helper (UI/command paths). Never used inside fan-out dispatch. */
+    private fun manualPref(key: String, default: String): String = manualPref(key, default, focusedInstanceId)
+    private fun manualPref(key: String, default: Boolean): Boolean = manualPref(key, default, focusedInstanceId)
 
-    private fun manualPref(key: String, default: Boolean): Boolean =
-        Prefs[Prefs.scopedKey(key, currentInstanceId), default]
+    /** Explicit-instance pref read used by fan-out dispatch — no implicit focus read. */
+    private fun manualPref(key: String, default: String, instanceId: String): String =
+        Prefs[Prefs.scopedKey(key, instanceId), default]
+    private fun manualPref(key: String, default: Boolean, instanceId: String): Boolean =
+        Prefs[Prefs.scopedKey(key, instanceId), default]
+    private fun manualPref(key: String, default: Int, instanceId: String): Int =
+        Prefs[Prefs.scopedKey(key, instanceId), default]
 
     private fun readEnabledExperimentalApps(): List<String> = try {
         val raw = Prefs[Prefs.ENABLED_EXPERIMENTAL_APPS, "[]"]
@@ -256,13 +437,13 @@ class ManualRpcService : Service(), RpcTargetHost {
                             getCurrentPlayingMediaAll.invoke()
                         }
                         if (richMediaData.appName != null && !isOtherMediaRpcActive()) {
-                            updatePresenceLocked(
+                            updatePresenceAcrossInstances(
                                 richMediaInfo = richMediaData,
                                 rawMediaMetadata = null,
                                 forceRefresh = false,
                             )
-                        } else if (lastHadPresence && kizzyRPC?.isRpcRunning() == true) {
-                            kizzyRPC?.build(forceRefresh = false, priority = 1)
+                        } else if (anyPresence()) {
+                            rebuildActiveSessions(forceRefresh = false)
                         }
                     }
                 } catch (e: CancellationException) {
@@ -359,10 +540,10 @@ class ManualRpcService : Service(), RpcTargetHost {
             "$title|$contentText|${largeImage?.toUrlString()}|${progressMax.inWholeSeconds}|${progress.inWholeSeconds}"
         val now = System.currentTimeMillis()
         val elapsedSinceNotify = (now - lastNotificationUpdateMs).coerceAtLeast(0L).milliseconds
+        // Only skip when the exact same content was just posted within the min interval.
+        // A different signature (e.g. idling → live song) must always update so the
+        // notification never gets stuck on "Idling..." after presence becomes available.
         if (!force && signature == lastNotificationSignature && elapsedSinceNotify < NOTIFICATION_MIN_INTERVAL) {
-            return
-        }
-        if (!force && elapsedSinceNotify < NOTIFICATION_MIN_INTERVAL) {
             return
         }
 
@@ -380,8 +561,110 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
     }
 
-    private suspend fun notifyIdleIfNeeded() {
-        postNotificationIfNeeded(
+    /**
+     * Posts a REAL per-clone notification showing the same presence data (title, details,
+     * artwork and progress) as the built-in foreground notification. Actions are scoped to
+     * this instance: Restart re-applies its presence, Exit removes only this clone.
+     *
+     * Throttles are keyed by instance id so one clone's unchanged presence never suppresses
+     * another clone's notification update.
+     */
+    private suspend fun postCloneNotificationIfNeeded(
+        instanceId: String,
+        title: String,
+        contentText: String,
+        largeImage: RpcImage? = null,
+        progressMax: Duration = Duration.ZERO,
+        progress: Duration = Duration.ZERO,
+        force: Boolean = false,
+    ) {
+        val signature =
+            "$title|$contentText|${largeImage?.toUrlString()}|${progressMax.inWholeSeconds}|${progress.inWholeSeconds}"
+        val now = System.currentTimeMillis()
+        val lastMs = synchronized(serviceStateLock) { cloneNotificationUpdateMs[instanceId] ?: 0L }
+        val elapsed = (now - lastMs).coerceAtLeast(0L).milliseconds
+        val sameSignature = synchronized(serviceStateLock) { cloneNotificationSignature[instanceId] } == signature
+        // Only skip when the exact same content was just posted within the min interval.
+        // A different signature (e.g. idling → live song) must always update per-instance
+        // so a clone's notification never gets stuck on "Idling..." after presence exists.
+        if (!force && sameSignature && elapsed < NOTIFICATION_MIN_INTERVAL) return
+
+        val notificationId = CloneNotificationHelper.notificationIdFor(instanceId)
+        val restartIntent = Intent(this, ManualRpcService::class.java).apply {
+            action = Constants.ACTION_RESTART_SERVICE
+            putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
+        }
+        val restartPending = PendingIntent.getService(
+            this, notificationId + 1, restartIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val exitIntent = Intent(this, ManualRpcService::class.java).apply {
+            action = Constants.ACTION_REMOVE_INSTANCE
+            putExtra(Constants.EXTRA_INSTANCE_ID, instanceId)
+        }
+        val exitPending = PendingIntent.getService(
+            this, notificationId + 2, exitIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val appIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val appPending = PendingIntent.getActivity(
+            this, notificationId + 3, appIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        val builder = Notification.Builder(this, Constants.CHANNEL_ID_RPC_INSTANCES)
+            .setContentTitle(title)
+            .setContentText(contentText)
+            .setSmallIcon(R.drawable.ic_manual_rpc)
+            .setOngoing(true)
+            .setContentIntent(appPending)
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_manual_rpc),
+                    getString(R.string.restart), restartPending,
+                ).build(),
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_manual_rpc),
+                    getString(R.string.exit), exitPending,
+                ).build(),
+            )
+        if (largeImage != null) builder.setLargeIcon(largeImage, this)
+        val safeMaxSec = progressMax.coerceAtLeast(Duration.ZERO).inWholeSeconds.toInt()
+        val safeProgressSec = progress.coerceAtLeast(Duration.ZERO).inWholeSeconds.toInt().coerceAtMost(safeMaxSec)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && safeMaxSec > 0) {
+            builder.setProgress(safeMaxSec, safeProgressSec, false)
+        }
+        synchronized(serviceStateLock) {
+            cloneNotificationUpdateMs[instanceId] = now
+            cloneNotificationSignature[instanceId] = signature
+        }
+        notificationManager.notify(notificationId, builder.build())
+    }
+
+    /** Routes a presence notification to the built-in foreground slot or the clone's own slot. */
+    private suspend fun postPresenceNotification(
+        instanceId: String,
+        title: String,
+        contentText: String,
+        largeImage: RpcImage? = null,
+        progressMax: Duration = Duration.ZERO,
+        progress: Duration = Duration.ZERO,
+        force: Boolean = false,
+    ) {
+        if (instanceId == RPC_INSTANCE_MANUAL) {
+            postNotificationIfNeeded(title, contentText, largeImage, progressMax, progress, force)
+        } else {
+            postCloneNotificationIfNeeded(instanceId, title, contentText, largeImage, progressMax, progress, force)
+        }
+    }
+
+    /** Idle notification for the instance being dispatched (never the focus instance). */
+    private suspend fun notifyIdleIfNeeded(instanceId: String = RPC_INSTANCE_MANUAL) {
+        postPresenceNotification(
+            instanceId = instanceId,
             title = getString(R.string.service_enabled),
             contentText = getString(R.string.idling_notification),
         )
@@ -421,48 +704,91 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
+    /**
+     * Handles a transport generation bump (OAuth2/Gateway/local IPC switch).
+     *
+     * Sessions are resolved explicitly per instance on every dispatch, so there is no
+     * cached pointer to rebind. Instead we clear ALL per-instance dedup/pacing state so
+     * identical presence re-applies on the fresh sockets — otherwise clones silently
+     * vanish after a transport switch because their cached keys suppress the re-send.
+     */
     private fun rebindSession() {
-        val instanceId = currentInstanceId
-        val rebound = if (instanceId != RPC_INSTANCE_MANUAL) {
-            multiRpc.existingCustomSession(instanceId)
-        } else {
-            multiRpc.sessionWithoutBuiltIn(ManualRpcSlot.ID)
-        } ?: return
-        if (rebound !== kizzyRPC) {
-            kizzyRPC = rebound
-            // Reset cached presence state on transport rebind so identical presence re-applies cleanly.
-            presenceState(instanceId).reset()
-            logger.d(TAG, "Rebound Manual RPC to new transport session")
+        resetAllPresenceStates()
+        resetAllPacers()
+        logger.d(TAG, "Manual RPC transport changed: reset per-instance dedup and pacing")
+        serviceScope.launch {
+            presenceMutex.withLock {
+                val rich = runCatching { withContext(Dispatchers.IO) { getCurrentPlayingMediaAll.invoke() } }
+                    .getOrNull()
+                updatePresenceAcrossInstances(
+                    richMediaInfo = rich?.takeIf { it.appName != null && !isOtherMediaRpcActive() },
+                    rawMediaMetadata = null,
+                    forceRefresh = true,
+                )
+            }
         }
+    }
+
+    /** Closes and removes a single instance's transport, tolerating teardown failures. */
+    private fun closeSessionSafely(instanceId: String) {
+        runCatching { multiRpc.removeInstance(ManualRpcSlot.ID, instanceId) }
+            .onFailure { e -> logger.e(TAG, "Failed to close RPC session for instance=$instanceId: ${e.message}") }
+        runCatching { multiRpc.closeCustomSession(instanceId) }
+            .onFailure { e -> logger.e(TAG, "Failed to close custom session for instance=$instanceId: ${e.message}") }
+    }
+
+    /**
+     * Targeted cleanup for a single removed clone. Snapshots remaining ids + next focus
+     * under the lock, cleans per-instance state, closes only that session, cancels only
+     * its notification, and reassigns focus if the removed id was current.
+     */
+    private fun handleRemoveInstance(instanceId: String?) {
+        if (instanceId.isNullOrBlank()) return
+        val nextFocusId: String
+        synchronized(serviceStateLock) {
+            manualCloneInstanceIds.remove(instanceId)
+            instancePresenceStates.remove(instanceId)
+            instancePacers.remove(instanceId)
+            cloneNotificationUpdateMs.remove(instanceId)
+            cloneNotificationSignature.remove(instanceId)
+            val remaining = targetInstances()
+            nextFocusId = if (focusedInstanceId == instanceId) {
+                remaining.firstOrNull() ?: RPC_INSTANCE_MANUAL
+            } else {
+                focusedInstanceId
+            }
+            focusedInstanceId = nextFocusId
+            // Mirror the survivor set/focus to the process-scoped store so Compose
+            // updates immediately (focus automatically falls back into the active set).
+            publishServiceStateLocked()
+        }
+        runCatching { CloneNotificationHelper.cancel(notificationManager, instanceId) }
+            .onFailure { e -> logger.e(TAG, "Failed to cancel clone notification for $instanceId: ${e.message}") }
+        closeSessionSafely(instanceId)
+        // Focus reassignment is metadata only; the surviving clones keep their own sessions.
+        rpcManager.removePresenceConfig(instanceId)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        currentInstanceId = if (action == Constants.ACTION_ADD_INSTANCE) {
-            intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
-                ?.takeIf { it.isNotBlank() } ?: RPC_INSTANCE_MANUAL
-        } else {
-            RPC_INSTANCE_MANUAL
-        }
 
-        kizzyRPC = if (action == Constants.ACTION_ADD_INSTANCE && currentInstanceId != RPC_INSTANCE_MANUAL) {
-            multiRpc.customSession(currentInstanceId)
-        } else {
-            multiRpc.session(ManualRpcSlot.ID)
-        }
-
+        // Targeted clone removal: clean only the requested instance's state/session and
+        // reassign focus to a surviving instance if the removed one was the focus.
         if (action == Constants.ACTION_REMOVE_INSTANCE) {
-            val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
-            if (!instanceId.isNullOrBlank()) {
-                instancePresenceStates.remove(instanceId)
-                multiRpc.removeInstance(ManualRpcSlot.ID, instanceId)
-                manualCloneInstanceIds.remove(instanceId)
-                CloneNotificationHelper.cancel(notificationManager, instanceId)
-                rpcManager.removePresenceConfig(instanceId)
+            handleRemoveInstance(intent.getStringExtra(Constants.EXTRA_INSTANCE_ID))
+            // Decide from the service's own authoritative active set, NOT from
+            // MultiRpcManager.instanceCount(): the built-in slot can be absent while
+            // clones are alive (and vice versa). Removing one instance must never tear
+            // down the shared service while a sibling — built-in or clone — is active.
+            val hasRemainingInstance = synchronized(serviceStateLock) {
+                manualCloneInstanceIds.isNotEmpty() ||
+                    rpcManager.activeInstances.value.contains(RPC_INSTANCE_MANUAL)
             }
-            if (multiRpc.instanceCount(ManualRpcSlot.ID) == 0) {
+            if (!hasRemainingInstance) {
                 stopPeriodicRefresh()
-                rpcManager.removePresenceConfig(currentInstanceId)
+                synchronized(serviceStateLock) {
+                    rpcManager.removePresenceConfig(focusedInstanceId)
+                }
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -470,45 +796,48 @@ class ManualRpcService : Service(), RpcTargetHost {
             return START_STICKY
         }
 
+        val focusId = if (action == Constants.ACTION_ADD_INSTANCE) {
+            intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+                ?.takeIf { it.isNotBlank() } ?: RPC_INSTANCE_MANUAL
+        } else {
+            RPC_INSTANCE_MANUAL
+        }
+        // Focus is metadata only — sessions are resolved explicitly per instance at
+        // dispatch time, so no shared session pointer is cached here.
+        synchronized(serviceStateLock) { focusedInstanceId = focusId }
+
         if (action == Constants.ACTION_STOP_SERVICE) {
             explicitStop = true
             stopPeriodicRefresh()
             presenceUpdateJob?.cancel()
             WorkManagerHelper.cancelRpcRecovery(this)
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
-            rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
-            manualCloneInstanceIds.forEach { id ->
+            val idsToClean = synchronized(serviceStateLock) {
+                val ids = manualCloneInstanceIds.toList()
+                manualCloneInstanceIds.clear()
+                instancePresenceStates.clear()
+                publishServiceStateLocked()
+                ids
+            }
+            idsToClean.forEach { id ->
                 CloneNotificationHelper.cancel(notificationManager, id)
                 rpcManager.removePresenceConfig(id)
             }
-            manualCloneInstanceIds.clear()
-            instancePresenceStates.clear()
+            rpcManager.removePresenceConfig(RPC_INSTANCE_MANUAL)
             rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
 
-        rpcPacer.reset()
+        resetAllPacers()
         if (action == Constants.ACTION_RESTART_SERVICE) {
-            lastSentPresenceKey = null
-            lastSentTimestamps = null
-            lastSentEndOffset = null
-            lastSentKeyWithoutOffsets = null
-            lastHadPresence = false
-            kizzyRPC = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
-                multiRpc.customSession(currentInstanceId)
-            } else {
-                multiRpc.session(ManualRpcSlot.ID)
-            }
-            serviceScope.launch {
-                try {
-                    kizzyRPC?.clearPresence()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
+            val restartId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
+                ?.takeIf { it.isNotBlank() } ?: synchronized(serviceStateLock) { focusedInstanceId }
+            // Notification Restart is instance-scoped: rebind focus for UI metadata and
+            // re-apply ONLY that instance's presence, leaving sibling clones untouched.
+            synchronized(serviceStateLock) { focusedInstanceId = restartId }
+            forceRepublishInstance(restartId)
         }
 
         Prefs[Prefs.ACTIVE_RPC_TYPE] = RpcManager.RpcType.ManualRpc.name
@@ -516,8 +845,16 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (action == Constants.ACTION_ADD_INSTANCE) {
             val instanceId = intent.getStringExtra(Constants.EXTRA_INSTANCE_ID)
             if (!instanceId.isNullOrBlank()) {
-                currentInstanceId = instanceId
-                manualCloneInstanceIds.add(instanceId)
+                synchronized(serviceStateLock) {
+                    focusedInstanceId = instanceId
+                    // The built-in lives in RpcManager's active set (targetInstances());
+                    // tracking it as a clone would make "close built-in" count as a
+                    // surviving clone and keep a dead slot in the snapshot.
+                    if (instanceId != RPC_INSTANCE_MANUAL) {
+                        manualCloneInstanceIds.add(instanceId)
+                    }
+                    publishServiceStateLocked()
+                }
                 val oauthIndex = intent.getIntExtra(Constants.EXTRA_OAUTH_INDEX, 1)
                 multiRpc.addInstance(ManualRpcSlot.ID, instanceId, oauthIndex)
                 if (instanceId != RPC_INSTANCE_MANUAL) {
@@ -595,7 +932,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                     if (directMedia.appName != null) {
                         logger.d(TAG, "Direct media detection found: ${directMedia.title} (${directMedia.packageName})")
                         presenceMutex.withLock {
-                            updatePresenceLocked(
+                            updatePresenceAcrossInstances(
                                 richMediaInfo = directMedia,
                                 rawMediaMetadata = null,
                                 forceRefresh = false,
@@ -607,7 +944,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
 
             startPeriodicRefresh()
-            if (lastHadPresence) kizzyRPC?.build(priority = 1)
+            if (anyPresence()) rebuildActiveSessions(forceRefresh = true)
         }
 
         return START_STICKY
@@ -758,6 +1095,7 @@ class ManualRpcService : Service(), RpcTargetHost {
     private suspend fun resolveMediaPresenceFields(
         richMediaInfo: RichMediaMetadata,
         rawMediaMetadata: MediaMetadata?,
+        instanceId: String,
         processor: TemplateProcessor,
         currentTemplateName: String,
         currentTemplateDetails: String,
@@ -787,8 +1125,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         } ?: lastNonBlankTitleByPkg[mediaPkg]
         val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else stableTitle
         val appNameLabel = richMediaInfo.appName?.takeIf { it.isNotBlank() } ?: richMediaInfo.packageName
-        val activityLabel = ActivityTypeResolver.activityTypeLabel(ActivityTypeResolver.resolve(packageName = richMediaInfo.packageName, fallback = ActivityTypeResolver.PLAYING))
-        val nameFallback = if (showSongAsTitle) songTitleFallback else "$activityLabel $appNameLabel"
+        // Match the known-good 972bd49 wire behavior: activity.name is the plain app name.
+        // Prefixing the activity verb ("Listening <app>") changed the value Discord's local
+        // Social SDK treats as the registered application name and stopped the activity from
+        // rendering, even though SET_ACTIVITY was ACKed.
+        val nameFallback = if (showSongAsTitle) songTitleFallback else appNameLabel
 
         fun String.resolveMediaTokens(): String = this
             .replace(TemplateKeys.MEDIA_TITLE, songTitleFallback.orEmpty())
@@ -812,11 +1153,11 @@ class ManualRpcService : Service(), RpcTargetHost {
                 if (showSongAsTitle && titleSource == "artist") null else richMediaInfo.state,
             ),
         );
-        val hideCoverArt = Prefs[Prefs.RPC_HIDE_COVER_ART, false];
-        val showCoverArt = Prefs[Prefs.MANUAL_RPC_SHOW_COVER_ART, true] && !hideCoverArt;
-        val showAppIcon = Prefs[Prefs.MANUAL_RPC_SHOW_APP_ICON, false] && !hideCoverArt;
+        val hideCoverArt = manualPref(Prefs.RPC_HIDE_COVER_ART, false, instanceId);
+        val showCoverArt = manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true, instanceId) && !hideCoverArt;
+        val showAppIcon = manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false, instanceId) && !hideCoverArt;
         val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt;
-        val showPlaybackState = Prefs[Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true];
+        val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true, instanceId);
         val resolvedCoverArt = richMediaInfo.coverArt ?: rawMediaMetadata?.let {
             metadataResolver.getCoverArtUrl(
                 it,
@@ -829,7 +1170,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             else -> null
         }
         val smallTrackKey = "${richMediaInfo.packageName}|${richMediaInfo.title.orEmpty()}|${richMediaInfo.artist.orEmpty()}"
-        val pState = presenceState()
+        val pState = presenceState(instanceId)
         if (pState.lastResolvedSmallTrackKey != smallTrackKey) {
             pState.lastResolvedSmallTrackKey = smallTrackKey
             pState.lastResolvedSmallImage = null
@@ -858,7 +1199,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             else -> null
         }
         val rawStartOffset = (richMediaInfo.startOffset ?: positionDuration).coerceAtLeast(Duration.ZERO)
-        val finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset) else null
+        val finalTimestamps = if (!isPaused) resolveTimestamps(rawStartOffset, instanceId) else null
         val finalEndOffset =
             if (!isPaused && finalTimestamps != null && totalDuration > Duration.ZERO) (totalDuration - finalTimestamps).coerceAtLeast(
                 Duration.ZERO
@@ -896,6 +1237,8 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     private suspend fun dispatchPresenceUpdate(
+        instanceId: String,
+        session: KizzyRPC,
         commonRpc: CommonRpc,
         richMediaInfo: RichMediaMetadata?,
         rawMediaMetadata: MediaMetadata?,
@@ -922,11 +1265,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         hasMeaningfulChange: Boolean,
         presenceKey: List<String?>
     ) {
-        kizzyRPC?.clearButtons(); if (useButtons) {
+        // Dedup commits belong to THIS instance, never the UI focus instance.
+        val state = presenceState(instanceId)
+        session.clearButtons(); if (useButtons) {
             if (button1Text.isNotEmpty() && button1Url.isNotEmpty()) {
-                kizzyRPC?.setButton1(button1Text, button1Url)
+                session.setButton1(button1Text, button1Url)
             }; if (button2Text.isNotEmpty() && button2Url.isNotEmpty()) {
-                kizzyRPC?.setButton2(button2Text, button2Url)
+                session.setButton2(button2Text, button2Url)
             }
         } else {
             val scPkg = richMediaInfo?.packageName ?: effectivePackageName
@@ -941,7 +1286,7 @@ class ManualRpcService : Service(), RpcTargetHost {
                             null
                         }
                 }; buttonMediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                kizzyRPC?.setButton1(
+                session.setButton1(
                     MediaServiceResolver.mediaLinkLabel(
                         url,
                         effectivePackageName,
@@ -950,16 +1295,16 @@ class ManualRpcService : Service(), RpcTargetHost {
                 )
             }; rawMediaMetadata?.let { metadata ->
                 metadataResolver.getArtistUrl(metadata, richMediaInfo?.packageName)?.let { url ->
-                    kizzyRPC?.setButton2(
+                    session.setButton2(
                         MediaServiceResolver.artistButtonLabel(effectivePackageName),
                         url
                     )
                 }
             }
         }; if (useCustomAppId && customAppId.isNotBlank()) {
-            kizzyRPC?.setApplicationId(customAppId)
+            session.setApplicationId(customAppId)
         }; if (currentStreamUrl.isNotBlank()) {
-            kizzyRPC?.setStreamUrl(currentStreamUrl)
+            session.setStreamUrl(currentStreamUrl)
         };
         val resolvedStatus = currentStatus.takeIf { it.isNotEmpty() }
         // Guard outgoing CommonRpc app-assets against mismatched application_id right before dispatch.
@@ -977,16 +1322,16 @@ class ManualRpcService : Service(), RpcTargetHost {
         } else {
             commonRpc
         }
-        val sent = kizzyRPC?.updateRPC(
+        val sent = session.updateRPC(
             commonRpc = safeCommonRpc,
-            enableTimestamps = Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true],
+            enableTimestamps = manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true, instanceId),
             status = resolvedStatus,
             forceRefresh = forceRefresh || hasMeaningfulChange,
             priority = 1
         ) == true
         if (sent) {
-            lastSentPresenceKey = presenceKey
-            lastSentKeyWithoutOffsets = presenceKeyWithoutOffsets(
+            state.lastSentPresenceKey = presenceKey
+            state.lastSentKeyWithoutOffsets = presenceKeyWithoutOffsets(
                 finalName = finalName,
                 finalDetails = finalDetails,
                 finalState = commonRpc.state,
@@ -1012,59 +1357,67 @@ class ManualRpcService : Service(), RpcTargetHost {
                 useCustomAppId = useCustomAppId,
                 customAppId = customAppId,
             )
-            lastSentTimestamps = finalTimestamps
-            lastSentEndOffset = finalEndOffset
-            lastHadPresence = true
+            state.lastSentTimestamps = finalTimestamps
+            state.lastSentEndOffset = finalEndOffset
+            state.lastHadPresence = true
         }
     }
 
     private suspend fun updatePresenceLocked(
+        instanceId: String,
+        session: KizzyRPC,
         appInfo: CommonRpc? = null,
         richMediaInfo: RichMediaMetadata? = null,
         rawMediaMetadata: MediaMetadata? = null,
         forceRefresh: Boolean = false,
     ) {
-        if (richMediaInfo == null && appInfo == null) {
-            if (lastHadPresence) {
+        // Per-instance dedup: fan-out passes an explicit instanceId, so all dedup reads
+        // and writes MUST be keyed by it. The focus-only property delegates suppressed
+        // clones by comparing against the built-in's cached key.
+        val state = presenceState(instanceId)
+        val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true, instanceId)
+        // Only a MEDIA-driven instance clears when no media is available. An instance whose
+        // media-data toggle is OFF must fall through to its static override config instead.
+        if (richMediaInfo == null && appInfo == null && currentUseMediaRpc) {
+            if (state.lastHadPresence) {
                 logger.d(TAG, "No media data available - clearing Discord presence")
-                kizzyRPC?.clearPresence()
-                lastHadPresence = false
-                lastSentPresenceKey = null
-                lastSentTimestamps = null
-                lastSentEndOffset = null
-                lastSentKeyWithoutOffsets = null
+                session.clearPresence()
+                state.lastHadPresence = false
+                state.lastSentPresenceKey = null
+                state.lastSentTimestamps = null
+                state.lastSentEndOffset = null
+                state.lastSentKeyWithoutOffsets = null
             }
             return
         }
 
-        val currentActivityType = Prefs[Prefs.MANUAL_RPC_ACTIVITY_TYPE, ""]
-        val currentStatus = Prefs[Prefs.MANUAL_RPC_STATUS, "online"]
-        val currentLargeImageStr = Prefs[Prefs.MANUAL_RPC_LARGE_IMAGE, ""]
-        val currentSmallImageStr = Prefs[Prefs.MANUAL_RPC_SMALL_IMAGE, ""]
-        val currentLargeTextStr = Prefs[Prefs.MANUAL_RPC_LARGE_TEXT, ""]
-        val currentSmallTextStr = Prefs[Prefs.MANUAL_RPC_SMALL_TEXT, ""]
-        val currentStreamUrl = Prefs[Prefs.MANUAL_RPC_STREAM_URL, ""]
-        val currentPartyCurrentSize = Prefs[Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, ""]
-        val currentPartyMaxSize = Prefs[Prefs.MANUAL_RPC_PARTY_MAX_SIZE, ""]
-        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME)
-        val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE)
-        val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST)
-        val currentUseMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, true)
-        val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false)
+        val currentActivityType = manualPref(Prefs.MANUAL_RPC_ACTIVITY_TYPE, "", instanceId)
+        val currentStatus = manualPref(Prefs.MANUAL_RPC_STATUS, "online", instanceId)
+        val currentLargeImageStr = manualPref(Prefs.MANUAL_RPC_LARGE_IMAGE, "", instanceId)
+        val currentSmallImageStr = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "", instanceId)
+        val currentLargeTextStr = manualPref(Prefs.MANUAL_RPC_LARGE_TEXT, "", instanceId)
+        val currentSmallTextStr = manualPref(Prefs.MANUAL_RPC_SMALL_TEXT, "", instanceId)
+        val currentStreamUrl = manualPref(Prefs.MANUAL_RPC_STREAM_URL, "", instanceId)
+        val currentPartyCurrentSize = manualPref(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, "", instanceId)
+        val currentPartyMaxSize = manualPref(Prefs.MANUAL_RPC_PARTY_MAX_SIZE, "", instanceId)
+        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME, instanceId)
+        val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE, instanceId)
+        val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST, instanceId)
+        val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false, instanceId)
 
         if (richMediaInfo != null &&
-            manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false) &&
+            manualPref(Prefs.MANUAL_RPC_HIDE_ON_PAUSE, false, instanceId) &&
             (richMediaInfo.playbackState == PlaybackState.STATE_PAUSED ||
                     richMediaInfo.playbackState == PlaybackState.STATE_STOPPED)
         ) {
-            if (kizzyRPC?.isRpcRunning() == true) {
-                kizzyRPC?.clearPresence()
-                lastHadPresence = false
-                lastSentPresenceKey = null
-                lastSentTimestamps = null
-                lastSentEndOffset = null
-                lastSentKeyWithoutOffsets = null
-                notifyIdleIfNeeded()
+            if (session.isRpcRunning() == true) {
+                session.clearPresence()
+                state.lastHadPresence = false
+                state.lastSentPresenceKey = null
+                state.lastSentTimestamps = null
+                state.lastSentEndOffset = null
+                state.lastSentKeyWithoutOffsets = null
+                notifyIdleIfNeeded(instanceId)
             }
             return
         }
@@ -1097,6 +1450,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             val m = resolveMediaPresenceFields(
                 richMediaInfo,
                 rawMediaMetadata,
+                instanceId,
                 processor,
                 currentTemplateName,
                 currentTemplateDetails,
@@ -1111,15 +1465,31 @@ class ManualRpcService : Service(), RpcTargetHost {
                 m.finalLargeText; finalSmallText = m.finalSmallText; finalTimestamps =
                 m.finalTimestamps; finalEndOffset = m.finalEndOffset
         } else {
-            finalName = null
-            finalDetails = null
-            finalState = null
-            finalLargeImage = null
-            finalSmallImage = null
-            finalLargeText = null
-            finalSmallText = null
-            finalTimestamps = null
-            finalEndOffset = null
+            // Static override config: the per-instance "Media data" toggle is OFF (or no
+            // media app was detected), so publish the configured name/details/state and
+            // capability overrides instead of clearing the clone's presence.
+            val instanceLabel = Prefs.getHomeRpcInstances()
+                .firstOrNull { it.id == instanceId }
+                ?.label?.takeIf { it.isNotBlank() }
+                ?: if (instanceId == RPC_INSTANCE_MANUAL) getString(R.string.manual_rpc) else instanceId
+            finalName = resolveTemplateValue(processor.process(currentTemplateName), instanceLabel)
+            finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), null)
+            finalState = resolveTemplateValue(processor.process(currentTemplateState), null)
+            finalLargeImage = currentLargeImageStr.toRpcImage()
+            finalSmallImage = currentSmallImageStr.toRpcImage()
+            finalLargeText = currentLargeTextStr.takeIf { it.isNotBlank() }
+            finalSmallText = currentSmallTextStr.takeIf { it.isNotBlank() }
+            val timestampsEnabled = manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true, instanceId)
+            val customTimestamps = timestampsEnabled &&
+                manualPref(Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default", instanceId) == "custom"
+            finalTimestamps = if (customTimestamps) {
+                manualPref(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, "", instanceId)
+                    .toLongOrNull()?.milliseconds?.coerceAtLeast(Duration.ZERO)
+            } else null
+            finalEndOffset = if (customTimestamps) {
+                manualPref(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_END, "", instanceId)
+                    .toLongOrNull()?.milliseconds?.coerceAtLeast(Duration.ZERO)
+            } else null
             effectivePackageName = null
         }
 
@@ -1138,14 +1508,14 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalName.isNullOrEmpty() && finalDetails.isNullOrEmpty() && finalState.isNullOrEmpty()
 
         if (rpcDataIsEmpty) {
-            if (kizzyRPC?.isRpcRunning() == true) {
-                kizzyRPC?.clearPresence()
-                lastHadPresence = false
-                lastSentPresenceKey = null
-                lastSentTimestamps = null
-                lastSentEndOffset = null
-                lastSentKeyWithoutOffsets = null
-                notifyIdleIfNeeded()
+            if (session.isRpcRunning() == true) {
+                session.clearPresence()
+                state.lastHadPresence = false
+                state.lastSentPresenceKey = null
+                state.lastSentTimestamps = null
+                state.lastSentEndOffset = null
+                state.lastSentKeyWithoutOffsets = null
+                notifyIdleIfNeeded(instanceId)
             }
             return
         }
@@ -1176,13 +1546,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (currentSmallImageStr.isNotBlank()) {
             finalSmallImage = currentSmallImageStr.toRpcImage()
         }
-        val useButtons = Prefs[Prefs.MANUAL_RPC_USE_BUTTONS, false]
-        val button1Text = Prefs[Prefs.MANUAL_RPC_BUTTON1_TEXT, ""]
-        val rawButton1Url = Prefs[Prefs.MANUAL_RPC_BUTTON1_URL, ""].trim(); val button1Url = if (rawButton1Url.isEmpty() || rawButton1Url.contains("youtube.com/results?search_query=")) (songLink ?: mediaUrl ?: rawButton1Url) else rawButton1Url
-        val button2Text = Prefs[Prefs.MANUAL_RPC_BUTTON2_TEXT, ""]
-        val button2Url = Prefs[Prefs.MANUAL_RPC_BUTTON2_URL, ""]
-        val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, currentInstanceId), false]
-        val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, currentInstanceId), ""]
+        val useButtons = manualPref(Prefs.MANUAL_RPC_USE_BUTTONS, false, instanceId)
+        val button1Text = manualPref(Prefs.MANUAL_RPC_BUTTON1_TEXT, "", instanceId)
+        val rawButton1Url = manualPref(Prefs.MANUAL_RPC_BUTTON1_URL, "", instanceId).trim(); val button1Url = if (rawButton1Url.isEmpty() || rawButton1Url.contains("youtube.com/results?search_query=")) (songLink ?: mediaUrl ?: rawButton1Url) else rawButton1Url
+        val button2Text = manualPref(Prefs.MANUAL_RPC_BUTTON2_TEXT, "", instanceId)
+        val button2Url = manualPref(Prefs.MANUAL_RPC_BUTTON2_URL, "", instanceId)
+        val useCustomAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_CUSTOM_APP_ID, instanceId), false]
+        val customAppId = Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_APPLICATION_ID, instanceId), ""]
         // Guard app-assets keys whenever a non-blank application ID is configured so mismatched app IDs do not show [?].
         val activeCustomAppId = customAppId.trim().takeIf { it.isNotEmpty() }
         val sanitizedLargeImage = sanitizeAppAssetForAppId(finalLargeImage, activeCustomAppId)
@@ -1252,12 +1622,12 @@ class ManualRpcService : Service(), RpcTargetHost {
             button2Url = button2Url,
             useCustomAppId = useCustomAppId,
             customAppId = customAppId,
-        ) != lastSentKeyWithoutOffsets
+        ) != state.lastSentKeyWithoutOffsets
         val timestampToleranceMs = if (hasNonTimestampChange) 1_500L else 15_000L
-        val hasTimestampChange = !areOffsetsWithinJitter(lastSentTimestamps, finalTimestamps, timestampToleranceMs) ||
-            !areOffsetsWithinJitter(lastSentEndOffset, finalEndOffset, timestampToleranceMs)
+        val hasTimestampChange = !areOffsetsWithinJitter(state.lastSentTimestamps, finalTimestamps, timestampToleranceMs) ||
+            !areOffsetsWithinJitter(state.lastSentEndOffset, finalEndOffset, timestampToleranceMs)
         val hasMeaningfulChange = hasNonTimestampChange || hasTimestampChange
-        if (!rpcPacer.acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
+        if (!pacerFor(instanceId).acquireSendSlot(hasMeaningfulChange = hasMeaningfulChange, forceRefresh = forceRefresh)) {
             return
         }
 
@@ -1265,13 +1635,17 @@ class ManualRpcService : Service(), RpcTargetHost {
             ?: ActivityTypeResolver.resolve(
                 packageName = effectivePackageName,
                 isMusicMetadata = richMediaInfo?.isMusicMetadata == true,
-                fallback = Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, ActivityTypeResolver.PLAYING],
-                useAutomaticDetection = Prefs[Prefs.AUTO_ACTIVITY_TYPE, true],
+                fallback = manualPref(
+                    Prefs.CUSTOM_ACTIVITY_TYPE,
+                    ActivityTypeResolver.PLAYING,
+                    instanceId,
+                ),
+                useAutomaticDetection = manualPref(Prefs.AUTO_ACTIVITY_TYPE, true, instanceId),
             )
 
-        val presenceName = if (currentInstanceId != RPC_INSTANCE_MANUAL) {
+        val presenceName = if (instanceId != RPC_INSTANCE_MANUAL) {
             val cloneLabel = Prefs.getHomeRpcInstances()
-                .firstOrNull { it.id == currentInstanceId }
+                .firstOrNull { it.id == instanceId }
                 ?.label
                 ?.takeIf { it.isNotBlank() }
             if (cloneLabel != null && !(finalName ?: "").contains(cloneLabel)) {
@@ -1284,12 +1658,12 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
 
         // Canonical capability overrides: secrets, party id, flags, parent app id.
-        val partyId = manualPref(Prefs.MANUAL_RPC_PARTY_ID, "")
-        val secretsJoin = manualPref(Prefs.MANUAL_RPC_SECRETS_JOIN, "")
-        val secretsSpectate = manualPref(Prefs.MANUAL_RPC_SECRETS_SPECTATE, "")
-        val secretsMatch = manualPref(Prefs.MANUAL_RPC_SECRETS_MATCH, "")
-        val flagsStr = manualPref(Prefs.MANUAL_RPC_FLAGS, "")
-        val parentAppId = manualPref(Prefs.MANUAL_RPC_PARENT_APP_ID, "")
+        val partyId = manualPref(Prefs.MANUAL_RPC_PARTY_ID, "", instanceId)
+        val secretsJoin = manualPref(Prefs.MANUAL_RPC_SECRETS_JOIN, "", instanceId)
+        val secretsSpectate = manualPref(Prefs.MANUAL_RPC_SECRETS_SPECTATE, "", instanceId)
+        val secretsMatch = manualPref(Prefs.MANUAL_RPC_SECRETS_MATCH, "", instanceId)
+        val flagsStr = manualPref(Prefs.MANUAL_RPC_FLAGS, "", instanceId)
+        val parentAppId = manualPref(Prefs.MANUAL_RPC_PARENT_APP_ID, "", instanceId)
 
         val commonRpc = CommonRpc(
             name = presenceName,
@@ -1333,6 +1707,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
 
         dispatchPresenceUpdate(
+            instanceId = instanceId,
+            session = session,
             commonRpc = commonRpc,
             richMediaInfo = richMediaInfo,
             rawMediaMetadata = rawMediaMetadata,
@@ -1376,17 +1752,17 @@ class ManualRpcService : Service(), RpcTargetHost {
             smallUrl = commonRpc.smallUrl.orEmpty(),
             largeImage = finalLargeImage?.toUrlString().orEmpty(),
             smallImage = finalSmallImageChannelUrl ?: finalSmallImage?.toUrlString().orEmpty(),
-            button1 = kizzyRPC?.currentButtons()?.getOrNull(0)?.label.orEmpty(),
-            button1link = kizzyRPC?.currentButtons()?.getOrNull(0)?.url.orEmpty(),
-            button2 = kizzyRPC?.currentButtons()?.getOrNull(1)?.label.orEmpty(),
-            button2link = kizzyRPC?.currentButtons()?.getOrNull(1)?.url.orEmpty(),
+            button1 = session.currentButtons()?.getOrNull(0)?.label.orEmpty(),
+            button1link = session.currentButtons()?.getOrNull(0)?.url.orEmpty(),
+            button2 = session.currentButtons()?.getOrNull(1)?.label.orEmpty(),
+            button2link = session.currentButtons()?.getOrNull(1)?.url.orEmpty(),
             status = resolvedStatus,
             url = currentStreamUrl,
             partyCurrentSize = currentPartyCurrentSize,
             partyMaxSize = currentPartyMaxSize,
         )
         LastPresence.rememberExperimental(rpcConfig)
-        rpcManager.setCurrentPresenceConfig(rpcConfig, currentInstanceId)
+        rpcManager.setCurrentPresenceConfig(rpcConfig, instanceId)
 
         val notifTitle = finalName.takeIf { !it.isNullOrEmpty() } ?: getString(R.string.app_name_full)
         val notifText = if (totalDuration > Duration.ZERO) {
@@ -1395,11 +1771,14 @@ class ManualRpcService : Service(), RpcTargetHost {
             val label = listOfNotNull(presenceDetails, finalState).joinToString(" · ")
             if (label.isEmpty()) "$currentStr / $totalStr" else "$label ($currentStr / $totalStr)"
         } else {
-            listOfNotNull(presenceDetails, finalState).joinToString(" · ")
-                .ifEmpty { getString(R.string.idling_notification) }
+            val label = listOfNotNull(presenceDetails, finalState).joinToString(" · ")
+            if (label.isNotEmpty()) label
+            else finalName?.takeIf { it.isNotBlank() }  // show title when no details/state
+                ?: getString(R.string.idling_notification)
         }
 
-        postNotificationIfNeeded(
+        postPresenceNotification(
+            instanceId = instanceId,
             title = notifTitle,
             contentText = notifText,
             largeImage = finalLargeImage,
@@ -1443,20 +1822,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         mediaSessions: List<MediaController>?,
         isEvent: Boolean = true,
     ) {
-        val mediaEnabled = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)
-        useMediaRpc = mediaEnabled
-
-        if (!mediaEnabled) {
-                launchPresenceUpdate {
-                    updatePresenceLocked(
-                        appInfo = null,
-                        richMediaInfo = null,
-                        rawMediaMetadata = null,
-                        forceRefresh = true
-                    )
-                }
-            return
-        }
+        // Each instance owns its media-data flag. Never clear every instance based on
+        // the focus instance's toggle — that let a UI focus change hijack sibling clones.
+        useMediaRpc = manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)
         logger.d(TAG, "Active media sessions changed (isEvent=$isEvent)")
 
         syncMediaSessionCallbacks(mediaSessions)
@@ -1466,8 +1834,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         launchPresenceUpdate {
             if (isOtherMediaRpcActive()) return@launchPresenceUpdate
             val richMediaData = fetchPlayingMediaWithRetry()
-            if (richMediaData.appName != null && useMediaRpc && !isOtherMediaRpcActive()) {
-                updatePresenceLocked(
+            if (richMediaData.appName != null && !isOtherMediaRpcActive()) {
+                updatePresenceAcrossInstances(
                     richMediaInfo = richMediaData,
                     rawMediaMetadata = currentMediaController?.metadata,
                     forceRefresh = false,
@@ -1493,14 +1861,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         private val boundController: MediaController? = null,
     ) : MediaController.Callback() {
         private fun handleMediaUpdate() {
-            if (!manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc) || isOtherMediaRpcActive()) return
+            if (isOtherMediaRpcActive()) return
 
             launchPresenceUpdate {
                 delay(METADATA_CALLBACK_DEBOUNCE)
                 val richMediaData = withContext(Dispatchers.IO) {
                     getCurrentPlayingMediaAll.invoke()
                 }
-                if (richMediaData.appName != null && manualPref(Prefs.MANUAL_RPC_USE_MEDIA_RPC, useMediaRpc)) {
+                if (richMediaData.appName != null) {
                     val freshController = try {
                         mediaSessionManager
                             .getActiveSessions(ComponentName(this@ManualRpcService, NotificationListener::class.java))
@@ -1508,13 +1876,13 @@ class ManualRpcService : Service(), RpcTargetHost {
                     } catch (_: SecurityException) {
                         null
                     }
-                    updatePresenceLocked(
+                    updatePresenceAcrossInstances(
                         richMediaInfo = richMediaData,
                         rawMediaMetadata = freshController?.metadata,
                         forceRefresh = false,
                     )
                     } else {
-                    updatePresenceLocked(
+                    updatePresenceAcrossInstances(
                         appInfo = null,
                         richMediaInfo = null,
                         rawMediaMetadata = null,
@@ -1542,7 +1910,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             isMediaSessionActive = mediaControllersByToken.isNotEmpty()
 
             launchPresenceUpdate {
-                    updatePresenceLocked(
+                    updatePresenceAcrossInstances(
                         appInfo = null,
                         richMediaInfo = null,
                         rawMediaMetadata = null,
@@ -1552,13 +1920,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         }
     }
 
-    private fun resolveTimestamps(contextTimestamps: Duration?): Duration? {
-        if (!Prefs[Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true]) return null
+    private fun resolveTimestamps(contextTimestamps: Duration?, instanceId: String): Duration? {
+        if (!manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true, instanceId)) return null
         val sanitizedContext = contextTimestamps?.coerceAtLeast(Duration.ZERO)
-        return when (Prefs[Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default"]) {
+        return when (manualPref(Prefs.MANUAL_RPC_TIMESTAMP_MODE, "default", instanceId)) {
             "current" -> sanitizedContext
             "custom" -> {
-                Prefs[Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, ""]
+                manualPref(Prefs.MANUAL_RPC_TIMESTAMP_CUSTOM_START, "", instanceId)
                     .toLongOrNull()
                     ?.milliseconds
                     ?.coerceAtLeast(Duration.ZERO)
@@ -1602,6 +1970,28 @@ class ManualRpcService : Service(), RpcTargetHost {
     }
 
     override fun onDestroy() {
+        // Snapshot every active id and clear mutable focus/dedup state under the lock so
+        // no in-flight fan-out mutates maps during teardown.
+        val targets: List<String>
+        synchronized(serviceStateLock) {
+            targets = (targetInstances() + manualCloneInstanceIds + listOfNotNull(focusedInstanceId))
+                .distinct()
+            manualCloneInstanceIds.clear()
+            instancePresenceStates.clear()
+            // Unbounded clone churn must not leak per-instance pacing/notification state.
+            instancePacers.clear()
+            cloneNotificationUpdateMs.clear()
+            cloneNotificationSignature.clear()
+            focusedInstanceId = RPC_INSTANCE_MANUAL
+            stateStore.clear()
+        }
+
+        // Cancel background fan-out/media coroutines before closing transports.
+        stopPeriodicRefresh()
+        presenceUpdateJob?.cancel()
+        presenceUpdateJob = null
+        serviceScope.coroutineContext.cancelChildren()
+
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
         if (::mediaSessionManager.isInitialized) {
@@ -1612,19 +2002,22 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
         }
         clearAllMediaSessionCallbacks()
-        stopPeriodicRefresh()
-        presenceUpdateJob?.cancel()
-        presenceUpdateJob = null
-        kizzyRPC?.closeRPC()
-        kizzyRPC = null
-        rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
-        multiRpc.stopSession(ManualRpcSlot.ID)
+
+        // Close every session (not just kizzyRPC) with per-instance error isolation.
+        targets.forEach { id ->
+            runCatching { CloneNotificationHelper.cancel(notificationManager, id) }
+                .onFailure { e -> logger.e(TAG, "Failed cancel notification for $id: ${e.message}") }
+            closeSessionSafely(id)
+        }
+        runCatching {
+            rpcManager.stopAllInstancesOfType(RpcManager.RpcType.ManualRpc)
+            multiRpc.stopSession(ManualRpcSlot.ID)
+        }.onFailure { e -> logger.e(TAG, "Failed stopping Manual RPC sessions: ${e.message}") }
+
         val manualStillEnabled = RpcManager.RpcType.ManualRpc in rpcManager.activeRpc.value
         if (!explicitStop && manualStillEnabled) {
             WorkManagerHelper.scheduleRpcRecovery(this)
         }
-        manualCloneInstanceIds.forEach { CloneNotificationHelper.cancel(notificationManager, it) }
-        manualCloneInstanceIds.clear()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -1634,15 +2027,15 @@ class ManualRpcService : Service(), RpcTargetHost {
     override fun isMediaRpcRunning(): Boolean = false
     override suspend fun pauseMediaRpcForPause() {}
     override suspend fun resumeMediaRpcAfterPause() {}
-    override fun isManualRpcRunning(): Boolean = kizzyRPC?.isRpcRunning() == true
+    override fun isManualRpcRunning(): Boolean =
+        multiRpc.activeSlots().contains(ManualRpcSlot.ID)
 
     override suspend fun pauseManualRpcForMedia() {
         stopPeriodicRefresh()
-        try {
-            kizzyRPC?.clearPresence()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+        val targets = synchronized(serviceStateLock) { targetInstances() }
+        targets.forEach { id ->
+            runCatching { sessionFor(id)?.clearPresence() }
+                .onFailure { e -> if (e is CancellationException) throw e }
         }
         try {
             notificationManager.cancel(Constants.NOTIFICATION_ID_MANUAL_RPC)
@@ -1652,11 +2045,10 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     override suspend fun resumeManualRpcAfterMedia() {
         startPeriodicRefresh()
-        try {
-            kizzyRPC?.build(forceRefresh = true, priority = 1)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+        val targets = synchronized(serviceStateLock) { targetInstances() }
+        targets.forEach { id ->
+            runCatching { sessionFor(id)?.build(forceRefresh = true, priority = 1) }
+                .onFailure { e -> if (e is CancellationException) throw e }
         }
     }
 
@@ -1689,5 +2081,13 @@ class ManualRpcService : Service(), RpcTargetHost {
                 String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
             }
         }
+    }
+
+    companion object {
+        /** Intent action aliases for [ManualRpcRepository] and tests. */
+        const val ACTION_ADD_INSTANCE = Constants.ACTION_ADD_INSTANCE
+        const val ACTION_REMOVE_INSTANCE = Constants.ACTION_REMOVE_INSTANCE
+        const val ACTION_RESTART_SERVICE = Constants.ACTION_RESTART_SERVICE
+        const val EXTRA_INSTANCE_ID = Constants.EXTRA_INSTANCE_ID
     }
 }

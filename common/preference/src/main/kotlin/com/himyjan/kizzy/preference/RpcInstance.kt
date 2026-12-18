@@ -59,16 +59,16 @@ const val RPC_INSTANCE_APP_DETECTION = "app_detection_rpc"
 
 /** The built-in instances that always exist and cannot be deleted. */
 val BUILT_IN_INSTANCES: List<RpcInstance> = listOf(
+    // App Detection is the first (primary) card on the Home screen and is a
+    // built-in that cannot be deleted. Dynamic OAuth slot assignment — any
+    // configured OAuth2 app; if only one app is configured, all RPC types share
+    // it — Discord never merges them because each instance gets its own app id.
+    RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = -1),
     // Dynamic OAuth slot assignment: every built-in instance uses any configured
-    // OAuth2 app (oauthIndex = -1 means "resolve dynamically"). If only one app
-    // is configured, all RPC types share it — Discord never merges them because
-    // each instance gets its own Discord application ID via MultiRpcManager.
+    // OAuth2 app (oauthIndex = -1 means "resolve dynamically").
     RpcInstance(id = RPC_INSTANCE_MEDIA, type = "media_rpc", label = "Media RPC", oauthIndex = -1),
     RpcInstance(id = RPC_INSTANCE_MANUAL, type = "manual_rpc", label = "Manual RPC", oauthIndex = -1),
     RpcInstance(id = RPC_INSTANCE_CUSTOM, type = "custom_rpc", label = "Custom RPC", oauthIndex = -1),
-    // App Detection uses dynamic slot assignment — any configured OAuth2 app;
-    // if only one app is configured, all RPC types share it.
-    RpcInstance(id = RPC_INSTANCE_APP_DETECTION, type = "app_detection_rpc", label = "App Detection", oauthIndex = -1),
 )
 
 /** Resolves the display label for an RPC instance. Built-in instances use translated

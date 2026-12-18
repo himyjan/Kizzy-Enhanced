@@ -52,15 +52,6 @@ import com.himyjan.kizzy.feature_rpc_base.BuildConfig
 import com.himyjan.kizzy.feature_rpc_base.Constants
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.security.KizzyStateRepository
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_SECRET
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFM
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFMApiClient
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFmException
-import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
-import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
 import com.himyjan.kizzy.preference.WidgetConfig
 import com.himyjan.kizzy.preference.WidgetPatchRequest
 import com.himyjan.kizzy.data.rpc.widget.WidgetUpdater
@@ -102,14 +93,11 @@ private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
 private val NOTIFICATION_UPDATE_MIN_INTERVAL: Duration = 1.seconds
 private val TIMELINE_JUMP_TOLERANCE: Duration = 3.seconds
 private val WAKELOCK_LEASE_DURATION: Duration = 10.seconds
-private val SCROBBLE_RETRY_BACKOFF: Duration = 60.seconds
 private val SESSION_CHANGE_DEBOUNCE: Duration = 300.milliseconds
 private val SESSION_APPLY_DELAY: Duration = 250.milliseconds
 private val PLAYBACK_STATE_DEBOUNCE: Duration = 100.milliseconds
 private val METADATA_STATE_DEBOUNCE: Duration = 150.milliseconds
 private val APP_DETECTION_POLL_INTERVAL: Duration = 2.seconds
-private val MIN_SCROBBLE_TRACK_DURATION: Duration = 30.seconds
-private val MAX_SCROBBLE_THRESHOLD: Duration = 240.seconds
 private val rpcButtonsJson = Json { ignoreUnknownKeys = true }
 
 /**
@@ -130,6 +118,7 @@ class MediaRpcService : Service(), RpcTargetHost {
     @Inject lateinit var rpcManager: RpcManager
     @Inject lateinit var notificationManager: NotificationManager
     @Inject lateinit var widgetHttpClient: HttpClient
+    @Inject lateinit var scrobblerController: com.himyjan.kizzy.feature_rpc_base.services.scrobble.ScrobblerController
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -145,62 +134,6 @@ class MediaRpcService : Service(), RpcTargetHost {
     private var usageAccessWarned = false
     private lateinit var widgetUpdater: WidgetUpdater
 
-    private var activeScrobbleTrack: String? = null
-    private var lastFmScrobbledIdentity: String? = null
-    private var listenBrainzScrobbledIdentity: String? = null
-    private var lastFmNowPlayingIdentity: String? = null
-    private var listenBrainzNowPlayingIdentity: String? = null
-    private var lastFmScrobbleInFlight: String? = null
-    private var listenBrainzScrobbleInFlight: String? = null
-    private var lastFmTrackStartTimestamp: Long = 0
-    private var lastFmScrobbleRetryAfter: Long = 0
-    private var listenBrainzScrobbleRetryAfter: Long = 0
-    private var lastFmNowPlayingInFlight: String? = null
-    private var listenBrainzNowPlayingInFlight: String? = null
-    private var lastFmNowPlayingRetryAfter: Long = 0
-    private var listenBrainzNowPlayingRetryAfter: Long = 0
-    private var listenBrainzMissingTokenLogged = false
-    private var libreFmScrobbledIdentity: String? = null
-    private var libreFmNowPlayingIdentity: String? = null
-    private var libreFmScrobbleInFlight: String? = null
-    private var libreFmNowPlayingInFlight: String? = null
-    private var libreFmScrobbleRetryAfter: Long = 0
-    private var libreFmNowPlayingRetryAfter: Long = 0
-
-    private val lastFmAuth = LastFmAuthState(
-        name = "LastFM",
-        client = LastFMandLibreFM,
-        enabledPreference = Prefs.LASTFM_ENABLED,
-        apiKeyPreference = Prefs.LASTFM_API_KEY,
-        secretPreference = Prefs.LASTFM_SECRET,
-        usernamePreference = Prefs.LASTFM_USERNAME,
-        passwordPreference = Prefs.LASTFM_PASSWORD,
-        sessionKeyPreference = Prefs.LASTFM_SESSION_KEY,
-    )
-    private val libreFmAuth = LastFmAuthState(
-        name = "LibreFM",
-        client = LibreFMandLibreFM,
-        enabledPreference = Prefs.LIBREFM_ENABLED,
-        apiKeyPreference = Prefs.LIBREFM_API_KEY,
-        secretPreference = Prefs.LIBREFM_SECRET,
-        usernamePreference = Prefs.LIBREFM_USERNAME,
-        passwordPreference = Prefs.LIBREFM_PASSWORD,
-        sessionKeyPreference = Prefs.LIBREFM_SESSION_KEY,
-    )
-
-    private data class LastFmAuthState(
-        val name: String,
-        val client: LastFMandLibreFMApiClient,
-        val enabledPreference: String,
-        val apiKeyPreference: String = "",
-        val secretPreference: String = "",
-        val usernamePreference: String,
-        val passwordPreference: String,
-        val sessionKeyPreference: String,
-        var retryAfter: Long = 0,
-        var missingConfigLogged: Boolean = false,
-        val mutex: Mutex = Mutex(),
-    )
 
     private var isPaused = false
     private var explicitStop = false
@@ -789,86 +722,13 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
     }
 
-    private suspend fun ensureLastFmCompatibleSession(auth: LastFmAuthState): Boolean =
-        auth.mutex.withLock {
-            if (!Prefs[auth.enabledPreference, false]) return@withLock false
-
-            val configuredKey = Prefs[auth.apiKeyPreference, ""]
-            val configuredSecret = Prefs[auth.secretPreference, ""]
-            val defaultKey = when (auth.client::class.simpleName) {
-                "LastFM" -> DEFAULT_LASTFM_API_KEY
-                "LibreFM" -> DEFAULT_LIBREFM_API_KEY
-                else -> ""
-            }
-            val defaultSecret = when (auth.client::class.simpleName) {
-                "LastFM" -> DEFAULT_LASTFM_SECRET
-                "LibreFM" -> DEFAULT_LIBREFM_SECRET
-                else -> ""
-            }
-            val apiKey = configuredKey.takeIf { it.isNotBlank() } ?: defaultKey
-            val apiSecret = configuredSecret.takeIf { it.isNotBlank() } ?: defaultSecret
-            if (apiKey.isBlank() || apiSecret.isBlank()) {
-                auth.client.sessionKey = null
-                if (!auth.missingConfigLogged) {
-                    logger.w(auth.name, "Scrobbling is enabled, but API key or secret is not configured")
-                    auth.missingConfigLogged = true
-                }
-                return@withLock false
-            }
-
-            auth.missingConfigLogged = false
-            auth.client.init(apiKey, apiSecret)
-            val savedSessionKey = Prefs[auth.sessionKeyPreference, ""]
-            if (savedSessionKey.isNotBlank()) {
-                auth.client.sessionKey = savedSessionKey
-                return@withLock true
-            }
-            auth.client.sessionKey = null
-
-            val now = System.currentTimeMillis()
-            if (now < auth.retryAfter) return@withLock false
-
-            val username = Prefs[auth.usernamePreference, ""]
-            val password = Prefs[auth.passwordPreference, ""]
-            if (username.isBlank() || password.isBlank()) {
-                logger.w(auth.name, "Scrobbling is enabled, but username or password is missing")
-                auth.retryAfter = now + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                return@withLock false
-            }
-
-            val session = try {
-                withContext(Dispatchers.IO) {
-                    auth.client.getMobileSession(username, password)
-                }
-            } catch (e: LastFmException) {
-                logger.e(auth.name, "Authentication failed: ${e.message}")
-                null
-            }
-            if (session == null) {
-                logger.w(auth.name, "Could not obtain a scrobbling session; retrying in one minute")
-                auth.retryAfter = now + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                return@withLock false
-            }
-
-            auth.client.sessionKey = session.key
-            Prefs[auth.sessionKeyPreference] = session.key
-            auth.retryAfter = 0
-            true
-        }
-
-    private suspend fun invalidateLastFmCompatibleSessionIfRejected(
-        auth: LastFmAuthState,
-        error: Exception,
-    ): Boolean {
-        if ((error as? LastFmException)?.code != 9) return false
-        auth.mutex.withLock {
-            auth.client.sessionKey = null
-            Prefs[auth.sessionKeyPreference] = ""
-            auth.retryAfter = 0
-        }
-        return true
-    }
-
+    /**
+     * Delegates scrobbling to the shared, Discord-independent [ScrobblerController].
+     *
+     * All dedup/backoff/network state lives in the controller, which is also driven by the
+     * dedicated ScrobblerService. This service keeps no scrobble engine of its own, so Media
+     * RPC and the standalone scrobbler can never produce duplicate scrobbles.
+     */
     private fun updateScrobblers(playingMedia: CommonRpc) {
         val metadata = currentMediaController
             ?.takeIf { it.packageName == playingMedia.appPackage }
@@ -884,299 +744,40 @@ class MediaRpcService : Service(), RpcTargetHost {
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?: playingMedia.state?.trim()?.takeIf { it.isNotEmpty() }
-        if (title == null || artist == null) return
-
-        val identity = "$artist\u001f$title"
-        val nowMs = System.currentTimeMillis()
-        val nowDuration: Duration = nowMs.milliseconds
-        val playbackState = currentMediaController?.playbackState
-        val playbackStateCode = playbackState?.state ?: playingMedia.playbackState
-        val isPlaying = !isPaused &&
-            (playbackStateCode == PlaybackState.STATE_PLAYING ||
-                (playbackStateCode == null && playingMedia.startOffset != null))
-        val metadataDuration: Duration = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
-            .takeIf { it > 0L }
-            ?.milliseconds
-            ?: Duration.ZERO
-        val trackedDuration: Duration = currentMediaDurationSec.seconds
-        val trackDuration: Duration = maxOf(trackedDuration, metadataDuration)
-        val timelineStartOffset: Duration? = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
-        val reportedPosition: Duration = (playbackState?.position ?: 0L)
-            .takeIf { it > 0L }
-            ?.milliseconds
-            ?: Duration.ZERO
-
-        if (activeScrobbleTrack != identity) {
-            activeScrobbleTrack = identity
-            lastFmTrackStartTimestamp = timelineStartOffset
-                ?.let { (nowDuration - it).inWholeSeconds }
-                ?: ((nowMs / 1000L) - reportedPosition.inWholeSeconds)
-            lastFmScrobbledIdentity = null
-            libreFmScrobbledIdentity = null
-            listenBrainzScrobbledIdentity = null
-            lastFmNowPlayingIdentity = null
-            libreFmNowPlayingIdentity = null
-            listenBrainzNowPlayingIdentity = null
-            lastFmScrobbleRetryAfter = 0
-            libreFmScrobbleRetryAfter = 0
-            listenBrainzScrobbleRetryAfter = 0
-            lastFmNowPlayingRetryAfter = 0
-            libreFmNowPlayingRetryAfter = 0
-            listenBrainzNowPlayingRetryAfter = 0
+        if (title == null || artist == null) {
+            scrobblerController.onMediaState(null)
+            return
         }
-
-        val elapsedDuration: Duration = timelineStartOffset?.coerceAtLeast(Duration.ZERO)
-            ?: if (isPlaying) {
-                val sinceTrackStart: Duration =
-                    ((nowMs / 1000L) - lastFmTrackStartTimestamp).coerceAtLeast(0L).seconds
-                maxOf(reportedPosition, sinceTrackStart)
-            } else {
-                reportedPosition
-            }
-        val durationSec = trackDuration.inWholeSeconds.toInt()
 
         val album = metadata?.let { metadataResolver.getAlbum(it) }
+            ?.trim()?.takeIf { it.isNotEmpty() }
         val trackNumber = metadata?.getLong(MediaMetadata.METADATA_KEY_TRACK_NUMBER)
-            ?.takeIf { it > 0L }
-            ?.toInt()
-        val lastFmEnabled = Prefs[lastFmAuth.enabledPreference, false]
-        val libreFmEnabled = Prefs[libreFmAuth.enabledPreference, false]
-        val listenBrainzEnabled = Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
+            ?.takeIf { it > 0L }?.toInt()
+        val playbackState = currentMediaController?.playbackState
+        val playbackStateCode = playbackState?.state ?: playingMedia.playbackState
+        val isPlaying = !isPaused && (playbackStateCode == PlaybackState.STATE_PLAYING ||
+            (playbackStateCode == null && playingMedia.startOffset != null))
+        val metadataDuration = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
+            .takeIf { it > 0L } ?: 0L
+        val durationSec = maxOf(currentMediaDurationSec * 1000L, metadataDuration)
+            .div(1_000L).toInt().coerceAtLeast(0)
+        val nowSec = System.currentTimeMillis() / 1_000L
+        val reportedPositionSec = (playbackState?.position ?: 0L).takeIf { it > 0L }?.div(1_000L) ?: 0L
+        val trackStartTimestamp = playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)
+            ?.let { nowSec - it.inWholeSeconds }
+            ?: (nowSec - reportedPositionSec)
 
-        if (!lastFmEnabled) {
-            lastFmNowPlayingIdentity = null
-        } else if (isPlaying && lastFmNowPlayingIdentity != identity &&
-            lastFmNowPlayingInFlight != identity && nowMs >= lastFmNowPlayingRetryAfter
-        ) {
-            lastFmNowPlayingInFlight = identity
-            lastFmNowPlayingIdentity = identity
-            serviceScope.launch {
-                try {
-                    if (ensureLastFmCompatibleSession(lastFmAuth)) {
-                        val sent = withContext(Dispatchers.IO) {
-                            lastFmAuth.client.updateNowPlaying(
-                                artist, title, album, trackNumber, durationSec.takeIf { it > 0 },
-                            )
-                        }
-                        if (!sent) throw IllegalStateException("Last.fm did not accept the now-playing update")
-                        logger.d("LastFM", "Now-playing updated for $artist - $title")
-                    } else {
-                        lastFmNowPlayingIdentity = null
-                        lastFmNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e("LastFM", "Now-playing update failed: ${e.message}")
-                    val sessionRejected = invalidateLastFmCompatibleSessionIfRejected(lastFmAuth, e)
-                    lastFmNowPlayingIdentity = null
-                    lastFmNowPlayingRetryAfter =
-                        if (sessionRejected) 0 else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                } finally {
-                    if (lastFmNowPlayingInFlight == identity) lastFmNowPlayingInFlight = null
-                }
-            }
-        }
-
-        val scrobbleThreshold: Duration = if (trackDuration > Duration.ZERO) {
-            minOf(trackDuration / 2, MAX_SCROBBLE_THRESHOLD)
-        } else {
-            MAX_SCROBBLE_THRESHOLD
-        }
-        val eligibleToScrobble = isPlaying &&
-            (trackDuration == Duration.ZERO || trackDuration >= MIN_SCROBBLE_TRACK_DURATION) &&
-            elapsedDuration >= scrobbleThreshold
-
-        if (lastFmEnabled && eligibleToScrobble &&
-            lastFmScrobbledIdentity != identity && lastFmScrobbleInFlight != identity &&
-            nowMs >= lastFmScrobbleRetryAfter
-        ) {
-            lastFmScrobbleInFlight = identity
-            serviceScope.launch {
-                try {
-                    if (!ensureLastFmCompatibleSession(lastFmAuth)) {
-                        lastFmScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                        return@launch
-                    }
-                    val sent = withContext(Dispatchers.IO) {
-                        lastFmAuth.client.scrobble(
-                            artist = artist,
-                            track = title,
-                            timestamp = lastFmTrackStartTimestamp,
-                            album = album,
-                            trackNumber = trackNumber,
-                            duration = durationSec.takeIf { it > 0 },
-                        )
-                    }
-                    if (sent) {
-                        lastFmScrobbledIdentity = identity
-                        logger.d("LastFM", "Scrobbled $artist - $title")
-                    } else {
-                        lastFmScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                        logger.w("LastFM", "Scrobble failed for $artist - $title")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val sessionRejected = invalidateLastFmCompatibleSessionIfRejected(lastFmAuth, e)
-                    lastFmScrobbleRetryAfter =
-                        if (sessionRejected) 0 else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                    logger.e("LastFM", "Scrobble failed: ${e.message}")
-                } finally {
-                    if (lastFmScrobbleInFlight == identity) lastFmScrobbleInFlight = null
-                }
-            }
-        }
-
-        if (!libreFmEnabled) {
-            libreFmNowPlayingIdentity = null
-        } else if (isPlaying && libreFmNowPlayingIdentity != identity &&
-            libreFmNowPlayingInFlight != identity && nowMs >= libreFmNowPlayingRetryAfter
-        ) {
-            libreFmNowPlayingInFlight = identity
-            libreFmNowPlayingIdentity = identity
-            serviceScope.launch {
-                try {
-                    if (ensureLastFmCompatibleSession(libreFmAuth)) {
-                        val sent = withContext(Dispatchers.IO) {
-                            libreFmAuth.client.updateNowPlaying(
-                                artist, title, album, trackNumber, durationSec.takeIf { it > 0 },
-                            )
-                        }
-                        if (!sent) throw IllegalStateException("Libre.fm did not accept the now-playing update")
-                        logger.d("LibreFM", "Now-playing updated for $artist - $title")
-                    } else {
-                        libreFmNowPlayingIdentity = null
-                        libreFmNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e("LibreFM", "Now-playing update failed: ${e.message}")
-                    val sessionRejected = invalidateLastFmCompatibleSessionIfRejected(libreFmAuth, e)
-                    libreFmNowPlayingIdentity = null
-                    libreFmNowPlayingRetryAfter =
-                        if (sessionRejected) 0 else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                } finally {
-                    if (libreFmNowPlayingInFlight == identity) libreFmNowPlayingInFlight = null
-                }
-            }
-        }
-
-        if (libreFmEnabled && eligibleToScrobble &&
-            libreFmScrobbledIdentity != identity && libreFmScrobbleInFlight != identity &&
-            nowMs >= libreFmScrobbleRetryAfter
-        ) {
-            libreFmScrobbleInFlight = identity
-            serviceScope.launch {
-                try {
-                    if (!ensureLastFmCompatibleSession(libreFmAuth)) {
-                        libreFmScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                        return@launch
-                    }
-                    val sent = withContext(Dispatchers.IO) {
-                        libreFmAuth.client.scrobble(
-                            artist = artist,
-                            track = title,
-                            timestamp = lastFmTrackStartTimestamp,
-                            album = album,
-                            trackNumber = trackNumber,
-                            duration = durationSec.takeIf { it > 0 },
-                        )
-                    }
-                    if (sent) {
-                        libreFmScrobbledIdentity = identity
-                        logger.d("LibreFM", "Scrobbled $artist - $title")
-                    } else {
-                        libreFmScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                        logger.w("LibreFM", "Scrobble failed for $artist - $title")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val sessionRejected = invalidateLastFmCompatibleSessionIfRejected(libreFmAuth, e)
-                    libreFmScrobbleRetryAfter =
-                        if (sessionRejected) 0 else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                    logger.e("LibreFM", "Scrobble failed: ${e.message}")
-                } finally {
-                    if (libreFmScrobbleInFlight == identity) libreFmScrobbleInFlight = null
-                }
-            }
-        }
-
-        if (!listenBrainzEnabled) {
-            listenBrainzNowPlayingIdentity = null
-            return
-        }
-
-        val userToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
-        if (userToken.isBlank()) {
-            if (!listenBrainzMissingTokenLogged) {
-                logger.w("ListenBrainz", "Scrobbling is enabled, but the user token is missing")
-                listenBrainzMissingTokenLogged = true
-            }
-            listenBrainzNowPlayingIdentity = null
-            return
-        }
-        listenBrainzMissingTokenLogged = false
-        ListenBrainz.init(userToken)
-
-        if (isPlaying && listenBrainzNowPlayingIdentity != identity &&
-            listenBrainzNowPlayingInFlight != identity && nowMs >= listenBrainzNowPlayingRetryAfter
-        ) {
-            listenBrainzNowPlayingInFlight = identity
-            listenBrainzNowPlayingIdentity = identity
-            serviceScope.launch {
-                try {
-                    val sent = withContext(Dispatchers.IO) {
-                        ListenBrainz.updateNowPlaying(artist, title, album, durationSec.takeIf { it > 0 })
-                    }
-                    if (!sent) throw IllegalStateException("ListenBrainz did not accept the now-playing update")
-                    logger.d("ListenBrainz", "Now-playing updated for $artist - $title")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.e("ListenBrainz", "Now-playing update failed: ${e.message}")
-                    listenBrainzNowPlayingIdentity = null
-                    listenBrainzNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                } finally {
-                    if (listenBrainzNowPlayingInFlight == identity) listenBrainzNowPlayingInFlight = null
-                }
-            }
-        }
-
-        if (eligibleToScrobble && listenBrainzScrobbledIdentity != identity &&
-            listenBrainzScrobbleInFlight != identity && nowMs >= listenBrainzScrobbleRetryAfter
-        ) {
-            listenBrainzScrobbleInFlight = identity
-            serviceScope.launch {
-                try {
-                    val sent = withContext(Dispatchers.IO) {
-                        ListenBrainz.scrobble(
-                            artist = artist,
-                            track = title,
-                            timestamp = lastFmTrackStartTimestamp,
-                            album = album,
-                            duration = durationSec.takeIf { it > 0 },
-                        )
-                    }
-                    if (sent) {
-                        listenBrainzScrobbledIdentity = identity
-                        logger.d("ListenBrainz", "Scrobbled $artist - $title")
-                    } else {
-                        listenBrainzScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                        logger.w("ListenBrainz", "Scrobble failed for $artist - $title")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    listenBrainzScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
-                    logger.e("ListenBrainz", "Scrobble failed: ${e.message}")
-                } finally {
-                    if (listenBrainzScrobbleInFlight == identity) listenBrainzScrobbleInFlight = null
-                }
-            }
-        }
+        scrobblerController.onMediaState(
+            com.himyjan.kizzy.feature_rpc_base.services.scrobble.ScrobbleTrack(
+                title = title,
+                artist = artist,
+                album = album,
+                trackNumber = trackNumber,
+                durationSec = durationSec,
+                isPlaying = isPlaying,
+                trackStartTimestamp = trackStartTimestamp,
+            )
+        )
     }
 
     private suspend fun updatePresenceLocked(forceRefresh: Boolean = false) {
@@ -1251,9 +852,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 currentMediaTitle = null
                 currentMediaArtist = null
                 currentMediaCoverArt = null
-                activeScrobbleTrack = null
-                lastFmNowPlayingIdentity = null
-                listenBrainzNowPlayingIdentity = null
+                scrobblerController.onMediaState(null)
                 stateRepository.setConnected(false)
                 stateRepository.clearTrackInfo()
                 stopTimelineUpdates()

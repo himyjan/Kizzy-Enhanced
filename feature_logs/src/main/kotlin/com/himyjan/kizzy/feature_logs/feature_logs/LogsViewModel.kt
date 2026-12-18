@@ -67,13 +67,15 @@ class LogsViewModel @Inject constructor(
     )
     val uiState: StateFlow<LogsUiState> = _uiState.asStateFlow()
 
-    val logsSnapshot: List<LogEvent> = kLogger.getLogs()
     private val _pausedSnapshot = MutableStateFlow<List<LogEvent>>(emptyList())
+
+    /** Reads live log state from [kLogger] so clear / new entries are reflected. */
+    private fun currentLogs(): List<LogEvent> = kLogger.getLogs()
     val pausedSnapshot: StateFlow<List<LogEvent>> = _pausedSnapshot.asStateFlow()
 
     val visibleLogs: List<LogEvent> by derivedStateOf {
         val state = _uiState.value
-        val source: List<LogEvent> = if (state.isPaused) _pausedSnapshot.value else logsSnapshot
+        val source: List<LogEvent> = if (state.isPaused) _pausedSnapshot.value else currentLogs()
         val level = state.selectedLevel
         val query = state.filterText.trim()
 
@@ -129,7 +131,7 @@ class LogsViewModel @Inject constructor(
 
     fun togglePaused() {
         val nextPaused = !_uiState.value.isPaused
-        _pausedSnapshot.value = if (nextPaused) logsSnapshot.toList() else emptyList()
+        _pausedSnapshot.value = if (nextPaused) currentLogs().toList() else emptyList()
         _uiState.update { it.copy(isPaused = nextPaused) }
     }
 

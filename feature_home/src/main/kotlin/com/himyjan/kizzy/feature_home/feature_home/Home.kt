@@ -371,6 +371,8 @@ fun Home(
     // Deletes a clone instance, invokes its feature cleanup callback, and persists deletion.
     fun deleteCloneRpc(target: HomeFeature) {
         if (target.instanceId.isBlank()) return
+        // Built-in instances (including App Detection) can never be deleted.
+        if (target.instanceId in builtInIds) return
         rpcInstances.value = rpcInstances.value.filter { it.id != target.instanceId }
         target.onDelete()
         Prefs.deleteHomeRpcInstance(target.instanceId)
@@ -582,12 +584,8 @@ fun Home(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "voice_rpc_card") {
-                    VoiceRpcHomeCardHost(
-                        eligible = voiceRpcEligible,
-                        onOpenAssistant = { navigateTo(AppRoute.Assistant) },
-                    )
-                }
+                // AI Model Assistant card removed from Home — it is reachable via
+                // the drawer/navigation if still needed, but not shown on the home page.
 
                 item(key = "features_header") {
                     Row(
@@ -769,21 +767,12 @@ fun Home(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            RpcTypeRow(
-                                type = "media_rpc",
-                                label = mediaRpcLabel,
-                                selectedRpcType = selectedRpcType,
-                                onSelect = { selectedRpcType = it },
-                            )
+                            // Only Manual RPC can be added. App Detection RPC is a single
+                            // built-in card; Media/Custom capabilities are reachable via
+                            // Manual RPC's per-instance media-data toggle and overrides.
                             RpcTypeRow(
                                 type = "manual_rpc",
                                 label = manualRpcLabel,
-                                selectedRpcType = selectedRpcType,
-                                onSelect = { selectedRpcType = it },
-                            )
-                            RpcTypeRow(
-                                type = "custom_rpc",
-                                label = customRpcLabel,
                                 selectedRpcType = selectedRpcType,
                                 onSelect = { selectedRpcType = it },
                             )
@@ -1206,6 +1195,26 @@ private fun FeatureCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        // Per-instance media-data toggle (Manual RPC cards only). Independent from
+        // the main on/off switch: toggling one never affects the other.
+        if (feature.showSecondarySwitch) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = feature.secondaryLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentColor,
+                    maxLines = 1,
+                )
+                Switch(
+                    checked = feature.isSecondaryChecked,
+                    onCheckedChange = { checked -> feature.onSecondaryCheckedChange(checked) },
+                )
+            }
+        }
         if (feature.showSwitch) {
             Spacer(modifier = Modifier.width(8.dp))
             Box(

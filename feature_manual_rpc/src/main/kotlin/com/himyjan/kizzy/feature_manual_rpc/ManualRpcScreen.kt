@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -65,6 +66,7 @@ import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.displayLabel
 import com.himyjan.kizzy.resources.R
 import com.himyjan.kizzy.ui.components.BackButton
+import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
 import com.himyjan.kizzy.ui.components.SettingItem
 import com.himyjan.kizzy.ui.components.Subtitle
 import com.himyjan.kizzy.ui.components.SwitchBar
@@ -150,7 +152,10 @@ fun ManualRpcScreen(
     }
 
     val activeInstances by rpcManager.activeInstances.collectAsState()
-    val currentConfig by rpcManager.currentPresenceConfig.collectAsState()
+    // Per-instance config map: never use currentPresenceConfig here — it prioritises
+    // the built-in and would copy the wrong instance's presence on a clone screen.
+    val presenceConfigs by rpcManager.presenceConfigs.collectAsState()
+    val selfConfig = presenceConfigs[targetInstanceId]
     val manualRpcRunning = targetInstanceId in activeInstances
 
     val defaultTitle = stringResource(id = R.string.manual_rpc)
@@ -230,34 +235,137 @@ fun ManualRpcScreen(
                 }
             }
 
-            val configToCopy = currentConfig
-            if (configToCopy != null) {
-                val copyToast = stringResource(id = R.string.copied_to_custom_rpc)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+            // Bulk actions are STRICTLY instance-scoped: the ViewModel writes scoped
+            // prefs and restarts only targetInstanceId, so sibling clones are untouched.
+            val gameToast = stringResource(R.string.manual_game_preset_applied)
+            val fillToast = stringResource(R.string.manual_overrides_filled)
+            val clearToast = stringResource(R.string.manual_overrides_cleared)
+            val noPresenceToast = stringResource(R.string.manual_no_presence_for_instance)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onEvent(UiEvent.TriggerGamePresetDialog) },
                 ) {
-                    TextButton(
-                        onClick = {
-                            rpcManager.copyToCustomRpc(configToCopy)
-                            Toast.makeText(context, copyToast, Toast.LENGTH_SHORT).show()
+                    Text(
+                        text = stringResource(R.string.manual_select_game_preset),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val config = selfConfig
+                        if (config != null) {
+                            onEvent(UiEvent.ApplyCurrentPresenceToOverrides(config))
+                            Toast.makeText(context, fillToast, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, noPresenceToast, Toast.LENGTH_SHORT).show()
                         }
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(id = R.string.copy_to_custom_rpc),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.manual_fill_overrides_from_presence),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        onEvent(UiEvent.ClearAllOverrides)
+                        Toast.makeText(context, clearToast, Toast.LENGTH_SHORT).show()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.manual_clear_overrides),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            if (state.showGamePresetDialog) {
+                // Search + icon list are local dialog UI only. Selecting a game writes
+                // scoped prefs for targetInstanceId through the ViewModel.
+                var gameQuery by remember { mutableStateOf("") }
+                val visibleGames = remember(gameQuery, state.gamePresets) {
+                    if (gameQuery.isBlank()) {
+                        state.gamePresets
+                    } else {
+                        state.gamePresets.filter { it.game_title.contains(gameQuery, ignoreCase = true) }
                     }
                 }
+                FrostedAlertDialog(
+                    onDismissRequest = { onEvent(UiEvent.TriggerGamePresetDialog) },
+                    title = { Text(stringResource(R.string.manual_select_game_preset)) },
+                    text = {
+                        Column {
+                            OutlinedTextField(
+                                value = gameQuery,
+                                onValueChange = { gameQuery = it },
+                                label = { Text(stringResource(R.string.manual_search_games)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(modifier = Modifier.padding(vertical = 4.dp))
+                            when {
+                                state.gamePresetsLoading -> {
+                                    Text(stringResource(R.string.manual_games_loading))
+                                }
+                                state.gamePresets.isEmpty() -> {
+                                    Text(stringResource(R.string.manual_no_games))
+                                }
+                                visibleGames.isEmpty() -> {
+                                    Text(stringResource(R.string.manual_no_games_match))
+                                }
+                                else -> {
+                                    LazyColumn {
+                                        items(visibleGames.size) { index ->
+                                            val game = visibleGames[index]
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        onEvent(UiEvent.ApplyGamePreset(game))
+                                                        Toast.makeText(
+                                                            context,
+                                                            gameToast,
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
+                                                    }
+                                                    .padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                val iconUrl = game.large_image?.takeIf { it.isNotBlank() }
+                                                    ?: game.small_image.takeIf { it.isNotBlank() }
+                                                if (iconUrl != null) {
+                                                    AsyncImage(
+                                                        model = iconUrl,
+                                                        contentDescription = null,
+                                                        modifier = Modifier
+                                                            .size(40.dp)
+                                                            .padding(end = 12.dp),
+                                                    )
+                                                }
+                                                Text(
+                                                    text = game.game_title,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { onEvent(UiEvent.TriggerGamePresetDialog) }) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                    },
+                )
             }
 
             LazyColumn {

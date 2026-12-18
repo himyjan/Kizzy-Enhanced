@@ -300,6 +300,19 @@
     <string name="copied_to_custom_rpc">Copied to Custom RPC config</string>
     <string name="copy_to_custom_rpc_no_presence">No presence to copy</string>
 
+    <!-- Manual RPC: all of these act on the CURRENT instance only (including clones). -->
+    <string name="manual_select_game_preset">Select game preset</string>
+    <string name="manual_fill_overrides_from_presence">Copy current presence to overrides</string>
+    <string name="manual_clear_overrides">Clear all overrides</string>
+    <string name="manual_overrides_cleared">Overrides cleared for this instance</string>
+    <string name="manual_overrides_filled">Current presence copied to this instance\'s overrides</string>
+    <string name="manual_game_preset_applied">Game preset applied to this instance</string>
+    <string name="manual_no_presence_for_instance">No live presence for this instance yet</string>
+    <string name="manual_games_loading">Loading games…</string>
+    <string name="manual_no_games">No games available</string>
+    <string name="manual_search_games">Search games</string>
+    <string name="manual_no_games_match">No games match your search</string>
+
     <!-- Custom RPC Board -->
     <string name="custom_rpc_board">Custom RPC Board</string>
     <string name="custom_rpc_board_open">Open Custom RPC Board</string>
@@ -742,6 +755,10 @@
 
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Show Party Current Size</string>
+
+    <!-- Dedicated scrobbler foreground service (Discord-independent) -->
+    <string name="scrobbler_notification_title">Music scrobbling active</string>
+    <string name="scrobbler_notification_text">Scrobbling to Last.fm, Libre.fm and ListenBrainz</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

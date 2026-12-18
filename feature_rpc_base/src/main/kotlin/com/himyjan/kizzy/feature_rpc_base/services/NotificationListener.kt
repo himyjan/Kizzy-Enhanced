@@ -57,6 +57,10 @@ class NotificationListener : NotificationListenerService() {
                     checkMediaRpcService()
                 } catch (_: Exception) {
                 }
+                try {
+                    checkScrobblerService()
+                } catch (_: Exception) {
+                }
                 if (watchdogHandler === handler) {
                     handler.postDelayed(this, WATCHDOG_INTERVAL_MS)
                 }
@@ -97,6 +101,28 @@ class NotificationListener : NotificationListenerService() {
         } catch (e: Exception) {
             Log.w(LogTags.NOTIFICATION_LISTENER, "Failed to start MediaRpcService from watchdog: ${e.message}")
         }
+    }
+
+    private var lastScrobblerStartAttemptMs = 0L
+    private val scrobblerStartCooldownMs = 5_000L
+
+    /**
+     * Keeps the independent scrobbler alive while any scrobble target is enabled. The
+     * notification listener is system-bound and stays connected even when every RPC service
+     * is stopped, so it is the reliable place to (re)start scrobbling without Discord login.
+     */
+    private fun checkScrobblerService() {
+        if (!ScrobblerService.anyScrobblerEnabled()) {
+            ScrobblerService.stop(this)
+            return
+        }
+        if (AppUtils.isServiceClassRunning(ScrobblerService::class.java.name)) return
+        val now = System.currentTimeMillis()
+        if (now - lastScrobblerStartAttemptMs < scrobblerStartCooldownMs) return
+        lastScrobblerStartAttemptMs = now
+
+        Log.d(LogTags.NOTIFICATION_LISTENER, "Scrobbling enabled but service not running - starting it")
+        ScrobblerService.startIfEnabled(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {

@@ -71,6 +71,13 @@ class LocalDiscordRpcClient(
         ignoreUnknownKeys = true
     }
 
+    /**
+     * Stable per-client identity used only for diagnostics. Each RPC instance owns its own
+     * [LocalDiscordRpcClient], so this lets logcat correlate every SET_ACTIVITY reply with the
+     * exact session that sent it (even when several share the same application id or pid).
+     */
+    private val clientId: String = java.util.UUID.randomUUID().toString().take(8)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Guards handlers list access and iteration snapshots.
@@ -192,6 +199,12 @@ class LocalDiscordRpcClient(
                             }
                         }
                         if (shouldNotifyReady) {
+                            LocalRpcLog.i(
+                                logTag,
+                                "READY client=$clientId appId=$pendingApplicationId " +
+                                    "connId=${rpcConnection?.let { System.identityHashCode(it).toString(16) }} " +
+                                    "userId=${readyUser?.id}",
+                            )
                             notifyReady()
                             flushPendingFramesAsync()
                         }
@@ -200,6 +213,13 @@ class LocalDiscordRpcClient(
                     RpcCommand.SET_ACTIVITY -> {
                         val nonce = payload.nonce
                         if (payload.event == RpcEvent.ERROR) {
+                            // Diagnostic: an explicit error reply is the clearest signal that
+                            // Discord rejected the activity for this session.
+                            LocalRpcLog.w(
+                                logTag,
+                                "SET_ACTIVITY_REPLY client=$clientId appId=$pendingApplicationId " +
+                                    "nonce=$nonce ERROR code=${payload.data?.code} msg=${payload.data?.message}",
+                            )
                             complete(
                                 nonce,
                                 Result.failure(
@@ -210,6 +230,11 @@ class LocalDiscordRpcClient(
                                 ),
                             )
                         } else {
+                            LocalRpcLog.d(
+                                logTag,
+                                "SET_ACTIVITY_REPLY client=$clientId appId=$pendingApplicationId " +
+                                    "nonce=$nonce ACK",
+                            )
                             complete(nonce, Result.success(Unit))
                             notifyActivityResult(true, null)
                         }
@@ -366,10 +391,22 @@ class LocalDiscordRpcClient(
     fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String? {
         val nonce = if (callback != null) callbacks.register(callback) else null
 
+        // Discord's local Social SDK binds SET_ACTIVITY to the calling process. A synthetic
+        // pid is ACKed but never rendered on the real account — always advertise the actual
+        // process pid so the activity is associated with a live, verifiable client.
+        val pid = Process.myPid()
+        // Diagnostic: correlate the outbound frame with this session, the pid it advertises,
+        // and the activity's own application id. Distinct pid per session is required so
+        // Discord keeps every concurrent activity instead of collapsing them into one slot.
+        LocalRpcLog.d(
+            logTag,
+            "SET_ACTIVITY_SEND client=$clientId pid=$pid requestedAppId=$pendingApplicationId " +
+                "activityAppId=${activity?.applicationId} name=${activity?.name} nonce=$nonce",
+        )
         val payload = RpcPayload(
             command = RpcCommand.SET_ACTIVITY,
             nonce = nonce,
-            args = ActivityArguments(pid = Process.myPid(), activity = activity),
+            args = ActivityArguments(pid = pid, activity = activity),
         )
         val frame = try {
             json.encodeToString(payload)

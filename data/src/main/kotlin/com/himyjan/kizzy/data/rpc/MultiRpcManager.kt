@@ -565,6 +565,10 @@ class MultiRpcManager @Inject constructor(
      * non-local sessions are also dropped so fresh credentials and profiles take effect.
      */
     fun dropSessionsForStaleTransport(forceRemoteReset: Boolean = false) {
+        // A connection-method switch must clear any terminal auth latch from the old transport,
+        // otherwise a 4004 from the previous Gateway/OAuth2 token would block the newly selected
+        // method's socket. This is the shared path called by every switch in Settings/Profile.
+        DiscordWebSocketImpl.clearAuthLatchForMethodSwitch()
         val localMode = isLocalMode()
         fun isStaleSocket(socket: DiscordWebSocket): Boolean {
             val isLocalSocket = socket is LocalDiscordWebSocket
@@ -819,10 +823,20 @@ class MultiRpcManager @Inject constructor(
      * Resolves the primary account/session token across supported token keys,
      * skipping blank values so fallback token sources remain reachable.
      */
-    private fun mainToken(): String = Prefs[Prefs.TOKEN, ""]
-        .takeIf { it.isNotBlank() }
-        ?: Prefs[Prefs.GATEWAY_USER_TOKEN, ""].takeIf { it.isNotBlank() }
-        ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+    private fun mainToken(): String {
+        val isGateway = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+            Prefs.RPC_CONNECTION_METHOD_GATEWAY
+        // Gateway mode must send the user token from its own key first. A stale OAuth2 token in
+        // Prefs.TOKEN would otherwise win and be rejected at IDENTIFY (4004).
+        val gatewayFirst = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].takeIf { it.isNotBlank() }
+        return if (isGateway && gatewayFirst != null) {
+            gatewayFirst
+        } else {
+            Prefs[Prefs.TOKEN, ""].takeIf { it.isNotBlank() }
+                ?: gatewayFirst
+                ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+        }
+    }
 
     private fun appIdPool(): List<String> = (
             Prefs.getConfiguredOAuthApps().map { it.appId } +
