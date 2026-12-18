@@ -65,4 +65,8 @@ data class WidgetConfig(
 
     @SerialName("trigger")
     val trigger: String = "media",
+
+    /** Display order for drag-and-drop reordering in settings. Lower numbers appear first. */
+    @SerialName("order")
+    val order: Int = 0,
 )

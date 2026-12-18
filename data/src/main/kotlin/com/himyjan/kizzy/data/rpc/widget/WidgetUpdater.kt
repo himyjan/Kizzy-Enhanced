@@ -81,6 +81,9 @@ class WidgetUpdater(
 
         /** Discord API base URL. */
         private const val DISCORD_API_BASE = "https://discord.com/api/v10"
+
+        /** Consecutive 403 failures before a widget config is auto-paused. */
+        const val FORBIDDEN_AUTO_PAUSE_THRESHOLD: Int = 3
     }
 
     private val updateMutex = Mutex()
@@ -89,21 +92,40 @@ class WidgetUpdater(
     private val lastUpdateMillisByApp = mutableMapOf<String, Long>()
     private val retryAfterMillisByApp = mutableMapOf<String, Long>()
 
+    // Consecutive 403 failures per (appId, providerIssuedUserId) widget identity.
+    // Reaching [FORBIDDEN_AUTO_PAUSE_THRESHOLD] triggers [onAutoPaused] so the widget is
+    // disabled and stops burning Discord's IP-wide invalid-request budget.
+    private val consecutiveForbiddenByWidget = mutableMapOf<WidgetKey, Int>()
+
+    /** Uniquely identifies a linked widget identity across bots sharing the same App ID. */
+    private data class WidgetKey(
+        val appId: String,
+        val providerIssuedUserId: String,
+    )
+
     /**
      * Sends a widget profile update using [config]'s Bot Token.
      *
      * Respects debouncing: if an update was sent within [DEBOUNCE_MILLIS] for this appId,
      * this call returns [WidgetUpdateResult.Skipped] unless [forceRefresh] is true.
      *
+     * On [WidgetUpdateResult.Forbidden] the consecutive failure counter for this widget
+     * identity is incremented; reaching [FORBIDDEN_AUTO_PAUSE_THRESHOLD] invokes [onAutoPaused]
+     * so the caller can persist `enabled = false` via [WidgetPrefs.setWidgetEnabled].
+     *
      * @param config Widget configuration (contains appId, userId, providerIssuedUserId, botToken).
      * @param request The PATCH request payload.
      * @param forceRefresh If true, bypasses the debounce window.
+     * @param onAutoPaused Optional callback invoked when this widget is auto-paused due to
+     *   repeated 403 failures. The caller should persist `enabled = false` via
+     *   [WidgetPrefs.setWidgetEnabled] and notify the user.
      * @return A [WidgetUpdateResult] describing the outcome.
      */
     suspend fun updateWidget(
         config: WidgetConfig,
         request: WidgetPatchRequest,
         forceRefresh: Boolean = false,
+        onAutoPaused: ((WidgetConfig) -> Unit)? = null,
     ): WidgetUpdateResult {
         if (!config.enabled) return WidgetUpdateResult.Skipped
 
@@ -111,6 +133,7 @@ class WidgetUpdater(
             updateMutex.withLock {
                 val now = System.currentTimeMillis()
                 val appId = config.appId
+                val key = WidgetKey(config.appId, config.providerIssuedUserId)
 
                 val lastUpdate = lastUpdateMillisByApp[appId] ?: 0L
                 val retryAfter = retryAfterMillisByApp[appId] ?: 0L
@@ -125,8 +148,20 @@ class WidgetUpdater(
                 }
                 else {
                     val result = sendPatch(config, request)
-                    if (result is WidgetUpdateResult.Success) {
-                        lastUpdateMillisByApp[appId] = now
+                    when (result) {
+                        is WidgetUpdateResult.Success -> {
+                            lastUpdateMillisByApp[appId] = now
+                            consecutiveForbiddenByWidget.remove(key)
+                        }
+                        WidgetUpdateResult.Forbidden -> {
+                            val count = (consecutiveForbiddenByWidget[key] ?: 0) + 1
+                            consecutiveForbiddenByWidget[key] = count
+                            if (count >= FORBIDDEN_AUTO_PAUSE_THRESHOLD) {
+                                consecutiveForbiddenByWidget.remove(key)
+                                onAutoPaused?.invoke(config)
+                            }
+                        }
+                        else -> Unit
                     }
                     result
                 }

@@ -61,16 +61,24 @@ import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFMApiCli
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFmException
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
 import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
+import com.himyjan.kizzy.preference.WidgetConfig
+import com.himyjan.kizzy.preference.WidgetPatchRequest
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdater
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdateResult
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.Prefs.ENABLE_PROFILE_WIDGETS
 import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ARTIST_LINK
 import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_ENABLE_TIMESTAMPS
 import com.himyjan.kizzy.preference.Prefs.MEDIA_RPC_MEDIA_BUTTON
 import com.himyjan.kizzy.preference.Prefs.TOKEN
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
+import com.himyjan.kizzy.preference.WidgetPrefs
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
+import io.ktor.client.HttpClient
 import jakarta.inject.Inject
 import java.util.Locale
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -121,9 +129,12 @@ class MediaRpcService : Service(), RpcTargetHost {
     @Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
     @Inject lateinit var rpcManager: RpcManager
     @Inject lateinit var notificationManager: NotificationManager
+    @Inject lateinit var widgetHttpClient: HttpClient
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
+    /** Dedicated coroutine scope for widget PATCH updates so widget failures never block RPC. */
+    private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var kizzyRPC: KizzyRPC? = null
     private var currentInstanceId: String? = null
@@ -132,6 +143,7 @@ class MediaRpcService : Service(), RpcTargetHost {
 
     private var wakeLock: WakeLock? = null
     private var usageAccessWarned = false
+    private lateinit var widgetUpdater: WidgetUpdater
 
     private var activeScrobbleTrack: String? = null
     private var lastFmScrobbledIdentity: String? = null
@@ -660,6 +672,8 @@ class MediaRpcService : Service(), RpcTargetHost {
         } catch (e: Exception) {
             logger.e(MEDIA_RPC, "Failed to start foreground for MediaRpcService: ${e.message}")
         }
+
+        widgetUpdater = WidgetUpdater(widgetHttpClient)
 
         val token = Prefs[TOKEN, ""]
         if (token.isBlank()) {
@@ -1710,6 +1724,42 @@ class MediaRpcService : Service(), RpcTargetHost {
             if (sent) {
                 lastDispatchedByInstance[instanceKey] = nextSnapshot
                 pendingReopenForceRefresh = false
+                // Custom Profile Widget update — isolated coroutine so widget failures
+                // never block or delay Media RPC dispatch.
+                if (Prefs[ENABLE_PROFILE_WIDGETS, false]) {
+                    widgetScope.launch {
+                        runCatching {
+                            val configs = WidgetPrefs.getWidgetConfigsForTrigger(
+                                this@MediaRpcService,
+                                "media",
+                            )
+                            configs.forEach { config ->
+                                widgetUpdater.updateWidget(
+                                    config = config,
+                                    request = WidgetPatchRequest.fromDynamic(
+                                        dynamicValues = mapOf(
+                                            "song_title" to JsonPrimitive(
+                                                playingMedia.name.orEmpty(),
+                                            ),
+                                            "artist" to JsonPrimitive(
+                                                playingMedia.details.orEmpty(),
+                                            ),
+                                        ),
+                                    ),
+                                    onAutoPaused = { paused ->
+                                        WidgetPrefs.setWidgetEnabled(
+                                            context = this@MediaRpcService,
+                                            appId = paused.appId,
+                                            providerIssuedUserId =
+                                                paused.providerIssuedUserId,
+                                            enabled = false,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         } else {
             logger.w(MEDIA_RPC, "Skipping SET_ACTIVITY dispatch: no RPC session available for instance=$instanceKey")
@@ -2223,6 +2273,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         clearAllMediaSessionCallbacks()
         serviceScope.cancel()
+        widgetScope.cancel()
 
         kizzyRPC?.closeRPC()
         kizzyRPC = null

@@ -26,7 +26,9 @@ import com.himyjan.kizzy.feature_rpc_base.services.ManualRpcService
 import com.himyjan.kizzy.feature_rpc_base.services.MediaRpcService
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.Prefs.ENABLE_PROFILE_WIDGETS
 import com.himyjan.kizzy.preference.RPC_INSTANCE_APP_DETECTION
+import com.himyjan.kizzy.preference.WidgetPrefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
@@ -346,6 +348,8 @@ class UserViewModel @Inject constructor(
             Prefs.remove(Prefs.OAUTH2_APPS)
             Prefs.remove(Prefs.OAUTH2_APPS_MIGRATED)
             Prefs.remove(Prefs.RPC_CONNECTION_METHOD)
+            // Clear widget bot tokens on logout — they must not survive a sign-out.
+            WidgetPrefs.clearWidgetConfigs()
             multiRpc.dropSessionsForStaleTransport(forceRemoteReset = true)
             Prefs.remove(Prefs.LOCAL_DISCORD_LOGGED_IN)
 

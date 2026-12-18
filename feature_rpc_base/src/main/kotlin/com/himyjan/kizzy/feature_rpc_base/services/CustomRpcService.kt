@@ -23,6 +23,9 @@ import com.himyjan.kizzy.data.rpc.ConsoleGameCatalog
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
 import com.himyjan.kizzy.data.rpc.RpcImage
+import com.himyjan.kizzy.preference.WidgetPatchRequest
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdater
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdateResult
 import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.LogTags
@@ -35,14 +38,14 @@ import com.himyjan.kizzy.feature_rpc_base.CustomRpcBoardManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.setLargeIcon
 import com.himyjan.kizzy.preference.Prefs
+import com.himyjan.kizzy.preference.Prefs.ENABLE_PROFILE_WIDGETS
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
+import com.himyjan.kizzy.preference.WidgetPrefs
 import com.himyjan.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
+import io.ktor.client.HttpClient
 import jakarta.inject.Inject
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private val MIN_RPC_INTERVAL: Duration = 500.milliseconds
 private val MAX_RPC_IDLE_INTERVAL: Duration = 14_500.milliseconds
@@ -73,13 +80,17 @@ class CustomRpcService : Service(), RpcTargetHost {
     @Inject lateinit var foregroundPackage: GetForegroundPackage
     @Inject lateinit var boardManager: CustomRpcBoardManager
     @Inject lateinit var notificationManager: NotificationManager
+    @Inject lateinit var widgetHttpClient: HttpClient
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
+    /** Dedicated coroutine scope for widget PATCH updates so widget failures never block RPC. */
+    private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var rpcData: RpcConfig? = null
     private var wakeLock: WakeLock? = null
     private var kizzyRPC: KizzyRPC? = null
+    private lateinit var widgetUpdater: WidgetUpdater
 
     private val lastNotificationUpdateMs = ConcurrentHashMap<String, Long>()
     private val lastNotificationSignature = ConcurrentHashMap<String, String>()
@@ -147,6 +158,8 @@ class CustomRpcService : Service(), RpcTargetHost {
         PauseRpcHostRegistry.register(this)
         setupWakeLock()
         ensureForegroundChannel()
+
+        widgetUpdater = WidgetUpdater(widgetHttpClient)
 
         val appIntent = packageManager.getLaunchIntentForPackage(packageName)
             ?: Intent(Intent.ACTION_MAIN).setPackage(packageName)
@@ -584,6 +597,26 @@ class CustomRpcService : Service(), RpcTargetHost {
         if (sent) {
             lastSentConfigs[instanceId] = data
             rpcManager.setCurrentPresenceConfig(data, instanceId)
+            // Custom Profile Widget update — isolated coroutine so widget failures
+            // never block RPC. forceRefresh = true so manual pushes bypass the
+            // 30s media debounce while still respecting any active 429 backoff.
+            if (Prefs[ENABLE_PROFILE_WIDGETS, false]) {
+                widgetScope.launch {
+                    runCatching {
+                        val config = WidgetPrefs.getWidgetConfigForTrigger(
+                            this@CustomRpcService,
+                            "custom",
+                        ) ?: return@launch
+                        val payload = WidgetPatchRequest.fromDynamic(
+                            dynamicValues = mapOf(
+                                "details" to JsonPrimitive(data.details.orEmpty()),
+                                "state" to JsonPrimitive(data.state.orEmpty()),
+                            ),
+                        )
+                        widgetUpdater.updateWidget(config, payload, forceRefresh = true)
+                    }
+                }
+            }
         }
         showInstanceNotification(instanceId, data)
     }
@@ -818,6 +851,7 @@ class CustomRpcService : Service(), RpcTargetHost {
         kizzyRPC = null
 
         serviceScope.cancel()
+        widgetScope.cancel()
         AppUtils.unregisterRpcService(this)
         PauseRpcHostRegistry.unregister(this)
 

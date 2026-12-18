@@ -655,6 +655,9 @@ object Prefs {
 
     /** Widget bot token configurations — encrypted at rest via SecurePrefs. */
     const val WIDGET_CONFIGS = "widget_configs"
+
+    /** Enable Custom Profile Widget updates (Bot Token PATCH to Discord). Default off for rollout safety. */
+    const val ENABLE_PROFILE_WIDGETS = "enable_profile_widgets"
     const val LISTENBRAINZ_ENABLE_TIMESTAMPS = "listenbrainz_enable_timestamps"
     const val LISTENBRAINZ_SHOW_COVER_ART = "listenbrainz_show_cover_art"
     const val LISTENBRAINZ_SHOW_PARTY_CURRENT = "listenbrainz_show_party_current"
