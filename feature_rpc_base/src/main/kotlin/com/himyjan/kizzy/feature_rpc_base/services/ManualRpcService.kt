@@ -784,7 +784,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             if (mediaPkg.isNotEmpty()) lastNonBlankTitleByPkg[mediaPkg] = it
         } ?: lastNonBlankTitleByPkg[mediaPkg]
         val songTitleFallback = if (titleSource == "artist") richMediaInfo.artist else stableTitle
-        val nameFallback = if (showSongAsTitle) songTitleFallback else richMediaInfo.appName
+        val appNameLabel = richMediaInfo.appName?.takeIf { it.isNotBlank() } ?: richMediaInfo.packageName
+        val activityLabel = ActivityTypeResolver.activityTypeLabel(ActivityTypeResolver.resolve(packageName = richMediaInfo.packageName, fallback = ActivityTypeResolver.PLAYING))
+        val nameFallback = if (showSongAsTitle) songTitleFallback else "$activityLabel $appNameLabel"
 
         fun String.resolveMediaTokens(): String = this
             .replace(TemplateKeys.MEDIA_TITLE, songTitleFallback.orEmpty())

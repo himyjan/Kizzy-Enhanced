@@ -512,6 +512,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         val appChanged = runningApp.packageName != detectedAppPackage || !activeAppOverride
         activeAppOverride = true
         val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
+        val activityType = ActivityTypeResolver.resolve(
+            packageName = runningApp.packageName,
+            fallback = ActivityTypeResolver.PLAYING,
+        )
+        val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
         val details = when {
             isGameApp -> "Playing game"
             isAiApp -> "Chatting with AI"
@@ -526,9 +531,9 @@ class MediaRpcService : Service(), RpcTargetHost {
         val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
 
         val presenceName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
-            "$appLabel • $cloneLabel"
+            "$activityLabel $appLabel • $cloneLabel"
         } else {
-            appLabel
+            "$activityLabel $appLabel"
         }
 
         if (rpcPacer.acquireSendSlot(hasMeaningfulChange = appChanged, forceRefresh = forceRefresh || appChanged)) {

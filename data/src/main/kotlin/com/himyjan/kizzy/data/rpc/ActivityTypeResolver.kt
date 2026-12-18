@@ -254,6 +254,28 @@ object ActivityTypeResolver {
     @Volatile
     private var overrideCache: OverrideCacheEntry? = null
 
+    /**
+     * Returns the human-readable label for a Discord activity type ID.
+     *
+     * Used to build RPC titles like "Playing Google" or "Listening Spotify"
+     * so the presence name includes the activity verb instead of just the app name.
+     *
+     * @param type Discord activity type ID ([PLAYING], [STREAMING], [LISTENING],
+     * [WATCHING], [COMPETING], or other).
+     * @return Capitalized label (e.g., "Playing", "Streaming", "Listening"),
+     *         or "Activity" for unknown types.
+     */
+    fun activityTypeLabel(type: Int): String = when (type) {
+        PLAYING -> "Playing"
+        STREAMING -> "Streaming"
+        LISTENING -> "Listening"
+        WATCHING -> "Watching"
+        COMPETING -> "Competing"
+        CUSTOM_STATUS -> "Custom Status"
+        HANG_STATUS -> "Hang Status"
+        else -> "Activity"
+    }
+
     /** Returns `true` if [type] is a known Discord activity type identifier. */
     fun isKnownType(type: Int): Boolean = type in KNOWN_TYPES
 

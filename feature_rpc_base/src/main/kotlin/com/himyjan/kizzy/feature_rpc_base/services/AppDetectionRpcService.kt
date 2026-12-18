@@ -418,10 +418,11 @@ class AppDetectionRpcService : Service() {
                 packageName = runningApp.packageName,
                 fallback = ActivityTypeResolver.PLAYING,
             )
+            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
             val baseName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
-                "$appLabel • $cloneLabel"
+                "$activityLabel $appLabel • $cloneLabel"
             } else {
-                appLabel
+                "$activityLabel $appLabel"
             }
             val presenceName = multiRpc.uniqueActivityName(baseName, instanceId)
             val details = when {
