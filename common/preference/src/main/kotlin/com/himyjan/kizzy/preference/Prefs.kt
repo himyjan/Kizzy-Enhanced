@@ -774,6 +774,8 @@ object Prefs {
     const val APP_DETECTION_SECRETS_SPECTATE = "app_detection_secrets_spectate"
     const val APP_DETECTION_SECRETS_MATCH = "app_detection_secrets_match"
     const val APP_DETECTION_FLAGS = "app_detection_flags"
+    const val APP_DETECTION_ACTIVITY_TYPE = "app_detection_activity_type"
+    const val APP_DETECTION_PLATFORM = "app_detection_platform"
 
     const val MANUAL_RPC_USE_MEDIA_RPC = "manual_rpc_use_media"
     const val MANUAL_RPC_TEMPLATE_NAME = "manual_rpc_template_name"
@@ -1147,6 +1149,8 @@ object Prefs {
                     APP_DETECTION_SECRETS_SPECTATE,
                     APP_DETECTION_SECRETS_MATCH,
                     APP_DETECTION_FLAGS,
+                    APP_DETECTION_ACTIVITY_TYPE,
+                    APP_DETECTION_PLATFORM,
                     AUTO_ACTIVITY_TYPE,
                     APP_ACTIVITY_TYPES,
                 )

@@ -182,6 +182,12 @@
     <string name="party_less_than_zero">Party size must be greater than zero</string>
     <string name="party_greater_than_max">Current party size must not exceed max party size</string>
     <string name="party_max_cannot_be_empty">Max party size cannot be empty</string>
+    <!-- App Detection RPC canonical capability override labels -->
+    <string name="party_id">Party ID</string>
+    <string name="secrets_join">Join Secret</string>
+    <string name="secrets_spectate">Spectate Secret</string>
+    <string name="secrets_match">Match Secret</string>
+    <string name="activity_flags">Activity Flags</string>
 
     <!-- Timestamps and elapsed/remaining labels -->
     <string name="enable_timestamps">Enable Timestamps</string>

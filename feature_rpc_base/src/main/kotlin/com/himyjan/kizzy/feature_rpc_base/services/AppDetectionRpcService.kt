@@ -436,12 +436,6 @@ class AppDetectionRpcService : Service() {
             }
 
             val appLabel = runningApp.name.takeIf { it.isNotBlank() } ?: runningApp.packageName
-            val activityType = ActivityTypeResolver.resolve(
-                packageName = runningApp.packageName,
-                fallback = ActivityTypeResolver.PLAYING,
-                useAutomaticDetection = Prefs[Prefs.scopedKey(Prefs.AUTO_ACTIVITY_TYPE, instanceId), true],
-            )
-            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
 
             // Per-instance override settings (parallel to Manual RPC override solution).
             fun appPref(key: String, default: String): String =
@@ -481,6 +475,16 @@ class AppDetectionRpcService : Service() {
             val secretsSpectate = appPref(Prefs.APP_DETECTION_SECRETS_SPECTATE, "")
             val secretsMatch = appPref(Prefs.APP_DETECTION_SECRETS_MATCH, "")
             val flagsStr = appPref(Prefs.APP_DETECTION_FLAGS, "")
+            val activityTypeOverride = appPref(Prefs.APP_DETECTION_ACTIVITY_TYPE, "")
+            val platformOverride = appPref(Prefs.APP_DETECTION_PLATFORM, "")
+
+            val activityType = activityTypeOverride.toIntOrNull()
+                ?: ActivityTypeResolver.resolve(
+                    packageName = runningApp.packageName,
+                    fallback = ActivityTypeResolver.PLAYING,
+                    useAutomaticDetection = Prefs[Prefs.scopedKey(Prefs.AUTO_ACTIVITY_TYPE, instanceId), true],
+                )
+            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
 
             // Templates: app-detection context uses detectedAppInfo (no media session).
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
@@ -531,6 +535,7 @@ class AppDetectionRpcService : Service() {
                     largeText = largeText.takeIf { it.isNotBlank() },
                     smallText = smallText.takeIf { it.isNotBlank() },
                     mediaUrl = streamUrl.takeIf { it.isNotBlank() },
+                    platform = platformOverride.takeIf { it.isNotBlank() },
                     startOffset = elapsedOffset,
                     endOffset = null,
                     statusDisplayType = null,

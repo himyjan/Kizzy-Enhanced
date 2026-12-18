@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.utils.getInstalledApps
+import com.himyjan.kizzy.domain.use_case.upload_galleryImage.UploadGalleryImageUseCase
 import com.himyjan.kizzy.preference.Prefs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AppsScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val uploadGalleryImageUseCase: UploadGalleryImageUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppsState())
@@ -68,6 +70,24 @@ class AppsScreenViewModel @Inject constructor(
                     status = Prefs[Prefs.APP_DETECTION_STATUS, ""],
                     largeImage = Prefs[Prefs.APP_DETECTION_LARGE_IMAGE, ""],
                     smallImage = Prefs[Prefs.APP_DETECTION_SMALL_IMAGE, ""],
+                    largeText = Prefs[Prefs.APP_DETECTION_LARGE_TEXT, ""],
+                    smallText = Prefs[Prefs.APP_DETECTION_SMALL_TEXT, ""],
+                    streamUrl = Prefs[Prefs.APP_DETECTION_STREAM_URL, ""],
+                    detailsUrl = Prefs[Prefs.APP_DETECTION_DETAILS_URL, ""],
+                    stateUrl = Prefs[Prefs.APP_DETECTION_STATE_URL, ""],
+                    largeUrl = Prefs[Prefs.APP_DETECTION_LARGE_URL, ""],
+                    smallUrl = Prefs[Prefs.APP_DETECTION_SMALL_URL, ""],
+                    partyId = Prefs[Prefs.APP_DETECTION_PARTY_ID, ""],
+                    partyCurrentSize = Prefs[Prefs.APP_DETECTION_PARTY_CURRENT_SIZE, ""],
+                    partyMaxSize = Prefs[Prefs.APP_DETECTION_PARTY_MAX_SIZE, ""],
+                    secretsJoin = Prefs[Prefs.APP_DETECTION_SECRETS_JOIN, ""],
+                    secretsSpectate = Prefs[Prefs.APP_DETECTION_SECRETS_SPECTATE, ""],
+                    secretsMatch = Prefs[Prefs.APP_DETECTION_SECRETS_MATCH, ""],
+                    flags = Prefs[Prefs.APP_DETECTION_FLAGS, ""],
+                    timestampCustomStart = Prefs[Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_START, ""],
+                    timestampCustomEnd = Prefs[Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_END, ""],
+                    activityTypeStr = Prefs[Prefs.APP_DETECTION_ACTIVITY_TYPE, ""],
+                    platform = Prefs[Prefs.APP_DETECTION_PLATFORM, ""],
                 )
             }
         }
@@ -160,6 +180,34 @@ class AppsScreenViewModel @Inject constructor(
     fun setStatus(value: String) = updateOverride(Prefs.APP_DETECTION_STATUS, value) { copy(status = value) }
     fun setLargeImage(value: String) = updateOverride(Prefs.APP_DETECTION_LARGE_IMAGE, value) { copy(largeImage = value) }
     fun setSmallImage(value: String) = updateOverride(Prefs.APP_DETECTION_SMALL_IMAGE, value) { copy(smallImage = value) }
+    fun setLargeText(value: String) = updateOverride(Prefs.APP_DETECTION_LARGE_TEXT, value) { copy(largeText = value) }
+    fun setSmallText(value: String) = updateOverride(Prefs.APP_DETECTION_SMALL_TEXT, value) { copy(smallText = value) }
+    fun setStreamUrl(value: String) = updateOverride(Prefs.APP_DETECTION_STREAM_URL, value) { copy(streamUrl = value) }
+    fun setDetailsUrl(value: String) = updateOverride(Prefs.APP_DETECTION_DETAILS_URL, value) { copy(detailsUrl = value) }
+    fun setStateUrl(value: String) = updateOverride(Prefs.APP_DETECTION_STATE_URL, value) { copy(stateUrl = value) }
+    fun setLargeUrl(value: String) = updateOverride(Prefs.APP_DETECTION_LARGE_URL, value) { copy(largeUrl = value) }
+    fun setSmallUrl(value: String) = updateOverride(Prefs.APP_DETECTION_SMALL_URL, value) { copy(smallUrl = value) }
+    fun setPartyId(value: String) = updateOverride(Prefs.APP_DETECTION_PARTY_ID, value) { copy(partyId = value) }
+    fun setPartyCurrentSize(value: String) = updateOverride(Prefs.APP_DETECTION_PARTY_CURRENT_SIZE, value) { copy(partyCurrentSize = value) }
+    fun setPartyMaxSize(value: String) = updateOverride(Prefs.APP_DETECTION_PARTY_MAX_SIZE, value) { copy(partyMaxSize = value) }
+    fun setSecretsJoin(value: String) = updateOverride(Prefs.APP_DETECTION_SECRETS_JOIN, value) { copy(secretsJoin = value) }
+    fun setSecretsSpectate(value: String) = updateOverride(Prefs.APP_DETECTION_SECRETS_SPECTATE, value) { copy(secretsSpectate = value) }
+    fun setSecretsMatch(value: String) = updateOverride(Prefs.APP_DETECTION_SECRETS_MATCH, value) { copy(secretsMatch = value) }
+    fun setFlags(value: String) = updateOverride(Prefs.APP_DETECTION_FLAGS, value) { copy(flags = value) }
+    fun setTimestampCustomStart(value: String) = updateOverride(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_START, value) { copy(timestampCustomStart = value) }
+    fun setTimestampCustomEnd(value: String) = updateOverride(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_END, value) { copy(timestampCustomEnd = value) }
+    fun setActivityTypeStr(value: String) = updateOverride(Prefs.APP_DETECTION_ACTIVITY_TYPE, value) { copy(activityTypeStr = value) }
+    fun setPlatform(value: String) = updateOverride(Prefs.APP_DETECTION_PLATFORM, value) { copy(platform = value) }
+    fun toggleActivityTypeExpanded() { _state.update { it.copy(isActivityTypeExpanded = !it.isActivityTypeExpanded) } }
+    fun toggleStatusExpanded() { _state.update { it.copy(isStatusExpanded = !it.isStatusExpanded) } }
+    fun togglePlatformExpanded() { _state.update { it.copy(isPlatformExpanded = !it.isPlatformExpanded) } }
+
+    /** Uploads a gallery image and returns the resulting asset key (mirrors Manual RPC image pick). */
+    fun uploadImage(file: java.io.File, callback: (String?) -> Unit) {
+        viewModelScope.launch {
+            callback(runCatching { uploadGalleryImageUseCase(file) }.getOrNull())
+        }
+    }
 
     /** Writes a preference off the main thread and applies a matching state update. */
     private inline fun updateOverride(

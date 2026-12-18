@@ -9,10 +9,12 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,7 +46,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -50,7 +57,10 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.utils.AppsInfo
+import com.himyjan.kizzy.data.utils.uriToFile
+import coil3.compose.AsyncImage
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
 import com.himyjan.kizzy.resources.R
@@ -75,6 +85,56 @@ private val appDetectionCompletions = listOf(
     TemplateKeys.BATTERY to R.string.completion_battery,
     TemplateKeys.PLAYBACK to R.string.completion_playback,
 )
+
+/** Preview URL for a Discord asset key or external artwork URL (mirrors Manual RPC). */
+private fun appDetectionCoverArtPreviewUrl(url: String?): String? {
+    val value = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
+        value
+    } else {
+        "https://cdn.discordapp.com/app-assets/$value"
+    }
+}
+
+/** A dropdown-backed RpcField mirroring the Manual RPC activity-type/status/platform pickers. */
+@Composable
+private fun AppDetectionDropdownField(
+    value: String,
+    labelRes: Int,
+    options: Map<String, String>,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onSelect: (String) -> Unit,
+    onTextChange: (String) -> Unit,
+) {
+    val arrow = if (expanded) R.drawable.ic_keyboard_arrow_up else R.drawable.ic_keyboard_arrow_down
+    val display = options[value] ?: value
+    RpcField(
+        value = display,
+        label = labelRes,
+        trailingIcon = {
+            Icon(
+                imageVector = ImageVector.vectorResource(arrow),
+                contentDescription = null,
+                modifier = Modifier.clickable { onToggleExpanded() },
+            )
+        },
+        content = {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = onToggleExpanded,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                options.forEach { (key, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(optionLabel) },
+                        onClick = { onSelect(key) },
+                    )
+                }
+            }
+        },
+    ) { onTextChange(it) }
+}
 
 /**
  * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
@@ -107,6 +167,28 @@ fun AppsRPC(
     onStatusChanged: (String) -> Unit = {},
     onLargeImageChanged: (String) -> Unit = {},
     onSmallImageChanged: (String) -> Unit = {},
+    onLargeTextChanged: (String) -> Unit = {},
+    onSmallTextChanged: (String) -> Unit = {},
+    onStreamUrlChanged: (String) -> Unit = {},
+    onDetailsUrlChanged: (String) -> Unit = {},
+    onStateUrlChanged: (String) -> Unit = {},
+    onLargeUrlChanged: (String) -> Unit = {},
+    onSmallUrlChanged: (String) -> Unit = {},
+    onPartyIdChanged: (String) -> Unit = {},
+    onPartyCurrentSizeChanged: (String) -> Unit = {},
+    onPartyMaxSizeChanged: (String) -> Unit = {},
+    onSecretsJoinChanged: (String) -> Unit = {},
+    onSecretsSpectateChanged: (String) -> Unit = {},
+    onSecretsMatchChanged: (String) -> Unit = {},
+    onFlagsChanged: (String) -> Unit = {},
+    onTimestampCustomStartChanged: (String) -> Unit = {},
+    onTimestampCustomEndChanged: (String) -> Unit = {},
+    onActivityTypeChanged: (String) -> Unit = {},
+    onPlatformChanged: (String) -> Unit = {},
+    onToggleActivityTypeExpanded: () -> Unit = {},
+    onToggleStatusExpanded: () -> Unit = {},
+    onTogglePlatformExpanded: () -> Unit = {},
+    onUploadImage: (java.io.File, (String?) -> Unit) -> Unit = { _, cb -> cb(null) },
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
@@ -315,7 +397,7 @@ fun AppsRPC(
 
                         // App Detection RPC override settings (parallel to Manual RPC).
                         item(key = "app_detection_overrides_header") {
-                            Subtitle(text = "Presence Overrides")
+                            Subtitle(text = stringResource(R.string.advanced_settings))
                         }
 
                         item(key = "app_detection_template_name") {
@@ -345,11 +427,73 @@ fun AppsRPC(
                             )
                         }
 
+                        item(key = "app_detection_activity_type") {
+                            AppDetectionDropdownField(
+                                value = state.activityTypeStr,
+                                labelRes = R.string.activity_type_label,
+                                options = Constants.ACTIVITY_TYPE.entries.associate { it.value.toString() to it.key },
+                                expanded = state.isActivityTypeExpanded,
+                                onToggleExpanded = onToggleActivityTypeExpanded,
+                                onSelect = onActivityTypeChanged,
+                                onTextChange = onActivityTypeChanged,
+                            )
+                        }
+
+                        item(key = "app_detection_status") {
+                            AppDetectionDropdownField(
+                                value = state.status,
+                                labelRes = R.string.custom_activity_status,
+                                options = (0 until Constants.ACTIVITY_STATUS.size()).associate { i ->
+                                    Constants.ACTIVITY_STATUS.valueAt(i) to stringResource(Constants.ACTIVITY_STATUS.keyAt(i))
+                                },
+                                expanded = state.isStatusExpanded,
+                                onToggleExpanded = onToggleStatusExpanded,
+                                onSelect = onStatusChanged,
+                                onTextChange = onStatusChanged,
+                            )
+                        }
+
+                        item(key = "app_detection_platform") {
+                            AppDetectionDropdownField(
+                                value = state.platform,
+                                labelRes = R.string.activity_platform,
+                                options = mapOf(
+                                    "" to stringResource(R.string.platform_none_desktop),
+                                    "desktop" to stringResource(R.string.platform_desktop),
+                                    "web" to stringResource(R.string.platform_web),
+                                    "android" to stringResource(R.string.platform_android),
+                                    "ios" to stringResource(R.string.platform_ios),
+                                    "xbox" to stringResource(R.string.platform_xbox),
+                                    "ps4" to stringResource(R.string.platform_ps4),
+                                    "ps5" to stringResource(R.string.platform_ps5),
+                                ),
+                                expanded = state.isPlatformExpanded,
+                                onToggleExpanded = onTogglePlatformExpanded,
+                                onSelect = onPlatformChanged,
+                                onTextChange = onPlatformChanged,
+                            )
+                        }
+
                         item(key = "app_detection_enable_timestamps") {
                             PreferenceSwitch(
                                 title = stringResource(R.string.enable_timestamps),
                                 isChecked = state.enableTimestamps,
                                 onClick = { onEnableTimestampsChanged(!state.enableTimestamps) },
+                            )
+                        }
+
+                        item(key = "app_detection_timestamp_start") {
+                            RpcField(
+                                value = state.timestampCustomStart,
+                                label = R.string.start_timestamp_ms,
+                                onValueChange = onTimestampCustomStartChanged,
+                            )
+                        }
+                        item(key = "app_detection_timestamp_end") {
+                            RpcField(
+                                value = state.timestampCustomEnd,
+                                label = R.string.end_timestamp_ms,
+                                onValueChange = onTimestampCustomEndChanged,
                             )
                         }
 
@@ -400,18 +544,10 @@ fun AppsRPC(
                             }
                         }
 
-                        item(key = "app_detection_status") {
-                            RpcField(
-                                value = state.status,
-                                label = R.string.custom_activity_status,
-                                onValueChange = onStatusChanged,
-                            )
-                        }
-
                         item(key = "app_detection_custom_app_id") {
                             PreferenceSwitch(
-                                title = stringResource(R.string.use_custom_buttons),
-                                description = "Use a custom Discord Application ID for this app's presence",
+                                title = stringResource(R.string.custom_application_id),
+                                description = stringResource(R.string.custom_application_id_desc),
                                 isChecked = state.useCustomAppId,
                                 onClick = { onUseCustomAppIdChanged(!state.useCustomAppId) },
                             )
@@ -421,26 +557,145 @@ fun AppsRPC(
                             item(key = "app_detection_application_id") {
                                 RpcField(
                                     value = state.customAppId,
-                                    label = R.string.custom_application_id,
+                                    label = R.string.application_id,
                                     onValueChange = onCustomAppIdChanged,
                                 )
                             }
                         }
 
+                        // Large image with pick + preview (mirrors Manual RPC).
                         item(key = "app_detection_large_image") {
+                            var openPicker by remember { mutableStateOf(false) }
+                            var showProgress by remember { mutableStateOf(false) }
+                            val ctx = LocalContext.current
                             RpcField(
                                 value = state.largeImage,
                                 label = R.string.large_image,
-                                onValueChange = onLargeImageChanged,
-                            )
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_image),
+                                        contentDescription = "openGallery",
+                                        modifier = Modifier.size(20.dp).clickable { openPicker = true },
+                                    )
+                                },
+                                content = {
+                                    com.himyjan.kizzy.feature_apps_rpc.components.ImagePicker(
+                                        visible = openPicker,
+                                        onDismiss = { openPicker = false },
+                                        showProgress = showProgress,
+                                    ) { uri ->
+                                        val file = ctx.uriToFile(uri) ?: return@ImagePicker
+                                        showProgress = true
+                                        onUploadImage(file) { result ->
+                                            showProgress = false
+                                            openPicker = false
+                                            if (result != null) onLargeImageChanged(result)
+                                        }
+                                    }
+                                },
+                            ) { onLargeImageChanged(it) }
+                        }
+                        item(key = "app_detection_large_image_preview") {
+                            AnimatedVisibility(visible = state.largeImage.isNotBlank()) {
+                                coil3.compose.AsyncImage(
+                                    model = appDetectionCoverArtPreviewUrl(state.largeImage),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .size(200.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                                    error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image)),
+                                )
+                            }
                         }
 
+                        // Small image with pick + preview (mirrors Manual RPC).
                         item(key = "app_detection_small_image") {
+                            var openPicker by remember { mutableStateOf(false) }
+                            var showProgress by remember { mutableStateOf(false) }
+                            val ctx = LocalContext.current
                             RpcField(
                                 value = state.smallImage,
                                 label = R.string.small_image,
-                                onValueChange = onSmallImageChanged,
-                            )
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_image),
+                                        contentDescription = "openGallery",
+                                        modifier = Modifier.size(20.dp).clickable { openPicker = true },
+                                    )
+                                },
+                                content = {
+                                    com.himyjan.kizzy.feature_apps_rpc.components.ImagePicker(
+                                        visible = openPicker,
+                                        onDismiss = { openPicker = false },
+                                        showProgress = showProgress,
+                                    ) { uri ->
+                                        val file = ctx.uriToFile(uri) ?: return@ImagePicker
+                                        showProgress = true
+                                        onUploadImage(file) { result ->
+                                            showProgress = false
+                                            openPicker = false
+                                            if (result != null) onSmallImageChanged(result)
+                                        }
+                                    }
+                                },
+                            ) { onSmallImageChanged(it) }
+                        }
+                        item(key = "app_detection_small_image_preview") {
+                            AnimatedVisibility(visible = state.smallImage.isNotBlank()) {
+                                coil3.compose.AsyncImage(
+                                    model = appDetectionCoverArtPreviewUrl(state.smallImage),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .size(200.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                                    error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image)),
+                                )
+                            }
+                        }
+
+                        item(key = "app_detection_large_text") {
+                            RpcField(value = state.largeText, label = R.string.large_text, onValueChange = onLargeTextChanged)
+                        }
+                        item(key = "app_detection_small_text") {
+                            RpcField(value = state.smallText, label = R.string.small_text, onValueChange = onSmallTextChanged)
+                        }
+                        item(key = "app_detection_stream_url") {
+                            RpcField(value = state.streamUrl, label = R.string.stream_url, onValueChange = onStreamUrlChanged)
+                        }
+                        item(key = "app_detection_details_url") {
+                            RpcField(value = state.detailsUrl, label = R.string.rpc_details_url, onValueChange = onDetailsUrlChanged)
+                        }
+                        item(key = "app_detection_state_url") {
+                            RpcField(value = state.stateUrl, label = R.string.rpc_state_url, onValueChange = onStateUrlChanged)
+                        }
+                        item(key = "app_detection_large_url") {
+                            RpcField(value = state.largeUrl, label = R.string.rpc_large_url, onValueChange = onLargeUrlChanged)
+                        }
+                        item(key = "app_detection_small_url") {
+                            RpcField(value = state.smallUrl, label = R.string.rpc_small_url, onValueChange = onSmallUrlChanged)
+                        }
+                        item(key = "app_detection_party_id") {
+                            RpcField(value = state.partyId, label = R.string.party_id, onValueChange = onPartyIdChanged)
+                        }
+                        item(key = "app_detection_party_current") {
+                            RpcField(value = state.partyCurrentSize, label = R.string.party_current_label, onValueChange = onPartyCurrentSizeChanged)
+                        }
+                        item(key = "app_detection_party_max") {
+                            RpcField(value = state.partyMaxSize, label = R.string.party_max, onValueChange = onPartyMaxSizeChanged)
+                        }
+                        item(key = "app_detection_secrets_join") {
+                            RpcField(value = state.secretsJoin, label = R.string.secrets_join, onValueChange = onSecretsJoinChanged)
+                        }
+                        item(key = "app_detection_secrets_spectate") {
+                            RpcField(value = state.secretsSpectate, label = R.string.secrets_spectate, onValueChange = onSecretsSpectateChanged)
+                        }
+                        item(key = "app_detection_secrets_match") {
+                            RpcField(value = state.secretsMatch, label = R.string.secrets_match, onValueChange = onSecretsMatchChanged)
+                        }
+                        item(key = "app_detection_flags") {
+                            RpcField(value = state.flags, label = R.string.activity_flags, onValueChange = onFlagsChanged)
                         }
 
                         items(

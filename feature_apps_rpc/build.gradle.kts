@@ -23,10 +23,14 @@ android {
 dependencies {
     implementation(projects.featureRpcBase)
     implementation(projects.data)
+    implementation(projects.domain)
     implementation(projects.common.preference)
+    implementation(projects.common.components)
     implementation(projects.theme)
     
     implementation(libs.activity.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.ktor3)
     implementation(libs.window)
     implementation(libs.material3.adaptive)
     implementation(libs.material3.wsc)
