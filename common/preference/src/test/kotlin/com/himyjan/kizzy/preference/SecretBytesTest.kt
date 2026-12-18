@@ -1,10 +1,8 @@
 package com.himyjan.kizzy.preference
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 
 class SecretBytesTest {
 
@@ -25,12 +23,16 @@ class SecretBytesTest {
     @Test
     fun `use zeros backing array when block throws`() {
         val secret = SecretBytes.from("sensitive".toByteArray())
-        val exception = assertFailsWith<IllegalStateException> {
+        var caught = false
+        try {
             secret.use { bytes ->
                 throw IllegalStateException("boom")
             }
+        } catch (e: IllegalStateException) {
+            caught = true
+            assertEquals("boom", e.message)
         }
-        assertEquals("boom", exception.message)
+        assertTrue(caught)
         assertTrue(secret.isClosed)
     }
 
@@ -84,8 +86,12 @@ class SecretBytesTest {
     fun `use on already closed throws`() {
         val secret = SecretBytes.from("x".toByteArray())
         secret.close()
-        assertFailsWith<IllegalStateException> {
+        var caught = false
+        try {
             secret.use { bytes -> String(bytes) }
+        } catch (e: IllegalStateException) {
+            caught = true
         }
+        assertTrue(caught)
     }
 }
