@@ -59,10 +59,10 @@ class LiteRtEngineManagerTest {
     ): LiteRtEngineManager {
         every { engineFactory.create(any()) } answers {
             val config = firstArg<EngineConfig>()
-            if (config.backend.name == Backend.GPU().name && !gpuSucceeds) {
+            if (config.backend?.name == Backend.GPU().name && !gpuSucceeds) {
                 throw IllegalStateException("GPU init failed")
             }
-            if (config.backend.name == Backend.CPU(4).name && !cpuSucceeds) {
+            if (config.backend?.name == Backend.CPU(4).name && !cpuSucceeds) {
                 throw IllegalStateException("CPU init failed")
             }
             engine
