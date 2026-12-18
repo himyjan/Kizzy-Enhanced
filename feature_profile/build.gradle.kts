@@ -23,6 +23,7 @@ android {
 
 dependencies {
     implementation(libs.foundation)
+    implementation(libs.compose.foundation.layout)
     implementation(projects.theme)
     implementation(projects.gateway)
     implementation(projects.common.navigation)

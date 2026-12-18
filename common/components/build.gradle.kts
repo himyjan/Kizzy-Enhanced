@@ -29,4 +29,5 @@ dependencies {
 
     implementation(projects.common.resources)
     implementation(projects.common.preference)
+    implementation(libs.compose.foundation.layout)
 }

@@ -95,6 +95,7 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore-preferences" }
 datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore-tink" }
 foundation = { module = "androidx.compose.foundation:foundation", version.ref = "foundation" }
+compose-foundation-layout = { module = "androidx.compose.foundation:foundation-layout", version.ref = "foundation" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "guava-listenablefuture" }

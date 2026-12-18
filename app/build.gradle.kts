@@ -190,6 +190,7 @@ dependencies {
     implementation(projects.common.navigation)
     implementation(projects.common.components)
     implementation(projects.common.resources)
+    implementation(libs.compose.foundation.layout)
 
     // AndroidX & Kotlin serialization / DI
     implementation(libs.androidx.browser)
