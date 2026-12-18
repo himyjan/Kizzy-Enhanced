@@ -137,6 +137,7 @@ object Prefs {
         LIBREFM_PASSWORD,
         LIBREFM_SESSION_KEY,
         LISTENBRAINZ_USER_TOKEN,
+        WIDGET_CONFIGS,
     )
 
     /**
@@ -651,6 +652,9 @@ object Prefs {
     const val LIBREFM_ENABLED = "librefm_enabled"
     const val LISTENBRAINZ_USER_TOKEN = "listenbrainz_user_token"
     const val LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
+
+    /** Widget bot token configurations — encrypted at rest via SecurePrefs. */
+    const val WIDGET_CONFIGS = "widget_configs"
     const val LISTENBRAINZ_ENABLE_TIMESTAMPS = "listenbrainz_enable_timestamps"
     const val LISTENBRAINZ_SHOW_COVER_ART = "listenbrainz_show_cover_art"
     const val LISTENBRAINZ_SHOW_PARTY_CURRENT = "listenbrainz_show_party_current"
