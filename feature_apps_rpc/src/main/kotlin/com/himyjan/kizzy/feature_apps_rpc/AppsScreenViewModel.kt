@@ -45,13 +45,29 @@ class AppsScreenViewModel @Inject constructor(
             ).sortedBy { !it.isChecked }
             val enabledMap = loadedApps.associate { it.pkg to it.isChecked }
             val activityTypes = Prefs.getAppActivityTypes()
-            _state.update {
-                AppsState(
+            _state.update { current ->
+                current.copy(
                     apps = loadedApps,
                     enabledApps = enabledMap,
                     activityTypes = activityTypes,
                     activityType = ActivityTypeResolver.DEFAULT_TYPE,
                     isLoading = false,
+                    // Load App Detection RPC override settings.
+                    templateName = Prefs[Prefs.APP_DETECTION_TEMPLATE_NAME, ""],
+                    templateDetails = Prefs[Prefs.APP_DETECTION_TEMPLATE_DETAILS, ""],
+                    templateState = Prefs[Prefs.APP_DETECTION_TEMPLATE_STATE, ""],
+                    enableTimestamps = Prefs[Prefs.APP_DETECTION_ENABLE_TIMESTAMPS, true],
+                    showAppIcon = Prefs[Prefs.APP_DETECTION_SHOW_APP_ICON, false],
+                    useButtons = Prefs[Prefs.APP_DETECTION_USE_BUTTONS, false],
+                    button1Text = Prefs[Prefs.APP_DETECTION_BUTTON1_TEXT, ""],
+                    button1Url = Prefs[Prefs.APP_DETECTION_BUTTON1_URL, ""],
+                    button2Text = Prefs[Prefs.APP_DETECTION_BUTTON2_TEXT, ""],
+                    button2Url = Prefs[Prefs.APP_DETECTION_BUTTON2_URL, ""],
+                    useCustomAppId = Prefs[Prefs.APP_DETECTION_USE_CUSTOM_APP_ID, false],
+                    customAppId = Prefs[Prefs.APP_DETECTION_CUSTOM_APP_ID, ""],
+                    status = Prefs[Prefs.APP_DETECTION_STATUS, ""],
+                    largeImage = Prefs[Prefs.APP_DETECTION_LARGE_IMAGE, ""],
+                    smallImage = Prefs[Prefs.APP_DETECTION_SMALL_IMAGE, ""],
                 )
             }
         }
@@ -122,6 +138,39 @@ class AppsScreenViewModel @Inject constructor(
                 }
                 currentState.copy(activityTypes = updated)
             }
+        }
+    }
+
+    // App Detection RPC override setters (parallel to Manual RPC override solution).
+    // Each writes the corresponding Prefs key so AppDetectionRpcService picks it up
+    // via scoped pref reads for the app_detection_rpc instance.
+
+    fun setTemplateName(value: String) = updateOverride(Prefs.APP_DETECTION_TEMPLATE_NAME, value) { copy(templateName = value) }
+    fun setTemplateDetails(value: String) = updateOverride(Prefs.APP_DETECTION_TEMPLATE_DETAILS, value) { copy(templateDetails = value) }
+    fun setTemplateState(value: String) = updateOverride(Prefs.APP_DETECTION_TEMPLATE_STATE, value) { copy(templateState = value) }
+    fun setEnableTimestamps(value: Boolean) = updateOverride(Prefs.APP_DETECTION_ENABLE_TIMESTAMPS, value) { copy(enableTimestamps = value) }
+    fun setShowAppIcon(value: Boolean) = updateOverride(Prefs.APP_DETECTION_SHOW_APP_ICON, value) { copy(showAppIcon = value) }
+    fun setUseButtons(value: Boolean) = updateOverride(Prefs.APP_DETECTION_USE_BUTTONS, value) { copy(useButtons = value) }
+    fun setButton1Text(value: String) = updateOverride(Prefs.APP_DETECTION_BUTTON1_TEXT, value) { copy(button1Text = value) }
+    fun setButton1Url(value: String) = updateOverride(Prefs.APP_DETECTION_BUTTON1_URL, value) { copy(button1Url = value) }
+    fun setButton2Text(value: String) = updateOverride(Prefs.APP_DETECTION_BUTTON2_TEXT, value) { copy(button2Text = value) }
+    fun setButton2Url(value: String) = updateOverride(Prefs.APP_DETECTION_BUTTON2_URL, value) { copy(button2Url = value) }
+    fun setUseCustomAppId(value: Boolean) = updateOverride(Prefs.APP_DETECTION_USE_CUSTOM_APP_ID, value) { copy(useCustomAppId = value) }
+    fun setCustomAppId(value: String) = updateOverride(Prefs.APP_DETECTION_CUSTOM_APP_ID, value) { copy(customAppId = value) }
+    fun setStatus(value: String) = updateOverride(Prefs.APP_DETECTION_STATUS, value) { copy(status = value) }
+    fun setLargeImage(value: String) = updateOverride(Prefs.APP_DETECTION_LARGE_IMAGE, value) { copy(largeImage = value) }
+    fun setSmallImage(value: String) = updateOverride(Prefs.APP_DETECTION_SMALL_IMAGE, value) { copy(smallImage = value) }
+
+    /** Writes a preference off the main thread and applies a matching state update. */
+    private inline fun updateOverride(
+        key: String,
+        value: Any,
+        crossinline transform: AppsState.() -> AppsState,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            // Prefs set operator takes (key, value) — no default-value parameter.
+            Prefs[key] = value
+            _state.update { it.transform() }
         }
     }
 }

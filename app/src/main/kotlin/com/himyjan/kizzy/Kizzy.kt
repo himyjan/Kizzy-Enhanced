@@ -415,6 +415,21 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         hasUsageAccess = usageAccessStatus.value,
                         enableUsageAccess = enableUsageAccess,
+                        onTemplateNameChanged = viewModel::setTemplateName,
+                        onTemplateDetailsChanged = viewModel::setTemplateDetails,
+                        onTemplateStateChanged = viewModel::setTemplateState,
+                        onEnableTimestampsChanged = viewModel::setEnableTimestamps,
+                        onShowAppIconChanged = viewModel::setShowAppIcon,
+                        onUseButtonsChanged = viewModel::setUseButtons,
+                        onButton1TextChanged = viewModel::setButton1Text,
+                        onButton1UrlChanged = viewModel::setButton1Url,
+                        onButton2TextChanged = viewModel::setButton2Text,
+                        onButton2UrlChanged = viewModel::setButton2Url,
+                        onUseCustomAppIdChanged = viewModel::setUseCustomAppId,
+                        onCustomAppIdChanged = viewModel::setCustomAppId,
+                        onStatusChanged = viewModel::setStatus,
+                        onLargeImageChanged = viewModel::setLargeImage,
+                        onSmallImageChanged = viewModel::setSmallImage,
                     )
                 }
 

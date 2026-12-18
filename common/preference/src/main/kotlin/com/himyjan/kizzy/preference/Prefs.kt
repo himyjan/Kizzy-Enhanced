@@ -741,6 +741,24 @@ object Prefs {
         "org.videolan.vlc",
     )
 
+    // App Detection RPC override settings (parallel to Manual RPC override solution).
+    // Templates use {{app_name}} etc. via TemplateProcessor with detectedAppInfo context.
+    const val APP_DETECTION_TEMPLATE_NAME = "app_detection_template_name"
+    const val APP_DETECTION_TEMPLATE_DETAILS = "app_detection_template_details"
+    const val APP_DETECTION_TEMPLATE_STATE = "app_detection_template_state"
+    const val APP_DETECTION_ENABLE_TIMESTAMPS = "app_detection_enable_timestamps"
+    const val APP_DETECTION_SHOW_APP_ICON = "app_detection_show_app_icon"
+    const val APP_DETECTION_USE_BUTTONS = "app_detection_use_buttons"
+    const val APP_DETECTION_BUTTON1_TEXT = "app_detection_button1_text"
+    const val APP_DETECTION_BUTTON1_URL = "app_detection_button1_url"
+    const val APP_DETECTION_BUTTON2_TEXT = "app_detection_button2_text"
+    const val APP_DETECTION_BUTTON2_URL = "app_detection_button2_url"
+    const val APP_DETECTION_CUSTOM_APP_ID = "app_detection_custom_app_id"
+    const val APP_DETECTION_USE_CUSTOM_APP_ID = "app_detection_use_custom_app_id"
+    const val APP_DETECTION_STATUS = "app_detection_status"
+    const val APP_DETECTION_LARGE_IMAGE = "app_detection_large_image"
+    const val APP_DETECTION_SMALL_IMAGE = "app_detection_small_image"
+
     const val MANUAL_RPC_USE_MEDIA_RPC = "manual_rpc_use_media"
     const val MANUAL_RPC_TEMPLATE_NAME = "manual_rpc_template_name"
     const val MANUAL_RPC_TEMPLATE_DETAILS = "manual_rpc_template_details"
@@ -1069,6 +1087,28 @@ object Prefs {
                     AUTO_ACTIVITY_TYPE,
                     MEDIA_RPC_ACTIVITY_TYPE,
                     ENABLED_MEDIA_APPS,
+                    APP_ACTIVITY_TYPES,
+                )
+                copyScopedKeys(keysToCopy, sourceId, targetId)
+            }
+            "app_detection_rpc" -> {
+                val keysToCopy = listOf(
+                    APP_DETECTION_TEMPLATE_NAME,
+                    APP_DETECTION_TEMPLATE_DETAILS,
+                    APP_DETECTION_TEMPLATE_STATE,
+                    APP_DETECTION_ENABLE_TIMESTAMPS,
+                    APP_DETECTION_SHOW_APP_ICON,
+                    APP_DETECTION_USE_BUTTONS,
+                    APP_DETECTION_BUTTON1_TEXT,
+                    APP_DETECTION_BUTTON1_URL,
+                    APP_DETECTION_BUTTON2_TEXT,
+                    APP_DETECTION_BUTTON2_URL,
+                    APP_DETECTION_CUSTOM_APP_ID,
+                    APP_DETECTION_USE_CUSTOM_APP_ID,
+                    APP_DETECTION_STATUS,
+                    APP_DETECTION_LARGE_IMAGE,
+                    APP_DETECTION_SMALL_IMAGE,
+                    AUTO_ACTIVITY_TYPE,
                     APP_ACTIVITY_TYPES,
                 )
                 copyScopedKeys(keysToCopy, sourceId, targetId)

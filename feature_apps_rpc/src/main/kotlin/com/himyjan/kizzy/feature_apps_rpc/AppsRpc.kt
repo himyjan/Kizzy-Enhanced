@@ -58,11 +58,23 @@ import com.himyjan.kizzy.ui.components.ActivityTypeChip
 import com.himyjan.kizzy.ui.components.AppsItem
 import com.himyjan.kizzy.ui.components.BackButton
 import com.himyjan.kizzy.ui.components.SearchBar
+import com.himyjan.kizzy.ui.components.Subtitle
 import com.himyjan.kizzy.ui.components.SwitchBar
+import com.himyjan.kizzy.ui.components.RpcField
+import com.himyjan.kizzy.ui.components.RpcFieldWithCompletions
+import com.himyjan.kizzy.data.rpc.TemplateKeys
+import com.himyjan.kizzy.ui.components.preference.PreferenceSwitch
 import com.himyjan.kizzy.ui.components.preference.PreferencesHint
 import com.himyjan.kizzy.ui.theme.LocalWindowWidthState
 import com.himyjan.kizzy.ui.theme.LocalFoldingState
 import com.himyjan.kizzy.ui.theme.FoldingUiState
+
+/** Template completions for App Detection RPC overrides (uses {{app_name}}, {{battery}}, {{playback}}). */
+private val appDetectionCompletions = listOf(
+    TemplateKeys.APP_NAME to R.string.completion_app_name_short,
+    TemplateKeys.BATTERY to R.string.completion_battery,
+    TemplateKeys.PLAYBACK to R.string.completion_playback,
+)
 
 /**
  * Screen for configuring per-app Rich Presence detection and toggling [RpcType.AppDetectionRpc].
@@ -79,6 +91,22 @@ fun AppsRPC(
     onBackPressed: () -> Unit,
     hasUsageAccess: Boolean,
     enableUsageAccess: Boolean = false,
+    // App Detection RPC override callbacks (parallel to Manual RPC override solution).
+    onTemplateNameChanged: (String) -> Unit = {},
+    onTemplateDetailsChanged: (String) -> Unit = {},
+    onTemplateStateChanged: (String) -> Unit = {},
+    onEnableTimestampsChanged: (Boolean) -> Unit = {},
+    onShowAppIconChanged: (Boolean) -> Unit = {},
+    onUseButtonsChanged: (Boolean) -> Unit = {},
+    onButton1TextChanged: (String) -> Unit = {},
+    onButton1UrlChanged: (String) -> Unit = {},
+    onButton2TextChanged: (String) -> Unit = {},
+    onButton2UrlChanged: (String) -> Unit = {},
+    onUseCustomAppIdChanged: (Boolean) -> Unit = {},
+    onCustomAppIdChanged: (String) -> Unit = {},
+    onStatusChanged: (String) -> Unit = {},
+    onLargeImageChanged: (String) -> Unit = {},
+    onSmallImageChanged: (String) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
@@ -283,6 +311,136 @@ fun AppsRPC(
                                     Text(text = stringResource(id = R.string.turn_off_all_apps))
                                 }
                             }
+                        }
+
+                        // App Detection RPC override settings (parallel to Manual RPC).
+                        item(key = "app_detection_overrides_header") {
+                            Subtitle(text = "Presence Overrides")
+                        }
+
+                        item(key = "app_detection_template_name") {
+                            RpcFieldWithCompletions(
+                                value = state.templateName,
+                                label = R.string.activity_name_label,
+                                onValueChange = onTemplateNameChanged,
+                                completionList = appDetectionCompletions,
+                            )
+                        }
+
+                        item(key = "app_detection_template_details") {
+                            RpcFieldWithCompletions(
+                                value = state.templateDetails,
+                                label = R.string.activity_details_label,
+                                onValueChange = onTemplateDetailsChanged,
+                                completionList = appDetectionCompletions,
+                            )
+                        }
+
+                        item(key = "app_detection_template_state") {
+                            RpcFieldWithCompletions(
+                                value = state.templateState,
+                                label = R.string.activity_state_label,
+                                onValueChange = onTemplateStateChanged,
+                                completionList = appDetectionCompletions,
+                            )
+                        }
+
+                        item(key = "app_detection_enable_timestamps") {
+                            PreferenceSwitch(
+                                title = stringResource(R.string.enable_timestamps),
+                                isChecked = state.enableTimestamps,
+                                onClick = { onEnableTimestampsChanged(!state.enableTimestamps) },
+                            )
+                        }
+
+                        item(key = "app_detection_show_app_icon") {
+                            PreferenceSwitch(
+                                title = stringResource(R.string.show_app_icon),
+                                isChecked = state.showAppIcon,
+                                onClick = { onShowAppIconChanged(!state.showAppIcon) },
+                            )
+                        }
+
+                        item(key = "app_detection_use_buttons") {
+                            PreferenceSwitch(
+                                title = stringResource(R.string.use_custom_buttons),
+                                isChecked = state.useButtons,
+                                onClick = { onUseButtonsChanged(!state.useButtons) },
+                            )
+                        }
+
+                        if (state.useButtons) {
+                            item(key = "app_detection_button1") {
+                                RpcField(
+                                    value = state.button1Text,
+                                    label = R.string.button1_label,
+                                    onValueChange = onButton1TextChanged,
+                                )
+                            }
+                            item(key = "app_detection_button1_url") {
+                                RpcField(
+                                    value = state.button1Url,
+                                    label = R.string.button1_url,
+                                    onValueChange = onButton1UrlChanged,
+                                )
+                            }
+                            item(key = "app_detection_button2") {
+                                RpcField(
+                                    value = state.button2Text,
+                                    label = R.string.button2_label,
+                                    onValueChange = onButton2TextChanged,
+                                )
+                            }
+                            item(key = "app_detection_button2_url") {
+                                RpcField(
+                                    value = state.button2Url,
+                                    label = R.string.button2_url,
+                                    onValueChange = onButton2UrlChanged,
+                                )
+                            }
+                        }
+
+                        item(key = "app_detection_status") {
+                            RpcField(
+                                value = state.status,
+                                label = R.string.custom_activity_status,
+                                onValueChange = onStatusChanged,
+                            )
+                        }
+
+                        item(key = "app_detection_custom_app_id") {
+                            PreferenceSwitch(
+                                title = stringResource(R.string.use_custom_buttons),
+                                description = "Use a custom Discord Application ID for this app's presence",
+                                isChecked = state.useCustomAppId,
+                                onClick = { onUseCustomAppIdChanged(!state.useCustomAppId) },
+                            )
+                        }
+
+                        if (state.useCustomAppId) {
+                            item(key = "app_detection_application_id") {
+                                RpcField(
+                                    value = state.customAppId,
+                                    label = R.string.custom_application_id,
+                                    onValueChange = onCustomAppIdChanged,
+                                )
+                            }
+                        }
+
+                        item(key = "app_detection_large_image") {
+                            RpcField(
+                                value = state.largeImage,
+                                label = R.string.large_image,
+                                onValueChange = onLargeImageChanged,
+                            )
+                        }
+
+                        item(key = "app_detection_small_image") {
+                            RpcField(
+                                value = state.smallImage,
+                                label = R.string.small_image,
+                                onValueChange = onSmallImageChanged,
+                            )
                         }
 
                         items(

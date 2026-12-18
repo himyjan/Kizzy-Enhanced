@@ -17,6 +17,9 @@ import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
+import com.himyjan.kizzy.data.rpc.TemplateProcessor
+import com.himyjan.kizzy.data.utils.toRpcImage
+import com.himyjan.kizzy.domain.model.rpc.ActivityButton
 import com.himyjan.kizzy.data.rpc.KizzyRPC
 import com.himyjan.kizzy.data.rpc.LastPresence
 import com.himyjan.kizzy.data.rpc.MultiRpcManager
@@ -62,6 +65,12 @@ class AppDetectionRpcService : Service() {
     @Inject lateinit var dynamicActivityDetectionEngine: DynamicActivityDetectionEngine
 
     private var explicitStop = false
+    // Guards against re-entrant stopAllInstancesOfType() inside ACTION_STOP_SERVICE.
+    // stopServiceGracefully re-delivers ACTION_STOP_SERVICE via startService() for
+    // AppDetectionRpcService (unlike ManualRpcService, which uses plain stopService),
+    // so without this guard the nested stopRpcTypes() → stopServiceGracefully() →
+    // startService(ACTION_STOP_SERVICE) would loop forever.
+    private var isStopping = false
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
@@ -176,10 +185,21 @@ class AppDetectionRpcService : Service() {
         // Clear explicitStop on non-stop commands so task removal can recover unexpected kills.
         if (intent?.action != Constants.ACTION_STOP_SERVICE) {
             explicitStop = false
+            isStopping = false
         }
         when (intent?.action) {
             Constants.ACTION_STOP_SERVICE -> {
                 explicitStop = true
+                // Mirror Manual RPC: stop all App Detection instances and clean up presence
+                // configs so _activeInstances and _presenceConfigs don't retain ghost entries.
+                // Guarded by isStopping because stopServiceGracefully re-delivers
+                // ACTION_STOP_SERVICE via startService() for AppDetectionRpcService — without
+                // the guard the nested stopRpcTypes() → stopServiceGracefully() →
+                // startService(ACTION_STOP_SERVICE) would recurse forever.
+                if (!isStopping) {
+                    isStopping = true
+                    rpcManager.stopAllInstancesOfType(RpcManager.RpcType.AppDetectionRpc)
+                }
                 pollJob?.cancel()
                 pollJob = null
                 WorkManagerHelper.cancelRpcRecovery(this)
@@ -417,48 +437,97 @@ class AppDetectionRpcService : Service() {
             val activityType = ActivityTypeResolver.resolve(
                 packageName = runningApp.packageName,
                 fallback = ActivityTypeResolver.PLAYING,
+                useAutomaticDetection = Prefs[Prefs.scopedKey(Prefs.AUTO_ACTIVITY_TYPE, instanceId), true],
             )
             val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
-            val baseName = if (cloneLabel != null && !appLabel.contains(cloneLabel)) {
-                "$activityLabel $appLabel • $cloneLabel"
-            } else {
-                "$activityLabel $appLabel"
-            }
-            val presenceName = multiRpc.uniqueActivityName(baseName, instanceId)
-            val details = when {
+
+            // Per-instance override settings (parallel to Manual RPC override solution).
+            fun appPref(key: String, default: String): String =
+                Prefs[Prefs.scopedKey(key, instanceId), default]
+            fun appPref(key: String, default: Boolean): Boolean =
+                Prefs[Prefs.scopedKey(key, instanceId), default]
+
+            val templateName = appPref(Prefs.APP_DETECTION_TEMPLATE_NAME, "")
+            val templateDetails = appPref(Prefs.APP_DETECTION_TEMPLATE_DETAILS, "")
+            val templateState = appPref(Prefs.APP_DETECTION_TEMPLATE_STATE, "")
+            val showAppIcon = appPref(Prefs.APP_DETECTION_SHOW_APP_ICON, false)
+            val useCustomAppId = appPref(Prefs.APP_DETECTION_USE_CUSTOM_APP_ID, false)
+            val customAppId = appPref(Prefs.APP_DETECTION_CUSTOM_APP_ID, "")
+            val overrideStatus = appPref(Prefs.APP_DETECTION_STATUS, "")
+            val largeImageOverride = appPref(Prefs.APP_DETECTION_LARGE_IMAGE, "")
+            val smallImageOverride = appPref(Prefs.APP_DETECTION_SMALL_IMAGE, "")
+            val useButtons = appPref(Prefs.APP_DETECTION_USE_BUTTONS, false)
+            val button1Text = appPref(Prefs.APP_DETECTION_BUTTON1_TEXT, "")
+            val button1Url = appPref(Prefs.APP_DETECTION_BUTTON1_URL, "")
+            val button2Text = appPref(Prefs.APP_DETECTION_BUTTON2_TEXT, "")
+            val button2Url = appPref(Prefs.APP_DETECTION_BUTTON2_URL, "")
+            val enableTimestamps = appPref(Prefs.APP_DETECTION_ENABLE_TIMESTAMPS, true)
+
+            // Templates: app-detection context uses detectedAppInfo (no media session).
+            val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
+            val rawDetails = when {
                 isGameApp -> "Playing game"
                 isAiApp -> "Chatting with AI"
                 else -> null
             }
-            val stateText = when {
+            val rawStateText = when {
                 isGameApp -> "In-game"
                 isAiApp -> "Thinking..."
                 else -> null
             }
+            val resolvedName = processor.process(templateName)
+                ?: "$activityLabel $appLabel"
+            val resolvedDetails = processor.process(templateDetails) ?: rawDetails
+            val resolvedState = processor.process(templateState) ?: rawStateText
+
+            val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
+                "$resolvedName • $cloneLabel"
+            } else {
+                resolvedName
+            }
+            val presenceName = multiRpc.uniqueActivityName(baseName, instanceId)
             val startMs = state.detectedAppStartMs ?: nowMs
             val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
-            val presenceKey = "$instanceId|${runningApp.packageName}|$presenceName|$details|$stateText"
+            val presenceKey = "$instanceId|${runningApp.packageName}|$presenceName|$resolvedDetails|$resolvedState"
 
             if (appChanged || presenceKey != state.lastSentPresenceKey) {
+                // Resolve images: overrides take precedence over auto-detected app icon.
+                val resolvedLargeImage =
+                    largeImageOverride.takeIf { it.isNotBlank() }?.toRpcImage() ?: runningApp.largeImage
+                val resolvedSmallImage =
+                    smallImageOverride.takeIf { it.isNotBlank() }?.toRpcImage()
+                        ?: if (showAppIcon) runningApp.largeImage else null
+
                 val commonRpc = CommonRpc(
                     name = presenceName,
                     type = activityType,
-                    details = details,
-                    state = stateText,
-                    largeImage = runningApp.largeImage,
+                    details = resolvedDetails,
+                    state = resolvedState,
+                    largeImage = resolvedLargeImage,
+                    smallImage = resolvedSmallImage,
                     startOffset = elapsedOffset,
                     endOffset = null,
                     statusDisplayType = null,
+                    status = overrideStatus.takeIf { it.isNotBlank() },
+                    applicationId = customAppId.takeIf { useCustomAppId && it.isNotBlank() } ?: "",
                     packageName = runningApp.packageName,
                     appName = appLabel,
+                    buttons = if (useButtons) buildList {
+                        if (button1Text.isNotBlank() && button1Url.isNotBlank()) {
+                            add(ActivityButton(label = button1Text, url = button1Url))
+                        }
+                        if (button2Text.isNotBlank() && button2Url.isNotBlank()) {
+                            add(ActivityButton(label = button2Text, url = button2Url))
+                        }
+                    } else emptyList(),
                 )
 
                 // Force refresh after rebind/reopen when lastSentPresenceKey is null even if the same app is active.
                 val effectiveForceRefresh = appChanged || state.lastSentPresenceKey == null
                 val sent = rpc.updateRPC(
                     commonRpc = commonRpc,
-                    enableTimestamps = true,
-                    status = null,
+                    enableTimestamps = enableTimestamps,
+                    status = overrideStatus.takeIf { it.isNotBlank() },
                     forceRefresh = effectiveForceRefresh,
                     priority = APP_DETECTION_PRIORITY,
                     // App detection must not overwrite saved media presence history.
@@ -474,8 +543,8 @@ class AppDetectionRpcService : Service() {
 
                     val rpcConfig = RpcConfig(
                         name = presenceName,
-                        details = details.orEmpty(),
-                        state = stateText.orEmpty(),
+                        details = resolvedDetails.orEmpty(),
+                        state = resolvedState.orEmpty(),
                         type = activityType.toString(),
                         timestampsStart = startMs.toString(),
                         timestampsStop = "",

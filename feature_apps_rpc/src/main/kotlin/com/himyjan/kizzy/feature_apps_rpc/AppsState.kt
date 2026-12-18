@@ -19,4 +19,21 @@ data class AppsState(
     val activityTypes: Map<String, Int> = emptyMap(),
     val activityType: Int = -1,
     val isLoading: Boolean = true,
+
+    // App Detection RPC override settings (parallel to Manual RPC override solution).
+    val templateName: String = "",
+    val templateDetails: String = "",
+    val templateState: String = "",
+    val enableTimestamps: Boolean = true,
+    val showAppIcon: Boolean = false,
+    val useButtons: Boolean = false,
+    val button1Text: String = "",
+    val button1Url: String = "",
+    val button2Text: String = "",
+    val button2Url: String = "",
+    val useCustomAppId: Boolean = false,
+    val customAppId: String = "",
+    val status: String = "",
+    val largeImage: String = "",
+    val smallImage: String = "",
 )
