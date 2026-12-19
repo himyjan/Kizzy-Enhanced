@@ -502,7 +502,7 @@ class AppDetectionRpcService : Service() {
             // details = main description. For app detection the app name goes in name + state.
             val resolvedName = processor.process(templateName) ?: appLabel
             val resolvedDetails = processor.process(templateDetails)
-            val resolvedState = processor.process(templateState) ?: appLabel
+            val resolvedState = processor.process(templateState)?.takeIf { it.isNotBlank() }
 
             val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
                 "$resolvedName • $cloneLabel"
