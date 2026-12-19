@@ -501,7 +501,7 @@ class AppDetectionRpcService : Service() {
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
             // Per Social SDK field semantics: name = game/app name, state = secondary status,
             // details = main description. For app detection the app name goes in name + state.
-            val resolvedName = processor.process(templateName) ?: appLabel
+            val resolvedName = processor.process(templateName)?.takeIf { it.isNotBlank() } ?: appLabel
             val resolvedDetails = processor.process(templateDetails)
             val resolvedState = processor.process(templateState)?.takeIf { it.isNotBlank() }
 
