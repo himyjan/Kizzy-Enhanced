@@ -345,6 +345,17 @@ fun String.toMaxResolutionUrl(): String {
 
     val host = runCatching { URI(decoded).host?.lowercase().orEmpty() }.getOrDefault("")
 
+    // Image proxies (wsrv.nl, weserv.nl) carry the real image in their `url=` query param.
+    // Passing the proxy URL through produces a malformed mp: key with an encoded query
+    // segment, which Discord renders as '?'. Resolve the direct image instead so the worker
+    // returns a clean, renderable key.
+    if (listOf("wsrv.nl", "weserv.nl", "images.weserv.nl", "wsrv.dev").any { host.endsWith(it) }) {
+        val direct = decoded.substringAfter("?", "").split("&")
+            .firstOrNull { it.startsWith("url=", ignoreCase = true) }
+            ?.substringAfter("=")
+        if (!direct.isNullOrBlank()) return direct.toMaxResolutionUrl()
+    }
+
     // Preserve signed query tokens (ex, is, hm) on Discord CDN attachments;
     // strip resize queries elsewhere.
     val cleanedUrl = if (host.endsWith("discordapp.com") || host.endsWith("discordapp.net")) {
@@ -361,12 +372,15 @@ fun String.toMaxResolutionUrl(): String {
     // Handle Google/YouTube CDN avatars and channel banners.
     val isGoogleCdn = listOf("ggpht.com", "googleusercontent.com").any { suffix -> host.endsWith(suffix) }
     if (isGoogleCdn) {
+        // Discord's media proxy resolves the yt3.ggpht.com alias reliably; the
+        // yt3.googleusercontent.com form produced '?' placeholders for channel avatars.
+        val canonical = cleanedUrl.replace("yt3.googleusercontent.com/", "yt3.ggpht.com/")
         return when {
-            Regex("=s\\d+.*").containsMatchIn(cleanedUrl) ->
-                cleanedUrl.replace(Regex("=s\\d+.*"), "=s0")
-            !cleanedUrl.substringAfterLast("/").contains("=") ->
-                "$cleanedUrl=s0"
-            else -> cleanedUrl
+            Regex("=s\\d+.*").containsMatchIn(canonical) ->
+                canonical.replace(Regex("=s\\d+.*"), "=s0")
+            !canonical.substringAfterLast("/").contains("=") ->
+                "$canonical=s0"
+            else -> canonical
         }
     }
 

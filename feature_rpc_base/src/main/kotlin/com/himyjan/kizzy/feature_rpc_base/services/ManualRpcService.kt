@@ -1169,29 +1169,54 @@ class ManualRpcService : Service(), RpcTargetHost {
             showAppIcon -> richMediaInfo.appIcon
             else -> null
         }
-        val smallTrackKey = "${richMediaInfo.packageName}|${richMediaInfo.title.orEmpty()}|${richMediaInfo.artist.orEmpty()}"
+        // Small image is a 1-of-3 choice: app icon, playback state, or channel icon.
+        // Explicit overrides win first, and the click URL is decoupled from the image:
+        // an image override without a URL override must not inherit a stale link.
+        val smallImageOverride = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "", instanceId)
+            .trim().takeIf { it.isNotBlank() }?.toRpcImage()
+        val smallUrlOverride = manualPref(Prefs.MANUAL_RPC_SMALL_URL, "", instanceId)
+            .trim().takeIf { it.isNotBlank() && isDirectUrl(it) }
+
+        val activeSmallMode = when {
+            smallImageOverride != null -> "override"
+            showAppIcon -> "app_icon"
+            showPlaybackState -> "playback"
+            showChannelIcon -> "channel"
+            else -> "none"
+        }
+        // Key the cached resolved small image by track + active mode + overrides so a
+        // skipped RpcPacer tick cannot reuse a bitmap from a different mode.
+        val smallTrackKey = "${richMediaInfo.packageName}|${richMediaInfo.title.orEmpty()}|" +
+            "${richMediaInfo.artist.orEmpty()}|$activeSmallMode|${smallImageOverride ?: ""}|${smallUrlOverride ?: ""}"
         val pState = presenceState(instanceId)
         if (pState.lastResolvedSmallTrackKey != smallTrackKey) {
             pState.lastResolvedSmallTrackKey = smallTrackKey
             pState.lastResolvedSmallImage = null
         }
         var finalSmallImageChannelUrl: String? = null
-        val finalSmallImage = when {
-            showChannelIcon -> {
+        val finalSmallImage = when (activeSmallMode) {
+            "override" -> smallImageOverride
+            "app_icon" -> richMediaInfo.appIcon.also {
+                if (it != null) {
+                    finalSmallImageChannelUrl = MediaServiceResolver.appDownloadUrl(effectivePackageName)
+                        ?.takeIf { url -> isDirectUrl(url) }
+                }
+            }
+            "playback" -> richMediaInfo.playbackStateIcon
+            "channel" -> {
                 val channelAvatar = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
                     ?: pState.lastResolvedSmallImage
                 if (channelAvatar != null) {
                     pState.lastResolvedSmallImage = channelAvatar
-                    // Channel-icon mode resolves strictly to the direct channel URL. Do not mix
-                    // in artist/avatar URLs — those belong to other small-image branches.
                     finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
                 }
                 channelAvatar
             }
-            showPlaybackState -> richMediaInfo.playbackStateIcon
-            showAppIcon && finalLargeImage != richMediaInfo.appIcon -> richMediaInfo.appIcon
             else -> null
         }
+        // Override click URL replaces the mode URL; an image-only override clears the link.
+        finalSmallImageChannelUrl = smallUrlOverride
+            ?: if (smallImageOverride != null) null else finalSmallImageChannelUrl
         val finalLargeText = richMediaInfo.largeText ?: richMediaInfo.playlistName;
         val finalSmallText = when {
             finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
@@ -1536,15 +1561,22 @@ class ManualRpcService : Service(), RpcTargetHost {
         val stateUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) }
             ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
 
-        val directTrackUrl = detailsUrl ?: mediaUrl?.takeIf { isDirectUrl(it) }
-        val finalLargeUrl = YouTubeResolver.largeImageUrl(
-            mediaUrl,
-            richMediaInfo?.albumUrl,
-            richMediaInfo?.playlistUrl,
-        )?.takeIf { isDirectUrl(it) } ?: directTrackUrl
+        // Large-image click link: track/video -> playlist -> album -> null.
+        val defaultLargeUrl = listOfNotNull(
+            songLink?.takeIf { isDirectUrl(it) },
+            mediaUrl?.takeIf { isDirectUrl(it) },
+            richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) },
+            richMediaInfo?.albumUrl?.takeIf { isDirectUrl(it) },
+        ).firstOrNull()
+        val largeImageOverride = currentLargeImageStr.trim().takeIf { it.isNotBlank() }?.toRpcImage()
+        val largeUrlOverride = manualPref(Prefs.MANUAL_RPC_LARGE_URL, "", instanceId)
+            .trim().takeIf { it.isNotBlank() && isDirectUrl(it) }
+        // Override wins; an image-only override clears the link so no stale link is inherited.
+        val finalLargeUrl = largeUrlOverride
+            ?: if (largeImageOverride != null) null else defaultLargeUrl
 
-        if (currentLargeImageStr.isNotBlank()) {
-            finalLargeImage = currentLargeImageStr.toRpcImage()
+        if (largeImageOverride != null) {
+            finalLargeImage = largeImageOverride
         }
         if (currentSmallImageStr.isNotBlank()) {
             finalSmallImage = currentSmallImageStr.toRpcImage()
@@ -1564,15 +1596,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         val effectiveSmallText = if (sanitizedSmallImage != null) finalSmallText else null
         finalLargeImage = sanitizedLargeImage
         finalSmallImage = sanitizedSmallImage
-        // Small-image click is exclusive to the active branch: app icon -> Play Store/GitHub
-        // download; channel icon -> direct channel URL only. Never mix the two.
-        val smallUrl = when {
-            finalSmallImage == null -> null
-            finalSmallImage == richMediaInfo?.appIcon ->
-                MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
-            finalSmallImageChannelUrl != null -> finalSmallImageChannelUrl
-            else -> null
-        }
+        // The click URL was resolved together with the 1-of-3 small-image mode (including
+        // explicit overrides) and carried in finalSmallImageChannelUrl. Do not re-derive it
+        // from the image here — that would reintroduce stale cross-mode links.
+        val smallUrl = if (finalSmallImage == null) null else finalSmallImageChannelUrl
 
         val resolvedLargeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText
         val resolvedSmallText = currentSmallTextStr.takeIf { it.isNotEmpty() } ?: finalSmallText
@@ -1692,7 +1719,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             appPackage = effectivePackageName ?: "",
             appName = richMediaInfo?.appName ?: effectivePackageName ?: "",
             playbackState = richMediaInfo?.playbackState,
-            mediaUrl = mediaUrl,
+            // With an explicit large-click override, clear the default media URL so
+            // KizzyRPC's stream/large-link resolution prefers largeUrl (the override).
+            mediaUrl = if (largeUrlOverride != null) null else mediaUrl,
             parentApplicationId = parentAppId.takeIf { it.isNotBlank() } ?: "",
             flags = flagsStr.toIntOrNull() ?: 0,
             party = if (partyId.isNotBlank() || currentPartyCurrentSize.isNotBlank()) {
