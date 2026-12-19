@@ -93,11 +93,7 @@ class NotificationListener : NotificationListenerService() {
         Log.d(LogTags.NOTIFICATION_LISTENER, "Media RPC is enabled but not running - starting it")
         val intent = Intent(this, MediaRpcService::class.java)
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
-            }
+            startForegroundService(intent)
         } catch (e: Exception) {
             Log.w(LogTags.NOTIFICATION_LISTENER, "Failed to start MediaRpcService from watchdog: ${e.message}")
         }
@@ -181,12 +177,7 @@ class NotificationListener : NotificationListenerService() {
             @Suppress("DEPRECATION")
             extras.getParcelable(Notification.EXTRA_PICTURE)
         }
-        val largeIcon: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            (notification.getLargeIcon()?.loadDrawable(this) as? BitmapDrawable)?.bitmap
-        } else {
-            @Suppress("DEPRECATION")
-            notification.largeIcon
-        }
+        val largeIcon: Bitmap? = (notification.getLargeIcon()?.loadDrawable(this) as? BitmapDrawable)?.bitmap
         val artist = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
 
         // Prefer the high-resolution picture, then the large icon. Only store bitmaps that

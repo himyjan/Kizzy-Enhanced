@@ -86,7 +86,7 @@ class GatewayAuthGate(
             return false
         }
         if (state is GatewaySessionState.NeedsReauth || state is GatewaySessionState.ConfigError) {
-            lastRejectedTokenFingerprint = fingerprint
+            lastRejectedTokenFingerprint = null
         }
         lastSeenTokenFingerprint = fingerprint
         clearResumeCursor()
