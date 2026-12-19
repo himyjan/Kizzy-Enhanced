@@ -31,7 +31,7 @@ jakarta-inject = "2.0.1"
 # Diagnostics & testing
 junit = "4.13.2"
 kotlin = "2.5.0"
-kotlinx-coroutines = "1.11.0"
+kotlinx-coroutines = "1.12.0-rc01"
 kotlinx-serialization-json = "1.13.0"
 ksp = "2.3.16"
 ktor = "3.6.3"
@@ -85,6 +85,7 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" 
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 # Compose (no leaf alias sharing a prefix with a deeper alias)
 compose-bom = { module = "androidx.compose:compose-bom-alpha", version.ref = "compose-bom" }
+compose-foundation-layout = { module = "androidx.compose.foundation:foundation-layout", version.ref = "foundation" }
 compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
 compose-runtime = { module = "androidx.compose.runtime:runtime" }
 compose-runtime-tracing = { module = "androidx.compose.runtime:runtime-tracing" }
@@ -95,7 +96,6 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore-preferences" }
 datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore-tink" }
 foundation = { module = "androidx.compose.foundation:foundation", version.ref = "foundation" }
-compose-foundation-layout = { module = "androidx.compose.foundation:foundation-layout", version.ref = "foundation" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "guava-listenablefuture" }
@@ -107,8 +107,8 @@ hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-view
 hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hilt-androidx" }
 jakarta-inject = { module = "jakarta.inject:jakarta.inject-api", version.ref = "jakarta-inject" }
 junit = { module = "junit:junit", version.ref = "junit" }
-kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 # KotlinX & Ktor
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
