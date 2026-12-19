@@ -132,7 +132,7 @@ fun SettingsDrawer(
                         title = stringResource(id = R.string.drawer_faq),
                         icon = ImageVector.vectorResource(R.drawable.ic_info)
                     ) {
-                        uriHandler.openUri("https://kizzy.vercel.app/#FAQ")
+                        uriHandler.openUri("https://github.com/himyjan/Kizzy-Enhanced/blob/master/FAQ.md")
                     }
                 }
                 item(key = "about") {
