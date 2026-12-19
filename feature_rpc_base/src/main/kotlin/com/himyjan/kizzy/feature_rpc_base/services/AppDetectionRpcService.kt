@@ -500,13 +500,10 @@ class AppDetectionRpcService : Service() {
                 isAiApp -> "Thinking..."
                 else -> null
             }
-            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
-            val resolvedName = processor.process(templateName)
-                ?: "$activityLabel $appLabel"
-            // Description shows the app name only (e.g. "Kizzy Enhanced"); the activity verb
-            // belongs in the title ("Playing Kizzy Enhanced"), not in the description.
-            val defaultDetails = appLabel
-            val resolvedDetails = processor.process(templateDetails) ?: defaultDetails
+            // Both title and description carry the plain app name only. Discord supplies the
+            // activity verb ("Playing") from `type`, so no verb prefix is added here.
+            val resolvedName = processor.process(templateName) ?: appLabel
+            val resolvedDetails = processor.process(templateDetails) ?: appLabel
             val resolvedState = processor.process(templateState) ?: rawStateText
 
             val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
