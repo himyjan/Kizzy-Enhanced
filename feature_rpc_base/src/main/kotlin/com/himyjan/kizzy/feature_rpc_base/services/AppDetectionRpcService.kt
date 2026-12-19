@@ -11,14 +11,16 @@ import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.net.Uri
 import android.os.Process
 import android.util.Log
 import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
 import com.himyjan.kizzy.data.rpc.CommonRpc
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
+import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.TemplateProcessor
-import com.himyjan.kizzy.data.utils.toRpcImage
+import com.himyjan.kizzy.data.utils.toDiscordRpcAsset
 import com.himyjan.kizzy.domain.model.rpc.ActivityButton
 import com.himyjan.kizzy.domain.model.rpc.ActivityParty
 import com.himyjan.kizzy.domain.model.rpc.ActivitySecrets
@@ -514,9 +516,10 @@ class AppDetectionRpcService : Service() {
             if (appChanged || presenceKey != state.lastSentPresenceKey) {
                 // Resolve images: overrides take precedence over auto-detected app icon.
                 val resolvedLargeImage =
-                    largeImageOverride.takeIf { it.isNotBlank() }?.toRpcImage() ?: runningApp.largeImage
+                    largeImageOverride.takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+                        ?: runningApp.largeImage
                 val resolvedSmallImage =
-                    smallImageOverride.takeIf { it.isNotBlank() }?.toRpcImage()
+                    smallImageOverride.takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
                         ?: if (showAppIcon) runningApp.largeImage else null
 
                 val commonRpc = CommonRpc(
@@ -528,8 +531,8 @@ class AppDetectionRpcService : Service() {
                     stateUrl = stateUrl.takeIf { it.isNotBlank() },
                     largeImage = resolvedLargeImage,
                     smallImage = resolvedSmallImage,
-                    largeUrl = largeUrl.takeIf { it.isNotBlank() },
-                    smallUrl = smallUrl.takeIf { it.isNotBlank() },
+                    largeUrl = largeUrl.takeIf { isHttpsUrl(it) },
+                    smallUrl = smallUrl.takeIf { isHttpsUrl(it) },
                     largeText = largeText.takeIf { it.isNotBlank() },
                     smallText = smallText.takeIf { it.isNotBlank() },
                     mediaUrl = streamUrl.takeIf { it.isNotBlank() },
@@ -828,4 +831,11 @@ class AppDetectionRpcService : Service() {
         private const val APP_DETECTION_PRIORITY = 4
         val EXCLUDED_APPS: Set<String> = emptySet()
     }
+
+    /**
+     * Click links (large/small URLs) must be ordinary `https://` URLs — never an
+     * `mp:` asset key. The raw link is kept verbatim; only the scheme is validated here.
+     */
+    private fun isHttpsUrl(url: String?): Boolean =
+        url?.trim()?.let { Uri.parse(it).scheme == "https" } == true
 }

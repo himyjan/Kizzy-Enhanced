@@ -443,6 +443,33 @@ fun String.toRpcImage(): RpcImage? {
 }
 
 /**
+ * Normalizes a manual override asset input into a Discord `mp:` asset key at RPC
+ * payload build time. The raw input (e.g. a readable `https://` link) is kept in the
+ * text field / preferences; only the payload is normalized.
+ *
+ * - `mp:...`                 -> kept as-is
+ * - `https://` / `http://`   -> scheme stripped, `mp:` prefixed
+ * - `attachments/...` / `external/...` -> `mp:` prefixed
+ * - blank or anything else   -> null, so no broken asset key is sent
+ */
+fun String?.toDiscordRpcAsset(): String? {
+    val raw = this?.trim().orEmpty()
+    if (raw.isEmpty()) return null
+
+    return when {
+        raw.startsWith("mp:") -> raw
+        raw.startsWith("https://", ignoreCase = true) ->
+            "mp:" + raw.removePrefix("https://").removePrefix("HTTPS://")
+        raw.startsWith("http://", ignoreCase = true) ->
+            "mp:" + raw.removePrefix("http://").removePrefix("HTTP://")
+        raw.startsWith("attachments/") || raw.startsWith("external/") ->
+            "mp:$raw"
+        raw.startsWith("app-assets/", ignoreCase = true) -> raw
+        else -> null
+    }
+}
+
+/**
  * Extracts the URL/identifier string from an [RpcImage] without resolving or uploading it.
  */
 fun RpcImage.toUrlString(): String? = when (this) {

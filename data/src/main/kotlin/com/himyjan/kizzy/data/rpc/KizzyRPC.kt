@@ -93,6 +93,10 @@ internal fun String.safeDiscordAsset(): String? {
         trimmed.startsWith("mp:external/", ignoreCase = true) ->
             trimmed.takeIf { isValidDiscordExternalAssetKey(it) }
 
+        // Normalized manual-override keys (e.g. `mp:example.com/cover.jpg`) are
+        // already Discord-usable `mp:` references — pass them through.
+        trimmed.startsWith("mp:", ignoreCase = true) -> trimmed
+
         else -> {
             if (trimmed.length >= 4 && trimmed.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
                 "mp:external/$trimmed"

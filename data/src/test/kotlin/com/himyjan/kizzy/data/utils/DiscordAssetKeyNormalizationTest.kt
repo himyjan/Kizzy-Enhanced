@@ -59,6 +59,38 @@ class DiscordAssetKeyNormalizationTest {
     }
 
     @Test
+    fun toDiscordRpcAssetKeepsMpKeysAsIs() {
+        assertEquals("mp:attachments/1/2/cover.jpg", "mp:attachments/1/2/cover.jpg".toDiscordRpcAsset())
+        assertEquals("mp:external/abc/https/x.png", "mp:external/abc/https/x.png".toDiscordRpcAsset())
+        assertEquals("mp:foo/a.png", "mp:foo/a.png".toDiscordRpcAsset())
+    }
+
+    @Test
+    fun toDiscordRpcAssetStripsUrlScheme() {
+        assertEquals("mp:example.com/cover.jpg", "https://example.com/cover.jpg".toDiscordRpcAsset())
+        assertEquals("mp:example.com/cover.jpg", "http://example.com/cover.jpg".toDiscordRpcAsset())
+        // Mixed-case scheme is matched case-insensitively; the host/path is kept verbatim.
+        assertEquals("mp:Example.com/Cover.JPG", "HTTPS://Example.com/Cover.JPG".toDiscordRpcAsset())
+        // removePrefix is case-sensitive, so a mixed-case scheme prefix survives verbatim.
+        assertEquals("mp:hTtPs://Example.com/Cover.JPG", "hTtPs://Example.com/Cover.JPG".toDiscordRpcAsset())
+    }
+
+    @Test
+    fun toDiscordRpcAssetUpgradesBareAttachmentAndExternalPrefixes() {
+        assertEquals("mp:attachments/1/2/cover.jpg", "attachments/1/2/cover.jpg".toDiscordRpcAsset())
+        assertEquals("mp:external/abc", "external/abc".toDiscordRpcAsset())
+    }
+
+    @Test
+    fun toDiscordRpcAssetRejectsBlankAndInvalidInput() {
+        assertNull("".toDiscordRpcAsset())
+        assertNull("   ".toDiscordRpcAsset())
+        assertNull(null.toDiscordRpcAsset())
+        assertNull("not-an-asset".toDiscordRpcAsset())
+        assertNull("ftp://example.com/cover.jpg".toDiscordRpcAsset())
+    }
+
+    @Test
     fun localUploadWorkerIdBecomesMpKey() {
         // Cloudflare /upload returns {"id":"mp:attachments/<guild>/<attachment>/<file>?sig"}.
         // Apps not on Google Play upload their local icon here, so this must stay an
