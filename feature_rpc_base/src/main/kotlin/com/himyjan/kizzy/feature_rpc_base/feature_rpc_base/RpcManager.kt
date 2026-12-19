@@ -151,36 +151,26 @@ class RpcManager @Inject constructor(
             }
         }
 
-        // Seed initial state from currently available prefs without mutating prefs before DataStore primes.
-        // A durable manual-stop guard means the user deliberately turned everything off; seed empty
-        // so no stale ACTIVE_RPC_TYPES / LAST_RUN_CUSTOM_RPC pref can resurrect a ghost presence.
-        val stopSuppressed = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]
-        val initialIds = if (stopSuppressed) {
-            emptySet()
-        } else {
-            Prefs.getActiveRpcInstanceIds()
-                .takeIf { it.isNotEmpty() }
-                ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
-        }
-        seedStateWithoutPersisting(initialIds)
-
-        // Wait for DataStore to prime on cold start before sanitizing or reconciling running services.
+        // Wait for DataStore to prime on cold start before seeding or sanitizing active instances,
+        // so clone instances and saved active instance IDs are fully loaded and available from DataStore.
         scope.launch {
             try {
                 Prefs.awaitInitialized()
-                val primedStopSuppressed = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]
-                val primedIds = if (primedStopSuppressed) {
+                val stopSuppressed = Prefs[Prefs.RPC_MANUAL_STOP_SUPPRESSED, false]
+                val primedIds = if (stopSuppressed) {
                     emptySet()
                 } else {
                     Prefs.getActiveRpcInstanceIds()
                         .takeIf { it.isNotEmpty() }
                         ?: persistedRpcTypes().map(::instanceIdFor).filter { it.isNotEmpty() }.toSet()
                 }
+                seedStateWithoutPersisting(primedIds)
                 val sanitizedIds = sanitizeActiveInstanceIds(primedIds)
                 if (sanitizedIds.isNotEmpty()) {
                     applyActive(sanitizedIds)
                 }
                 refreshFromServices()
+                Log.d(LogTags.RPC_MANAGER, "Reconciled RPC state after Prefs init: restored ${sanitizedIds.size} instance(s)")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
