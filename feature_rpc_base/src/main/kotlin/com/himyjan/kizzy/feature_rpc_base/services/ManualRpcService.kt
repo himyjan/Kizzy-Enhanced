@@ -1561,8 +1561,17 @@ class ManualRpcService : Service(), RpcTargetHost {
         val stateUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) }
             ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
 
-        // Large-image click link: track/video -> playlist -> album -> null.
+        // When the large hover text is an album name, bind the large click link to the
+        // direct album URL so the album name text opens the album. The track/video link
+        // remains on detailsUrl. Playlist text uses the playlist URL.
+        val albumTextUrl = richMediaInfo?.albumUrl?.takeIf { isDirectUrl(it) }
+            ?.takeIf { !richMediaInfo.largeTextIsPlaylist && !richMediaInfo.largeText.isNullOrBlank() }
+        val playlistTextUrl = richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) }
+            ?.takeIf { richMediaInfo.largeTextIsPlaylist }
+        // Large-image click link: album/playlist text link first, then track/video -> playlist -> album.
         val defaultLargeUrl = listOfNotNull(
+            albumTextUrl,
+            playlistTextUrl,
             songLink?.takeIf { isDirectUrl(it) },
             mediaUrl?.takeIf { isDirectUrl(it) },
             richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) },
