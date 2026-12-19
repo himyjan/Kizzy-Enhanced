@@ -495,16 +495,11 @@ class AppDetectionRpcService : Service() {
 
             // Templates: app-detection context uses detectedAppInfo (no media session).
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
-            val rawStateText = when {
-                isGameApp -> "In-game"
-                isAiApp -> "Thinking..."
-                else -> null
-            }
-            // Both title and description carry the plain app name only. Discord supplies the
-            // activity verb ("Playing") from `type`, so no verb prefix is added here.
+            // Per Social SDK field semantics: name = game/app name, state = secondary status,
+            // details = main description. For app detection the app name goes in name + state.
             val resolvedName = processor.process(templateName) ?: appLabel
-            val resolvedDetails = processor.process(templateDetails) ?: appLabel
-            val resolvedState = processor.process(templateState) ?: rawStateText
+            val resolvedDetails = processor.process(templateDetails)
+            val resolvedState = processor.process(templateState) ?: appLabel
 
             val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
                 "$resolvedName • $cloneLabel"
