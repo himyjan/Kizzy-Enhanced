@@ -1,5 +1,7 @@
 package kizzy.gateway
 
+import java.security.MessageDigest
+
 /**
  * Terminal/error state for the Discord Gateway session, surfaced so callers (and the UI) can
  * distinguish "token rejected" from a transient network failure.
@@ -47,8 +49,8 @@ class GatewayAuthGate(
     @Volatile
     private var state: GatewaySessionState = GatewaySessionState.Idle
 
-    private var lastRejectedTokenFingerprint: Int? = null
-    private var lastSeenTokenFingerprint: Int? = null
+    private var lastRejectedTokenFingerprint: String? = null
+    private var lastSeenTokenFingerprint: String? = null
 
     fun currentState(): GatewaySessionState = state
 
@@ -60,7 +62,7 @@ class GatewayAuthGate(
      */
     fun canOpenSocket(rawToken: String?): Boolean {
         val sanitized = sanitizeToken(rawToken) ?: return false
-        val fingerprint = sanitized.hashCode()
+        val fingerprint = fingerprintOf(sanitized)
         if (state is GatewaySessionState.NeedsReauth || state is GatewaySessionState.ConfigError) {
             if (fingerprint == lastRejectedTokenFingerprint) return false
             // A different token means the credential/method changed — clear the stale latch so
@@ -79,7 +81,7 @@ class GatewayAuthGate(
      */
     fun onTokenUpdated(rawToken: String?): Boolean {
         val sanitized = sanitizeToken(rawToken) ?: return false
-        val fingerprint = sanitized.hashCode()
+        val fingerprint = fingerprintOf(sanitized)
         if ((state is GatewaySessionState.NeedsReauth || state is GatewaySessionState.ConfigError) &&
             fingerprint == lastRejectedTokenFingerprint
         ) {
@@ -173,6 +175,11 @@ class GatewayAuthGate(
         fun sanitizeToken(raw: String?): String? {
             val trimmed = raw?.trim()?.trim('"', '\'', '\n', '\r', ' ') ?: return null
             return trimmed.takeIf { it.isNotEmpty() }
+        }
+
+        internal fun fingerprintOf(sanitizedToken: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(sanitizedToken.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
         }
     }
 }

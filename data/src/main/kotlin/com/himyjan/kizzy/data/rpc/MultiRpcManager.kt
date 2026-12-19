@@ -670,11 +670,17 @@ class MultiRpcManager @Inject constructor(
             appIdAssignments[instanceId] = appId
             appId
         }
-        val formattedToken = Prefs.formatIdentifyToken(credential.token)
+        val isGatewayMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] == Prefs.RPC_CONNECTION_METHOD_GATEWAY
+        val sessionRawToken = if (isGatewayMethod) mainToken().ifBlank { credential.token } else credential.token
+        val formattedToken = Prefs.formatIdentifyToken(sessionRawToken)
         val socket = createSocket(credential, instanceId, resolvedAppId).apply {
             onLoginRejected = {
-                logger.w("MultiRpcManager", "4004 LOGIN_REJECTED on $instanceId (credential index=${credential.index}), quarantining")
-                quarantineCredential(credential.index)
+                if (isGatewayMethod && mainToken().isNotBlank()) {
+                    logger.w("MultiRpcManager", "4004 LOGIN_REJECTED on $instanceId (gateway mainToken); skipping credential index=${credential.index} quarantine")
+                } else {
+                    logger.w("MultiRpcManager", "4004 LOGIN_REJECTED on $instanceId (credential index=${credential.index}), quarantining")
+                    quarantineCredential(credential.index)
+                }
             }
         }
         logger.d(
@@ -859,13 +865,13 @@ class MultiRpcManager @Inject constructor(
             Prefs.RPC_CONNECTION_METHOD_GATEWAY
         // Gateway mode must send the user token from its own key first. A stale OAuth2 token in
         // Prefs.TOKEN would otherwise win and be rejected at IDENTIFY (4004).
-        val gatewayFirst = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].takeIf { it.isNotBlank() }
-        return if (isGateway && gatewayFirst != null) {
-            gatewayFirst
+        val gatewayFirst = Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim().takeIf { it.isNotEmpty() }
+        return if (isGateway) {
+            gatewayFirst.orEmpty()
         } else {
-            Prefs[Prefs.TOKEN, ""].takeIf { it.isNotBlank() }
+            Prefs[Prefs.TOKEN, ""].trim().takeIf { it.isNotEmpty() }
                 ?: gatewayFirst
-                ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""]
+                ?: Prefs[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN, ""].trim()
         }
     }
 
@@ -934,8 +940,13 @@ class MultiRpcManager @Inject constructor(
             )
         }
 
-        val token = Prefs.formatIdentifyToken(credential.token)
         val connectionMethod = Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+        val rawToken = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
+            mainToken().ifBlank { credential.token }
+        } else {
+            credential.token
+        }
+        val token = Prefs.formatIdentifyToken(rawToken)
         // Prefs[key] returns a non-nullable String; use ifBlank so blank values fall back.
         val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM].ifBlank { DEFAULT_PLATFORM }
 

@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_profile.ui.user
 
+import kizzy.gateway.DiscordWebSocketImpl
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -168,6 +170,7 @@ fun UserScreen(
                 // WebView Gateway login yields the raw account token (not an OAuth2
                 // token); keep it in its own encrypted key so OAuth2 stays untouched.
                 Prefs[Prefs.GATEWAY_USER_TOKEN] = token
+                DiscordWebSocketImpl.clearAuthLatchForMethodSwitch()
                 Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
                 Prefs[Prefs.RPC_CONNECTION_METHOD] = Prefs.RPC_CONNECTION_METHOD_GATEWAY
                 dropStaleSessions(forceRemoteReset = true)
@@ -650,6 +653,7 @@ private fun TokenLoginSection(
                     val user = fetchDiscordUser(value)
                     if (user == null) {
                         Prefs.remove(Prefs.GATEWAY_USER_TOKEN)
+                        DiscordWebSocketImpl.clearAuthLatchForMethodSwitch()
                         error = "Invalid token or network error"
                     } else {
                         val bio = fetchDiscordUserProfile(value)

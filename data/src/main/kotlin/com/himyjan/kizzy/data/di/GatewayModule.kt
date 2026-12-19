@@ -137,9 +137,11 @@ object GatewayModule {
         // In gateway mode the user token lives in its own key. Prefer it so a stale OAuth2
         // bot token left in Prefs.TOKEN is never sent to IDENTIFY (Discord rejects it with
         // 4004). Non-gateway modes keep the legacy precedence.
-        val rawToken = (if (isGateway) Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim() else "")
-            .ifEmpty { Prefs[Prefs.TOKEN, ""].trim() }
-            .ifEmpty { Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim() }
+        val rawToken = if (isGateway) {
+            Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim()
+        } else {
+            Prefs[Prefs.TOKEN, ""].trim().ifEmpty { Prefs[Prefs.GATEWAY_USER_TOKEN, ""].trim() }
+        }
         return if (rawToken.isNotEmpty()) {
             Prefs.formatIdentifyToken(rawToken)
         } else {

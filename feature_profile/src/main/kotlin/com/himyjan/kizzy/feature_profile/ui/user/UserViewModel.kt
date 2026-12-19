@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.feature_profile.ui.user
 
+import kizzy.gateway.DiscordWebSocketImpl
+
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -121,8 +123,8 @@ class UserViewModel @Inject constructor(
             Prefs.awaitInitialized()
             Prefs.prefsState
                 .map { prefMap ->
-                    val token = (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
-                        (prefMap[Prefs.GATEWAY_USER_TOKEN] as? String).orEmpty().ifBlank {
+                    val token = (prefMap[Prefs.GATEWAY_USER_TOKEN] as? String).orEmpty().ifBlank {
+                        (prefMap[Prefs.TOKEN] as? String).orEmpty().ifBlank {
                             (prefMap[Prefs.DISCORD_OAUTH2_ACCESS_TOKEN] as? String).orEmpty()
                         }
                     }
@@ -333,6 +335,7 @@ class UserViewModel @Inject constructor(
             // removed on logout together with the per-slot tokens/session flags.
             Prefs.remove(Prefs.TOKEN)
             Prefs.remove(Prefs.GATEWAY_USER_TOKEN)
+            DiscordWebSocketImpl.clearAuthLatchForMethodSwitch()
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_2)
             Prefs.remove(Prefs.DISCORD_OAUTH2_ACCESS_TOKEN_3)
