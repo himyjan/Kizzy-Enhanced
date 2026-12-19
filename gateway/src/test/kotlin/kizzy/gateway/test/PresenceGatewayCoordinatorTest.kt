@@ -49,6 +49,7 @@ private class TestContext {
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PresenceGatewayCoordinatorTest {
 
+    @Suppress("DEPRECATION")
     private fun TestScope.coordinator(
         ctx: TestContext,
         coalesceDelayMs: Long = 50,
