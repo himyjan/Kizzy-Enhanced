@@ -210,14 +210,18 @@ class AppsScreenViewModel @Inject constructor(
     }
 
     /** Writes a preference off the main thread and applies a matching state update. */
+    private fun overrideKey(key: String, instanceId: String? = null): String =
+        Prefs.scopedKey(key, instanceId)
+
     private inline fun updateOverride(
         key: String,
         value: Any,
+        instanceId: String? = null,
         crossinline transform: AppsState.() -> AppsState,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Prefs set operator takes (key, value) — no default-value parameter.
-            Prefs[key] = value
+            // Scoped via Prefs.scopedKey so built-in app_detection_rpc stays plain and clones persist.
+            Prefs[overrideKey(key, instanceId)] = value
             _state.update { it.transform() }
         }
     }

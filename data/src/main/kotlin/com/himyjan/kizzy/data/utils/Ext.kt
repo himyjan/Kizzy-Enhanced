@@ -457,21 +457,31 @@ fun String.toRpcImage(): RpcImage? {
  * - `attachments/...` / `external/...` -> `mp:` prefixed
  * - blank or anything else   -> null, so no broken asset key is sent
  */
-fun String?.toDiscordRpcAsset(): String? {
+private const val WSRV_IMAGE_PROXY = "https://wsrv.nl"
+
+fun String.toWsrvPngUrl(size: Int = 512): String {
+    val encoded = java.net.URLEncoder.encode(trim(), Charsets.UTF_8.name())
+    return "$WSRV_IMAGE_PROXY/?url=$encoded&w=$size&h=$size&output=png"
+}
+
+fun String?.toDiscordRpcAsset(svgSize: Int = 512): String? {
     val raw = this?.trim().orEmpty()
     if (raw.isEmpty()) return null
+
+    if (raw.startsWith("mp:", ignoreCase = true)) {
+        return "mp:" + raw.substringAfter(":")
+    }
 
     val isSvg = (raw.startsWith("https://", ignoreCase = true) || raw.startsWith("http://", ignoreCase = true)) &&
         raw.substringBefore("?").substringBefore("#").endsWith(".svg", ignoreCase = true)
 
     val effectiveRaw = if (isSvg && !raw.contains("wsrv.nl", ignoreCase = true) && !raw.contains("weserv.nl", ignoreCase = true)) {
-        "https://wsrv.nl/?url=$raw&w=512&h=512&output=png"
+        raw.toWsrvPngUrl(size = svgSize)
     } else {
         raw
     }
 
     return when {
-        effectiveRaw.startsWith("mp:") -> effectiveRaw
         effectiveRaw.startsWith("https://", ignoreCase = true) ->
             "mp:" + effectiveRaw.removePrefix("https://").removePrefix("HTTPS://")
         effectiveRaw.startsWith("http://", ignoreCase = true) ->
