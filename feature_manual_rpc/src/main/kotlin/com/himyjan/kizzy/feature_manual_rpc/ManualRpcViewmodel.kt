@@ -798,7 +798,10 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 // Preset writes ONLY this instance's scoped keys.
                 applyOverridesFromConfig(
                     RpcConfig(
+                        // Game name must appear in both the title and the main description.
+                        // Previously only name was filled, leaving Details empty in Discord.
                         name = event.game.game_title,
+                        details = event.game.game_title,
                         largeImage = event.game.large_image.orEmpty(),
                         smallImage = event.game.small_image,
                         platform = event.game.platform,

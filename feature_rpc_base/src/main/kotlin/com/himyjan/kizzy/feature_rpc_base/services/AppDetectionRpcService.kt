@@ -495,22 +495,18 @@ class AppDetectionRpcService : Service() {
 
             // Templates: app-detection context uses detectedAppInfo (no media session).
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
-            val rawDetails = when {
-                isGameApp -> "Playing game"
-                isAiApp -> "Chatting with AI"
-                else -> null
-            }
             val rawStateText = when {
                 isGameApp -> "In-game"
                 isAiApp -> "Thinking..."
                 else -> null
             }
+            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
             val resolvedName = processor.process(templateName)
-                // Plain app name — Discord prepends the activity verb ("Playing") itself, so
-                // prefixing here produced "Playing Kizzy Enhanced" on the wire and a duplicated
-                // verb in the Activity tab.
-                ?: appLabel
-            val resolvedDetails = processor.process(templateDetails) ?: rawDetails
+                ?: "$activityLabel $appLabel"
+            // Description shows the app name only (e.g. "Kizzy Enhanced"); the activity verb
+            // belongs in the title ("Playing Kizzy Enhanced"), not in the description.
+            val defaultDetails = appLabel
+            val resolvedDetails = processor.process(templateDetails) ?: defaultDetails
             val resolvedState = processor.process(templateState) ?: rawStateText
 
             val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
