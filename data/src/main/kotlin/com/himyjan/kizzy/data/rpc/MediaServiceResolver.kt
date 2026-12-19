@@ -655,6 +655,23 @@ object MediaServiceResolver {
         if (packageName.isNullOrBlank()) return null
         val pkg = packageName.lowercase()
 
+        // App-icon click order: Play Store listing first, then GitHub direct download.
+        // Only apps with a known store listing take this branch — FOSS apps keep the
+        // GitHub/official-download path below (they have no Play Store page).
+        val storePackage = when {
+            "youtube.music" in pkg -> "com.google.android.apps.youtube.music"
+            "youtube" in pkg -> "com.google.android.youtube"
+            "spotify" in pkg -> "com.spotify.music"
+            "apple.android.music" in pkg -> "com.apple.android.music"
+            "deezer" in pkg -> "deezer.android.app"
+            "soundcloud" in pkg -> "com.soundcloud.android"
+            "tidal" in pkg -> "com.aspiro.tidal"
+            "amazon" in pkg -> "com.amazon.mp3"
+            "netease" in pkg || "cloudmusic" in pkg -> "com.netease.cloudmusic"
+            else -> null
+        }
+        if (storePackage != null) return "https://play.google.com/store/apps/details?id=$storePackage"
+
         val gitHubRelease = when {
             "morphe" in pkg -> "https://github.com/MorpheApp/morphe-patches"
             "anddea" in pkg -> "https://github.com/anddea/revanced-patches"
@@ -711,19 +728,8 @@ object MediaServiceResolver {
             return "https://github.com/ymusic-io/YMusicV4"
         }
 
-        val storePackage = when {
-            "youtube.music" in pkg -> "com.google.android.apps.youtube.music"
-            "youtube" in pkg -> "com.google.android.youtube"
-            "spotify" in pkg -> "com.spotify.music"
-            "apple.android.music" in pkg -> "com.apple.android.music"
-            "deezer" in pkg -> "deezer.android.app"
-            "soundcloud" in pkg -> "com.soundcloud.android"
-            "tidal" in pkg -> "com.aspiro.tidal"
-            "amazon" in pkg -> "com.amazon.mp3"
-            "netease" in pkg || "cloudmusic" in pkg -> "com.netease.cloudmusic"
-            else -> packageName
-        }
-        return "https://play.google.com/store/apps/details?id=$storePackage"
+        // Last resort: generic Play Store listing for the package.
+        return "https://play.google.com/store/apps/details?id=$packageName"
     }
 
     /**

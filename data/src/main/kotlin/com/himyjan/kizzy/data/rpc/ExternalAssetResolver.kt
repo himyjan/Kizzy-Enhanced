@@ -1,6 +1,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import com.himyjan.kizzy.data.utils.normalizeDiscordExternalAssetKey
+import com.himyjan.kizzy.data.utils.toDiscordAssetKey
 import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
@@ -391,7 +392,12 @@ class ExternalAssetResolver(
                 }
             }.getOrNull()?.trim()
 
-            val normalizedKey = normalizeDiscordExternalAssetKey(parsedPath)
+            // Use the fully validated normalizer: normalizeDiscordExternalAssetKey accepts any
+            // mp:attachments/... key verbatim, so a placeholder like
+            // "mp:attachments/<id>/<id>/test.png" was cached as "resolved" and every later
+            // request for that URL returned it, leaving large images blank. toDiscordAssetKey
+            // rejects placeholder/invalid attachment keys before they enter the cache.
+            val normalizedKey = toDiscordAssetKey(parsedPath)
             if (normalizedKey == null) {
                 logger.w(
                     "ExternalAssetResolver",

@@ -1182,9 +1182,9 @@ class ManualRpcService : Service(), RpcTargetHost {
                     ?: pState.lastResolvedSmallImage
                 if (channelAvatar != null) {
                     pState.lastResolvedSmallImage = channelAvatar
+                    // Channel-icon mode resolves strictly to the direct channel URL. Do not mix
+                    // in artist/avatar URLs — those belong to other small-image branches.
                     finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
-                        ?: richMediaInfo.artistUrl?.takeIf { isDirectUrl(it) }
-                        ?: pState.lastResolvedSmallImage?.toUrlString()?.takeIf { isDirectUrl(it) }
                 }
                 channelAvatar
             }
@@ -1531,7 +1531,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
         val detailsUrl = songLink?.takeIf { isDirectUrl(it) }
 
-        val stateUrl = richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
+        // State text links to the direct channel URL — the same target as the channel icon.
+        // Artist URL is only a fallback when no channel URL exists.
+        val stateUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) }
+            ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
 
         val directTrackUrl = detailsUrl ?: mediaUrl?.takeIf { isDirectUrl(it) }
         val finalLargeUrl = YouTubeResolver.largeImageUrl(
@@ -1561,10 +1564,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         val effectiveSmallText = if (sanitizedSmallImage != null) finalSmallText else null
         finalLargeImage = sanitizedLargeImage
         finalSmallImage = sanitizedSmallImage
+        // Small-image click is exclusive to the active branch: app icon -> Play Store/GitHub
+        // download; channel icon -> direct channel URL only. Never mix the two.
         val smallUrl = when {
             finalSmallImage == null -> null
-            finalSmallImage == richMediaInfo?.appIcon -> MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
-            else -> finalSmallImageChannelUrl ?: richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) } ?: stateUrl ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
+            finalSmallImage == richMediaInfo?.appIcon ->
+                MediaServiceResolver.appDownloadUrl(effectivePackageName)?.takeIf { isDirectUrl(it) }
+            finalSmallImageChannelUrl != null -> finalSmallImageChannelUrl
+            else -> null
         }
 
         val resolvedLargeText = currentLargeTextStr.takeIf { it.isNotEmpty() } ?: finalLargeText
@@ -1945,7 +1952,13 @@ class ManualRpcService : Service(), RpcTargetHost {
 
     private fun isDirectUrl(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
-        val lower = url.lowercase()
+        val trimmed = url.trim()
+        // Only HTTP(S) links are valid click targets; drop malformed/non-web values before
+        // they reach the presence payload.
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) return false
+        val lower = trimmed.lowercase()
         return !(
             lower.contains("/results?") ||
                 lower.contains("/search?") ||

@@ -67,7 +67,7 @@ class GetCurrentlyRunningApp @Inject constructor(
             ?: scanResult.latestPackage
             ?: queryFallbackUsageStats(manager, now)
 
-        if (packageName.isNullOrBlank() || packageName == context.packageName || packageName in EXCLUDED_PACKAGES) {
+        if (packageName.isNullOrBlank() || packageName in EXCLUDED_PACKAGES) {
             if (lastLoggedEmptyPackage != packageName) {
                 lastLoggedEmptyPackage = packageName
                 Log.d(
@@ -135,9 +135,9 @@ class GetCurrentlyRunningApp @Inject constructor(
         private const val STATS_LOOKBACK_MS = 24 * 60 * 60_000L
 
         val EXCLUDED_PACKAGES = setOf(
-            "com.himyjan.kizzy",
-            "com.himyjan.kizzy.enhanced",
-            "com.himyjan.kizzy.github",
+            // Kizzy itself is intentionally NOT excluded: the known-good 972bd49 build showed
+            // "Playing Kizzy Enhanced" while Kizzy was foreground. Excluding self made the
+            // detector fall through to the launcher and clear the App Detection presence.
             "com.discord",
         )
 

@@ -402,9 +402,13 @@ class AppDetectionRpcService : Service() {
         }
 
         val nowMs = System.currentTimeMillis()
+        // Kizzy itself is a valid detected app (the known-good build showed "Playing Kizzy
+        // Enhanced" while Kizzy was foreground), so allow the self package without requiring
+        // it to be classified as a game/AI app or explicitly enabled.
         val shouldShowPresence = runningApp.packageName.isNotBlank() &&
-            runningApp.packageName !in EXCLUDED_APPS &&
-            (isGameApp || isAiApp || runningApp.packageName in enabledApps)
+            (runningApp.packageName == packageName ||
+                (runningApp.packageName !in EXCLUDED_APPS &&
+                    (isGameApp || isAiApp || runningApp.packageName in enabledApps)))
 
         for ((instanceId, rpc) in sessionsSnapshot) {
             val state = stateFor(instanceId)
@@ -468,6 +472,10 @@ class AppDetectionRpcService : Service() {
             val streamUrl = appPref(Prefs.APP_DETECTION_STREAM_URL, "")
             val tsStartStr = appPref(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_START, "")
             val tsEndStr = appPref(Prefs.APP_DETECTION_TIMESTAMP_CUSTOM_END, "")
+            // Custom timestamps are millisecond offsets (start = elapsed ago, end = until end).
+            // These were read but never applied, so the timestamp override did nothing.
+            val customStartOffset = tsStartStr.toLongOrNull()?.milliseconds?.coerceAtLeast(Duration.ZERO)
+            val customEndOffset = tsEndStr.toLongOrNull()?.milliseconds?.coerceAtLeast(Duration.ZERO)
             val partyId = appPref(Prefs.APP_DETECTION_PARTY_ID, "")
             val partyCurrentSizeStr = appPref(Prefs.APP_DETECTION_PARTY_CURRENT_SIZE, "")
             val partyMaxSizeStr = appPref(Prefs.APP_DETECTION_PARTY_MAX_SIZE, "")
@@ -484,7 +492,6 @@ class AppDetectionRpcService : Service() {
                     fallback = ActivityTypeResolver.PLAYING,
                     useAutomaticDetection = Prefs[Prefs.scopedKey(Prefs.AUTO_ACTIVITY_TYPE, instanceId), true],
                 )
-            val activityLabel = ActivityTypeResolver.activityTypeLabel(activityType)
 
             // Templates: app-detection context uses detectedAppInfo (no media session).
             val processor = TemplateProcessor(detectedAppInfo = CommonRpc(name = appLabel, type = activityType))
@@ -499,7 +506,10 @@ class AppDetectionRpcService : Service() {
                 else -> null
             }
             val resolvedName = processor.process(templateName)
-                ?: "$activityLabel $appLabel"
+                // Plain app name — Discord prepends the activity verb ("Playing") itself, so
+                // prefixing here produced "Playing Kizzy Enhanced" on the wire and a duplicated
+                // verb in the Activity tab.
+                ?: appLabel
             val resolvedDetails = processor.process(templateDetails) ?: rawDetails
             val resolvedState = processor.process(templateState) ?: rawStateText
 
@@ -536,8 +546,8 @@ class AppDetectionRpcService : Service() {
                     smallText = smallText.takeIf { it.isNotBlank() },
                     mediaUrl = streamUrl.takeIf { it.isNotBlank() },
                     platform = platformOverride.takeIf { it.isNotBlank() },
-                    startOffset = elapsedOffset,
-                    endOffset = null,
+                    startOffset = customStartOffset ?: elapsedOffset,
+                    endOffset = customEndOffset,
                     statusDisplayType = null,
                     status = overrideStatus.takeIf { it.isNotBlank() },
                     applicationId = customAppId.takeIf { useCustomAppId && it.isNotBlank() } ?: "",
@@ -604,10 +614,13 @@ class AppDetectionRpcService : Service() {
                 if (rpc.isRpcRunning()) {
                     if (nowMs - state.lastElapsedRefreshMs >= ELAPSED_REFRESH_INTERVAL.inWholeMilliseconds) {
                         state.lastPublishedAppRpc?.let { cached ->
-                            val freshElapsedMs = (nowMs - startMs).coerceAtLeast(0L)
+                            // A custom start offset must survive refresh ticks instead of being
+                            // replaced by the live elapsed time from app detection.
+                            val freshElapsedMs = customStartOffset?.inWholeMilliseconds
+                                ?: (nowMs - startMs).coerceAtLeast(0L)
                             val sent = rpc.updateRPC(
                                 commonRpc = cached.copy(startOffset = freshElapsedMs.milliseconds),
-                                enableTimestamps = true,
+                                enableTimestamps = enableTimestamps,
                                 forceRefresh = false,
                                 priority = APP_DETECTION_PRIORITY,
                                 rememberLastPresence = false,
