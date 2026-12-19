@@ -14,8 +14,10 @@ package com.himyjan.kizzy.data.rpc
 import android.content.Context
 import android.content.Intent
 import com.himyjan.kizzy.data.BuildConfig
+import com.himyjan.kizzy.discord_ipc.LocalDiscordRpcClient
 import com.himyjan.kizzy.discord_ipc.LocalDiscordWebSocket
 import com.himyjan.kizzy.discord_ipc.LocalRpcLog
+import com.himyjan.kizzy.discord_ipc.RpcConnectionState
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.OAuthAppCredential
@@ -43,6 +45,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,6 +77,33 @@ class MultiRpcManager @Inject constructor(
                 LocalRpcLog.Level.INFO -> logger.i(tag, message)
                 LocalRpcLog.Level.WARN -> logger.w(tag, message)
                 LocalRpcLog.Level.ERROR -> logger.e(tag, message)
+            }
+        }
+        // Discord's local RPC service can keep activities from a previous app session
+        // (e.g. after an uninstall/reinstall) even though no client is connected. Clear
+        // every app-pool slot once at startup so the Activity tab reflects only the
+        // instances that are actually open now. New sessions set their presence after this.
+        clearStaleLocalActivities()
+    }
+
+    private fun clearStaleLocalActivities() {
+        if (!isLocalMode()) return
+        launch {
+            val pool = runCatching { appIdPool() }.getOrDefault(emptyList())
+            for (appId in pool) {
+                val numeric = appId.toLongOrNull() ?: continue
+                val client = LocalDiscordRpcClient(context, "StaleClear")
+                try {
+                    client.connect(numeric)
+                    val ready = withTimeoutOrNull(2_000L) {
+                        client.state.first { it == RpcConnectionState.READY }
+                    }
+                    if (ready != null) client.setActivity(null)
+                } catch (_: Exception) {
+                    // Best-effort clear; ignore bind/connect failures.
+                } finally {
+                    client.close()
+                }
             }
         }
     }
