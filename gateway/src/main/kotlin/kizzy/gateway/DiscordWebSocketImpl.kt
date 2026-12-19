@@ -142,8 +142,8 @@ open class DiscordWebSocketImpl(
                 override fun closeSocket(code: Int, reason: String) = Unit
                 override fun scheduleReconnect(delayMs: Long, allowResume: Boolean) = Unit
             },
-            clearResumeCursor = { Unit },
-            onStateChanged = { Unit },
+            clearResumeCursor = {},
+            onStateChanged = {},
         )
 
         /** Sanitizes a token for the terminal-rejection check. */
