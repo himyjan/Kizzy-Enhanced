@@ -683,22 +683,26 @@ open class DiscordWebSocketImpl(
             token.count { it == '.' } >= 2 -> "raw-account"
             else -> "raw-other"
         }
-        logger.i(logTag, "Sending $IDENTIFY (tokenPresent=${token.isNotBlank()} " +
-            "tokenLength=${token.length} tokenShape=$tokenShape)")
+        // Strip accidental Bearer/Bot prefixes, quotes, and whitespace right before IDENTIFY.
+        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
+        logger.i(logTag, "Sending $IDENTIFY (tokenPresent=${cleanToken.isNotBlank()} " +
+            "tokenLength=${cleanToken.length} tokenShape=$tokenShape)")
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(identifyProfile.toIdentifyProperties())
+            d = cleanToken.toIdentifyPayload(identifyProfile.toIdentifyProperties())
         )
     }
 
     private suspend fun sendResume() {
+        // Keep RESUME token hygiene aligned with IDENTIFY so 4004 cannot recur on resume.
+        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
         logger.i(logTag, "Sending $RESUME")
         send(
             op = RESUME,
             d = Resume(
                 seq = sequence,
                 sessionId = sessionId,
-                token = token
+                token = cleanToken
             )
         )
     }
