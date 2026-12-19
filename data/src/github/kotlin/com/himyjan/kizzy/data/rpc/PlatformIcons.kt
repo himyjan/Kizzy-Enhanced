@@ -66,7 +66,7 @@ object PlatformIcons {
     const val EDEN_LINK = "$WSRV/?url=$GH_RAW/eden.svg&w=512&h=512&output=png"
     const val SAMSUNG_LINK = "$WSRV/?url=$GH_RAW/samsung.svg&w=512&h=512&output=png"
     const val IOS_LINK = "$WSRV/?url=$GH_RAW/ios.svg&w=512&h=512&output=png"
-    const val ANDROID_LINK = "$WSRV/?url=$GH_RAW/android.svg&w=512&h=512&output=png"
+    const val ANDROID_LINK = "$WSRV/?url=https://www.gstatic.com/devrel-devsite/prod/v44f2b410b630921124fa07b0778c464f7712d8f06e1bd27c873fa41e09eb5079/android/images/favicon.svg&w=512&h=512&output=png"
 
     const val NINTENDO = "Nintendo Switch"
     const val NINTENDO_SWITCH_2 = "Nintendo Switch 2"
