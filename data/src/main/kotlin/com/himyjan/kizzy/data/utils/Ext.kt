@@ -356,6 +356,11 @@ fun String.toMaxResolutionUrl(): String {
         if (!direct.isNullOrBlank()) return direct.toMaxResolutionUrl()
     }
 
+    val isSvg = decoded.substringBefore("?").substringBefore("#").endsWith(".svg", ignoreCase = true)
+    if (isSvg) {
+        return "https://wsrv.nl/?url=$decoded&w=512&h=512&output=png"
+    }
+
     // Preserve signed query tokens (ex, is, hm) on Discord CDN attachments;
     // strip resize queries elsewhere.
     val cleanedUrl = if (host.endsWith("discordapp.com") || host.endsWith("discordapp.net")) {
@@ -456,15 +461,24 @@ fun String?.toDiscordRpcAsset(): String? {
     val raw = this?.trim().orEmpty()
     if (raw.isEmpty()) return null
 
+    val isSvg = (raw.startsWith("https://", ignoreCase = true) || raw.startsWith("http://", ignoreCase = true)) &&
+        raw.substringBefore("?").substringBefore("#").endsWith(".svg", ignoreCase = true)
+
+    val effectiveRaw = if (isSvg && !raw.contains("wsrv.nl", ignoreCase = true) && !raw.contains("weserv.nl", ignoreCase = true)) {
+        "https://wsrv.nl/?url=$raw&w=512&h=512&output=png"
+    } else {
+        raw
+    }
+
     return when {
-        raw.startsWith("mp:") -> raw
-        raw.startsWith("https://", ignoreCase = true) ->
-            "mp:" + raw.removePrefix("https://").removePrefix("HTTPS://")
-        raw.startsWith("http://", ignoreCase = true) ->
-            "mp:" + raw.removePrefix("http://").removePrefix("HTTP://")
-        raw.startsWith("attachments/") || raw.startsWith("external/") ->
-            "mp:$raw"
-        raw.startsWith("app-assets/", ignoreCase = true) -> raw
+        effectiveRaw.startsWith("mp:") -> effectiveRaw
+        effectiveRaw.startsWith("https://", ignoreCase = true) ->
+            "mp:" + effectiveRaw.removePrefix("https://").removePrefix("HTTPS://")
+        effectiveRaw.startsWith("http://", ignoreCase = true) ->
+            "mp:" + effectiveRaw.removePrefix("http://").removePrefix("HTTP://")
+        effectiveRaw.startsWith("attachments/") || effectiveRaw.startsWith("external/") ->
+            "mp:$effectiveRaw"
+        effectiveRaw.startsWith("app-assets/", ignoreCase = true) -> effectiveRaw
         else -> null
     }
 }

@@ -21,6 +21,7 @@ import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.rpc.TemplateProcessor
 import com.himyjan.kizzy.data.utils.toDiscordRpcAsset
+import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.domain.model.rpc.ActivityButton
 import com.himyjan.kizzy.domain.model.rpc.ActivityParty
 import com.himyjan.kizzy.domain.model.rpc.ActivitySecrets
@@ -511,15 +512,15 @@ class AppDetectionRpcService : Service() {
             val presenceName = multiRpc.uniqueActivityName(baseName, instanceId)
             val startMs = state.detectedAppStartMs ?: nowMs
             val elapsedOffset: Duration = (nowMs - startMs).coerceAtLeast(0L).milliseconds
-            val presenceKey = "$instanceId|${runningApp.packageName}|$presenceName|$resolvedDetails|$resolvedState"
+            val presenceKey = "$instanceId|${runningApp.packageName}|$presenceName|$resolvedDetails|$resolvedState|${largeImageOverride.toDiscordRpcAsset()}|${smallImageOverride.toDiscordRpcAsset()}"
 
             if (appChanged || presenceKey != state.lastSentPresenceKey) {
                 // Resolve images: overrides take precedence over auto-detected app icon.
                 val resolvedLargeImage =
-                    largeImageOverride.takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+                    largeImageOverride.takeIf { it.isNotBlank() }?.toRpcImage()
                         ?: runningApp.largeImage
                 val resolvedSmallImage =
-                    smallImageOverride.takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+                    smallImageOverride.takeIf { it.isNotBlank() }?.toRpcImage()
                         ?: if (showAppIcon) runningApp.largeImage else null
 
                 val commonRpc = CommonRpc(

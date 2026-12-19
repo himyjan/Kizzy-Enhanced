@@ -15,6 +15,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import android.os.Process
+import android.util.Log
 import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.himyjan.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.himyjan.kizzy.data.get_current_data.media.MetadataResolver
@@ -22,6 +23,7 @@ import com.himyjan.kizzy.data.get_current_data.media.RichMediaMetadata
 import com.himyjan.kizzy.data.rpc.*
 import com.himyjan.kizzy.data.rpc.DynamicActivityDetectionEngine
 import com.himyjan.kizzy.data.utils.toDiscordRpcAsset
+import com.himyjan.kizzy.data.utils.toRpcImage
 import com.himyjan.kizzy.data.utils.toUrlString
 import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.interfaces.Logger
@@ -1109,8 +1111,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         val isPaused =
             richMediaInfo.playbackState != PlaybackState.STATE_PLAYING && richMediaInfo.playbackState != PlaybackState.STATE_BUFFERING && richMediaInfo.playbackState != PlaybackState.STATE_CONNECTING
 
-        val showSongAsTitle = manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false)
-        val titleSource = manualPref(Prefs.MANUAL_RPC_TITLE_SOURCE, "title")
+        val showSongAsTitle = manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false, instanceId)
+        val titleSource = manualPref(Prefs.MANUAL_RPC_TITLE_SOURCE, "title", instanceId)
         val mediaPkg = richMediaInfo.packageName.orEmpty()
         val rawTitle = richMediaInfo.title?.takeIf { it.isNotBlank() }
         val artistVal = richMediaInfo.artist?.takeIf { it.isNotBlank() }
@@ -1174,7 +1176,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         // Explicit overrides win first, and the click URL is decoupled from the image:
         // an image override without a URL override must not inherit a stale link.
         val smallImageOverride = manualPref(Prefs.MANUAL_RPC_SMALL_IMAGE, "", instanceId)
-            .trim().takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+            .trim().takeIf { it.isNotBlank() }?.toRpcImage()
         val smallUrlOverride = manualPref(Prefs.MANUAL_RPC_SMALL_URL, "", instanceId)
             .trim().takeIf { it.isNotBlank() && isHttpsUrl(it) }
 
@@ -1185,6 +1187,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             showChannelIcon -> "channel"
             else -> "none"
         }
+        Log.d("ManualRpcService", "instanceId=$instanceId activeSmallMode=$activeSmallMode smallImageOverride=$smallImageOverride showChannelIcon=$showChannelIcon")
         // Key the cached resolved small image by track + active mode + overrides so a
         // skipped RpcPacer tick cannot reuse a bitmap from a different mode.
         val smallTrackKey = "${richMediaInfo.packageName}|${richMediaInfo.title.orEmpty()}|" +
@@ -1501,8 +1504,8 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalName = resolveTemplateValue(processor.process(currentTemplateName), instanceLabel)
             finalDetails = resolveTemplateValue(processor.process(currentTemplateDetails), null)
             finalState = resolveTemplateValue(processor.process(currentTemplateState), null)
-            finalLargeImage = currentLargeImageStr.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
-            finalSmallImage = currentSmallImageStr.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+            finalLargeImage = currentLargeImageStr.toRpcImage()
+            finalSmallImage = currentSmallImageStr.toRpcImage()
             finalLargeText = currentLargeTextStr.takeIf { it.isNotBlank() }
             finalSmallText = currentSmallTextStr.takeIf { it.isNotBlank() }
             val timestampsEnabled = manualPref(Prefs.MANUAL_RPC_ENABLE_TIMESTAMPS, true, instanceId)
@@ -1578,7 +1581,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) },
             richMediaInfo?.albumUrl?.takeIf { isDirectUrl(it) },
         ).firstOrNull()
-        val largeImageOverride = currentLargeImageStr.trim().takeIf { it.isNotBlank() }?.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+        val largeImageOverride = currentLargeImageStr.trim().takeIf { it.isNotBlank() }?.toRpcImage()
         val largeUrlOverride = manualPref(Prefs.MANUAL_RPC_LARGE_URL, "", instanceId)
             .trim().takeIf { it.isNotBlank() && isHttpsUrl(it) }
         // Override wins; an image-only override clears the link so no stale link is inherited.
@@ -1589,7 +1592,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             finalLargeImage = largeImageOverride
         }
         if (currentSmallImageStr.isNotBlank()) {
-            finalSmallImage = currentSmallImageStr.toDiscordRpcAsset()?.let { RpcImage.DiscordImage(it) }
+            finalSmallImage = currentSmallImageStr.toRpcImage()
         }
         val useButtons = manualPref(Prefs.MANUAL_RPC_USE_BUTTONS, false, instanceId)
         val button1Text = manualPref(Prefs.MANUAL_RPC_BUTTON1_TEXT, "", instanceId)
