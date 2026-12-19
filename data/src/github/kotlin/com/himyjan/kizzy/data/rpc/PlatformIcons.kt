@@ -34,14 +34,6 @@ object PlatformIcons {
      */
     private const val WSRV = "https://wsrv.nl"
 
-    /**
-     * Raw GitHub content host for platform icon SVGs.
-     *
-     * Format: https://raw.githubusercontent.com/<user>/<repo>/<branch>/<file>.svg
-     *
-     * Repository: himyjan/Kizzy-Enhanced, branch: master.
-     */
-    private const val GH_RAW = "https://raw.githubusercontent.com/himyjan/Kizzy-Enhanced/master"
 
     /**
      * Platform icon links proxied through wsrv.nl → 512×512 PNG.
@@ -54,18 +46,15 @@ object PlatformIcons {
      *
      * Matching SVG files must exist in the public GitHub repo at the exact filenames below.
      */
-    const val NINTENDO_LINK = "$WSRV/?url=$GH_RAW/nintendo.svg&w=512&h=512&output=png"
-    const val NINTENDO_SWITCH_LINK = "$WSRV/?url=$GH_RAW/nintendo.svg&w=512&h=512&output=png"
-    const val NINTENDO_SWITCH_2_LINK = "$WSRV/?url=$GH_RAW/nintendo-switch-2.svg&w=512&h=512&output=png"
-    const val WII_U_LINK = "$WSRV/?url=$GH_RAW/wii-u.svg&w=512&h=512&output=png"
-    const val N3DS_LINK = "$WSRV/?url=$GH_RAW/n3ds.svg&w=512&h=512&output=png"
-    const val XBOX_LINK = "$WSRV/?url=$GH_RAW/xbox.svg&w=512&h=512&output=png"
-    const val PS5_LINK = "$WSRV/?url=$GH_RAW/ps5.svg&w=512&h=512&output=png"
-    const val PS4_LINK = "$WSRV/?url=$GH_RAW/ps4.svg&w=512&h=512&output=png"
-    const val DROIDDECK_LINK = "$WSRV/?url=$GH_RAW/droideck.svg&w=512&h=512&output=png"
-    const val EDEN_LINK = "$WSRV/?url=$GH_RAW/eden.svg&w=512&h=512&output=png"
-    const val SAMSUNG_LINK = "$WSRV/?url=$GH_RAW/samsung.svg&w=512&h=512&output=png"
-    const val IOS_LINK = "$WSRV/?url=$GH_RAW/ios.svg&w=512&h=512&output=png"
+    const val NINTENDO_LINK = "https://pbs.twimg.com/profile_images/823439425593954305/j0L7_KyW_400x400.jpg"
+    const val NINTENDO_SWITCH_LINK = "$WSRV/?url=https://upload.wikimedia.org/wikipedia/commons/c/c9/Nintendo_Switch_2_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original&w=512&h=512&output=png"
+    const val XBOX_LINK = "https://www.xbox.com/favicon.svg"
+    const val PS5_LINK = "$WSRV/?url=https://www.playstation.com/favicon.svg&w=512&h=512&output=png"
+    const val PS4_LINK = "$WSRV/?url=https://www.playstation.com/favicon.svg&w=512&h=512&output=png"
+    const val DROIDDECK_LINK = "$WSRV/?url=https://raw.githubusercontent.com/Droid-Deck/DroidDeck/refs/heads/main/artwork/droiddeck-mark.svg&w=512&h=512&output=png"
+    const val EDEN_LINK = "$WSRV/?url=https://git.eden-emu.dev/assets/img/logo.svg&w=512&h=512&output=png"
+    const val SAMSUNG_LINK = "https://resources.samsung.com/etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/images/Favicon.png"
+    const val IOS_LINK = "$WSRV/?url=https://www.apple.com/favicon.ico&w=512&h=512&output=png"
     const val ANDROID_LINK = "$WSRV/?url=https://www.gstatic.com/devrel-devsite/prod/v44f2b410b630921124fa07b0778c464f7712d8f06e1bd27c873fa41e09eb5079/android/images/favicon.svg&w=512&h=512&output=png"
 
     const val NINTENDO = "Nintendo Switch"

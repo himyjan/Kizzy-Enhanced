@@ -33,9 +33,6 @@ fun GamesResponse.toGame(): Game {
     return Game(
         platform = when (normalizedLabel) {
             "nintendo" -> PlatformIcons.NINTENDO
-            "nintendo-switch-2" -> PlatformIcons.NINTENDO_SWITCH_2
-            "wii" -> PlatformIcons.WII_U
-            "nintendo-3ds" -> PlatformIcons.NINTENDO_3DS
             "xbox" -> PlatformIcons.XBOX_LINK
             "ps5" -> PlatformIcons.PS5_LINK
             "ps4" -> PlatformIcons.PS4_LINK
@@ -48,9 +45,6 @@ fun GamesResponse.toGame(): Game {
         },
         small_image = when (normalizedLabel) {
             "nintendo" -> PlatformIcons.NINTENDO_LINK
-            "nintendo-switch-2" -> PlatformIcons.NINTENDO_SWITCH_2_LINK
-            "wii" -> PlatformIcons.NINTENDO_LINK
-            "nintendo-3ds" -> PlatformIcons.NINTENDO_LINK
             "xbox" -> PlatformIcons.XBOX_LINK
             "ps5" -> PlatformIcons.PS5_LINK
             "ps4" -> PlatformIcons.PS4_LINK
