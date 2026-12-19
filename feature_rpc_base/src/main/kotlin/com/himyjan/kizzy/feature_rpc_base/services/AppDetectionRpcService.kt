@@ -12,6 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Process
 import android.util.Log
 import com.himyjan.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
@@ -838,5 +839,5 @@ class AppDetectionRpcService : Service() {
      * `mp:` asset key. The raw link is kept verbatim; only the scheme is validated here.
      */
     private fun isHttpsUrl(url: String?): Boolean =
-        url?.trim()?.let { Uri.parse(it).scheme == "https" } == true
+        url?.trim()?.let { it.toUri().scheme == "https" } == true
 }

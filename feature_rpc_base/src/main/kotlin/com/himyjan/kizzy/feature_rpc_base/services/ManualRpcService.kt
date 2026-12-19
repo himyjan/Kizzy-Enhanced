@@ -10,6 +10,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.BatteryManager
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -2021,7 +2022,7 @@ class ManualRpcService : Service(), RpcTargetHost {
      * `mp:` asset key. The raw link is kept verbatim; only the scheme is validated here.
      */
     private fun isHttpsUrl(url: String?): Boolean =
-        url?.trim()?.let { Uri.parse(it).scheme == "https" } == true
+        url?.trim()?.let { it.toUri().scheme == "https" } == true
 
     private fun resolveTemplateValue(result: String?, fallback: String?): String? {
         val resolved = result?.trim()
