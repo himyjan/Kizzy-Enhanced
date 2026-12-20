@@ -493,7 +493,7 @@ class AppDetectionRpcService : Service() {
             val activityType = activityTypeOverride.toIntOrNull()
                 ?: ActivityTypeResolver.resolve(
                     packageName = runningApp.packageName,
-                    fallback = ActivityTypeResolver.PLAYING,
+                    fallback = ActivityTypeResolver.WATCHING,
                     useAutomaticDetection = Prefs[Prefs.scopedKey(Prefs.AUTO_ACTIVITY_TYPE, instanceId), true],
                 )
 
