@@ -1606,7 +1606,8 @@ class MetadataResolver @Inject constructor(
 
         // When the only URL we have is the track/media page (whose og:image is cover art, not
         // an artist avatar), prefer the credited artist's own YouTube channel avatar first.
-        if (profileUrl == null || !looksLikeArtistProfileUrl(profileUrl)) {
+        // Also prefer it when the profile URL is already that same YouTube channel.
+        if (profileUrl == null || !looksLikeArtistProfileUrl(profileUrl) || YouTubeResolver.extractChannelUrl(profileUrl) != null) {
             resolveArtistChannel(artist)?.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
 
