@@ -733,7 +733,7 @@ open class DiscordWebSocketImpl(
 
     override fun getSessionId(): String? = sessionId
 
-    private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
+    private suspend inline fun <reified T> sendLocked(op: OpCode, d: T?): Boolean {
         val socket = websocket
         if (socket == null || !socket.isActive) return false
         val encoded = json.encodeToString(
@@ -745,14 +745,20 @@ open class DiscordWebSocketImpl(
         if (op == PRESENCE_UPDATE) {
             logger.d(logTag, "Outgoing PRESENCE_UPDATE JSON: $encoded")
         }
+        val activeSocket = websocket
+        return if (activeSocket != null && activeSocket.isActive) {
+            activeSocket.send(Frame.Text(encoded))
+            true
+        } else {
+            false
+        }
+    }
+
+    private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
+        val socket = websocket
+        if (socket == null || !socket.isActive) return false
         return sendMutex.withLock {
-            val activeSocket = websocket
-            if (activeSocket != null && activeSocket.isActive) {
-                activeSocket.send(Frame.Text(encoded))
-                true
-            } else {
-                false
-            }
+            sendLocked(op = op, d = d)
         }
     }
 
@@ -865,23 +871,29 @@ open class DiscordWebSocketImpl(
             return false
         }
 
-        logger.i(logTag, "Sending $PRESENCE_UPDATE")
-        val sent = try {
-            send(op = PRESENCE_UPDATE, d = presence)
-        } catch (e: CancellationException) {
-            // Never swallow coroutine cancellation.
-            throw e
-        } catch (e: Exception) {
-            logger.e(logTag, "Failed to send presence: ${e.message ?: ""}")
-            false
-        }
+        return sendMutex.withLock {
+            if (!isSocketConnectedToAccount()) {
+                logger.w(logTag, "Socket disconnected while waiting to send presence")
+                return@withLock false
+            }
+            logger.i(logTag, "Sending $PRESENCE_UPDATE")
+            val sent = try {
+                sendLocked(op = PRESENCE_UPDATE, d = presence)
+            } catch (e: CancellationException) {
+                // Never swallow coroutine cancellation.
+                throw e
+            } catch (e: Exception) {
+                logger.e(logTag, "Failed to send presence: ${e.message ?: ""}")
+                false
+            }
 
-        if (sent) {
-            val primary = presence.activities?.firstOrNull()
-            lastSentActivityApplicationId = primary?.applicationId
-            lastSentActivityName = primary?.name
+            if (sent) {
+                val primary = presence.activities?.firstOrNull()
+                lastSentActivityApplicationId = primary?.applicationId
+                lastSentActivityName = primary?.name
+            }
+            sent
         }
-        return sent
     }
 
     suspend fun updatePresence(

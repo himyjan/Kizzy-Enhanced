@@ -11,6 +11,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.entities.presence.Activity as GatewayActivity
@@ -38,6 +40,7 @@ class LocalDiscordWebSocket(
 
     private val client = LocalDiscordRpcClient(context, logTag = logTag)
     private val scope = CoroutineScope(coroutineContext)
+    private val sendMutex = Mutex()
 
     override var onPresenceDropped: (() -> Unit)? = null
 
@@ -82,27 +85,29 @@ class LocalDiscordWebSocket(
     override suspend fun sendActivity(presence: Presence): Boolean {
         if (!isWebSocketConnected()) return false
         val activity = presence.activities?.firstOrNull()?.let(::mapActivity)
-        var nonce: String? = null
-        val sent = try {
-            withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
-                suspendCancellableCoroutine { cont ->
-                    nonce = client.setActivity(activity) { result ->
-                        if (cont.isActive) {
-                            cont.resumeWith(Result.success(result.isSuccess))
+        val sent = sendMutex.withLock {
+            var nonce: String? = null
+            try {
+                withTimeout(SET_ACTIVITY_ACK_TIMEOUT_MS) {
+                    suspendCancellableCoroutine { cont ->
+                        nonce = client.setActivity(activity) { result ->
+                            if (cont.isActive) {
+                                cont.resumeWith(Result.success(result.isSuccess))
+                            }
                         }
                     }
                 }
+            } catch (_: TimeoutCancellationException) {
+                LocalRpcLog.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LocalRpcLog.w(TAG, "setActivity failed: ${e.message}")
+                false
+            } finally {
+                client.forgetCallback(nonce)
             }
-        } catch (_: TimeoutCancellationException) {
-            LocalRpcLog.w(TAG, "setActivity ack timeout after ${SET_ACTIVITY_ACK_TIMEOUT_MS}ms")
-            false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            LocalRpcLog.w(TAG, "setActivity failed: ${e.message}")
-            false
-        } finally {
-            client.forgetCallback(nonce)
         }
 
         // Discord's local client can delay registering an initial activity until a follow-up

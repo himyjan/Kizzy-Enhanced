@@ -229,8 +229,9 @@ class ExternalAssetResolver(
                     } else {
                         logger.d(
                             "ExternalAssetResolver",
-                            "Transient timeout for url=$networkUrl; skipping negative cache so next tick retries",
+                            "Transient timeout for url=$networkUrl; falling back to last-good asset if available",
                         )
+                        lastGoodUrls[networkUrl]?.let { return@async it.assetKey }
                     }
                     val good = lastGoodUrls[networkUrl]
                     if (good != null && nowMs() < good.expiresAtMs) {
