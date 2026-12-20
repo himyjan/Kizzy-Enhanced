@@ -151,6 +151,32 @@ class SoundCloudStreetVoiceResolverTest {
     }
 
     @Test
+    fun `resolves StreetVoice track direct URL from relative song links in search HTML`() = runBlocking {
+        // Real streetvoice.com/search output uses relative /<artist>/songs/<id>/ links.
+        val searchHtml = """
+            <div class="work-item">
+              <a href="/goodband/songs/377696/">
+                <img src="https://akstatic.streetvoice.com/song_covers/go/od/goodband/abc.jpg" alt="蒸發 Demo" />
+              </a>
+              <a href="/goodband/">好樂團 GoodBand</a>
+            </div>
+        """.trimIndent()
+        val res = resolver(MockEngine { htmlResponse(searchHtml) })
+        val meta = metadata(
+            mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "蒸發 Demo",
+                MediaMetadata.METADATA_KEY_ARTIST to "好樂團 GoodBand",
+                "android.media.metadata.SOURCE_URL" to "https://streetvoice.com/search/?q=test",
+            ),
+        )
+        // getDirectMediaUrl consults the StreetVoice metadata lookup for this search session.
+        assertEquals(
+            "https://streetvoice.com/goodband/songs/377696",
+            res.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
+        )
+    }
+
+    @Test
     fun `rejects search discovery and legal slugs without network calls`() = runBlocking {
         val httpCalls = AtomicInteger(0)
         val res = resolver(MockEngine {

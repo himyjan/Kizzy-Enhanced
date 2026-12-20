@@ -1433,23 +1433,28 @@ class MetadataResolver @Inject constructor(
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&") // Unescape slashes and entities
         val artistTokens = Regex("[a-z0-9]+").findAll(artist.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet() // Artist tokens for scoring
         val titleTokens = Regex("[a-z0-9]+").findAll(title.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet() // Title tokens for scoring
-        val matches = Regex("""https?://(?:m\.|www\.)?streetvoice\.com/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+""")
-            .findAll(cleaned)
-            .map { decodeUrlIfNeeded(it.value).replace("://www.", "://").replace("://m.", "://") }
-            .map { if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it } // Normalize StreetVoice song URLs
-
+        // StreetVoice search results use relative URLs such as /goodband/songs/377696/ inside
+        // <a href="...">…</a>, so match both relative and absolute forms and score the anchor
+        // text (the song title) against the requested title/artist.
+        val cardPattern = Regex(
+            """<a\s+href=["']((?:https?://(?:m\.|www\.)?streetvoice\.com)?/[A-Za-z0-9._-]+/songs/[A-Za-z0-9._-]+/?)["'][^>]*>([\s\S]*?)</a>""",
+            RegexOption.IGNORE_CASE,
+        )
         val ranked = linkedMapOf<String, Int>() // Map canonical song URL to highest relevance score
-        for (candidate in matches) {
-            if (!candidate.isUsableDirectUrl()) continue // Skip non-usable URLs
-            val uri = parseSafeUri(candidate) ?: continue // Parse URI
+        for (match in cardPattern.findAll(cleaned)) {
+            var raw = decodeUrlIfNeeded(match.groupValues[1])
+            if (raw.startsWith("/")) raw = "https://streetvoice.com$raw" // Normalize relative URL
+            raw = raw.replace("://www.", "://").replace("://m.", "://")
+            if (raw.startsWith("http://")) raw = "https://${raw.removePrefix("http://")}"
+            if (!raw.isUsableDirectUrl()) continue // Skip non-usable URLs
+            val uri = parseSafeUri(raw) ?: continue // Parse URI
             val segments = pathSegments(uri) // Extract path segments
-            if (segments.size < 3 || !segments[1].equals("songs", ignoreCase = true)) continue // Require /<channel>/songs/<slug>
+            if (segments.size < 3 || !segments[1].equals("songs", ignoreCase = true)) continue // Require /<channel>/songs/<id>
             val channelId = segments[0] // Channel slug
-            val songSlug = segments[2] // Song slug
+            val songSlug = segments[2] // Song id/slug
             if (channelId.lowercase() in NON_PROFILE_SECTION_SLUGS || songSlug.lowercase() in NON_MEDIA_SUBPAGE_SLUGS) continue // Skip reserved slugs
             val canonical = "https://streetvoice.com/$channelId/songs/$songSlug" // Canonical StreetVoice song URL
-            val anchorPattern = "<a[^>]*href=[\"'][^\"']*" + Regex.escape("$channelId/songs/$songSlug") + "[^\"']*[\"'][^>]*>(.*?)</a>"
-            val anchorText = Regex(anchorPattern, setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).find(cleaned)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), " ")?.lowercase().orEmpty()
+            val anchorText = match.groupValues[2].replace(Regex("<[^>]+>"), " ").lowercase() // Song title from anchor body
             var score = 0 // Score candidate against artist and title tokens
             if (artistTokens.any { token -> channelId.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Artist match bonus
             if (titleTokens.any { token -> songSlug.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Title match bonus
@@ -2336,6 +2341,9 @@ class MetadataResolver @Inject constructor(
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl) // Extract StreetVoice creator URL
+                    ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
+                        streetVoiceArtistUrl(foundTrackUrl) // Fallback to creator slug from searched track URL
+                    } // Search-page SOURCE_URL has no creator slug; use the resolved track URL
 
             "tidal" in pkg || sourceUrl?.contains("tidal.com", ignoreCase = true) == true ->
                 extractSlugAfterKey(sourceUrl, "tidal.com", "artist", "https://tidal.com/artist/") // Extract Tidal artist URL
