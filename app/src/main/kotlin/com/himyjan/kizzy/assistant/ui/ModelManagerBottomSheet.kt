@@ -87,6 +87,8 @@ fun ModelManagerBottomSheet(
     onSelectSdCard: () -> Unit = {},
     onShareModel: (GemmaModelSpec) -> Unit = {},
     onExportModel: (GemmaModelSpec) -> Unit = {},
+    onCancelFolderPrompt: () -> Unit = {},
+    onUseInternalFolder: () -> Unit = {},
 ) {
     if (!state.isSheetOpen) return
 
@@ -253,6 +255,36 @@ fun ModelManagerBottomSheet(
             },
             dismissButton = {
                 TextButton(onClick = onCancelUninstall) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
+    // First-install folder prompt for large (E2B/24B) models.
+    val folderTarget = state.pendingFolderInstallModel
+    if (state.showFolderPromptDialog && folderTarget != null) {
+        FrostedAlertDialog(
+            onDismissRequest = onCancelFolderPrompt,
+            title = { Text("Choose a model folder") },
+            text = {
+                Text(
+                    "${folderTarget.displayName} (${formatGb(folderTarget.expectedBytes)}) is a large model. " +
+                        "Pick a folder before downloading, or use the default app-private storage.",
+                )
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onPickCustomFolder) {
+                        Text("Choose folder")
+                    }
+                    TextButton(onClick = onUseInternalFolder) {
+                        Text("Internal storage")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelFolderPrompt) {
                     Text("Cancel")
                 }
             },

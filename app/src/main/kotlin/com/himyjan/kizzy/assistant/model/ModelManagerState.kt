@@ -75,6 +75,10 @@ data class ModelManagerUiState(
     val activeModelId: String? = null,
     val models: List<ModelItemUiState> = emptyList(),
     val pendingUninstallModel: GemmaModelSpec? = null,
+    /** Large model whose install is waiting on a storage-folder choice. */
+    val pendingFolderInstallModel: GemmaModelSpec? = null,
+    /** Whether to show the first-install folder prompt dialog. */
+    val showFolderPromptDialog: Boolean = false,
     val isSwitchingEngine: Boolean = false,
     val bannerMessage: String? = null,
     val availableStorageBytes: Long = 0L,

@@ -261,7 +261,13 @@ fun AssistantScreen(
         onConfirmUninstall = { _: GemmaModelSpec -> modelManagerViewModel.confirmUninstall() },
         onCancelUninstall = { modelManagerViewModel.cancelUninstall() },
         onPickModelFile = { pickerLaunchers.launchModelFilePicker() },
-        onPickCustomFolder = { pickerLaunchers.launchCustomDirectoryPicker() },
+        onPickCustomFolder = {
+            // Keep the pending install so it resumes once a folder is selected.
+            modelManagerViewModel.dismissFolderPromptButKeepPending()
+            pickerLaunchers.launchCustomDirectoryPicker()
+        },
+        onCancelFolderPrompt = { modelManagerViewModel.cancelFolderPrompt() },
+        onUseInternalFolder = { modelManagerViewModel.useInternalFolderAndResume() },
         onSelectSdCard = {
             val sdDir = ModelStoragePaths.mountedSdModelDirectories(context.applicationContext).firstOrNull()
             if (sdDir != null) {

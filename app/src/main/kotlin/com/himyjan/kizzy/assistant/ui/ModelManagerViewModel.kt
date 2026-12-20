@@ -139,6 +139,8 @@ class ModelManagerViewModel @Inject constructor(
             activeModelId = activeId,
             models = items,
             pendingUninstallModel = ctrl.pendingUninstall,
+            pendingFolderInstallModel = ctrl.pendingFolderInstall?.spec,
+            showFolderPromptDialog = ctrl.showFolderPromptDialog,
             isSwitchingEngine = ctrl.isSwitchingEngine,
             bannerMessage = ctrl.bannerMessage,
             availableStorageBytes = queryAvailableStorageBytes(),
@@ -277,20 +279,55 @@ class ModelManagerViewModel @Inject constructor(
         }
     }
 
+    /** Hides the dialog while launching SAF, keeping the pending install for resume. */
+    fun dismissFolderPromptButKeepPending() {
+        controls.update { it.copy(showFolderPromptDialog = false) }
+    }
+
+    /** Cancels the first-install folder prompt entirely. */
+    fun cancelFolderPrompt() {
+        controls.update {
+            it.copy(showFolderPromptDialog = false, pendingFolderInstall = null, bannerMessage = null)
+        }
+    }
+
+    /** Accepts the default app-private folder and resumes the pending install. */
+    fun useInternalFolderAndResume() {
+        val pending = controls.value.pendingFolderInstall
+        val defaultDir = File(appContext.filesDir, com.himyjan.kizzy.assistant.storage.ModelStoragePaths.MODELS_DIR_NAME)
+        com.himyjan.kizzy.assistant.storage.ModelStoragePaths.setPreferredModelsDirectory(appContext, defaultDir)
+        repository.notifyDiskChanged()
+        controls.update {
+            it.copy(showFolderPromptDialog = false, pendingFolderInstall = null, bannerMessage = null)
+        }
+        if (pending != null) installOrResumeModel(pending.spec, pending.requireUnmetered)
+    }
+
     /** Handles a chosen custom directory URI (persisted by the SAF helper). */
     fun onCustomDirectorySelected(treeUri: android.net.Uri) {
         val ctx = appContext
         val resolvedDir = com.himyjan.kizzy.assistant.storage.ModelStoragePaths.resolveTreeUriToDirectory(ctx, treeUri)
+        val pending = controls.value.pendingFolderInstall
         if (resolvedDir != null) {
             com.himyjan.kizzy.assistant.storage.ModelStoragePaths.setPreferredModelsDirectory(ctx, resolvedDir)
             repository.notifyDiskChanged()
             controls.update {
-                it.copy(bannerMessage = "Active model folder set to: ${resolvedDir.absolutePath}")
+                it.copy(
+                    bannerMessage = "Active model folder set to: ${resolvedDir.absolutePath}",
+                    showFolderPromptDialog = false,
+                    pendingFolderInstall = null,
+                )
             }
+            // Resume the install that was blocked on this folder choice.
+            if (pending != null) installOrResumeModel(pending.spec, pending.requireUnmetered)
         } else {
             repository.notifyDiskChanged()
             controls.update {
-                it.copy(bannerMessage = "Folder URI persisted (${treeUri.lastPathSegment ?: treeUri}). Use Export/Import for SAF transfer.")
+                it.copy(
+                    bannerMessage = "Folder URI persisted (${treeUri.lastPathSegment ?: treeUri}). Use Export/Import for SAF transfer.",
+                    showFolderPromptDialog = false,
+                    pendingFolderInstall = null,
+                )
             }
         }
     }
