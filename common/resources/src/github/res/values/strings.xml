@@ -13,4 +13,9 @@
     <string name="platform_nintendo_switch_2" translatable="false">Nintendo Switch 2</string>
     <string name="console_preset_nintendo" translatable="false">Nintendo</string>
     <string name="console_preset_eden" translatable="false">Eden (Switch)</string>
+
+    <!-- Profile Widget Board -->
+    <string name="profile_widget_board_activate">Activate</string>
+    <string name="profile_widget_board_deactivate">Deactivate</string>
+    <string name="profile_widget_board_label">Board Label</string>
 </resources>

@@ -833,4 +833,9 @@
     <string name="discord_leaderboard_game_id_optional">Game ID (optional)</string>
     <string name="discord_leaderboard_score_saved">Score submitted</string>
     <string name="discord_leaderboard_entry_points">%1$d pts</string>
+
+    <!-- Profile Widget Board (Discord Custom Profile Widget PATCH API) -->
+    <string name="profile_widget_board_activate">Activate</string>
+    <string name="profile_widget_board_deactivate">Deactivate</string>
+    <string name="profile_widget_board_label">Board Label</string>
 </resources>
