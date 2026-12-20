@@ -213,10 +213,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
             resolvedYouTubeVideo = resolvedYouTubeVideo,
         )
 
+        // Use one default for both scoped and unscoped reads; the UI shows this toggle
+        // as OFF by default, so a TRUE fallback here silently disagreed with the switch.
         val showChannelIcon = if (instanceId != null) {
             Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, instanceId), false]
         } else {
-            Prefs[Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, true]
+            Prefs[Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON, false]
         }
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]

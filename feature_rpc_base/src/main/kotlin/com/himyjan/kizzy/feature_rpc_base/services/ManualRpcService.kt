@@ -1161,7 +1161,10 @@ class ManualRpcService : Service(), RpcTargetHost {
         val hideCoverArt = manualPref(Prefs.RPC_HIDE_COVER_ART, false, instanceId);
         val showCoverArt = manualPref(Prefs.MANUAL_RPC_SHOW_COVER_ART, true, instanceId) && !hideCoverArt;
         val showAppIcon = manualPref(Prefs.MANUAL_RPC_SHOW_APP_ICON, false, instanceId) && !hideCoverArt;
-        val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false) && !hideCoverArt;
+        // Read with the instance being dispatched, not the focused one. The UI writes
+        // this flag with Prefs.scopedKey(instanceId); a focus-only read makes the
+        // channel icon appear only after another icon toggle happens to re-sync focus.
+        val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false, instanceId) && !hideCoverArt;
         val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true, instanceId);
         val resolvedCoverArt = richMediaInfo.coverArt ?: rawMediaMetadata?.let {
             metadataResolver.getCoverArtUrl(

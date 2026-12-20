@@ -1814,6 +1814,11 @@ class MediaRpcService : Service(), RpcTargetHost {
         lastMetadataSignature = null
         lastMetadataAlbum = null
         lastNotificationSignature = null
+        // Icon-source switches (app icon / channel icon / playback icon) reuse the same
+        // track key. Without clearing, the cached small image from the previous mode is
+        // returned and the new icon never reaches the presence until some other field
+        // changes — hence "toggle app icon, then channel icon again" being required.
+        sessionImageCache.clear()
         pendingCallbackForceRefresh = false
         nullSessionRetryJob?.cancel()
         nullSessionRetryJob = null
@@ -1835,7 +1840,9 @@ class MediaRpcService : Service(), RpcTargetHost {
 
         serviceScope.launch {
             withWakeLock {
-                updatePresence(forceRefresh = false)
+                // Force a re-push so an icon-only config change is visibly applied even
+                // when the track payload itself is unchanged.
+                updatePresence(forceRefresh = true)
             }
         }
     }
