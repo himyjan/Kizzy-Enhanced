@@ -116,6 +116,21 @@ object YouTubeResolver {
     // Matches "videoId":"ID" and escaped variants (\"videoId\":\"ID\") inside ytInitialData payloads.
     private val VIDEO_ID_PATTERN = Regex("""\\?"videoId\\?":\\?"([A-Za-z0-9_-]{10,12})\\?"""")
 
+    // Parses individual videoRenderer cards from a YouTube search-results page so the result
+    // can be matched against the requested title/artist instead of blindly taking the first
+    // videoId on the page (which may be an ad, Short, or loosely related video).
+    private val VIDEO_RENDERER_SPLIT = "\"videoRenderer\":"
+    private val VIDEO_ID_IN_BLOCK_REGEX = Regex("\"videoId\":\"([A-Za-z0-9_-]{11})\"")
+    private val VIDEO_TITLE_RUNS_REGEX = Regex("\"title\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+    private val VIDEO_TITLE_SIMPLE_REGEX = Regex("\"title\":\\{\"simpleText\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+    private val VIDEO_OWNER_RUNS_REGEX = Regex("\"(?:ownerText|longBylineText|shortBylineText)\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+    private data class VideoSearchCandidate(
+        val videoId: String,
+        val title: String,
+        val owner: String,
+    )
+
     // Matches the "official artist card" on a YouTube search-results page and captures the
     // channel display name, its canonical channel id, and its avatar. The bounded gaps keep
     // the match inside a single card instead of bleeding into neighbouring results.
@@ -495,7 +510,7 @@ object YouTubeResolver {
 
         return try {
             val query = if (cleanArtist.isEmpty()) cleanTitle else "$cleanTitle $cleanArtist"
-            val videoId = scrapeFirstVideoId(query)
+            val videoId = scrapeBestVideoId(query, cleanTitle, cleanArtist)
             val video = videoId?.let { lookupById(it) }
             if (video != null) {
                 putCached(videoCache, key, video, POSITIVE_CACHE_TTL_MS)
@@ -511,7 +526,7 @@ object YouTubeResolver {
         }
     }
 
-    private suspend fun scrapeFirstVideoId(query: String): String? {
+    private suspend fun scrapeBestVideoId(query: String, title: String, artist: String): String? {
         val encoded = withContext(Dispatchers.IO) {
             URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         }
@@ -520,8 +535,103 @@ object YouTubeResolver {
             headers.append("Accept-Language", "en-US,en;q=0.9")
         }
         if (response.status.value !in 200..299) return null
-        val body = response.bodyAsText()
-        return VIDEO_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+        return selectBestVideoId(response.bodyAsText(), title, artist)
+    }
+
+    /**
+     * Picks the search result whose title/owner best matches the requested [title] and
+     * [artist]. Exposed internally so the selection can be unit-tested offline.
+     */
+    internal fun selectBestVideoId(html: String, title: String, artist: String? = null): String? {
+        val cleaned = html.replace("\\/", "/").replace("\\u0026", "&").replace("&amp;", "&")
+        val candidates = parseVideoCandidates(cleaned)
+        val best = candidates
+            .map { it to scoreVideoCandidate(it, title, artist.orEmpty()) }
+            .maxByOrNull { it.second }
+        if (best != null && best.second > 0) return best.first.videoId
+        // Legacy fallback for pages without parseable videoRenderer cards.
+        return VIDEO_ID_PATTERN.find(cleaned)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+    }
+
+    private fun parseVideoCandidates(html: String): List<VideoSearchCandidate> {
+        val parts = html.split(VIDEO_RENDERER_SPLIT)
+        if (parts.size <= 1) return emptyList()
+        val result = mutableListOf<VideoSearchCandidate>()
+        for (part in parts.drop(1)) {
+            val block = part.take(12_000)
+            val id = VIDEO_ID_IN_BLOCK_REGEX.find(block)?.groupValues?.getOrNull(1)
+                ?.takeIf(::isValidVideoId) ?: continue
+            val rawTitle = VIDEO_TITLE_RUNS_REGEX.find(block)?.groupValues?.getOrNull(1)
+                ?: VIDEO_TITLE_SIMPLE_REGEX.find(block)?.groupValues?.getOrNull(1)
+                ?: ""
+            val rawOwner = VIDEO_OWNER_RUNS_REGEX.find(block)?.groupValues?.getOrNull(1) ?: ""
+            result += VideoSearchCandidate(id, unescapeSearchText(rawTitle), unescapeSearchText(rawOwner))
+        }
+        return result
+    }
+
+    private fun scoreVideoCandidate(
+        candidate: VideoSearchCandidate,
+        title: String,
+        artist: String,
+    ): Int {
+        val normTitle = normalizeArtistName(title)
+        val normArtist = normalizeArtistName(artist)
+        val candTitle = normalizeArtistName(candidate.title)
+        val candOwner = normalizeArtistName(candidate.owner)
+        var score = 0
+        if (normTitle.isNotEmpty() && candTitle.isNotEmpty()) {
+            when {
+                candTitle == normTitle -> score += 100
+                candTitle.contains(normTitle) || normTitle.contains(candTitle) -> score += 60
+            }
+            score += searchTokens(title).count { candTitle.contains(it) } * 5
+        }
+        if (normArtist.isNotEmpty() && candOwner.isNotEmpty()) {
+            when {
+                candOwner == normArtist -> score += 80
+                candOwner.contains(normArtist) || normArtist.contains(candOwner) -> score += 60
+            }
+            score += searchTokens(artist).count { candOwner.contains(it) } * 10
+        }
+        return score
+    }
+
+    private fun searchTokens(value: String): Set<String> =
+        value.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.toSet()
+
+    private fun unescapeSearchText(raw: String): String {
+        if ('\\' !in raw) return raw
+        val out = StringBuilder(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            val ch = raw[i]
+            if (ch == '\\' && i + 1 < raw.length) {
+                when (raw[i + 1]) {
+                    '"' -> { out.append('"'); i += 2 }
+                    '\\' -> { out.append('\\'); i += 2 }
+                    '/' -> { out.append('/'); i += 2 }
+                    'n' -> { out.append('\n'); i += 2 }
+                    't' -> { out.append('\t'); i += 2 }
+                    'u' -> {
+                        val hex = raw.substring(i + 2, (i + 6).coerceAtMost(raw.length))
+                        val code = hex.toIntOrNull(16)
+                        if (code != null && hex.length == 4) {
+                            out.append(code.toChar())
+                            i += 6
+                        } else {
+                            out.append(ch)
+                            i++
+                        }
+                    }
+                    else -> { out.append(ch); i++ }
+                }
+            } else {
+                out.append(ch)
+                i++
+            }
+        }
+        return out.toString()
     }
 
     /**

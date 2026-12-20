@@ -47,4 +47,30 @@ class YouTubeResolverTest {
         val html = """{"officialCardViewModel":{"header":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{"text":{"content":"Music9453 鬆音樂"}}}}}},"browseEndpoint":{"browseId":"UCmusic94530123456789012"},"image":{"contentPreviewImageViewModel":{"image":{"sources":[{"url":"https://yt3.ggpht.com/uploader-avatar=s176"}]}}}}}"""
         assertNull(YouTubeResolver.parseArtistChannel(html, "陳嫺靜"))
     }
+
+    @Test
+    fun `video search picks the result matching title and artist not the first video id`() {
+        val html = """
+            {"videoRenderer":{"videoId":"05mR62Gy3C0","title":{"runs":[{"text":"【 用AI做遊戲 】不會寫程式也能做遊戲？靠 AI 開發首款作品【奈我 NaiWo】"}]},"ownerText":{"runs":[{"text":"奈窩 NaiWo"}]}}}
+            {"videoRenderer":{"videoId":"PdLGhqQLeDs","title":{"runs":[{"text":"不寫程式，靠AI做出一家公司"}]},"ownerText":{"runs":[{"text":"藝哥商業故事"}]}}}
+            {"videoRenderer":{"videoId":"rYXEKghA-bY","title":{"runs":[{"text":"45 歲健身教練不會寫程式，靠 AI 三個月做出遊戲上架 Steam！"}]},"ownerText":{"runs":[{"text":"Gardy-ai"}]}}}
+        """.trimIndent()
+        assertEquals(
+            "rYXEKghA-bY",
+            YouTubeResolver.selectBestVideoId(
+                html,
+                "45 歲健身教練不會寫程式，靠 AI 三個月做出遊戲上架 Steam！",
+                "Gardy-ai",
+            ),
+        )
+    }
+
+    @Test
+    fun `video search falls back to first video id when no card matches`() {
+        val html = """{"videoId":"dQw4w9WgXcQ","title":{"simpleText":"Some Video"}}"""
+        assertEquals(
+            "dQw4w9WgXcQ",
+            YouTubeResolver.selectBestVideoId(html, "Some Video"),
+        )
+    }
 }
