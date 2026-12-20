@@ -105,7 +105,10 @@ private fun Context.launchUsageAccessSettings() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
-    runCatching { startActivity(intent) }
+    try {
+        startActivity(intent)
+    } catch (_: Throwable) {
+    }
 }
 
 /**
@@ -240,13 +243,14 @@ fun homeFeaturesProvider(
                     // and publishes either live media or the static override config. Without
                     // this, the toggle only took effect on the next media event.
                     if (isRunning) {
-                        runCatching {
+                        try {
                             context.startService(
                                 Intent(context, ManualRpcService::class.java).apply {
                                     action = ManualRpcService.ACTION_RESTART_SERVICE
                                     putExtra(ManualRpcService.EXTRA_INSTANCE_ID, instance.id)
                                 },
                             )
+                        } catch (_: Throwable) {
                         }
                     }
                 }

@@ -602,7 +602,7 @@ class CustomRpcService : Service(), RpcTargetHost {
             // 30s media debounce while still respecting any active 429 backoff.
             if (Prefs[ENABLE_PROFILE_WIDGETS, false]) {
                 widgetScope.launch {
-                    runCatching {
+                    try {
                         val configs = WidgetPrefs.getWidgetConfigsForTrigger(
                             this@CustomRpcService,
                             "custom",
@@ -628,6 +628,9 @@ class CustomRpcService : Service(), RpcTargetHost {
                                 },
                             )
                         }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
                     }
                 }
             }

@@ -73,7 +73,10 @@ class IdleBackgroundController @Inject constructor(
             ManualRpcService::class.java,
             MediaRpcService::class.java,
         ).forEach { serviceClass ->
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            try {
+                context.stopService(Intent(context, serviceClass))
+            } catch (_: Throwable) {
+            }
         }
 
         // Pause widget/board PATCH loops via the flag WidgetUpdater already checks.
@@ -98,7 +101,13 @@ class IdleBackgroundController @Inject constructor(
 
     private fun start(serviceClass: Class<out android.app.Service>) {
         val intent = Intent(context, serviceClass)
-        runCatching { context.startForegroundService(intent) }
-            .onFailure { runCatching { context.startService(intent) } }
+        try {
+            context.startForegroundService(intent)
+        } catch (_: Throwable) {
+            try {
+                context.startService(intent)
+            } catch (_: Throwable) {
+            }
+        }
     }
 }

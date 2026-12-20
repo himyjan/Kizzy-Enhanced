@@ -33,7 +33,10 @@ class ManualRpcRepository @Inject constructor(
             action = ManualRpcService.ACTION_ADD_INSTANCE
             putExtra(ManualRpcService.EXTRA_INSTANCE_ID, instanceId)
         }
-        runCatching { ContextCompat.startForegroundService(context, intent) }
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (_: Throwable) {
+        }
     }
 
     /** Removes a single Manual RPC instance. */
@@ -43,6 +46,9 @@ class ManualRpcRepository @Inject constructor(
             action = ManualRpcService.ACTION_REMOVE_INSTANCE
             putExtra(ManualRpcService.EXTRA_INSTANCE_ID, instanceId)
         }
-        runCatching { context.startService(intent) }
+        try {
+            context.startService(intent)
+        } catch (_: Throwable) {
+        }
     }
 }

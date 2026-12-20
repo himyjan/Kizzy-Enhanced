@@ -1337,7 +1337,7 @@ class MediaRpcService : Service(), RpcTargetHost {
                 // never block or delay Media RPC dispatch.
                 if (Prefs[ENABLE_PROFILE_WIDGETS, false]) {
                     widgetScope.launch {
-                        runCatching {
+                        try {
                             val configs = WidgetPrefs.getWidgetConfigsForTrigger(
                                 this@MediaRpcService,
                                 "media",
@@ -1366,6 +1366,9 @@ class MediaRpcService : Service(), RpcTargetHost {
                                     },
                                 )
                             }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
                         }
                     }
                 }

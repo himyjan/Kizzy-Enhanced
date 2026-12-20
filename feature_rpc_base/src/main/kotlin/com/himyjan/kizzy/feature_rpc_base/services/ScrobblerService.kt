@@ -143,7 +143,14 @@ class ScrobblerService : Service() {
         }
         // Drop callbacks whose session is gone.
         val removed = callbacks.keys - wanted.keys
-        removed.forEach { key -> callbacks.remove(key)?.let { runCatching { it.controller.unregisterCallback(it.callback) } } }
+        removed.forEach { key ->
+            callbacks.remove(key)?.let {
+                try {
+                    it.controller.unregisterCallback(it.callback)
+                } catch (_: Throwable) {
+                }
+            }
+        }
         // Add callbacks for new sessions.
         for ((key, controller) in wanted) {
             if (callbacks.containsKey(key)) continue
@@ -153,14 +160,22 @@ class ScrobblerService : Service() {
                 override fun onSessionDestroyed() = onMediaChanged()
             }
             callbacks[key] = BoundCallback(controller, cb)
-            runCatching { controller.registerCallback(cb) }
+            try {
+                controller.registerCallback(cb)
+            } catch (_: Throwable) {
+            }
         }
         currentMediaController = matching.firstOrNull()
         if (isEvent) onMediaChanged()
     }
 
     private fun clearCallbacks() {
-        callbacks.values.forEach { bound -> runCatching { bound.controller.unregisterCallback(bound.callback) } }
+        callbacks.values.forEach { bound ->
+            try {
+                bound.controller.unregisterCallback(bound.callback)
+            } catch (_: Throwable) {
+            }
+        }
         callbacks.clear()
     }
 
@@ -288,7 +303,10 @@ class ScrobblerService : Service() {
 
         /** Stops the scrobbler service (e.g. when all scrobblers are disabled). */
         fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, ScrobblerService::class.java)) }
+            try {
+                context.stopService(Intent(context, ScrobblerService::class.java))
+            } catch (_: Throwable) {
+            }
         }
     }
 }
