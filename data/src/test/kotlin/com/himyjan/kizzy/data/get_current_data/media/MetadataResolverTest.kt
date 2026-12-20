@@ -547,7 +547,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     @Test
     fun `getArtistUrl prefers artist channel direct link over video uploader`() = runTest { // YT Music uploads by topic channels must not hijack the artist link
         mockkObject(YouTubeResolver) // Stub the artist-channel lookup; cleaned up in tearDown
-        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜") } returns YouTubeResolver.ArtistChannel(
+        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜", any()) } returns YouTubeResolver.ArtistChannel(
             channelUrl = "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw", // Canonical artist channel direct link
             avatarUrl = "https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj",
             name = "陳嫺靜",
@@ -567,7 +567,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     @Test
     fun `getChannelAvatarUrl uses artist channel avatar instead of uploader avatar`() = runTest { // Small channel icon must represent the artist
         mockkObject(YouTubeResolver)
-        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜") } returns YouTubeResolver.ArtistChannel(
+        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜", any()) } returns YouTubeResolver.ArtistChannel(
             channelUrl = "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw",
             avatarUrl = "https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj",
             name = "陳嫺靜",
@@ -592,7 +592,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     @Test
     fun `CancellationException from artist channel lookup is rethrown`() { // Structured cancellation must never be swallowed
         mockkObject(YouTubeResolver)
-        coEvery { YouTubeResolver.lookupArtistChannel("Cancel Artist") } throws CancellationException("cancelled")
+        coEvery { YouTubeResolver.lookupArtistChannel("Cancel Artist", any()) } throws CancellationException("cancelled")
         val meta = mockMetadata(entries = mapOf(MediaMetadata.METADATA_KEY_ARTIST to "Cancel Artist"))
         assertThrows(CancellationException::class.java) {
             runBlocking { // Run suspending lookup outside nested runTest so CancellationException propagates directly
@@ -697,5 +697,105 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         assertEquals("https://open.spotify.com/track/abc", links.albumUrl)
         assertEquals("https://open.spotify.com/track/abc", links.largeUrl)
         assertEquals("https://open.spotify.com/track/abc", links.smallUrl)
+    }
+
+    @Test
+    fun `all 40 media hosts resolve a non-null direct channel icon`() = runTest { // Channel icon must never be empty for supported hosts
+        mockkObject(YouTubeResolver) // Prevent YouTube network calls; unstubbed helpers delegate to originals
+        coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookup(any()) } returns null
+        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookupChannelAvatarByChannelUrl(any()) } returns null
+
+        val hostUrls = listOf(
+            "https://music.apple.com/us/album/a/123?i=456",
+            "https://itunes.apple.com/us/album/a/123?i=456",
+            "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            "https://play.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://ymusicapp.com/watch?v=dQw4w9WgXcQ",
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.deezer.com/track/987654321",
+            "https://soundcloud.com/creator/track-slug",
+            "https://on.soundcloud.com/AbCdEf123",
+            "https://music.amazon.com/track/B09ABC1234",
+            "https://music.amazon.co.jp/track/B09ABC1234",
+            "https://amazon.com/dp/B09ABC1234",
+            "https://tidal.com/browse/track/987654",
+            "https://artist.bandcamp.com/track/song-slug",
+            "https://qobuz.com/us-en/track/sample-track/12345",
+            "https://play.qobuz.com/us-en/track/sample-track/12345",
+            "https://www.nicovideo.jp/watch/sm9",
+            "https://sp.nicovideo.jp/watch/sm9",
+            "https://www.bilibili.com/video/BV1xx411c7mD",
+            "https://m.bilibili.com/video/BV1xx411c7mD",
+            "https://www.twitch.tv/videos/123456789",
+            "https://www.netflix.com/title/80057281",
+            "https://www.disneyplus.com/movies/sample-movie/123456789012",
+            "https://music.163.com/song?id=123456",
+            "https://y.qq.com/n/ryqq/songDetail/001",
+            "https://streetvoice.com/creator/songs/123456/",
+            "https://www.kkbox.com/tw/tc/song/123456",
+            "https://music.line.me/launch?target=track&item=123",
+            "https://music-tw.line.me/launch?target=track&item=123",
+            "https://www.joox.com/hk/single/123456",
+            "https://music.bugs.co.kr/track/123456",
+            "https://www.melon.com/song/detail.htm?songId=123456",
+            "https://www.genie.co.kr/detail/songInfo?xgnm=123456",
+            "https://www.flo-music.co.kr/detail/track/123456",
+            "https://vibe.naver.com/track/123456",
+            "https://archive.org/details/sample_item",
+            "https://chzzk.naver.com/live/123456",
+            "https://play.sooplive.co.kr/bj_id/123456",
+        )
+        assertEquals(40, hostUrls.size)
+        for (url in hostUrls) {
+            val meta = mockMetadata(
+                entries = mapOf(
+                    MediaMetadata.METADATA_KEY_TITLE to "Test Track",
+                    MediaMetadata.METADATA_KEY_ARTIST to "Test Artist",
+                    MediaMetadata.METADATA_KEY_MEDIA_URI to url,
+                ),
+            )
+            val icon = resolver.getChannelIconUrl(meta, packageName = null)
+            assertNotNull("Expected a channel icon for $url", icon)
+            assertTrue("Expected an https channel icon for $url, got $icon", icon!!.startsWith("https://"))
+            assertFalse(
+                "Expected a non-search channel icon for $url, got $icon",
+                icon.lowercase().contains("search_query="),
+            )
+        }
+    }
+
+    @Test
+    fun `non-YouTube host uses artist channel avatar when host pages expose no icon`() = runTest {
+        val artist = "Universal Artist Test"
+        val expectedAvatar = "https://yt3.ggpht.com/ytc/artist-avatar=s176-c-k-c0x00ffffff-no-rj"
+        val card = """{"officialCardViewModel":{"header":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{"text":{"content":"$artist"}}}}}},"browseEndpoint":{"browseId":"UCabcdefghijklmnopqrstuv"},"image":{"contentPreviewImageViewModel":{"image":{"sources":[{"url":"$expectedAvatar"}]}}}}}"""
+        val engine = MockEngine { request ->
+            val url = request.url.toString()
+            when {
+                url.contains("youtube.com/results") -> respond(
+                    content = card,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                )
+                else -> respond(
+                    content = "",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                )
+            }
+        }
+        val customResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine)))
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Some Track",
+                MediaMetadata.METADATA_KEY_ARTIST to artist,
+                "android.media.metadata.SOURCE_URL" to "https://open.spotify.com/track/abc123",
+            ),
+        )
+        assertEquals(expectedAvatar, customResolver.getChannelIconUrl(meta, "com.spotify.music"))
     }
 }

@@ -186,7 +186,20 @@ class MetadataResolver @Inject constructor(
             "yt3.ggpht.com", "yt3.googleusercontent.com", "ggpht.com/",
             "sndcdn.com/avatars", "profile_images", "avatar", "/profiles/",
             "akstatic.streetvoice.com/profile_images", "i.scdn.co/image", "cdn-icons", "user.jpg",
+            // Per-host image CDNs so channel/artist avatars can be harvested for all 40 hosts.
+            "i.scdn.co/", "mzstatic.com", "dzcdn.net", "media-amazon.com", "images-amazon.com",
+            "resources.tidal.com", "bcbits.com", "static.qobuz.com", "nimg.jp", "hdslb.com",
+            "jtvnw.net", "nflxso.net", "dssott.com", "126.net", "gtimg.cn", "kfs.io",
+            "line-scdn.net", "joox.com", "bugsm.co.kr", "melon.co.kr", "genie.co.kr",
+            "flo-music.co.kr", "pstatic.net", "sooplive.co.kr", "afreecatv.com",
+            "streetvoice.com/profile_images", "archive.org/services/img",
         ) // Substrings indicating avatar/profile image URLs
+
+        private val PROFILE_PATH_MARKERS = listOf(
+            "artist", "artists", "creator", "creators", "channel", "channels",
+            "user", "users", "profile", "profiles", "member", "members", "dj",
+            "c", "u",
+        ) // Path segments that identify an artist/creator/channel profile page
 
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -1341,7 +1354,7 @@ class MetadataResolver @Inject constructor(
             }
             val searchUrl = when {
                 hostHint == null -> "https://html.duckduckgo.com/html/?q=$encoded" // Generic web search fallback
-                hostHint.contains("youtube", ignoreCase = true) ->
+                hostHint.contains("youtube", ignoreCase = true) || hostHint.contains("ymusicapp", ignoreCase = true) ->
                     "https://www.youtube.com/results?search_query=$encoded" // YouTube search URL
                 hostHint.contains("soundcloud", ignoreCase = true) ->
                     "https://soundcloud.com/search?q=$encoded" // SoundCloud search URL
@@ -1367,6 +1380,26 @@ class MetadataResolver @Inject constructor(
                     "https://search.bilibili.com/all?keyword=$encoded" // Bilibili search URL
                 hostHint.contains("archive.org", ignoreCase = true) ->
                     "https://archive.org/search?query=$encoded" // Internet Archive search URL
+                hostHint.contains("line.me", ignoreCase = true) ->
+                    "https://music.line.me/search?query=$encoded" // LINE Music search URL
+                hostHint.contains("kkbox", ignoreCase = true) ->
+                    "https://www.kkbox.com/tw/tc/search.php?word=$encoded" // KKBOX search URL
+                hostHint.contains("joox", ignoreCase = true) ->
+                    "https://www.joox.com/search?q=$encoded" // JOOX search URL
+                hostHint.contains("bugs", ignoreCase = true) ->
+                    "https://music.bugs.co.kr/search/integrated?q=$encoded" // Bugs search URL
+                hostHint.contains("melon", ignoreCase = true) ->
+                    "https://www.melon.com/search/tab/index.htm?q=$encoded" // Melon search URL
+                hostHint.contains("genie", ignoreCase = true) ->
+                    "https://www.genie.co.kr/search/searchMain?kwd=$encoded" // Genie search URL
+                hostHint.contains("vibe.naver", ignoreCase = true) ->
+                    "https://vibe.naver.com/search?query=$encoded" // Naver VIBE search URL
+                hostHint.contains("chzzk", ignoreCase = true) ->
+                    "https://chzzk.naver.com/search?query=$encoded" // CHZZK search URL
+                hostHint.contains("sooplive", ignoreCase = true) ->
+                    "https://www.sooplive.co.kr/search?q=$encoded" // SOOP search URL
+                hostHint.contains("twitch", ignoreCase = true) ->
+                    "https://www.twitch.tv/search?query=$encoded" // Twitch search URL
                 else -> "https://html.duckduckgo.com/html/?q=$encoded" // Default web search URL
             }
             val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
@@ -1571,6 +1604,12 @@ class MetadataResolver @Inject constructor(
             ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues) // Determine profile/artist URL to scrape
 
+        // When the only URL we have is the track/media page (whose og:image is cover art, not
+        // an artist avatar), prefer the credited artist's own YouTube channel avatar first.
+        if (profileUrl == null || !looksLikeArtistProfileUrl(profileUrl)) {
+            resolveArtistChannel(artist)?.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        }
+
         if (profileUrl != null && profileUrl.isUsableDirectUrl()) {
             val cacheKey = profileUrl.lowercase() // Normalized profile URL cache key
             cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
@@ -1597,7 +1636,7 @@ class MetadataResolver @Inject constructor(
             if (fromProfile != null) return fromProfile // Return profile icon when found
         }
 
-        val hostHint = detectHostHint(metadata, extraValues) // Detect any matching host among the 38 supported MEDIA_HOSTS
+        val hostHint = detectHostHint(metadata, extraValues) ?: hostFromPackage(packageName)
         if (query.isNotEmpty()) {
             lookupAvatarBySearch(query, hostHint)?.let { return it } // Search avatar using title/artist and detected media host
         }
@@ -1624,6 +1663,13 @@ class MetadataResolver @Inject constructor(
             }
             if (fromHostRoot != null) return fromHostRoot // Return host-level channel/source icon
         }
+        // Universal artist fallback: any host can use the credited artist's own YouTube
+        // channel avatar, giving every supported host a real artist/channel icon when the
+        // host itself does not expose one.
+        resolveArtistChannel(artist)?.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        // Last-resort guarantee: every supported host resolves to a direct service icon so
+        // the small channel icon slot is never empty when the channel icon is enabled.
+        hostHint?.let(::serviceIconUrl)?.let { return it }
         return null // No channel icon found
     }
 
@@ -2187,11 +2233,39 @@ class MetadataResolver @Inject constructor(
         val name = artist.trim().takeIf { it.isNotEmpty() && !it.equals("unknown", ignoreCase = true) }
             ?: return null
         return try {
-            YouTubeResolver.lookupArtistChannel(name)
+            YouTubeResolver.lookupArtistChannel(name, client)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * Resolves a host domain from the Android package name when metadata carries no URL.
+     * Used to guarantee a channel/service icon for every supported media host.
+     */
+    private fun hostFromPackage(packageName: String?): String? {
+        val service = MediaServiceResolver.service(packageName) ?: return null
+        val candidate = service.channelUrl ?: service.artistUrlTemplate ?: service.mediaUrlTemplate ?: return null
+        return parseSafeUri(candidate)?.host?.lowercase()?.removePrefix("www.")
+            ?.takeIf { it.isNotEmpty() }
+    }
+
+    /** Deterministic direct icon URL for a media host, used as the last-resort channel icon. */
+    private fun serviceIconUrl(host: String): String? {
+        val cleanHost = host.trim().lowercase().removePrefix("www.").takeIf { it.isNotEmpty() } ?: return null
+        return "https://www.google.com/s2/favicons?domain=$cleanHost&sz=128"
+    }
+
+    /** True when [url] points at an artist/creator/channel profile rather than a track page. */
+    private fun looksLikeArtistProfileUrl(url: String): Boolean {
+        val decoded = decodeUrlIfNeeded(url.trim())
+        val lower = decoded.lowercase()
+        if (lower.contains("/@")) return true
+        val path = parseSafeUri(decoded)?.path?.lowercase() ?: return false
+        return PROFILE_PATH_MARKERS.any { marker ->
+            path.contains("/$marker/") || path.endsWith("/$marker")
         }
     }
 

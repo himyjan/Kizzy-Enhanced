@@ -41,7 +41,7 @@ class MediaHostsRpcImageHarvestTest(
             "music.163.com", "y.qq.com", "streetvoice.com",
             "kkbox.com", "music.line.me", "music-tw.line.me", "joox.com",
             "bugs.co.kr", "melon.com", "genie.co.kr", "flo-music.co.kr",
-            "vibe.naver.com", "archive.org",
+            "vibe.naver.com", "archive.org", "chzzk.naver.com", "sooplive.co.kr",
         )
 
         @JvmStatic
