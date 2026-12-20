@@ -1592,9 +1592,11 @@ class ManualRpcService : Service(), RpcTargetHost {
             null,
         )
         // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
-        // The track URL is the final fallback when a host exposes no dedicated link.
         // The payload builder already resolved direct click links for all 40 hosts; reuse
         // those first, then fall back to the track URL and the host's own service URL.
+        // Best practice: for hosts with no dedicated resolver and no URL in metadata, the
+        // service homepage is the final fallback — never a fabricated search URL and never
+        // a per-host HTML scraper (fragile, auth-walled, high maintenance). See MediaClickLinks.
         val serviceUrl = MediaServiceResolver.service(effectivePackageName)?.channelUrl
         val fallbackClickUrl = listOfNotNull(
             songLink,

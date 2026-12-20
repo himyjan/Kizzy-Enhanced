@@ -5,8 +5,25 @@ package com.himyjan.kizzy.data.get_current_data.media
  * details text, state text, large image, small image, and album/large text.
  *
  * Every slot must be a direct HTTP(S) link — search-result URLs are never allowed. The
- * track/media URL is the final fallback so all 40 supported media hosts produce populated
- * links even when a host exposes no dedicated artist/album/playlist URL.
+ * resolution order is: concrete track/artist/album/playlist URL, then the host's own direct
+ * channel URL ([serviceUrl], e.g. https://streetvoice.com/) as the final fallback.
+ *
+ * DESIGN DECISION — service-root fallback is intentional best practice here:
+ *  - When a session carries no SOURCE_URL / MEDIA_URI and no dedicated resolver exists,
+ *    there is no canonical track/artist link to point at. A clean, reachable service root
+ *    is the correct fallback; it is a valid HTTPS link that always resolves.
+ *  - We deliberately do NOT synthesize search-result URLs (e.g. /results?search_query=...).
+ *    They are not canonical track links, look noisy to users, and frequently break on
+ *    auth walls / region locks — which degrades the presence faster than a homepage link.
+ *  - We deliberately do NOT build per-host HTML search scrapers for the ~26 hosts with no
+ *    dedicated resolver. Those sites (Spotify, Apple Music, Netflix, Melon, QQ, ...) change
+ *    markup aggressively, block non-browser clients, and need JS/auth tokens; maintaining
+ *    26+ fragile parsers for an artwork-only edge case has negative ROI. If this is ever
+ *    expanded, prefer official/stable metadata APIs (e.g. iTunes Search API, Odesli-style
+ *    lookup where ToS permits) for one or two high-traffic hosts instead of scraping HTML.
+ *
+ * The existing dedicated resolvers (YouTube, SoundCloud, StreetVoice) already return real
+ * track/artist links from their own search/metadata paths, so those take priority above.
  */
 internal data class MediaClickLinks(
     val detailsUrl: String?,
@@ -29,7 +46,11 @@ internal data class MediaClickLinks(
             "&search=",
         )
 
-        /** True when [url] is a direct HTTP(S) link and not a search-results URL. */
+        /**
+         * True when [url] is a direct HTTP(S) link and not a search-results URL.
+         * Rejecting search URLs is the enforcement point for the "no search links" contract;
+         * [SEARCH_MARKERS] covers the common search-page shapes without allow-list hosts.
+         */
         fun isDirectLink(url: String?): Boolean {
             val trimmed = url?.trim()?.takeIf { it.isNotEmpty() } ?: return false
             if (!trimmed.startsWith("https://", ignoreCase = true) &&
@@ -59,7 +80,9 @@ internal data class MediaClickLinks(
             showPlaybackIcon: Boolean = false,
         ): MediaClickLinks {
             // serviceUrl is the host's own direct channel URL (e.g. https://streetvoice.com/).
-            // It is the final fallback for sessions that expose no track/artist URL at all.
+            // It is the final fallback for sessions that expose no track/artist URL at all:
+            // a reachable homepage beats a fabricated search URL or an empty click target.
+            // Concrete URLs always win, so hosts with a dedicated resolver keep real links.
             val fallback = firstDirect(mediaUrl, albumUrl, playlistUrl, artistUrl, serviceUrl)
             val details = firstDirect(mediaUrl) ?: fallback
             val state = firstDirect(artistUrl) ?: fallback

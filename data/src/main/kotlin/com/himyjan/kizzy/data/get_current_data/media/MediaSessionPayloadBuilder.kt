@@ -259,6 +259,10 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
         val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
+        // Best practice: the service's own homepage is the final direct-link fallback when a
+        // session exposes no track/artist URL (artwork-only sessions on hosts without a
+        // dedicated resolver). We intentionally do not synthesize search URLs or maintain
+        // per-host HTML scrapers — see MediaClickLinks KDoc for the full rationale.
         val serviceUrl = MediaServiceResolver.service(pkg)?.channelUrl
         // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
         // The host's own channel URL is the final fallback for sessions that expose no
