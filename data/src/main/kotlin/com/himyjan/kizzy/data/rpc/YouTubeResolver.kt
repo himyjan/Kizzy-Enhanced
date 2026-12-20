@@ -557,14 +557,30 @@ object YouTubeResolver {
      * [artist]. Exposed internally so the selection can be unit-tested offline.
      */
     internal fun selectBestVideoId(html: String, title: String, artist: String? = null): String? {
-        val cleaned = html.replace("\\/", "/").replace("\\u0026", "&").replace("&amp;", "&")
+        val cleaned = html.replace("""\/""", "/").replace("""\u0026""", "&").replace("&amp;", "&")
         val candidates = parseVideoCandidates(cleaned)
+        val normTitle = normalizeArtistName(title)
+        val normArtist = normalizeArtistName(artist.orEmpty())
+        val minScore = when {
+            normTitle.isNotEmpty() && normArtist.isNotEmpty() -> 110
+            normTitle.isNotEmpty() -> 60
+            else -> 1
+        }
         val best = candidates
             .map { it to scoreVideoCandidate(it, title, artist.orEmpty()) }
+            .filter { (cand, score) ->
+                val candTitle = normalizeArtistName(cand.title)
+                val candOwner = normalizeArtistName(cand.owner)
+                val titleOk = normTitle.isEmpty() || candTitle == normTitle || candTitle.contains(normTitle) || normTitle.contains(candTitle)
+                val artistOk = normArtist.isEmpty() || candOwner == normArtist || candOwner.contains(normArtist) || normArtist.contains(candOwner) || searchTokens(artist.orEmpty()).any { candOwner.contains(it) }
+                titleOk && artistOk && score >= minScore
+            }
             .maxByOrNull { it.second }
-        if (best != null && best.second > 0) return best.first.videoId
-        // Legacy fallback for pages without parseable videoRenderer cards.
-        return VIDEO_ID_PATTERN.find(cleaned)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+        if (best != null) return best.first.videoId
+        if (candidates.isEmpty() && normTitle.isEmpty() && normArtist.isEmpty()) {
+            return VIDEO_ID_PATTERN.find(cleaned)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+        }
+        return null
     }
 
     private fun parseVideoCandidates(html: String): List<VideoSearchCandidate> {
