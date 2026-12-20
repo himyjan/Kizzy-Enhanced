@@ -64,6 +64,11 @@ private data class NegativeCacheEntry(
     val expiresAtMs: Long,
 )
 
+private data class LastGoodEntry(
+    val assetKey: String,
+    val expiresAtMs: Long,
+)
+
 /**
  * Resolves external image URLs into Discord `mp:external/...` asset keys for Rich Presence.
  *
@@ -101,6 +106,10 @@ class ExternalAssetResolver(
 
     // URLs that failed across every credential and Cloudflare until TTL expires.
     private val failedUrls = ConcurrentHashMap<String, NegativeCacheEntry>()
+
+    /** Last successfully resolved asset key per URL, kept beyond the positive TTL so a
+     * transient worker timeout never drops large_image from an active presence. */
+    private val lastGoodUrls = ConcurrentHashMap<String, LastGoodEntry>()
 
     // Coalesces concurrent lookups for the same URL into one network call.
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -143,6 +152,18 @@ class ExternalAssetResolver(
         failedUrls[networkUrl]?.let { entry ->
             if (currentTime < entry.expiresAtMs) {
                 logger.d("ExternalAssetResolver", "Negative cache hit for url=$networkUrl")
+                // Prefer the last good key over dropping the asset during a transient
+                // worker timeout — otherwise SET_ACTIVITY sends large=null and the art
+                // pops in seconds later when the worker recovers.
+                lastGoodUrls[networkUrl]?.let { good ->
+                    if (currentTime < good.expiresAtMs) {
+                        logger.d(
+                            "ExternalAssetResolver",
+                            "Reusing last-good asset key after negative cache hit for url=$networkUrl",
+                        )
+                        return good.assetKey
+                    }
+                }
                 return null
             } else {
                 failedUrls.remove(networkUrl, entry)
@@ -174,15 +195,34 @@ class ExternalAssetResolver(
                     )?.trim()?.takeIf { it.isNotEmpty() }
                 }
                 if (resolved == null) {
-                    failedUrls[networkUrl] = NegativeCacheEntry(expiresAtMs = nowMs() + failureCacheTtlMs)
-                    null
+                    // Jitter the negative TTL so a burst of instances cannot retry the
+                    // same failing worker on the same tick after cooldown expires.
+                    val jitter = (networkUrl.hashCode().toLong() and 0x7fff) % failureCacheTtlMs
+                    failedUrls[networkUrl] = NegativeCacheEntry(
+                        expiresAtMs = nowMs() + failureCacheTtlMs + jitter,
+                    )
+                    val good = lastGoodUrls[networkUrl]
+                    if (good != null && nowMs() < good.expiresAtMs) {
+                        logger.w(
+                            "ExternalAssetResolver",
+                            "Resolution failed for url=$networkUrl; keeping last-good large_image",
+                        )
+                        good.assetKey
+                    } else {
+                        null
+                    }
                 } else {
                     failedUrls.remove(networkUrl)
                     val usedDirect = credentials.any { it.applicationId.isNotBlank() }
+                    val resolvedAt = nowMs()
                     resolvedUrls[networkUrl] = PositiveCacheEntry(
                         assetKey = resolved,
-                        expiresAtMs = nowMs() + positiveCacheTtlMs,
+                        expiresAtMs = resolvedAt + positiveCacheTtlMs,
                         usedDirectCredentials = usedDirect,
+                    )
+                    lastGoodUrls[networkUrl] = LastGoodEntry(
+                        assetKey = resolved,
+                        expiresAtMs = resolvedAt + positiveCacheTtlMs * 10L,
                     )
                     resolved
                 }

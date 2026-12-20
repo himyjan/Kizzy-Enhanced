@@ -32,9 +32,14 @@ class YouTubeChannelAvatarResolver(
     private val avatarCache = ConcurrentHashMap<String, CachedAvatar>()
     private val inFlightLookups = ConcurrentHashMap<String, Deferred<String?>>()
 
+    /** Per-video failure cooldown: a single track must not fire bursts of failing
+     * InnerTube/channel requests when DNS or YouTube returns 400/UnknownHostException. */
+    private val failureCooldownUntilByVideoId = ConcurrentHashMap<String, Long>()
+
     companion object {
         private const val DEFAULT_CACHE_TTL_MS = 10L * 60L * 1_000L
         private const val DEFAULT_MAX_ENTRIES = 128
+        private const val FAILURE_COOLDOWN_MS = 60_000L
 
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -99,6 +104,13 @@ class YouTubeChannelAvatarResolver(
             }
         }
 
+        val cooldownUntil = failureCooldownUntilByVideoId[cleanVideoId] ?: 0L
+        if (now < cooldownUntil) {
+            // Stale-on-error: keep the last avatar instead of retrying a failing host.
+            logger.v("YouTubeAvatar", "Cooling down failed lookup for videoId=$cleanVideoId")
+            return avatarCache[cleanVideoId]?.url
+        }
+
         inFlightLookups[cleanVideoId]?.let { return it.await() }
 
         val deferred = CompletableDeferred<String?>()
@@ -118,7 +130,13 @@ class YouTubeChannelAvatarResolver(
             }
 
             if (resolved != null) {
+                failureCooldownUntilByVideoId.remove(cleanVideoId)
                 putBounded(cleanVideoId, resolved, System.currentTimeMillis())
+            } else {
+                // One failed lookup per track for a short window, even when several
+                // services/poll ticks ask for the same video concurrently.
+                failureCooldownUntilByVideoId[cleanVideoId] =
+                    System.currentTimeMillis() + FAILURE_COOLDOWN_MS
             }
             logger.v("YouTubeAvatar", "Resolved avatar for videoId=$cleanVideoId -> ${resolved ?: "null"}")
             deferred.complete(resolved)

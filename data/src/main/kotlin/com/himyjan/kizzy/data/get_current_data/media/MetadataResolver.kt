@@ -14,6 +14,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.request
+import com.himyjan.kizzy.data.network.NetworkMonitor
 import jakarta.inject.Inject
 import java.net.URI
 import java.net.URLDecoder
@@ -39,6 +40,13 @@ class MetadataResolver @Inject constructor(
     private val logger: Logger, // Logger used for diagnostic and error reporting
     private val client: HttpClient, // Shared Ktor HTTP client for metadata and avatar lookups
 ) : Trimable {
+
+    /** Injected by Hilt in production; absent in unit tests, where the gate is a no-op. */
+    @Inject
+    lateinit var networkMonitor: NetworkMonitor
+
+    private val isOnline: Boolean
+        get() = !::networkMonitor.isInitialized || networkMonitor.isOnline.value
 
     private var defaultYouTubeAvatarResolver: YouTubeChannelAvatarResolver? = null // Optional injected YouTube avatar resolver
 
@@ -1745,6 +1753,14 @@ class MetadataResolver @Inject constructor(
             cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
                 logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached") // Log cache hit
                 return cached // Return cached channel avatar
+            }
+
+            // Don't hammer YouTube endpoints during a DNS/network outage. The cached
+            // value (if any) was already returned above; otherwise fail fast and let the
+            // per-video cooldown in YouTubeChannelAvatarResolver govern retries.
+            if (!isOnline) {
+                logger.v("MediaImage", "Skipping YouTube avatar lookup for $videoId while offline")
+                return null
             }
 
             val avatar = try {

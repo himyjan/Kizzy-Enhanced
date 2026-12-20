@@ -139,6 +139,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         var lastHadPresence: Boolean = false,
         var lastResolvedSmallImage: RpcImage? = null,
         var lastResolvedSmallTrackKey: String? = null,
+        /** Canonical channel/video identity whose [lastResolvedSmallImage] was resolved. */
+        var lastResolvedSmallChannelKey: String? = null,
     ) {
         fun reset() {
             lastSentPresenceKey = null
@@ -148,6 +150,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             lastHadPresence = false
             lastResolvedSmallImage = null
             lastResolvedSmallTrackKey = null
+            lastResolvedSmallChannelKey = null
         }
     }
 
@@ -1201,6 +1204,7 @@ class ManualRpcService : Service(), RpcTargetHost {
         if (pState.lastResolvedSmallTrackKey != smallTrackKey) {
             pState.lastResolvedSmallTrackKey = smallTrackKey
             pState.lastResolvedSmallImage = null
+            pState.lastResolvedSmallChannelKey = null
         }
         var finalSmallImageChannelUrl: String? = null
         val finalSmallImage = when (activeSmallMode) {
@@ -1213,10 +1217,25 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
             "playback" -> richMediaInfo.playbackStateIcon
             "channel" -> {
-                val channelAvatar = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
+                // Lock the avatar to the canonical channel/video identity for this track.
+                // Async YouTubeAvatar / search fallbacks can resolve a different avatar on
+                // later 3-second ticks; without this lock the small image flaps every few
+                // seconds even though the track never changed.
+                val channelKey = richMediaInfo.channelUrl?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: richMediaInfo.mediaUrl?.trim()?.let { YouTubeResolver.extractVideoId(it) }
+                val lockedAvatar = if (channelKey != null &&
+                    pState.lastResolvedSmallChannelKey == channelKey
+                ) {
+                    pState.lastResolvedSmallImage
+                } else {
+                    null
+                }
+                val channelAvatar = lockedAvatar
+                    ?: resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
                     ?: pState.lastResolvedSmallImage
                 if (channelAvatar != null) {
                     pState.lastResolvedSmallImage = channelAvatar
+                    pState.lastResolvedSmallChannelKey = channelKey
                     finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
                 }
                 channelAvatar
