@@ -2341,10 +2341,19 @@ class MetadataResolver @Inject constructor(
 
             else -> extractGenericHostProfileUrl(sourceUrl) // Generic profile fallback for other media hosts
         }
-        // YouTube Music tracks are frequently uploaded by generic topic channels (e.g.
-        // `@music9453songyinyue` for 陳嫺靜). Prefer the credited artist's own channel — a
-        // canonical direct link, never a search URL — over the video uploader's channel.
-        if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
+        // Hosts with a dedicated creator-profile URL shape already produced a genuine artist page.
+        val dedicatedProfileHost = "soundcloud" in pkg || sourceUrl?.contains("soundcloud.com", ignoreCase = true) == true ||
+            "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ||
+            "bandcamp" in pkg || sourceUrl?.contains("bandcamp.com", ignoreCase = true) == true
+        val parsedIsGenuineProfile = parsedArtistUrl != null &&
+            parsedArtistUrl.isUsableDirectUrl() &&
+            (dedicatedProfileHost || looksLikeArtistProfileUrl(parsedArtistUrl))
+        if (parsedIsGenuineProfile) return parsedArtistUrl
+
+        // Prefer the credited artist's own YouTube channel — a canonical direct link, never a
+        // search URL — so the channel icon and its click target stay aligned for every host
+        // (including hosts whose own URL is only a track/section page).
+        if (!isMultiArtist) {
             resolveArtistChannel(artist)?.channelUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
         if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl // Return valid artist URL

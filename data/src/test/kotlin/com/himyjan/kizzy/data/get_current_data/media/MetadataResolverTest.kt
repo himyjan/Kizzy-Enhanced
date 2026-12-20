@@ -796,6 +796,17 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
                 "android.media.metadata.SOURCE_URL" to "https://open.spotify.com/track/abc123",
             ),
         )
+        val channelUrl = "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv"
+        // The channel direct link and the channel icon must come from the same artist channel.
+        assertEquals(channelUrl, customResolver.getArtistUrl(meta, "com.spotify.music"))
         assertEquals(expectedAvatar, customResolver.getChannelIconUrl(meta, "com.spotify.music"))
+        val links = MediaClickLinks.resolve(
+            mediaUrl = customResolver.getTrackUrl(meta, "com.spotify.music"),
+            artistUrl = channelUrl,
+            albumUrl = null,
+            playlistUrl = null,
+            channelAvatarUrl = expectedAvatar,
+        )
+        assertEquals(channelUrl, links.smallUrl)
     }
 }
