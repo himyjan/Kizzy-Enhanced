@@ -1680,11 +1680,13 @@ class MetadataResolver @Inject constructor(
         if (hostHint != null) {
             val hostRootUrl = "https://$hostHint" // Root media host URL for browser/38-host icon fallback
             val hostCacheKey = hostRootUrl.lowercase()
-            if (isNegativeCached(channelIconCache, hostCacheKey)) return null
-            cacheGet(channelIconCache, hostCacheKey, AVATAR_CACHE_TTL_MS)?.let {
-                if (it.isUsableDirectUrl()) return it // Return cached host icon when available
+            val hostNegCached = isNegativeCached(channelIconCache, hostCacheKey)
+            if (!hostNegCached) {
+                cacheGet(channelIconCache, hostCacheKey, AVATAR_CACHE_TTL_MS)?.let {
+                    if (it.isUsableDirectUrl()) return it // Return cached host icon when available
+                }
             }
-            val fromHostRoot = try {
+            val fromHostRoot = if (hostNegCached) null else try {
                 val iconUrl = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
                     client.get(hostRootUrl) {
                         headers.append("User-Agent", DESKTOP_USER_AGENT) // Desktop User-Agent for host root page
@@ -1692,7 +1694,9 @@ class MetadataResolver @Inject constructor(
                     }.bodyAsText()
                 }?.let { html -> extractChannelIconUrlFromHtml(html, hostRootUrl) } // Extract icon/og:image from host root HTML
                 if (iconUrl != null) {
-                    cachePut(channelIconCache, hostRootUrl.lowercase(), iconUrl, AVATAR_CACHE_TTL_MS) // Cache host icon URL
+                    cachePut(channelIconCache, hostCacheKey, iconUrl, AVATAR_CACHE_TTL_MS) // Cache host icon URL
+                } else {
+                    cachePutNegative(channelIconCache, hostCacheKey) // Negative-cache missing host icon
                 }
                 iconUrl // Return extracted host icon or null
             } catch (e: CancellationException) {
