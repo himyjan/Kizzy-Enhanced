@@ -54,6 +54,7 @@ import com.himyjan.kizzy.feature_custom_rpc.CustomRPC
 import com.himyjan.kizzy.feature_custom_rpc.CustomScreenViewModel
 import com.himyjan.kizzy.feature_home.Home
 import com.himyjan.kizzy.feature_home.HomeScreenViewModel
+import com.himyjan.kizzy.feature_home.idle.FullIdleViewModel
 import com.himyjan.kizzy.feature_logs.LogScreen
 import com.himyjan.kizzy.feature_logs.LogsViewModel
 import com.himyjan.kizzy.feature_media_rpc.MediaRPC
@@ -305,6 +306,19 @@ internal fun Kizzy(
                     val user = Prefs.getUser()
                     val viewModel = hiltViewModel<HomeScreenViewModel>()
                     val state by viewModel.homeScreenState.collectAsState()
+                    val fullIdleViewModel = hiltViewModel<FullIdleViewModel>()
+                    val fullIdleState by fullIdleViewModel.uiState.collectAsState()
+                    LaunchedEffect(fullIdleViewModel) {
+                        fullIdleViewModel.effects.collect { effect ->
+                            if (effect is com.himyjan.kizzy.domain.idle.FullIdleEffect.ShowMessage) {
+                                android.widget.Toast.makeText(
+                                    appContext,
+                                    effect.message,
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    }
                     val showBadge = release
                             ?.toVersion()
                             ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
@@ -394,6 +408,10 @@ internal fun Kizzy(
                         hasUsageAccess = usageAccessStatus,
                         hasNotificationAccess = notificationListenerAccess,
                         enableUsageAccess = enableUsageAccess,
+                        fullIdleState = fullIdleState,
+                        onRequestToggleFullIdle = fullIdleViewModel::onRequestToggleFullIdle,
+                        onConfirmHardIdle = fullIdleViewModel::onConfirmHardIdle,
+                        onDismissFullIdleDialog = fullIdleViewModel::onDismissConfirmDialog,
                     )
                 }
 

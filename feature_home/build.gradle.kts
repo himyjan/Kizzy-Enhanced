@@ -44,4 +44,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.datastore.preferences)
 }

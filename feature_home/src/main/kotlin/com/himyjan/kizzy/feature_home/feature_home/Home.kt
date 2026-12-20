@@ -208,6 +208,12 @@ fun Home(
     enableUsageAccess: Boolean = false,
     onReloadHome: () -> Unit = {},
     viewModel: HomeScreenViewModel? = null,
+    /** Full Idle background state; defaults keep previews and legacy call sites compiling. */
+    fullIdleState: com.himyjan.kizzy.domain.idle.FullIdleUiState =
+        com.himyjan.kizzy.domain.idle.FullIdleUiState(),
+    onRequestToggleFullIdle: (Boolean) -> Unit = {},
+    onConfirmHardIdle: () -> Unit = {},
+    onDismissFullIdleDialog: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val hasThemeBackground = LocalHasThemeBackground.current
@@ -584,8 +590,16 @@ fun Home(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // AI Model Assistant card removed from Home — it is reachable via
-                // the drawer/navigation if still needed, but not shown on the home page.
+                // Full Idle toggle first, outside all drag handles so its switch and
+                // confirmation dialog never participate in clone reorder gestures.
+                item(key = "full_idle_background") {
+                    com.himyjan.kizzy.feature_home.idle.HomeIdleBackgroundSection(
+                        state = fullIdleState,
+                        onRequestToggle = onRequestToggleFullIdle,
+                        onConfirmHardIdle = onConfirmHardIdle,
+                        onDismissDialog = onDismissFullIdleDialog,
+                    )
+                }
 
                 item(key = "features_header") {
                     Row(

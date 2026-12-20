@@ -313,6 +313,19 @@
     <string name="manual_search_games">Search games</string>
     <string name="manual_no_games_match">No games match your search</string>
 
+    <!-- Home: Full Idle background toggle -->
+    <string name="home_full_idle_paused">Full Idle Mode (Paused)</string>
+    <string name="home_full_idle_active">Background Activity Active</string>
+    <string name="home_full_idle_paused_desc">Services stopped &amp; WorkManager paused to save battery</string>
+    <string name="home_full_idle_active_desc">%1$d RPC services · %2$d WorkManager jobs</string>
+    <string name="home_full_idle_toggle_desc">Toggle full idle background mode</string>
+    <string name="home_full_idle_confirm_title">Stop active background work?</string>
+    <string name="home_full_idle_confirm_text">A download or RPC task is active. Entering Full Idle cancels queued/running WorkManager jobs.</string>
+    <string name="home_full_idle_confirm_accept">Stop All</string>
+    <string name="home_full_idle_confirm_dismiss">Keep Running</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode enabled</string>
+    <string name="home_full_idle_message_restored">Background activity restored</string>
+
     <!-- Profile Widget Board (Discord Custom Profile Widget PATCH API) -->
     <string name="profile_widget_board">Profile Widget Board</string>
     <string name="profile_widget_board_open">Open Profile Widget Board</string>

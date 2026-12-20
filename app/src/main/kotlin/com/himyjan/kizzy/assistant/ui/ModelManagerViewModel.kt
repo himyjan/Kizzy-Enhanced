@@ -33,6 +33,7 @@ import com.himyjan.kizzy.assistant.model.ModelManagerUiState
 import com.himyjan.kizzy.assistant.rpc.RpcCommandDispatcher
 import com.himyjan.kizzy.assistant.rpc.RpcDispatchOutcome
 import com.himyjan.kizzy.data.ai.MlKitGenAiEngineManager
+import com.himyjan.kizzy.domain.idle.FullIdlePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -73,6 +74,7 @@ class ModelManagerViewModel @Inject constructor(
     private val rpcDispatcher: RpcCommandDispatcher,
     private val actionDispatcher: AssistantActionDispatcher,
     private val mlKitGenAiEngineManager: MlKitGenAiEngineManager,
+    private val fullIdlePreferences: FullIdlePreferences,
 ) : ViewModel() {
 
     private val mlKitAvailableFlow = MutableStateFlow(false)
@@ -191,6 +193,13 @@ class ModelManagerViewModel @Inject constructor(
             spec.fileName.contains("24b", ignoreCase = true)
 
     fun installOrResumeModel(spec: GemmaModelSpec, requireUnmetered: Boolean = false) {
+        // Full Idle guardrail: never start a multi-GB download while background work is paused.
+        if (fullIdlePreferences.isFullIdle.value) {
+            controls.update {
+                it.copy(bannerMessage = "Disable Full Idle Mode before installing a model.")
+            }
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val eligibility = checkLocalAiEligibility(appContext)
             if (!eligibility.isSupported) {
