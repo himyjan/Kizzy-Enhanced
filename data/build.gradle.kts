@@ -58,6 +58,13 @@ android {
     }
 }
 
+// Align the lint-checks classpath with the app's Activity version. A stale
+// activity:1.8.2 lint.jar uses the removed Lint API 14 and produces
+// ObsoleteLintCustomCheck warnings on every :data lint run.
+configurations.matching { it.name.contains("LintChecks") }.configureEach {
+    resolutionStrategy.force("androidx.activity:activity:1.14.0-alpha03")
+}
+
 dependencies {
     implementation(libs.core.ktx)
     implementation(projects.domain)

@@ -13,6 +13,7 @@
 package com.himyjan.kizzy.data.rpc
 
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -80,7 +81,7 @@ object NotificationCoverArtStore {
         // Downscale to a tiny grid and count distinct 24-bit colors. Done on a copy so
         // the original artwork bitmap is never modified or recycled.
         val sample = runCatching {
-            Bitmap.createScaledBitmap(bitmap, SAMPLE_SIZE, SAMPLE_SIZE, false)
+            bitmap.scale(SAMPLE_SIZE, SAMPLE_SIZE)
         }.getOrNull() ?: return false
         return try {
             val pixels = IntArray(SAMPLE_SIZE * SAMPLE_SIZE)

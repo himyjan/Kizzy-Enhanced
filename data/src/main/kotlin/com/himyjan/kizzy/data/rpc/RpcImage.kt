@@ -14,6 +14,7 @@ package com.himyjan.kizzy.data.rpc
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.net.toUri
 import android.util.Log
 import com.himyjan.kizzy.data.utils.getAppInfo
 import com.himyjan.kizzy.data.utils.scaleToMaxDimension
@@ -391,7 +392,7 @@ sealed class RpcImage {
                 return kizzyRepository.getImage(trimmed)?.let(::toDiscordAssetKey)
             }
             val uri = try {
-                android.net.Uri.parse(trimmed)
+                trimmed.toUri()
             } catch (_: Exception) {
                 return null
             }

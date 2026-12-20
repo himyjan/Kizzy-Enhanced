@@ -24,7 +24,12 @@ class MediaPauseBridge(
      * as active playback rather than paused.
      */
     fun onPlaybackStateChanged(playbackState: PlaybackState?) {
-        val isPausedOrStopped = when (playbackState?.state) {
+        // Handle a missing session outside the IntDef switch: `null` is not a valid
+        // PlaybackState state constant and trips SwitchIntDef when used as a branch.
+        val state = playbackState?.state
+        val isPausedOrStopped = if (state == null) {
+            true
+        } else when (state) {
             PlaybackState.STATE_PLAYING,
             PlaybackState.STATE_BUFFERING,
             PlaybackState.STATE_FAST_FORWARDING,
@@ -37,8 +42,7 @@ class MediaPauseBridge(
             PlaybackState.STATE_PAUSED,
             PlaybackState.STATE_STOPPED,
             PlaybackState.STATE_NONE,
-            PlaybackState.STATE_ERROR,
-            null -> true
+            PlaybackState.STATE_ERROR -> true
 
             else -> false
         }

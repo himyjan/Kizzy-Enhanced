@@ -12,6 +12,7 @@
 
 package com.himyjan.kizzy.data.utils
 
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import android.content.ContentResolver
 import android.content.Context
@@ -313,7 +314,7 @@ fun Bitmap.scaleToMaxDimension(maxDimension: Int): Bitmap {
 private fun Bitmap.padToSquare(bitmap: Bitmap): Bitmap {
     val size = maxOf(bitmap.width, bitmap.height)
     if (bitmap.width == size && bitmap.height == size) return bitmap
-    val square = Bitmap.createBitmap(size, size, bitmap.config ?: Bitmap.Config.ARGB_8888)
+    val square = createBitmap(size, size, bitmap.config ?: Bitmap.Config.ARGB_8888)
     val canvas = Canvas(square)
     canvas.drawColor(Color.TRANSPARENT)
     val offsetX = (size - bitmap.width) / 2

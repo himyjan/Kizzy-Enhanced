@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest>
-
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required by NetworkMonitor's ConnectivityManager calls. The app manifest also
+         declares this; keeping it here makes :data's standalone lint checks accurate. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
