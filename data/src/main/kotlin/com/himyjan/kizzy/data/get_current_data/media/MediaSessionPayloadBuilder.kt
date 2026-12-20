@@ -256,16 +256,28 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         val mediaUrl = mediaUrlForExtras // Reuse resolved media URL across RPC and metadata payloads
-        val detailsUrl = mediaUrl // Link track details text to the resolved media/track URL
-        val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
-        val smallImageChannelUrl = if (channelAvatarUrl != null) (artistUrl ?: mediaUrl ?: channelAvatarUrl) else null
-        val resolvedSmallUrl = when {
-            channelAvatarUrl != null -> artistUrl ?: mediaUrl ?: channelAvatarUrl
-            showAppIconSmall -> appStoreOrReleaseUrl
-            else -> null
-        }
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
+        val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
+        // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
+        // The track URL is always resolved, so it is the final fallback when a host exposes
+        // no dedicated album/artist URL. Search-result URLs are never accepted.
+        val clickLinks = MediaClickLinks.resolve(
+            mediaUrl = mediaUrl,
+            artistUrl = artistUrl,
+            albumUrl = albumUrl,
+            playlistUrl = playlistUrl,
+            channelAvatarUrl = channelAvatarUrl,
+            appStoreUrl = appStoreOrReleaseUrl,
+            showAppIcon = showAppIconSmall,
+            showPlaybackIcon = showPlaybackIconSmall,
+        )
+        val detailsUrl = clickLinks.detailsUrl // Link track details text to the resolved media/track URL
+        val stateUrl = clickLinks.stateUrl // State/artist text falls back to the track link
+        val effectiveAlbumUrl = clickLinks.albumUrl
+        val effectiveLargeUrl = clickLinks.largeUrl
+        val smallImageChannelUrl = if (channelAvatarUrl != null) clickLinks.smallUrl else null
+        val resolvedSmallUrl = clickLinks.smallUrl
 
         val albumText = album?.takeIf { it.isNotBlank() }
         val playlistName = metadataResolver.getPlaylistName(metadata)
@@ -283,20 +295,20 @@ class MediaSessionPayloadBuilder @Inject constructor(
             details = title,
             state = stateLine,
             detailsUrl = detailsUrl,
-            stateUrl = artistUrl,
+            stateUrl = stateUrl,
             largeImage = coverArt,
             smallImage = smallImageRpc,
             largeText = largeTextValue,
             smallText = smallTextRpc,
-            largeUrl = mediaUrl,
+            largeUrl = effectiveLargeUrl,
             smallUrl = resolvedSmallUrl,
             packageName = "$title::$pkg",
             startOffset = elapsedOffset,
             endOffset = remainingOffset,
             mediaUrl = mediaUrl,
-            albumUrl = albumUrl,
+            albumUrl = effectiveAlbumUrl,
             playlistUrl = playlistUrl,
-            channelUrl = artistUrl,
+            channelUrl = stateUrl,
             playbackState = playbackState,
             appPackage = pkg,
             appName = appName,
@@ -330,11 +342,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
             allArtists = metadataResolver.getAllArtists(metadata),
             mediaUrl = mediaUrl,
             detailsUrl = detailsUrl,
-            stateUrl = artistUrl,
+            stateUrl = stateUrl,
             artistUrl = artistUrl,
-            albumUrl = albumUrl,
+            albumUrl = effectiveAlbumUrl,
             playlistUrl = playlistUrl,
-            channelUrl = artistUrl,
+            channelUrl = stateUrl,
             statusDisplayType = null,
         )
 

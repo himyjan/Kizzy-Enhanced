@@ -1172,16 +1172,22 @@ class MediaRpcService : Service(), RpcTargetHost {
         )
         val detailsUrl = songLink?.takeIf { isDirectMediaUrl(it) }
             ?: playingMedia.detailsUrl.takeIf { isDirectMediaUrl(it) }
-        val stateUrl = playingMedia.stateUrl
-
         val directTrackUrl = detailsUrl ?: playingMedia.mediaUrl?.takeIf { isDirectMediaUrl(it) }
+            ?: playingMedia.albumUrl?.takeIf { isDirectMediaUrl(it) }
+            ?: playingMedia.playlistUrl?.takeIf { isDirectMediaUrl(it) }
+            ?: playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) }
+        // State and small-image links fall back to the resolved track URL so every supported
+        // host still produces a clickable link even when it exposes no artist/channel URL.
+        val stateUrl = playingMedia.stateUrl?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
         val smallUrl = when {
             smallImage == null -> null
             showChannelIcon && channelIconResolved != null -> playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) }
                 ?: playingMedia.stateUrl?.takeIf { isDirectMediaUrl(it) }
                 ?: playingMedia.smallImageChannelUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: directTrackUrl
             playingMedia.smallImage is RpcImage.ApplicationIcon -> MediaServiceResolver.appDownloadUrl(playingMedia.appPackage.ifBlank { playingMedia.appName })?.takeIf { isDirectMediaUrl(it) }
-            else -> playingMedia.smallUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: directTrackUrl
+            else -> playingMedia.smallUrl?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
         }
         val finalLargeUrl = YouTubeResolver.largeImageUrl(
             playingMedia.mediaUrl,
@@ -1231,6 +1237,9 @@ class MediaRpcService : Service(), RpcTargetHost {
             packageName = playingMedia.appPackage,
             playbackState = playingMedia.playbackState,
             mediaUrl = playingMedia.mediaUrl,
+            albumUrl = playingMedia.albumUrl?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl,
+            playlistUrl = playingMedia.playlistUrl?.takeIf { isDirectMediaUrl(it) },
+            channelUrl = playingMedia.channelUrl?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl,
         )
 
         val instanceKey = instanceId ?: RPC_INSTANCE_MEDIA
@@ -1269,7 +1278,7 @@ class MediaRpcService : Service(), RpcTargetHost {
         }
         if (artistLinkEnabled) {
             currentMediaController?.metadata?.let { metadata ->
-                val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage)
+                val artistUrl = metadataResolver.getArtistUrl(metadata, playingMedia.appPackage) ?: stateUrl
                 artistUrl?.let { url ->
                     targetRpc?.setButton2(
                         MediaServiceResolver.artistButtonLabel(playingMedia.appPackage),

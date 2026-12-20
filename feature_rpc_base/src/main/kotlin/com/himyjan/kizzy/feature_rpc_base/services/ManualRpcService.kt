@@ -1242,9 +1242,18 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
             else -> null
         }
+        // Every small image must have a valid direct click link for all 40 hosts. Fall back
+        // to the track/album/playlist/channel link when the selected mode resolved none.
+        val fallbackSmallLink = listOfNotNull(
+            richMediaInfo.mediaUrl,
+            richMediaInfo.albumUrl,
+            richMediaInfo.playlistUrl,
+            richMediaInfo.channelUrl,
+            richMediaInfo.artistUrl,
+        ).map { it.trim() }.firstOrNull { isDirectUrl(it) }
         // Override click URL replaces the mode URL; an image-only override clears the link.
         finalSmallImageChannelUrl = smallUrlOverride
-            ?: if (smallImageOverride != null) null else finalSmallImageChannelUrl
+            ?: if (smallImageOverride != null) null else (finalSmallImageChannelUrl ?: if (finalSmallImage != null) fallbackSmallLink else null)
         val finalLargeText = richMediaInfo.largeText ?: richMediaInfo.playlistName;
         val finalSmallText = when {
             finalSmallImage == richMediaInfo.appIcon -> richMediaInfo.appName
@@ -1582,12 +1591,23 @@ class ManualRpcService : Service(), RpcTargetHost {
             null,
             null,
         )
-        val detailsUrl = songLink?.takeIf { isDirectUrl(it) }
+        // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
+        // The track URL is the final fallback when a host exposes no dedicated link.
+        val fallbackClickUrl = listOfNotNull(
+            songLink,
+            mediaUrl,
+            richMediaInfo?.albumUrl,
+            richMediaInfo?.playlistUrl,
+            richMediaInfo?.channelUrl,
+            richMediaInfo?.artistUrl,
+        ).map { it.trim() }.firstOrNull { isDirectUrl(it) }
+        val detailsUrl = songLink?.takeIf { isDirectUrl(it) } ?: fallbackClickUrl
 
         // State text links to the direct channel URL — the same target as the channel icon.
         // Artist URL is only a fallback when no channel URL exists.
         val stateUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) }
             ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
+            ?: fallbackClickUrl
 
         // When the large hover text is an album name, bind the large click link to the
         // direct album URL so the album name text opens the album. The track/video link
@@ -1604,6 +1624,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             mediaUrl?.takeIf { isDirectUrl(it) },
             richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) },
             richMediaInfo?.albumUrl?.takeIf { isDirectUrl(it) },
+            fallbackClickUrl,
         ).firstOrNull()
         val largeImageOverride = currentLargeImageStr.trim().takeIf { it.isNotBlank() }?.toRpcImage()
         val largeUrlOverride = manualPref(Prefs.MANUAL_RPC_LARGE_URL, "", instanceId)
@@ -1759,6 +1780,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             // With an explicit large-click override, clear the default media URL so
             // KizzyRPC's stream/large-link resolution prefers largeUrl (the override).
             mediaUrl = if (largeUrlOverride != null) null else mediaUrl,
+            albumUrl = (richMediaInfo?.albumUrl ?: richMediaInfo?.playlistUrl ?: fallbackClickUrl)?.takeIf { isDirectUrl(it) },
+            playlistUrl = richMediaInfo?.playlistUrl?.takeIf { isDirectUrl(it) },
+            channelUrl = stateUrl,
             parentApplicationId = parentAppId.takeIf { it.isNotBlank() } ?: "",
             flags = flagsStr.toIntOrNull() ?: 0,
             party = if (partyId.isNotBlank() || currentPartyCurrentSize.isNotBlank()) {
