@@ -26,6 +26,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -189,6 +190,14 @@ fun AssistantScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.voice_assistant_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { /* handled by NavHost */ }) {
+                        Text(
+                            text = "←",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                },
                 actions = {
                     AssistChip(
                         onClick = { modelManagerViewModel.openManager() },
