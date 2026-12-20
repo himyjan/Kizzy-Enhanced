@@ -21,6 +21,7 @@ import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -205,6 +206,29 @@ class MediaSessionPayloadBuilderTest {
     }
 
     // --- Metadata & Display Preferences ---
+
+    @Test
+    fun `artwork-only session gets direct service channel links instead of null`() = runTest {
+        // Matches a StreetVoice session carrying only artwork + title/artist (no SOURCE_URL).
+        // No track/artist URL can be resolved, so the host's own direct channel URL must be used.
+        val session = mockController(
+            pkg = "com.streetvoice.streetvoice",
+            title = "蒸發 Demo",
+            artist = "好樂團 GoodBand",
+            state = PlaybackState.STATE_PLAYING,
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(session)
+        val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
+        assertNotNull(resolved)
+        val rpc = resolved!!.commonRpc
+        assertEquals("https://streetvoice.com/", rpc.detailsUrl)
+        assertEquals("https://streetvoice.com/", rpc.stateUrl)
+        assertEquals("https://streetvoice.com/", rpc.largeUrl)
+        assertEquals("https://streetvoice.com/", rpc.albumUrl)
+        assertEquals("https://streetvoice.com/", rpc.channelUrl)
+        assertFalse(rpc.detailsUrl!!.contains("search"))
+        assertFalse(rpc.stateUrl!!.contains("search_query"))
+    }
 
     @Test
     fun `resolveTopSession respects artist, album, and song-as-title preferences`() = runTest {

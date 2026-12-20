@@ -1593,19 +1593,28 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
         // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
         // The track URL is the final fallback when a host exposes no dedicated link.
+        // The payload builder already resolved direct click links for all 40 hosts; reuse
+        // those first, then fall back to the track URL and the host's own service URL.
+        val serviceUrl = MediaServiceResolver.service(effectivePackageName)?.channelUrl
         val fallbackClickUrl = listOfNotNull(
             songLink,
             mediaUrl,
+            richMediaInfo?.detailsUrl,
+            richMediaInfo?.mediaUrl,
             richMediaInfo?.albumUrl,
             richMediaInfo?.playlistUrl,
             richMediaInfo?.channelUrl,
             richMediaInfo?.artistUrl,
+            serviceUrl,
         ).map { it.trim() }.firstOrNull { isDirectUrl(it) }
-        val detailsUrl = songLink?.takeIf { isDirectUrl(it) } ?: fallbackClickUrl
+        val detailsUrl = songLink?.takeIf { isDirectUrl(it) }
+            ?: richMediaInfo?.detailsUrl?.takeIf { isDirectUrl(it) }
+            ?: fallbackClickUrl
 
         // State text links to the direct channel URL — the same target as the channel icon.
         // Artist URL is only a fallback when no channel URL exists.
         val stateUrl = richMediaInfo?.channelUrl?.takeIf { isDirectUrl(it) }
+            ?: richMediaInfo?.stateUrl?.takeIf { isDirectUrl(it) }
             ?: richMediaInfo?.artistUrl?.takeIf { isDirectUrl(it) }
             ?: fallbackClickUrl
 

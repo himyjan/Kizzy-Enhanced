@@ -700,6 +700,29 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
+    fun `click link resolver uses direct service URL when track and artist are unresolved`() {
+        // Artwork-only session: no track/artist URL, so the host's own channel URL is the
+        // click target. Never a search URL.
+        val links = MediaClickLinks.resolve(
+            mediaUrl = null,
+            artistUrl = null,
+            albumUrl = null,
+            playlistUrl = null,
+            channelAvatarUrl = "https://akstatic.streetvoice.com/profile_images/goodband/avatar.jpg",
+            serviceUrl = "https://streetvoice.com/",
+        )
+        assertEquals("https://streetvoice.com/", links.detailsUrl)
+        assertEquals("https://streetvoice.com/", links.stateUrl)
+        assertEquals("https://streetvoice.com/", links.largeUrl)
+        assertEquals("https://streetvoice.com/", links.albumUrl)
+        assertEquals("https://streetvoice.com/", links.smallUrl)
+        for (value in listOf(links.detailsUrl, links.stateUrl, links.largeUrl, links.albumUrl, links.smallUrl)) {
+            assertTrue(MediaClickLinks.isDirectLink(value))
+            assertFalse(value!!.lowercase().contains("search"))
+        }
+    }
+
+    @Test
     fun `all 40 media hosts resolve a non-null direct channel icon`() = runTest { // Channel icon must never be empty for supported hosts
         mockkObject(YouTubeResolver) // Prevent YouTube network calls; unstubbed helpers delegate to originals
         coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null

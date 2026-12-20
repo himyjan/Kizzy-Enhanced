@@ -54,17 +54,22 @@ internal data class MediaClickLinks(
             playlistUrl: String?,
             channelAvatarUrl: String? = null,
             appStoreUrl: String? = null,
+            serviceUrl: String? = null,
             showAppIcon: Boolean = false,
             showPlaybackIcon: Boolean = false,
         ): MediaClickLinks {
-            val fallback = firstDirect(mediaUrl, albumUrl, playlistUrl, artistUrl)
+            // serviceUrl is the host's own direct channel URL (e.g. https://streetvoice.com/).
+            // It is the final fallback for sessions that expose no track/artist URL at all.
+            val fallback = firstDirect(mediaUrl, albumUrl, playlistUrl, artistUrl, serviceUrl)
             val details = firstDirect(mediaUrl) ?: fallback
             val state = firstDirect(artistUrl) ?: fallback
             val album = firstDirect(albumUrl, playlistUrl) ?: fallback
-            val large = firstDirect(albumUrl, playlistUrl, mediaUrl, artistUrl)
+            val large = firstDirect(albumUrl, playlistUrl, mediaUrl, artistUrl, serviceUrl)
             val small = when {
+                // The avatar image URL is an image, not a click target — use the channel/service
+                // direct link even when the icon came from a channel avatar.
                 channelAvatarUrl != null ->
-                    firstDirect(artistUrl, mediaUrl, albumUrl, playlistUrl, channelAvatarUrl)
+                    firstDirect(artistUrl, mediaUrl, albumUrl, playlistUrl, serviceUrl)
                 showAppIcon -> firstDirect(appStoreUrl) ?: fallback
                 showPlaybackIcon -> fallback
                 else -> null

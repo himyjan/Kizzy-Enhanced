@@ -259,9 +259,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
         val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
+        val serviceUrl = MediaServiceResolver.service(pkg)?.channelUrl
         // Every clickable slot must carry a valid direct URL for all 40 supported hosts.
-        // The track URL is always resolved, so it is the final fallback when a host exposes
-        // no dedicated album/artist URL. Search-result URLs are never accepted.
+        // The host's own channel URL is the final fallback for sessions that expose no
+        // track/artist URL at all (e.g. artwork-only StreetVoice sessions). Search-result
+        // URLs are never accepted.
         val clickLinks = MediaClickLinks.resolve(
             mediaUrl = mediaUrl,
             artistUrl = artistUrl,
@@ -269,6 +271,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             playlistUrl = playlistUrl,
             channelAvatarUrl = channelAvatarUrl,
             appStoreUrl = appStoreOrReleaseUrl,
+            serviceUrl = serviceUrl,
             showAppIcon = showAppIconSmall,
             showPlaybackIcon = showPlaybackIconSmall,
         )
