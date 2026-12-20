@@ -11,6 +11,7 @@ import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.domain.repository.KizzyRepository
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_1
+import com.himyjan.kizzy.data.network.NetworkMonitor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,6 +49,7 @@ object GatewayModule {
     @Singleton
     fun providesDiscordWebsocket(
         logger: Logger,
+        networkMonitor: NetworkMonitor,
         @ApplicationContext context: Context,
     ): DiscordWebSocket {
 
@@ -79,6 +81,7 @@ object GatewayModule {
             logger = logger,
             identifyProfile = profile,
             trackAsPrimaryInstance = true,
+            isOnlineState = networkMonitor.isOnline,
             logTag = socketLogTag("primary", connectionMethod),
         ).apply {
             refreshIdentifyProperties(token, profile)
@@ -168,10 +171,12 @@ object GatewayModule {
         @ApplicationContext context: Context,
         kizzyRepository: KizzyRepository,
         logger: Logger,
+        networkMonitor: NetworkMonitor,
     ): MultiRpcManager = MultiRpcManager(
         context = context,
         kizzyRepository = kizzyRepository,
         logger = logger,
+        networkMonitor = networkMonitor,
     ).apply {
         try {
             loadSessionsFromPrefs()

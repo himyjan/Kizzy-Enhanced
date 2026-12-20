@@ -567,7 +567,7 @@ fun Context.shareAsFile(content: String?, fileName: String) {
 /** Shares a file via ACTION_SEND through FileProvider. */
 fun Context.shareFile(file: File?) {
     if (file == null || !file.exists()) return
-    runCatching {
+    try {
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
         val intent = ShareCompat.IntentBuilder(this)
             .setType("text/plain")
@@ -577,5 +577,5 @@ fun Context.shareFile(file: File?) {
             .setDataAndType(uri, "text/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         this.startActivity(Intent.createChooser(intent, "Share File With"))
-    }
+    } catch (_: Exception) {}
 }

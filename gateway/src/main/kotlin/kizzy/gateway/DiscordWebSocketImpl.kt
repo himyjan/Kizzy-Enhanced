@@ -429,7 +429,8 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun scheduleReconnect(expectedGen: Int) {
-        if (deliberateClose || reconnectScheduled || expectedGen != generation) return
+        // Pause reconnect loops while offline; resume only after isOnlineState transitions back to true.
+        if (isOnlineState?.value == false || deliberateClose || reconnectScheduled || expectedGen != generation) return
         reconnectScheduled = true
         cancelHeartbeatJob()
         connected = false
@@ -517,7 +518,7 @@ open class DiscordWebSocketImpl(
             json.decodeFromString<PayloadData<Boolean>>(jsonString).d
         }.getOrNull() ?: false
 
-        if (gen != generation || deliberateClose) return
+        if (isOnlineState?.value == false || gen != generation || deliberateClose) return
 
         if (resumable && sequence > 0 && !sessionId.isNullOrBlank()) {
             logger.i(logTag, "Invalid session (resumable) — resuming")
@@ -848,6 +849,11 @@ open class DiscordWebSocketImpl(
     }
 
     override suspend fun sendActivity(presence: Presence): Boolean {
+        // Skip outbound RPC while completely offline (airplane mode / no Wi-Fi, cellular, or USB link).
+        if (isOnlineState?.value == false) {
+            logger.d(logTag, "Skipping presence update while offline")
+            return false
+        }
         val connectedInTime = withTimeoutOrNull(CONNECT_WAIT_TIMEOUT_MS) {
             while (!isSocketConnectedToAccount()) {
                 delay(250.milliseconds)
@@ -988,6 +994,23 @@ open class DiscordWebSocketImpl(
         zeroOldToken(this.token)
         this.token = token
         this.identifyProfile = profile
+    }
+
+    // Tear down socket/timers on offline transition without latching authGate so reconnect can resume.
+    fun onNetworkStateChanged(isOnline: Boolean) {
+        if (!isOnline) {
+            deliberateClose = true
+            launch {
+                try {
+                    connectionMutex.withLock { stopConnectionInternally() }
+                    logger.i(logTag, "Gateway paused: device is offline")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.w(logTag, "Error pausing gateway on offline transition: ${e.message ?: ""}")
+                }
+            }
+        }
     }
 
     fun disconnect() {

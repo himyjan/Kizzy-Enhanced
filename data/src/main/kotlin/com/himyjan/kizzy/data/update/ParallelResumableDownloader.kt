@@ -68,7 +68,7 @@ class ParallelResumableDownloader(
             chunksFile.delete()
         }
         if (resolvedTotal != null) {
-            runCatching { metaFile.writeText(resolvedTotal.toString()) }
+            try { metaFile.writeText(resolvedTotal.toString()) } catch (_: Exception) {}
         }
 
         val lastEmitMs = AtomicLong(0L)
@@ -177,20 +177,20 @@ class ParallelResumableDownloader(
     private fun readCompletedChunks(chunksFile: File, chunkCount: Int): MutableSet<Int> {
         val completed = Collections.synchronizedSet(mutableSetOf<Int>())
         if (!chunksFile.exists()) return completed
-        runCatching {
+        try {
             chunksFile.readText()
                 .split(',', '\n')
                 .mapNotNull { it.trim().toIntOrNull() }
                 .filter { it in 0 until chunkCount }
                 .forEach { completed.add(it) }
-        }
+        } catch (_: Exception) {}
         return completed
     }
 
     private fun writeCompletedChunks(chunksFile: File, completed: Set<Int>) {
-        runCatching {
+        try {
             chunksFile.writeText(completed.sorted().joinToString(","))
-        }
+        } catch (_: Exception) {}
     }
 
     private suspend fun downloadParallelRanges(

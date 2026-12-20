@@ -28,6 +28,7 @@ import com.himyjan.kizzy.preference.Prefs.DEFAULT_OAUTH_APP_ID_3
 import com.himyjan.kizzy.preference.RPC_INSTANCE_CUSTOM
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MEDIA
+import com.himyjan.kizzy.data.network.NetworkMonitor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -59,6 +60,7 @@ class MultiRpcManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val kizzyRepository: KizzyRepository,
     private val logger: Logger,
+    private val networkMonitor: NetworkMonitor,
 ) : CoroutineScope {
 
     // SupervisorJob isolates child session coroutines so a single session failure or cancellation
@@ -974,6 +976,7 @@ class MultiRpcManager @Inject constructor(
             identifyProfile = profile,
             externalScope = this,
             trackAsPrimaryInstance = false,
+            isOnlineState = networkMonitor.isOnline,
             logTag = socketLogTag(instanceId, connectionMethod),
         ).apply {
             onCustomStatusChanged = { status ->
