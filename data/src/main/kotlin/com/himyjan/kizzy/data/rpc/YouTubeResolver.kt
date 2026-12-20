@@ -577,8 +577,12 @@ object YouTubeResolver {
             }
             .maxByOrNull { it.second }
         if (best != null) return best.first.videoId
-        if (candidates.isEmpty() && normTitle.isEmpty() && normArtist.isEmpty()) {
-            return VIDEO_ID_PATTERN.find(cleaned)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+        if (candidates.isEmpty() && normArtist.isEmpty()) {
+            val htmlTitle = VIDEO_TITLE_SIMPLE_REGEX.find(cleaned)?.groupValues?.getOrNull(1)
+            val titleMatches = normTitle.isEmpty() || htmlTitle?.let { normalizeArtistName(it) == normTitle } == true
+            if (titleMatches) {
+                return VIDEO_ID_PATTERN.find(cleaned)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+            }
         }
         return null
     }
