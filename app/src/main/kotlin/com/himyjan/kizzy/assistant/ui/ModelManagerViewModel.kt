@@ -23,6 +23,7 @@ import com.himyjan.kizzy.assistant.action.AssistantActionOutcome
 import com.himyjan.kizzy.assistant.checkLocalAiEligibility
 import com.himyjan.kizzy.assistant.bridge.VoiceAssistantBridge
 import com.himyjan.kizzy.assistant.download.ModelDownloadWorker
+import com.himyjan.kizzy.assistant.storage.ModelStoragePaths
 import com.himyjan.kizzy.assistant.download.enqueueGemmaModelDownload
 import com.himyjan.kizzy.assistant.model.GemmaModelSpec
 import com.himyjan.kizzy.assistant.model.ModelCatalogRepository
@@ -174,6 +175,13 @@ class ModelManagerViewModel @Inject constructor(
      * Enqueues a resumable download for [spec]. Verifies eligibility first so low-spec devices
      * never start a multi-GB download.
      */
+    // Prompt for a model folder on E2B/24B installs before starting multi-GB downloads.
+    private fun requiresFolderPromptForModel(spec: GemmaModelSpec): Boolean =
+        spec.id.contains("e2b", ignoreCase = true) ||
+            spec.id.contains("24b", ignoreCase = true) ||
+            spec.fileName.contains("e2b", ignoreCase = true) ||
+            spec.fileName.contains("24b", ignoreCase = true)
+
     fun installOrResumeModel(spec: GemmaModelSpec, requireUnmetered: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             val eligibility = checkLocalAiEligibility(appContext)
@@ -184,6 +192,13 @@ class ModelManagerViewModel @Inject constructor(
                     )
                 }
                 return@launch
+            }
+            if (requiresFolderPromptForModel(spec)) {
+                val preferredDir = ModelStoragePaths.preferredModelsDirectory(appContext)
+                if (preferredDir == null) {
+                    controls.update { it.copy(pendingFolderInstall = PendingFolderInstall(spec, requireUnmetered), showFolderPromptDialog = true, bannerMessage = "Choose a model folder for ${spec.displayName} before installing.") }
+                    return@launch
+                }
             }
             val modelFile = repository.modelFileFor(spec)
             if (modelFile.exists() && modelFile.length() > 0L) {
@@ -487,6 +502,6 @@ class ModelManagerViewModel @Inject constructor(
     }
 
     private fun queryAvailableStorageBytes(): Long = runCatching {
-        StatFs(appContext.filesDir.absolutePath).availableBytes
+        StatFs(ModelStoragePaths.modelsDirectory(appContext).absolutePath).availableBytes // Check target model volume.
     }.getOrDefault(0L)
 }

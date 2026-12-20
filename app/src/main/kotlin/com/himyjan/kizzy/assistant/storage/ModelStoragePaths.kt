@@ -54,7 +54,7 @@ object ModelStoragePaths {
         val savedFile = File(savedPath)
         val mountedSdDirs = mountedSdModelDirectories(context).map { it.absolutePath }.toSet()
         val isInternal = savedFile.absolutePath == File(context.filesDir, MODELS_DIR_NAME).absolutePath
-        if (!isInternal && savedFile.absolutePath !in mountedSdDirs && !savedFile.parentFile?.canWrite()!!) {
+        if (!isInternal && savedFile.absolutePath !in mountedSdDirs && savedFile.parentFile?.canWrite() != true) { // Avoid NPE when parentFile is null
             return null
         }
         return savedFile.apply { if (!exists()) mkdirs() }

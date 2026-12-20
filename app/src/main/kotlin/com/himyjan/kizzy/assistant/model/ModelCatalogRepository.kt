@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.himyjan.kizzy.assistant.di.ModelCatalogDataStore
+import com.himyjan.kizzy.assistant.storage.ModelStoragePaths
 import com.himyjan.kizzy.assistant.download.ModelDownloadWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -69,7 +70,7 @@ class ModelCatalogRepository @Inject constructor(
     private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val modelsDir: File
-        get() = File(appContext.filesDir, ModelDownloadWorker.MODELS_DIR_NAME).apply { mkdirs() }
+        get() = ModelStoragePaths.modelsDirectory(appContext) // Respect preferred/SD model folder.
 
     // Collect DataStore asynchronously on repoScope so init and recomposition never block on runBlocking.
     private val _activeModelId = MutableStateFlow<String?>(null)

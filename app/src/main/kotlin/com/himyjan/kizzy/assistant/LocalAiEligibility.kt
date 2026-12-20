@@ -66,7 +66,8 @@ fun checkLocalAiEligibility(context: Context): LocalAiEligibility {
         )
     }
 
-    val statFs = android.os.StatFs(context.filesDir.absolutePath)
+    val targetDir = ModelStoragePaths.modelsDirectory(context) // Match actual E2B/E4B/24B storage.
+    val statFs = android.os.StatFs(targetDir.absolutePath)
     // Look inside litertlm_models/ (not filesDir root) and recognize either E2B or E4B.
     val modelFileExists = ModelStoragePaths.hasAnyInstalledModel(context)
     val requiredBytes = if (modelFileExists) 500_000_000L else 3_500_000_000L
