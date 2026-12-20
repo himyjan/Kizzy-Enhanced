@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">新增看板</string>
     <string name="profile_widget_board_edit">編輯看板</string>
     <string name="profile_widget_board_delete">刪除看板</string>
-    <string name="profile_widget_board_activate">啟用</string>
-    <string name="profile_widget_board_deactivate">停用</string>
-    <string name="profile_widget_board_label">看板標籤</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">自訂 RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">目前</string>
     <string name="color_picker_selected">已選取</string>
     <string name="color_copy_selected_color">複製選取的顏色</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">隊伍 ID</string>
+    <string name="secrets_join">加入密鑰</string>
+    <string name="secrets_spectate">觀戰密鑰</string>
+    <string name="secrets_match">配對密鑰</string>
+    <string name="activity_flags">活動旗標</string>
+    <string name="manual_select_game_preset">選擇遊戲預設</string>
+    <string name="manual_fill_overrides_from_presence">將目前狀態複製到覆蓋</string>
+    <string name="manual_clear_overrides">清除所有覆蓋</string>
+    <string name="manual_overrides_cleared">已清除此實例的覆蓋</string>
+    <string name="manual_overrides_filled">目前狀態已複製到此實例的覆蓋</string>
+    <string name="manual_game_preset_applied">遊戲預設已套用至此實例</string>
+    <string name="manual_no_presence_for_instance">此實例尚無即時狀態</string>
+    <string name="manual_games_loading">正在載入遊戲…</string>
+    <string name="manual_no_games">沒有可用的遊戲</string>
+    <string name="manual_search_games">搜尋遊戲</string>
+    <string name="manual_no_games_match">沒有符合搜尋結果的遊戲</string>
+    <string name="home_full_idle_paused">完全閒置模式（已暫停）</string>
+    <string name="home_full_idle_active">背景活動進行中</string>
+    <string name="home_full_idle_paused_desc">服務已停止 &amp; WorkManager 已暫停以節省電力</string>
+    <string name="home_full_idle_active_desc">%1$d 個 RPC 服務 · %2$d 個 WorkManager 工作</string>
+    <string name="home_full_idle_toggle_desc">切換完全閒置背景模式</string>
+    <string name="home_full_idle_confirm_title">停止背景工作中？</string>
+    <string name="home_full_idle_confirm_text">下載或 RPC 工作正在執行。進入完全閒置會取消排程／執行中的 WorkManager 工作。</string>
+    <string name="home_full_idle_confirm_accept">全部停止</string>
+    <string name="home_full_idle_confirm_dismiss">繼續執行</string>
+    <string name="home_full_idle_message_enabled">已啟用完全閒置模式</string>
+    <string name="home_full_idle_message_restored">背景活動已還原</string>
+    <string name="profile_widget_board_master">所有小工具</string>
+    <string name="profile_widget_board_name">小工具名稱</string>
+    <string name="profile_widget_board_user_id">Discord 使用者 ID</string>
+    <string name="profile_widget_board_identity_id">連結身分 ID</string>
+    <string name="profile_widget_board_bot_token">機器人權杖（僅寫入）</string>
+    <string name="profile_widget_board_trigger">觸發路由</string>
+    <string name="profile_widget_board_linked_preset">連結預設 ID</string>
+    <string name="profile_widget_board_pinned">已釘選</string>
+    <string name="profile_widget_board_link_identity">連結身分</string>
+    <string name="profile_widget_board_identity_linked">身分已連結</string>
+    <string name="profile_widget_board_identity_missing">身分未連結</string>
+    <string name="profile_widget_board_push_now">立即推送</string>
+    <string name="profile_widget_board_upload_image">上傳圖片</string>
+    <string name="profile_widget_board_no_boards">尚無預設 — 請先從自訂 RPC 畫面新增一個。</string>
+    <string name="profile_widget_board_no_widgets">尚無小工具。新增一個即可開始推送個人資料更新。</string>
+    <string name="profile_widget_board_requires_token">需要應用程式 ID、使用者 ID 和機器人權杖。</string>
+    <string name="profile_widget_board_delete_confirm">要刪除應用程式 %1$s / 使用者 %2$s 的小工具嗎？其加密的機器人權杖和待處理的上傳將一併移除。</string>
+    <string name="profile_widget_board_status_success">已接受</string>
+    <string name="profile_widget_board_status_rate_limited">已限流</string>
+    <string name="profile_widget_board_status_forbidden">被拒絕 — 請重新連結身分或更換權杖</string>
+    <string name="profile_widget_board_status_bad_request">請求被拒絕</string>
+    <string name="profile_widget_board_status_skipped">已略過（已停用或冷卻中）</string>
+    <string name="profile_widget_board_status_error">錯誤</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds 後重試</string>
+    <string name="scrobbler_notification_title">音樂 scrobbling 進行中</string>
+    <string name="scrobbler_notification_text">正在 scrobbling 至 Last.fm、Libre.fm 和 ListenBrainz</string>
 </resources>

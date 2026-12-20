@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">བརྡ་པང་བསྣན་པ།</string>
     <string name="profile_widget_board_edit">བརྡ་པང་བཟོ་བཅོས་བྱེད་པ།</string>
     <string name="profile_widget_board_delete">བརྡ་པང་བསུབ་པ།</string>
-    <string name="profile_widget_board_activate">འགུག་པ།</string>
-    <string name="profile_widget_board_deactivate">འགོག་པ།</string>
-    <string name="profile_widget_board_label">བརྡ་པང་གི་མཚོན་མིང་།</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">རང་བཟོའི་ RPC</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">ད་ལྟའི</string>
     <string name="color_picker_selected">བདམས་ཟིན་པ</string>
     <string name="color_copy_selected_color">བདམས་ཟིན་པའི་ཚོན་མདོག་བཤུས་འགོད།</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ཕཱ་ཊི་ ID</string>
+    <string name="secrets_join">ཞུགས་པའི་གསང་རྟགས།</string>
+    <string name="secrets_spectate">ལྟ་སྐབས་ཀྱི་གསང་རྟགས།</string>
+    <string name="secrets_match">མཐུན་སྒྲིལ་གསང་རྟགས།</string>
+    <string name="activity_flags">བྱེད་སྒོའི་ཤོག་རྟགས།</string>
+    <string name="manual_select_game_preset">རྩེད་མོའི་ཕྱོགས་བསྡུས་འདེམས།</string>
+    <string name="manual_fill_overrides_from_presence">ད་ལྟའི་གནས་སྟངས་ཚབ་བཅུག་ནང་བཤུས།</string>
+    <string name="manual_clear_overrides">ཚབ་བཅུག་ཚང་མ་སུབ།</string>
+    <string name="manual_overrides_cleared">དཔེ་གཞི་འདིའི་ཚབ་བཅུག་ཚང་མ་སུབ་ཟིན།</string>
+    <string name="manual_overrides_filled">ད་ལྟའི་གནས་སྟངས་དཔེ་གཞི་འདིའི་ཚབ་བཅུག་ནང་བཤུས་ཟིན།</string>
+    <string name="manual_game_preset_applied">རྩེད་མོའི་ཕྱོགས་བསྡུས་དཔེ་གཞི་འདིར་བཀོལ་ཟིན།</string>
+    <string name="manual_no_presence_for_instance">དཔེ་གཞི་འདིར་ད་དུང་ཡོད་པའི་གནས་སྟངས་མེད།</string>
+    <string name="manual_games_loading">རྩེད་མོ་ནང་འཇུག་བཞིན་ཡོད།…</string>
+    <string name="manual_no_games">རྩེད་མོ་མེད།</string>
+    <string name="manual_search_games">རྩེད་མོ་བསྟོད།</string>
+    <string name="manual_no_games_match">ཁྱེད་ཀྱི་བསྟོད་པར་མཐུན་པའི་རྩེད་མོ་མེད།</string>
+    <string name="home_full_idle_paused">ཐོག་མེད་ཆེན་མོའི་རྣམ་གཞི (བཀག་ཟིན།)</string>
+    <string name="home_full_idle_active">རྒྱབ་ཕྱོགས་བྱེད་སྒོ་སྤྱོད་བཞིན་ཡོད།</string>
+    <string name="home_full_idle_paused_desc">གློག་ཤུགས་སྲིང་ཆེད་ཞབས་ཏོག་བཀག་པ་དང་ WorkManager་གནས་སྐབས་བཀག་ཡོད།</string>
+    <string name="home_full_idle_active_desc">RPC་ཞབས་ཏོག %1$d · WorkManager་ལས་ཀ %2$d</string>
+    <string name="home_full_idle_toggle_desc">ཐོག་མེད་རྒྱབ་ཕྱོགས་རྣམ་གཞི་སྒུར་སྒྱུར།</string>
+    <string name="home_full_idle_confirm_title">སྤྱོད་བཞིན་པའི་རྒྱབ་ཕྱོགས་ལས་ཀ་བཀག་དགོས་སམ།</string>
+    <string name="home_full_idle_confirm_text">ཕབ་ལེན་ཡང་ན་ RPC་ལས་ཀ་སྤྱོད་བཞིན་ཡོད། ཁེ་སྤོགས་ནོན་ན་གནས་སྐབས་ཕྲང་བའི་དང་བཀོལ་བཞིན་པའི་WorkManager་ལས་ཀ་ཕྱིར་འཐེན་བྱེད།</string>
+    <string name="home_full_idle_confirm_accept">ཚང་མ་བཀག</string>
+    <string name="home_full_idle_confirm_dismiss">མུ་མཐུད་བཀོལ།</string>
+    <string name="home_full_idle_message_enabled">ཐོག་མེད་ཆེན་མོའི་རྣམ་གཞི་བཀོད་སྤྱོད་བྱས་ཟིན།</string>
+    <string name="home_full_idle_message_restored">རྒྱབ་ཕྱོགས་བྱེད་སྒོ་སོར་གནས་བྱས།</string>
+    <string name="profile_widget_board_master">ཆས་ཆུང་ཚང་མ།</string>
+    <string name="profile_widget_board_name">ཆས་ཆུང་གི་མིང་།</string>
+    <string name="profile_widget_board_user_id">Discord་སྤྱོག་མཁན་ ID</string>
+    <string name="profile_widget_board_identity_id">འབྲེལ་བ་བྱས་པའི་ངོ་བོའི་ ID</string>
+    <string name="profile_widget_board_bot_token">བོཊ་མཆན་རྟགས (ཕྱི་ཙམ་བྲིས་ཆོག)</string>
+    <string name="profile_widget_board_trigger">བསློང་རྟགས་བགྲོད་ལམ།</string>
+    <string name="profile_widget_board_linked_preset">འབྲེལ་བ་བྱས་པའི་ཕྱོགས་བསྡུས་ ID</string>
+    <string name="profile_widget_board_pinned">བཏ་ཡོད།</string>
+    <string name="profile_widget_board_link_identity">ངོ་བོ་འབྲེལ་བ་གཏོང་།</string>
+    <string name="profile_widget_board_identity_linked">ངོ་བོ་འབྲེལ་ཟིན།</string>
+    <string name="profile_widget_board_identity_missing">ངོ་བོ་མ་འབྲེལ།</string>
+    <string name="profile_widget_board_push_now">ད་ལྟ་སྐུར།</string>
+    <string name="profile_widget_board_upload_image">པར་རིས་བསྐྱུར་འཇུག</string>
+    <string name="profile_widget_board_no_boards">ཕྱོགས་བསྡུས་ད་དུང་མེད། — སྔོན་ལ་རང་བཟོའི་ RPC་མངའ་ཁོངས་ནས་གཅིག་སྣོན།</string>
+    <string name="profile_widget_board_no_widgets">ཆས་ཆུང་ད་དུང་མེད། སྤྲོད་སྟངས་གསར་བཅོས་སྐུར་འགོ་བུགས་ཆེད་གཅིག་སྣོན།</string>
+    <string name="profile_widget_board_requires_token">ཞིབ་སྤྱོད་ ID དང་སྤྱོག་མཁན་ ID།བོཊ་མཆན་རྟགས་དགོས།</string>
+    <string name="profile_widget_board_delete_confirm">ཞིབ་སྤྱོད་ %1$s / སྤྱོག་མཁན་ %2$s གི་ཆས་ཆུང་སུབ་དགོས་སམ། དེའི་སྲུང་སྐྱོབ་བྱས་པའི་བོཊ་མཆན་རྟགས་དང་སྒུག་པའི་བསྐྱུར་འཇུག་ཚང་མ་སུབ་བྱེད།</string>
+    <string name="profile_widget_board_status_success">ལེན་ཟིན།</string>
+    <string name="profile_widget_board_status_rate_limited">གྲངས་ཚད་བཀག</string>
+    <string name="profile_widget_board_status_forbidden">འགོག་པ། — ངོ་བོ་ཡང་བསྐྱར་འབྲེལ་བ་གཏོང་བའམ་མཆན་རྟགས་བསྐྱར་བཟོས།</string>
+    <string name="profile_widget_board_status_bad_request">ནང་དོན་ཕྱིར་འདོར།</string>
+    <string name="profile_widget_board_status_skipped">སླར་ལྡོག་བྱས། (སྒོ་བཀག་པའམ་གྲངས་ཚད་ཉེན་བརྡ)</string>
+    <string name="profile_widget_board_status_error">ནོར་འཛུལ།</string>
+    <string name="profile_widget_board_status_cooldown">%1$dསྐར་ཆ་ནང་ཡང་བསྐྱར་འབད།</string>
+    <string name="scrobbler_notification_title">རོལ་མོའི་ལེན་མཆན་སྤྱོད་བཞིན་ཡོད།</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fmདང་ListenBrainzལ་ལེན་མཆན་བྱེད་བཞིན་ཡོད།</string>
 </resources>

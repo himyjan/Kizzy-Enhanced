@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Aldoni tabulon</string>
     <string name="profile_widget_board_edit">Redakti tabulon</string>
     <string name="profile_widget_board_delete">Forigi tabulon</string>
-    <string name="profile_widget_board_activate">Aktivigi</string>
-    <string name="profile_widget_board_deactivate">Malaktivigi</string>
-    <string name="profile_widget_board_label">Etikedo de tabulo</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Propra RPC</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">Aktuala</string>
     <string name="color_picker_selected">Elektita</string>
     <string name="color_copy_selected_color">Kopi elektitan koloron</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Party-ID</string>
+    <string name="secrets_join">Aliĝ-sirreto</string>
+    <string name="secrets_spectate">Spektad-sirreto</string>
+    <string name="secrets_match">Matĉ-sirreto</string>
+    <string name="activity_flags">Flagoj de aktiveco</string>
+    <string name="manual_select_game_preset">Elekti antaŭagordon de ludo</string>
+    <string name="manual_fill_overrides_from_presence">Kopii la nunan ĉeeston al anstataŭigoj</string>
+    <string name="manual_clear_overrides">Vakigi ĉiujn anstataŭigojn</string>
+    <string name="manual_overrides_cleared">Anstataŭigoj vakigitaj por ĉi tiu instanco</string>
+    <string name="manual_overrides_filled">La nuna ĉeesto kopiita al la anstataŭigoj de ĉi tiu instanco</string>
+    <string name="manual_game_preset_applied">Luda antaŭagordo aplikita al ĉi tiu instanco</string>
+    <string name="manual_no_presence_for_instance">Ankoraŭ nenia aktiva ĉeesto por ĉi tiu instanco</string>
+    <string name="manual_games_loading">Ŝargas ludojn…</string>
+    <string name="manual_no_games">Neniuj ludoj haveblaj</string>
+    <string name="manual_search_games">Serĉi ludojn</string>
+    <string name="manual_no_games_match">Neniu ludo kongruas kun via serĉo</string>
+    <string name="home_full_idle_paused">Plena ripoza reĝimo (paŭzita)</string>
+    <string name="home_full_idle_active">Aktiva fona aktiveco</string>
+    <string name="home_full_idle_paused_desc">Servoj haltigitaj kaj WorkManager paŭzita porŝpari baterion</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-servoj · %2$d WorkManager-taskoj</string>
+    <string name="home_full_idle_toggle_desc">Ŝalti aŭ malŝalti plenan ripozan fonreĝimon</string>
+    <string name="home_full_idle_confirm_title">Ĉu haltigi aktivan fonlaboron?</string>
+    <string name="home_full_idle_confirm_text">Elŝarĝo aŭ RPC-tasko estas aktiva. Eniro en plenan ripozon nuligas WorkManager-taskojn en vico aŭ en funkcio.</string>
+    <string name="home_full_idle_confirm_accept">Haltigi ĉion</string>
+    <string name="home_full_idle_confirm_dismiss">Daŭrigi funkciadon</string>
+    <string name="home_full_idle_message_enabled">Plena ripoza reĝimo ebligita</string>
+    <string name="home_full_idle_message_restored">Fona aktiveco restarigita</string>
+    <string name="profile_widget_board_master">Ĉiuj fenestraĵoj</string>
+    <string name="profile_widget_board_name">Nomo de fenestraĵo</string>
+    <string name="profile_widget_board_user_id">Discord-uzanto-ID</string>
+    <string name="profile_widget_board_identity_id">Ligita identec-ID</string>
+    <string name="profile_widget_board_bot_token">Bot-sirreto (nur skribebla)</string>
+    <string name="profile_widget_board_trigger">Gvidado de paŝigoj</string>
+    <string name="profile_widget_board_linked_preset">Ligita antaŭagordo-ID</string>
+    <string name="profile_widget_board_pinned">Pigita</string>
+    <string name="profile_widget_board_link_identity">Ligi identecon</string>
+    <string name="profile_widget_board_identity_linked">Identeco ligita</string>
+    <string name="profile_widget_board_identity_missing">Identeco ne ligita</string>
+    <string name="profile_widget_board_push_now">Puŝi nun</string>
+    <string name="profile_widget_board_upload_image">Alŝuti artaĵon</string>
+    <string name="profile_widget_board_no_boards">Ankoraŭ neniuj antaŭagordoj — aldonu unu unue el la ekrano de Propra RPC.</string>
+    <string name="profile_widget_board_no_widgets">Ankoraŭ neniuj fenestraĵoj. Aldonu unu por komenci puŝi profilajn ĝisdatigojn.</string>
+    <string name="profile_widget_board_requires_token">Aplikaĵo-ID, uzanto-ID kaj bot-sirreto estas bezonataj.</string>
+    <string name="profile_widget_board_delete_confirm">Ĉu forigi fenestraĵon por aplikaĵo %1$s / uzanto %2$s? Ĝia ĉifrita bot-sirreto kaj pendaj alŝutoj estos forigitaj.</string>
+    <string name="profile_widget_board_status_success">Akceptita</string>
+    <string name="profile_widget_board_status_rate_limited">Ofteco limigita</string>
+    <string name="profile_widget_board_status_forbidden">Malpermesita — religi identecon aŭ rotacii sirreton</string>
+    <string name="profile_widget_board_status_bad_request">Enhavo forĵetita</string>
+    <string name="profile_widget_board_status_skipped">Preterlasita (malŝaltita aŭ malvarmigado)</string>
+    <string name="profile_widget_board_status_error">Eraro</string>
+    <string name="profile_widget_board_status_cooldown">reprovi post %1$ds</string>
+    <string name="scrobbler_notification_title">Muzika skroblo aktiva</string>
+    <string name="scrobbler_notification_text">Skroblado al Last.fm, Libre.fm kaj ListenBrainz</string>
 </resources>

@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Magdagdag ng Lupon</string>
     <string name="profile_widget_board_edit">Baguhin ang Lupon</string>
     <string name="profile_widget_board_delete">Tanggalin ang Lupon</string>
-    <string name="profile_widget_board_activate">I-aktibo</string>
-    <string name="profile_widget_board_deactivate">Alisin sa paggamit</string>
-    <string name="profile_widget_board_label">Pamagat ng Lupon</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Pasadyang RPC</string>
@@ -754,4 +751,61 @@
     <string name="color_picker_current">Kasalukuyan</string>
     <string name="color_picker_selected">Pinili</string>
     <string name="color_copy_selected_color">Kopyahin ang napiling kulay</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Party ID</string>
+    <string name="secrets_join">Sikretong Pagsali</string>
+    <string name="secrets_spectate">Sikretong Panonood</string>
+    <string name="secrets_match">Sikretong Laban</string>
+    <string name="activity_flags">Mga Flag ng Aktibidad</string>
+    <string name="manual_select_game_preset">Piliin ang preset ng laro</string>
+    <string name="manual_fill_overrides_from_presence">Kopyahin ang kasalukuyang presensya sa mga override</string>
+    <string name="manual_clear_overrides">Burahin ang lahat ng override</string>
+    <string name="manual_overrides_cleared">Nabura ang mga override sa instance na ito</string>
+    <string name="manual_overrides_filled">Nakopya ang kasalukuyang presensya sa mga override ng instance na ito</string>
+    <string name="manual_game_preset_applied">Nailapat ang preset ng laro sa instance na ito</string>
+    <string name="manual_no_presence_for_instance">Wala pang live na presensya para sa instance na ito</string>
+    <string name="manual_games_loading">Nilo-load ang mga laro…</string>
+    <string name="manual_no_games">Walang mga laro</string>
+    <string name="manual_search_games">Maghanap ng mga laro</string>
+    <string name="manual_no_games_match">Walang laro na tumutugma sa iyong paghahanap</string>
+    <string name="home_full_idle_paused">Full Idle Mode (Naka-pause)</string>
+    <string name="home_full_idle_active">Aktibo ang Aktibidad sa Background</string>
+    <string name="home_full_idle_paused_desc">Itinigil ang mga serbisyo &amp; naka-pause ang WorkManager para makatipid sa baterya</string>
+    <string name="home_full_idle_active_desc">%1$d RPC na serbisyo · %2$d WorkManager na gawain</string>
+    <string name="home_full_idle_toggle_desc">I-toggle ang full idle mode sa background</string>
+    <string name="home_full_idle_confirm_title">Itigil ang aktibong gawain sa background?</string>
+    <string name="home_full_idle_confirm_text">May aktibong download o RPC task. Kapag pumasok sa Full Idle, makansela ang mga naka-queue o tumatakbong WorkManager task.</string>
+    <string name="home_full_idle_confirm_accept">Itigil ang Lahat</string>
+    <string name="home_full_idle_confirm_dismiss">Ipatuloy</string>
+    <string name="home_full_idle_message_enabled">Naka-enable ang Full Idle Mode</string>
+    <string name="home_full_idle_message_restored">Naibalik ang aktibidad sa background</string>
+    <string name="profile_widget_board_master">Lahat ng Widget</string>
+    <string name="profile_widget_board_name">Pangalan ng Widget</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Linked Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (para sa pagsulat lamang)</string>
+    <string name="profile_widget_board_trigger">Pag-reroute ng Trigger</string>
+    <string name="profile_widget_board_linked_preset">Linked Preset ID</string>
+    <string name="profile_widget_board_pinned">Naka-pin</string>
+    <string name="profile_widget_board_link_identity">I-link ang Identity</string>
+    <string name="profile_widget_board_identity_linked">Naka-link ang identity</string>
+    <string name="profile_widget_board_identity_missing">Hindi naka-link ang identity</string>
+    <string name="profile_widget_board_push_now">I-push Na</string>
+    <string name="profile_widget_board_upload_image">I-upload ang Artwork</string>
+    <string name="profile_widget_board_no_boards">Wala pang preset — magdagdag muna mula sa Custom RPC screen.</string>
+    <string name="profile_widget_board_no_widgets">Wala pang widget. Magdagdag para makapagsimulang mag-push ng mga update sa profile.</string>
+    <string name="profile_widget_board_requires_token">Kailangan ang Application ID, user ID, at bot token.</string>
+    <string name="profile_widget_board_delete_confirm">Burahin ang widget para sa app %1$s / user %2$s? Aalisin ang naka-encrypt nitong bot token at mga nakapending na upload.</string>
+    <string name="profile_widget_board_status_success">Tinanggap</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — i-link muli ang identity o palitan ang token</string>
+    <string name="profile_widget_board_status_bad_request">Tinanggihan ang payload</string>
+    <string name="profile_widget_board_status_skipped">Nilaktawan (naka-disable o nasa cooldown)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">muling subukan sa %1$ds</string>
+    <string name="scrobbler_notification_title">Aktibo ang pagsus-scrobble ng musika</string>
+    <string name="scrobbler_notification_text">Nagsu-scrobble sa Last.fm, Libre.fm at ListenBrainz</string>
 </resources>

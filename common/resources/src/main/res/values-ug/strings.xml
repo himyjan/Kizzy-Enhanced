@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">تاختا قوشۇش</string>
     <string name="profile_widget_board_edit">تاختانى تەھرىرلەش</string>
     <string name="profile_widget_board_delete">تاختانى ئۆچۈرۈش</string>
-    <string name="profile_widget_board_activate">قوزغىتىش</string>
-    <string name="profile_widget_board_deactivate">توختىتىش</string>
-    <string name="profile_widget_board_label">تاختا بېلگىسى</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ئۆز RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">نەقەردىكى</string>
     <string name="color_picker_selected">تاللانغان</string>
     <string name="color_copy_selected_color">تاللانغان رەڭنى كۆچۈر</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">گۇرۇپپا ID</string>
+    <string name="secrets_join">قاوشۇش ئاچقۇچى</string>
+    <string name="secrets_spectate">كۆزىتىش ئاچقۇچى</string>
+    <string name="secrets_match">ماسلىشىش ئاچقۇچى</string>
+    <string name="activity_flags">پائالىيەت بايراقلىرى</string>
+    <string name="manual_select_game_preset">ئويۇن سەپلىمىسىنى تاللاڭ</string>
+    <string name="manual_fill_overrides_from_presence">نەق مەۋجۇتلۇقنى ئالماشتۇرۇشلارغا كۆچۈرۈش</string>
+    <string name="manual_clear_overrides">بارلىق ئالماشتۇرۇشلارنى تازىلاش</string>
+    <string name="manual_overrides_cleared">بۇ ئۈلگىدىكى ئالماشتۇرۇشلار تازىلاندى</string>
+    <string name="manual_overrides_filled">نەق مەۋجۇتلۇق بۇ ئۈلگىنىڭ ئالماشتۇرۇشلىرىغا كۆچۈرۈلدى</string>
+    <string name="manual_game_preset_applied">ئويۇن سەپلىمىسى بۇ ئۈلگىگە قوللاندى</string>
+    <string name="manual_no_presence_for_instance">بۇ ئۈلگىدە تېخى نەق مەۋجۇتلۇق يوق</string>
+    <string name="manual_games_loading">ئويۇنلار يۈكلىنىۋاتىدۇ…</string>
+    <string name="manual_no_games">ئىشلەتكىلى بولىدىغان ئويۇن يوق</string>
+    <string name="manual_search_games">ئويۇن ئىزدەش</string>
+    <string name="manual_no_games_match">ئىزدىشىڭىزگە ماس كېلىدىغان ئويۇن يوق</string>
+    <string name="home_full_idle_paused">تولۇق بىكار ھالىتى (توختىتىلغان)</string>
+    <string name="home_full_idle_active">ئارقا سۇپا پائالىيىتى ئاكتىپ</string>
+    <string name="home_full_idle_paused_desc">باتارىيىنى تېجەش ئۈچۈن مۇلازىمەتلەر توختىتىلدى ۋە WorkManager توختىتىلدى</string>
+    <string name="home_full_idle_active_desc">%1$d RPC مۇلازىمىتى · %2$d WorkManager خىزمىتى</string>
+    <string name="home_full_idle_toggle_desc">تولۇق بىكار ئارقا سۇپا ھالىتىنى ئالماشتۇرۇش</string>
+    <string name="home_full_idle_confirm_title">ئاكتىپ ئارقا سۇپا خىزمىتى توختىتىلسۇنمۇ؟</string>
+    <string name="home_full_idle_confirm_text">چۈشۈرۈش ياكى RPC ۋەزىپىسى ئىجرا بولۇۋاتىدۇ. تولۇق بىكار ھالىتىگە كىرىش كەتكۈزۈلگەن/ئىجرا بولۇۋاتقان WorkManager خىزمەتلىرىنى بىكار قىلىدۇ.</string>
+    <string name="home_full_idle_confirm_accept">ھەممىنى توختات</string>
+    <string name="home_full_idle_confirm_dismiss">داۋاملاشتۇرۇش</string>
+    <string name="home_full_idle_message_enabled">تولۇق بىكار ھالىتى قوزغىتىلدى</string>
+    <string name="home_full_idle_message_restored">ئارقا سۇپا پائالىيىتى ئەسلىگە كەلتۈرۈلدى</string>
+    <string name="profile_widget_board_master">بارلىق ۋىجېتلار</string>
+    <string name="profile_widget_board_name">ۋىجېت ئىسى</string>
+    <string name="profile_widget_board_user_id">Discord ئىشلەتكۈچى ID سى</string>
+    <string name="profile_widget_board_identity_id">ئۇلانغان سالاھىيەت ID سى</string>
+    <string name="profile_widget_board_bot_token">Bot توشۇغۇچىسى (پەقەت يېزىش)</string>
+    <string name="profile_widget_board_trigger">قوزغاتقۇچ يۆنەلۈش</string>
+    <string name="profile_widget_board_linked_preset">ئۇلانغان سەپلىمە ID سى</string>
+    <string name="profile_widget_board_pinned">چاپلاندى</string>
+    <string name="profile_widget_board_link_identity">سالاھىيەتنى ئۇلاش</string>
+    <string name="profile_widget_board_identity_linked">سالاھىيەت ئۇلاندى</string>
+    <string name="profile_widget_board_identity_missing">سالاھىيەت ئۇلانمىدى</string>
+    <string name="profile_widget_board_push_now">ھازىر يوللاش</string>
+    <string name="profile_widget_board_upload_image">رەسىم يۈكلەش</string>
+    <string name="profile_widget_board_no_boards">تېخى سەپلىمە يوق — ئالدى بىلەن ئالاھىدە RPC ئېكرانىدىن بىرىنى قوشۇڭ.</string>
+    <string name="profile_widget_board_no_widgets">تېخى ۋىجېت يوق. خاتىرە يېڭىلاشلارنى يوللاشنى باشلاش ئۈچۈن بىرىنى قوشۇڭ.</string>
+    <string name="profile_widget_board_requires_token">ئەپ ID سى، ئىشلەتكۈچى ID سى ۋە بىر Bot توشۇغۇچىسى كېرەك.</string>
+    <string name="profile_widget_board_delete_confirm">%1$s ئەپى / %2$s ئىشلەتكۈچىسى ئۈچۈن ۋىجېت ئۆچۈرۈلسۇنمۇ؟ شىفللانغان Bot توشۇغۇچىسى ۋە كۈتۈۋاتقان يۈكلەشلەر چىقىرىۋېتىلىدۇ.</string>
+    <string name="profile_widget_board_status_success">قوبۇل قىلىندى</string>
+    <string name="profile_widget_board_status_rate_limited">سۈرئەت چېكى قويۇلدى</string>
+    <string name="profile_widget_board_status_forbidden">چەكلەنگەن — سالاھىيەتنى قايتا ئۇلاڭ ياكى توشۇغۇچنى يېڭىلاڭ</string>
+    <string name="profile_widget_board_status_bad_request">ئىلتىماس رەت قىلىندى</string>
+    <string name="profile_widget_board_status_skipped">ئۆتكۈزۈۋېتىلدى (ئاكتىپ ئەمەس ياكى سۈكۈت ۋاقتىدا)</string>
+    <string name="profile_widget_board_status_error">خاتالىق</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds دىن كېيىن قايتا سىناڭ</string>
+    <string name="scrobbler_notification_title">مۇزىكا scrobbling ئاكتىپ</string>
+    <string name="scrobbler_notification_text">Last.fm، Libre.fm ۋە ListenBrainz غا scrobbling</string>
 </resources>

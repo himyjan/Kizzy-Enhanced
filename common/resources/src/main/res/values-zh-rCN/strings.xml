@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">添加面板</string>
     <string name="profile_widget_board_edit">编辑面板</string>
     <string name="profile_widget_board_delete">删除面板</string>
-    <string name="profile_widget_board_activate">启用</string>
-    <string name="profile_widget_board_deactivate">停用</string>
-    <string name="profile_widget_board_label">面板标签</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">自定义 RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">当前</string>
     <string name="color_picker_selected">已选择</string>
     <string name="color_copy_selected_color">复制所选颜色</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">队伍 ID</string>
+    <string name="secrets_join">加入密钥</string>
+    <string name="secrets_spectate">观战密钥</string>
+    <string name="secrets_match">匹配密钥</string>
+    <string name="activity_flags">活动标志</string>
+    <string name="manual_select_game_preset">选择游戏预设</string>
+    <string name="manual_fill_overrides_from_presence">将当前在线状态复制到覆盖项</string>
+    <string name="manual_clear_overrides">清除所有覆盖项</string>
+    <string name="manual_overrides_cleared">已清除此实例的覆盖项</string>
+    <string name="manual_overrides_filled">当前在线状态已复制到此实例的覆盖项</string>
+    <string name="manual_game_preset_applied">游戏预设已应用到此实例</string>
+    <string name="manual_no_presence_for_instance">此实例还没有实时在线状态</string>
+    <string name="manual_games_loading">正在加载游戏…</string>
+    <string name="manual_no_games">没有可用的游戏</string>
+    <string name="manual_search_games">搜索游戏</string>
+    <string name="manual_no_games_match">没有匹配搜索内容的游戏</string>
+    <string name="home_full_idle_paused">完全空闲模式（已暂停）</string>
+    <string name="home_full_idle_active">后台活动进行中</string>
+    <string name="home_full_idle_paused_desc">服务已停止 &amp; WorkManager 已暂停以节省电量</string>
+    <string name="home_full_idle_active_desc">%1$d 个 RPC 服务 · %2$d 个 WorkManager 任务</string>
+    <string name="home_full_idle_toggle_desc">切换完全空闲后台模式</string>
+    <string name="home_full_idle_confirm_title">停止后台活动？</string>
+    <string name="home_full_idle_confirm_text">下载或 RPC 任务正在运行。进入完全空闲将取消排队/运行中的 WorkManager 任务。</string>
+    <string name="home_full_idle_confirm_accept">全部停止</string>
+    <string name="home_full_idle_confirm_dismiss">继续运行</string>
+    <string name="home_full_idle_message_enabled">已启用完全空闲模式</string>
+    <string name="home_full_idle_message_restored">后台活动已恢复</string>
+    <string name="profile_widget_board_master">所有小部件</string>
+    <string name="profile_widget_board_name">小部件名称</string>
+    <string name="profile_widget_board_user_id">Discord 用户 ID</string>
+    <string name="profile_widget_board_identity_id">关联身份 ID</string>
+    <string name="profile_widget_board_bot_token">机器人令牌（仅写入）</string>
+    <string name="profile_widget_board_trigger">触发路由</string>
+    <string name="profile_widget_board_linked_preset">关联预设 ID</string>
+    <string name="profile_widget_board_pinned">已固定</string>
+    <string name="profile_widget_board_link_identity">关联身份</string>
+    <string name="profile_widget_board_identity_linked">身份已关联</string>
+    <string name="profile_widget_board_identity_missing">身份未关联</string>
+    <string name="profile_widget_board_push_now">立即推送</string>
+    <string name="profile_widget_board_upload_image">上传图片</string>
+    <string name="profile_widget_board_no_boards">还没有预设 — 请先从自定义 RPC 页面添加一个。</string>
+    <string name="profile_widget_board_no_widgets">还没有小部件。添加一个即可开始推送个人资料更新。</string>
+    <string name="profile_widget_board_requires_token">需要应用程序 ID、用户 ID 和机器人令牌。</string>
+    <string name="profile_widget_board_delete_confirm">删除应用 %1$s / 用户 %2$s 的小部件？其加密的机器人令牌和待处理的上传将一并移除。</string>
+    <string name="profile_widget_board_status_success">已接受</string>
+    <string name="profile_widget_board_status_rate_limited">已限流</string>
+    <string name="profile_widget_board_status_forbidden">被拒绝 — 请重新关联身份或更换令牌</string>
+    <string name="profile_widget_board_status_bad_request">请求被拒绝</string>
+    <string name="profile_widget_board_status_skipped">已跳过（已禁用或冷却中）</string>
+    <string name="profile_widget_board_status_error">错误</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds 后重试</string>
+    <string name="scrobbler_notification_title">音乐 scrobbling 进行中</string>
+    <string name="scrobbler_notification_text">正在向 Last.fm、Libre.fm 和 ListenBrainz 发送 scrobbling</string>
 </resources>

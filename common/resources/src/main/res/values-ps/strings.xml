@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">بورډ اضافه کړئ</string>
     <string name="profile_widget_board_edit">بورډ سم کړئ</string>
     <string name="profile_widget_board_delete">بورډ حذف کړئ</string>
-    <string name="profile_widget_board_activate">فعال کړئ</string>
-    <string name="profile_widget_board_deactivate">غیر فعال کړئ</string>
-    <string name="profile_widget_board_label">د بورډ لیبل</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">دودیز RPC</string>
@@ -754,4 +751,61 @@
     <string name="color_picker_current">اوس</string>
     <string name="color_picker_selected">وټاکل شوی</string>
     <string name="color_copy_selected_color">وټاکل شوی رنګ کاپي کړئ</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">د ډلې ID</string>
+    <string name="secrets_join">د پیوستېدو پټنامه</string>
+    <string name="secrets_spectate">د تماشا کولو پټنامه</string>
+    <string name="secrets_match">د مچ پټنامه</string>
+    <string name="activity_flags">د فعالیت نښې</string>
+    <string name="manual_select_game_preset">د ګیم preset وټاکئ</string>
+    <string name="manual_fill_overrides_from_presence">اوسنی حالت بیا د بدل شویو ارزښتونو ته کاپی کړئ</string>
+    <string name="manual_clear_overrides">ټولې بدل شوې ارزښتونه پاکول</string>
+    <string name="manual_overrides_cleared">د دا نمونې لپاره بدل شوې ارزښتونه پاک شوي</string>
+    <string name="manual_overrides_filled">اوسنی حالت د دا نمونې د بدل شویو ارزښتونو ته کاپی شو</string>
+    <string name="manual_game_preset_applied">د ګیم preset د دا نمونې ته پلي شو</string>
+    <string name="manual_no_presence_for_instance">د دا نمونې لپاره اوس نه خو اوسنی حالت شته</string>
+    <string name="manual_games_loading">ګیمونه لودیږي…</string>
+    <string name="manual_no_games">هیڅ ګیم شتون نلی</string>
+    <string name="manual_search_games">ګیمونه لټون</string>
+    <string name="manual_no_games_match">ستاسو لټون سره هیڅ ګیم نه مل کیږي</string>
+    <string name="home_full_idle_paused">بشپړ بیړنی حالت (وېڅل شوی)</string>
+    <string name="home_full_idle_active">د پاتې فعالیت فعاله دی</string>
+    <string name="home_full_idle_paused_desc">خدمتونه درل شوي &amp; WorkManager د باترۍ چې کاتلو لپاره وېڅل شوی</string>
+    <string name="home_full_idle_active_desc">%1$d RPC خدمتونه · %2$d WorkManager کارونه</string>
+    <string name="home_full_idle_toggle_desc">بشپړ بیړني د پاتې حالت بدلول</string>
+    <string name="home_full_idle_confirm_title">فعاله پاتې کار درول؟</string>
+    <string name="home_full_idle_confirm_text">یو ډانلوډ یا RPC کار فعال دی. بشپړ بیړني ته ننوتل پورې ترتیب شوي او روان WorkManager کارونه لغو کوي.</string>
+    <string name="home_full_idle_confirm_accept">ټول درول</string>
+    <string name="home_full_idle_confirm_dismiss">روان وساتئ</string>
+    <string name="home_full_idle_message_enabled">بشپړ بیړنی حالت فعال شو</string>
+    <string name="home_full_idle_message_restored">د پاتې فعالیت بیا فعاله شوه</string>
+    <string name="profile_widget_board_master">ټولې ویجتونه</string>
+    <string name="profile_widget_board_name">د ویجت نوم</string>
+    <string name="profile_widget_board_user_id">Discord کارن ID</string>
+    <string name="profile_widget_board_identity_id">تړل شوې هویت ID</string>
+    <string name="profile_widget_board_bot_token">د بوټ ټوکن (یوازې لیکل)</string>
+    <string name="profile_widget_board_trigger">د ټریګر لارې کول</string>
+    <string name="profile_widget_board_linked_preset">تړل شوی preset ID</string>
+    <string name="profile_widget_board_pinned">پن شوی</string>
+    <string name="profile_widget_board_link_identity">هویت تړل</string>
+    <string name="profile_widget_board_identity_linked">هویت تړل شوی</string>
+    <string name="profile_widget_board_identity_missing">هویت نه تړل شوی</string>
+    <string name="profile_widget_board_push_now">اوس واستول</string>
+    <string name="profile_widget_board_upload_image">انځور پورتهول</string>
+    <string name="profile_widget_board_no_boards">اوس نه خو هیڅ preset نشته — د Custom RPC سکرین څخه لومرې یو زیات کړئ.</string>
+    <string name="profile_widget_board_no_widgets">اوس نه خو هیڅ ویجت نشته. پروفایل تازه معلومات واستولو لپاره یو زیات کړئ.</string>
+    <string name="profile_widget_board_requires_token">اپلیکیشن ID، کارن ID او د بوټ ټوکن اړین دی.</string>
+    <string name="profile_widget_board_delete_confirm">د اپلیکیشن %1$s / کارن %2$s لپاره ویجت ړنګول؟ د هغه انکریپټ شوی د بوټ ټوکن او پاتې ترتیب شوي پورتهونه لرې شي.</string>
+    <string name="profile_widget_board_status_success">منل شو</string>
+    <string name="profile_widget_board_status_rate_limited">د نرخ حد تېر شوی</string>
+    <string name="profile_widget_board_status_forbidden">نه منل شوی — بیا هویت تړل یا ټوکن بدل کړئ</string>
+    <string name="profile_widget_board_status_bad_request">payload رد شو</string>
+    <string name="profile_widget_board_status_skipped">پاتې پرېږدل شوی (بند یا د سوړېدو دوره کې)</string>
+    <string name="profile_widget_board_status_error">تېروتنه</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds کې بیا هڅه</string>
+    <string name="scrobbler_notification_title">د موسیقي scrobbling فعال</string>
+    <string name="scrobbler_notification_text">Last.fm، Libre.fm او ListenBrainz ته scrobbling</string>
 </resources>

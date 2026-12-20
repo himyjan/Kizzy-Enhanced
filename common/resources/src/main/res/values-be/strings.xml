@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Дадаць дошку</string>
     <string name="profile_widget_board_edit">Рэдагаваць дошку</string>
     <string name="profile_widget_board_delete">Выдаліць дошку</string>
-    <string name="profile_widget_board_activate">Актываваць</string>
-    <string name="profile_widget_board_deactivate">Дэактываваць</string>
-    <string name="profile_widget_board_label">Метка дошкі</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Custom RPC</string>
@@ -754,4 +751,61 @@
     <string name="color_picker_current">Бягучы</string>
     <string name="color_picker_selected">Выбраны</string>
     <string name="color_copy_selected_color">Капіяваць выбраны колер</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID групы</string>
+    <string name="secrets_join">Сакрэт далучэння</string>
+    <string name="secrets_spectate">Сакрэт назірання</string>
+    <string name="secrets_match">Сакрэт матчу</string>
+    <string name="activity_flags">Сцягі актыўнасці</string>
+    <string name="manual_select_game_preset">Выбраць прэсет гульні</string>
+    <string name="manual_fill_overrides_from_presence">Скапіяваць бягучую прысутнасць у перавыначэнні</string>
+    <string name="manual_clear_overrides">Ачысціць усе перавыначэнні</string>
+    <string name="manual_overrides_cleared">Перавыначэнні для гэтага экзэмпляра ачышчаны</string>
+    <string name="manual_overrides_filled">Бягучая прысутнасць скапіявана ў перавыначэнні гэтага экзэмпляра</string>
+    <string name="manual_game_preset_applied">Прэсет гульні прыменены да гэтага экзэмпляра</string>
+    <string name="manual_no_presence_for_instance">Пакуль няма жывой прысутнасці для гэтага экзэмпляра</string>
+    <string name="manual_games_loading">Гульні загружаюцца…</string>
+    <string name="manual_no_games">Няма даступных гульняў</string>
+    <string name="manual_search_games">Пошук гульняў</string>
+    <string name="manual_no_games_match">Няма гульняў, адпаведных вашаму пошуку</string>
+    <string name="home_full_idle_paused">Поўны рэжым бяздзейнасці (на паўзе)</string>
+    <string name="home_full_idle_active">Фонавая актыўнасць актыўная</string>
+    <string name="home_full_idle_paused_desc">Службы спынены &amp; WorkManager на паўзе, каб зэканоміць батарэю</string>
+    <string name="home_full_idle_active_desc">%1$d служб RPC · %2$d задач WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Уключыць/выключыць поўны фонавы рэжым бяздзейнасці</string>
+    <string name="home_full_idle_confirm_title">Спыніць актыўную фонавую працу?</string>
+    <string name="home_full_idle_confirm_text">Актыўная задача загрузкі ці RPC. Пераключэнне ў поўны рэжым бяздзейнасці адменіць запланаваныя/выконваемыя задачы WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Спыніць усё</string>
+    <string name="home_full_idle_confirm_dismiss">Пакінуць працаваць</string>
+    <string name="home_full_idle_message_enabled">Поўны рэжым бяздзейнасці ўключаны</string>
+    <string name="home_full_idle_message_restored">Фонавая актыўнасць адноўлена</string>
+    <string name="profile_widget_board_master">Усе віджэты</string>
+    <string name="profile_widget_board_name">Назва віджэта</string>
+    <string name="profile_widget_board_user_id">ID карыстальніка Discord</string>
+    <string name="profile_widget_board_identity_id">ID злучанай асобы</string>
+    <string name="profile_widget_board_bot_token">Токен бота (толькі запіс)</string>
+    <string name="profile_widget_board_trigger">Маршрутызацыя запуску</string>
+    <string name="profile_widget_board_linked_preset">ID злучанага прэсета</string>
+    <string name="profile_widget_board_pinned">Прымацавана</string>
+    <string name="profile_widget_board_link_identity">Злучыць асобу</string>
+    <string name="profile_widget_board_identity_linked">Асоба злучана</string>
+    <string name="profile_widget_board_identity_missing">Асоба не злучана</string>
+    <string name="profile_widget_board_push_now">Адправіць зараз</string>
+    <string name="profile_widget_board_upload_image">Загрузіць выяву</string>
+    <string name="profile_widget_board_no_boards">Пакуль няма прэсетаў — спачатку дадайце адзін з экрана Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Пакуль няма віджэтаў. Дадайце адзін, каб пачаць адпраўку абнаўленняў профілю.</string>
+    <string name="profile_widget_board_requires_token">Патрабуюцца ID праграмы, ID карыстальніка і токен бота.</string>
+    <string name="profile_widget_board_delete_confirm">Выдаліць віджэт для праграмы %1$s / карыстальніка %2$s? Шыфраваны токен бота і чаканыя загрузкі будуць выдалены.</string>
+    <string name="profile_widget_board_status_success">Прынята</string>
+    <string name="profile_widget_board_status_rate_limited">Абмежаванне хуткасці</string>
+    <string name="profile_widget_board_status_forbidden">Забаронена — зноў злучыце асобу або змяніце токен</string>
+    <string name="profile_widget_board_status_bad_request">Запыт адхілены</string>
+    <string name="profile_widget_board_status_skipped">Прапушчана (выключана ці ў перапынку)</string>
+    <string name="profile_widget_board_status_error">Памылка</string>
+    <string name="profile_widget_board_status_cooldown">паўтор праз %1$ds</string>
+    <string name="scrobbler_notification_title">Скраблінг музыкі актыўны</string>
+    <string name="scrobbler_notification_text">Скраблінг у Last.fm, Libre.fm і ListenBrainz</string>
 </resources>

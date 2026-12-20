@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Tambah Papan</string>
     <string name="profile_widget_board_edit">Edit Papan</string>
     <string name="profile_widget_board_delete">Padam Papan</string>
-    <string name="profile_widget_board_activate">Aktifkan</string>
-    <string name="profile_widget_board_deactivate">Nyahaktifkan</string>
-    <string name="profile_widget_board_label">Label Papan</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Tersuai</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">Sema</string>
     <string name="color_picker_selected">Dipilih</string>
     <string name="color_copy_selected_color">Salin warna yang dipilih</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID Parti</string>
+    <string name="secrets_join">Rahsia Sertai</string>
+    <string name="secrets_spectate">Rahsia Pematonton</string>
+    <string name="secrets_match">Rahsia Pertandingan</string>
+    <string name="activity_flags">Bendera Aktiviti</string>
+    <string name="manual_select_game_preset">Pilih Preset Permainan</string>
+    <string name="manual_fill_overrides_from_presence">Salin keadaan sedia ada kepada overrides</string>
+    <string name="manual_clear_overrides">Padam semua overrides</string>
+    <string name="manual_overrides_cleared">Overrides dipadam untuk instance ini</string>
+    <string name="manual_overrides_filled">Keadaan sedia ada disalin kepada overrides instance ini</string>
+    <string name="manual_game_preset_applied">Preset permainan digunakan untuk instance ini</string>
+    <string name="manual_no_presence_for_instance">Tiada kehadiran langsung untuk instance ini lagi</string>
+    <string name="manual_games_loading">Memuatkan permainan…</string>
+    <string name="manual_no_games">Tiada permainan yang tersedia</string>
+    <string name="manual_search_games">Cari permainan</string>
+    <string name="manual_no_games_match">Tiada permainan yang sepadan dengan carian anda</string>
+    <string name="home_full_idle_paused">Mod Id Penuh (Dipohon)</string>
+    <string name="home_full_idle_active">Aktiviti Latar Belakang Aktif</string>
+    <string name="home_full_idle_paused_desc">Perkhidmatan dihentikan dan WorkManager dijeda untuk menyimpan bateri</string>
+    <string name="home_full_idle_active_desc">%1$d perkhidmatan RPC · %2$d kerja WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Tukar mod latar belakang Id Penuh</string>
+    <string name="home_full_idle_confirm_title">Hentikan kerja latar belakang aktif?</string>
+    <string name="home_full_idle_confirm_text">Tugasan muan turun atau RPC aktif. Memasuki Id Penuh akan membatalkan tugasan WorkManager yang dalam antrian/sedang berjalan.</string>
+    <string name="home_full_idle_confirm_accept">Hentikan Semua</string>
+    <string name="home_full_idle_confirm_dismiss">Teruskan</string>
+    <string name="home_full_idle_message_enabled">Mod Id Penuh diaktifkan</string>
+    <string name="home_full_idle_message_restored">Aktiviti latar belakang dipulihkan</string>
+    <string name="profile_widget_board_master">Semua Widget</string>
+    <string name="profile_widget_board_name">Nama Widget</string>
+    <string name="profile_widget_board_user_id">ID Pengguna Discord</string>
+    <string name="profile_widget_board_identity_id">ID Identiti yang Disambungkan</string>
+    <string name="profile_widget_board_bot_token">Token Bot (tulis sahaja)</string>
+    <string name="profile_widget_board_trigger">Penyaluran Pemicu</string>
+    <string name="profile_widget_board_linked_preset">ID Preset yang Disambungkan</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Sambungkan Identiti</string>
+    <string name="profile_widget_board_identity_linked">Identiti disambungkan</string>
+    <string name="profile_widget_board_identity_missing">Identiti tidak disambungkan</string>
+    <string name="profile_widget_board_push_now">Push Sekarang</string>
+    <string name="profile_widget_board_upload_image">Muat Naik Seni</string>
+    <string name="profile_widget_board_no_boards">Tiada presets lagi — tambah satu dari skrin Custom RPC pertama.</string>
+    <string name="profile_widget_board_no_widgets">Tiada widget lagi. Tambah satu untuk memulakan kemasakin pengesanan profil.</string>
+    <string name="profile_widget_board_requires_token">ID Aplikasi, ID Pengguna, dan token bot diperlukan.</string>
+    <string name="profile_widget_board_delete_confirm">Padam widget untuk aplikasi %1$s / pengguna %2$s? Token bot yang di-encrypt dan muat naik tertunda akan dipadam.</string>
+    <string name="profile_widget_board_status_success">Diterima</string>
+    <string name="profile_widget_board_status_rate_limited">Had kadar</string>
+    <string name="profile_widget_board_status_forbidden">Dilarang — sambung semula identiti atau putar semula token</string>
+    <string name="profile_widget_board_status_bad_request">Payload ditolak</string>
+    <string name="profile_widget_board_status_skipped">Dilewati (di nonaktifkan atau dalam pendinginan)</string>
+    <string name="profile_widget_board_status_error">Ralat</string>
+    <string name="profile_widget_board_status_cooldown">cuba semula dalam %1$ds</string>
+    <string name="scrobbler_notification_title">Aktiviti Scrobbling Muzik</string>
+    <string name="scrobbler_notification_text">Scrobbling ke Last.fm, Libre.fm dan ListenBrainz</string>
 </resources>

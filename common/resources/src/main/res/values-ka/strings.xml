@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">დაფის დამატება</string>
     <string name="profile_widget_board_edit">დაფის რედაქტირება</string>
     <string name="profile_widget_board_delete">დაფის წაშლა</string>
-    <string name="profile_widget_board_activate">გააქტიურე</string>
-    <string name="profile_widget_board_deactivate">გათიშე</string>
-    <string name="profile_widget_board_label">დაფის ეტიკეტი</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">მორგებული RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">მიმდინარე</string>
     <string name="color_picker_selected">შერჩეული</string>
     <string name="color_copy_selected_color">შერჩეული ფერის კოპირება</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">პარტიის ID</string>
+    <string name="secrets_join">შესვლის საიდნო</string>
+    <string name="secrets_spectate">ნასმლის საიდნო</string>
+    <string name="secrets_match">მैჩის საიდნო</string>
+    <string name="activity_flags">aktivni ფლაგების სტატუსი</string>
+    <string name="manual_select_game_preset">greenis swori gamosavyo</string>
+    <string name="manual_fill_overrides_from_presence">gamyovanet prevals tavisupis overrides</string>
+    <string name="manual_clear_overrides">overrides shesruleba</string>
+    <string name="manual_overrides_cleared">instance-ga overrides shesrulebuli</string>
+    <string name="manual_overrides_filled">prevals tavisupis instance-ze copy qovnen</string>
+    <string name="manual_game_preset_applied">game preset instance-ze applied qovnen</string>
+    <string name="manual_no_presence_for_instance">instance-ze akhali zivtars absentia</string>
+    <string name="manual_games_loading">greenebi yavsebis damasa…</string>
+    <string name="manual_no_games">greenebi ar aris</string>
+    <string name="manual_search_games">greenebis sheqmna</string>
+    <string name="manual_no_games_match">sheqmnis sworis greenebi ar aris</string>
+    <string name="home_full_idle_paused">Full Idle Mode (Paused)</string>
+    <string name="home_full_idle_active">Background Activity Active</string>
+    <string name="home_full_idle_paused_desc">services stop qovnen da WorkManager pause qovnen battery garchvnas</string>
+    <string name="home_full_idle_active_desc">%1$d RPC services · %2$d WorkManager jobs</string>
+    <string name="home_full_idle_toggle_desc">toggle full idle background mode</string>
+    <string name="home_full_idle_confirm_title">stop active background work?</string>
+    <string name="home_full_idle_confirm_text">download or RPC task active. Full Idle cancel queued/running WorkManager jobs.</string>
+    <string name="home_full_idle_confirm_accept">Stop All</string>
+    <string name="home_full_idle_confirm_dismiss">Keep Running</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode enabled</string>
+    <string name="home_full_idle_message_restored">Background activity restored</string>
+    <string name="profile_widget_board_master">All Widgets</string>
+    <string name="profile_widget_board_name">Widget Name</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Linked Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (write-only)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Linked Preset ID</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Link Identity</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Music scrobbling active</string>
+    <string name="scrobbler_notification_text">Scrobbling to Last.fm, Libre.fm and ListenBrainz</string>
 </resources>

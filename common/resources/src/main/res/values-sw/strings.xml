@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">Ongeza Bodi</string>
     <string name="profile_widget_board_edit">Hariri Bodi</string>
     <string name="profile_widget_board_delete">Futa Bodi</string>
-    <string name="profile_widget_board_activate">Washa</string>
-    <string name="profile_widget_board_deactivate">Zima</string>
-    <string name="profile_widget_board_label">Lebo ya Bodi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Maalum</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">Sasa</string>
     <string name="color_picker_selected">Kilichochaguliwa</string>
     <string name="color_copy_selected_color">Nakili rangi iliyochaguliwa</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID ya Party</string>
+    <string name="secrets_join">Siri ya Kujiunga</string>
+    <string name="secrets_spectate">Siri ya Kuangalia</string>
+    <string name="secrets_match">Siri ya Mchezo</string>
+    <string name="activity_flags">Alama za Serikali</string>
+    <string name="manual_select_game_preset">Chagua Mseto wa Mchezo</string>
+    <string name="manual_fill_overrides_from_presence">Copy current presence to overrides</string>
+    <string name="manual_clear_overrides">Futa Overrides zote</string>
+    <string name="manual_overrides_cleared">Overrides zimeshindwa kwa hii instance</string>
+    <string name="manual_overrides_filled">Ubinafsi sasa imenakiliwa kuwa Overrides za hii instance</string>
+    <string name="manual_game_preset_applied">Mseto wa Mchezo umeitumika kwenye hii instance</string>
+    <string name="manual_no_presence_for_instance">Hakuna Ubinafsi wa halisi kwa hii instance tena</string>
+    <string name="manual_games_loading">Mchezo inapakia…</string>
+    <string name="manual_no_games">Hakuna michezo inayopatikana</string>
+    <string name="manual_search_games">Tafuta michezo</string>
+    <string name="manual_no_games_match">Hakuna michezo ambayo yalipigana na tafuta yako</string>
+    <string name="home_full_idle_paused">Hatua za Mstari wa Mstari (Paused)</string>
+    <string name="home_full_idle_active">Serikali ya Nyumbani Inaendeshwa</string>
+    <string name="home_full_idle_paused_desc">Huduma imetoka na WorkManager imepigwa kwa sababu ya bateri</string>
+    <string name="home_full_idle_active_desc">%1$d huduma RPC · %2$d kazi WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Toggle full idle background mode</string>
+    <string name="home_full_idle_confirm_title">Stop active background work?</string>
+    <string name="home_full_idle_confirm_text">A download or RPC task is active. Entering Full Idle cancels queued/running WorkManager jobs.</string>
+    <string name="home_full_idle_confirm_accept">Stop All</string>
+    <string name="home_full_idle_confirm_dismiss">Keep Running</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode enabled</string>
+    <string name="home_full_idle_message_restored">Background activity restored</string>
+    <string name="profile_widget_board_master">Widgets zote</string>
+    <string name="profile_widget_board_name">Jina la Widget</string>
+    <string name="profile_widget_board_user_id">ID ya Mtumiaji wa Discord</string>
+    <string name="profile_widget_board_identity_id">ID ya Umakini unaongozwa</string>
+    <string name="profile_widget_board_bot_token">Token ya Bot (andika pekee)</string>
+    <string name="profile_widget_board_trigger">Rodi ya Trigger</string>
+    <string name="profile_widget_board_linked_preset">ID ya Mseto unaongozwa</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Unganisha Umakini</string>
+    <string name="profile_widget_board_identity_linked">Umakini umeungwa</string>
+    <string name="profile_widget_board_identity_missing">Umakini haiongi</string>
+    <string name="profile_widget_board_push_now">Push Sasa</string>
+    <string name="profile_widget_board_upload_image">Pakilia Sanamu</string>
+    <string name="profile_widget_board_no_boards">Hakuna preset tena — ongeze moja mwanzo kwenye skeni ya Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Hakuna widget tena. Ongeze moja ili kuanzisha mipango ya profili.</string>
+    <string name="profile_widget_board_requires_token">ID ya Programu, ID ya Mtumiaji, na token ya Bot ni muhimu.</string>
+    <string name="profile_widget_board_delete_confirm">Futa widget kwa programu %1$s / mtumiaji %2$s? Token ya Bot inayesambaa na maelekezo yaliyopangwa itaondoa.</string>
+    <string name="profile_widget_board_status_success">Imeingizwa</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Muziki scrobbling ipo</string>
+    <string name="scrobbler_notification_text">Scrobbling kwenye Last.fm, Libre.fm na ListenBrainz</string>
 </resources>

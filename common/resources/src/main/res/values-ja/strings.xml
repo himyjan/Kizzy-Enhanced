@@ -259,9 +259,6 @@
     <string name="profile_widget_board_add">ボードを追加</string>
     <string name="profile_widget_board_edit">ボードを編集</string>
     <string name="profile_widget_board_delete">ボードを削除</string>
-    <string name="profile_widget_board_activate">有効化</string>
-    <string name="profile_widget_board_deactivate">無効化</string>
-    <string name="profile_widget_board_label">ボードのラベル</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">カスタム RPC</string>
@@ -743,4 +740,61 @@
     <string name="color_picker_current">現在</string>
     <string name="color_picker_selected">選択中</string>
     <string name="color_copy_selected_color">選択中の色をコピー</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">パーティID</string>
+    <string name="secrets_join">Join Secret</string>
+    <string name="secrets_spectate">Spectate Secret</string>
+    <string name="secrets_match">Match Secret</string>
+    <string name="activity_flags">アクティビティフラグ</string>
+    <string name="manual_select_game_preset">ゲームのプリセットを選択</string>
+    <string name="manual_fill_overrides_from_presence">現在のプレゼンスをオーバーライドにコピー</string>
+    <string name="manual_clear_overrides">すべてのオーバーライドをクリア</string>
+    <string name="manual_overrides_cleared">このインスタンスのオーバーライドをクリアしました</string>
+    <string name="manual_overrides_filled">現在のプレゼンスをこのインスタンスのオーバーライドにコピーしました</string>
+    <string name="manual_game_preset_applied">ゲームのプリセットをこのインスタンスに適用しました</string>
+    <string name="manual_no_presence_for_instance">このインスタンスのライブプレゼンスはまだありません</string>
+    <string name="manual_games_loading">ゲームを読み込み中…</string>
+    <string name="manual_no_games">利用可能なゲームがありません</string>
+    <string name="manual_search_games">ゲームを検索</string>
+    <string name="manual_no_games_match">検索に一致するゲームがありません</string>
+    <string name="home_full_idle_paused">フルアイドルモード（一時停止中）</string>
+    <string name="home_full_idle_active">バックグラウンドアクティビティ有効</string>
+    <string name="home_full_idle_paused_desc">サービスを停止し、電池消費を抑えるため WorkManager を一時停止中</string>
+    <string name="home_full_idle_active_desc">%1$d 件の RPC サービス · %2$d 件の WorkManager ジョブ</string>
+    <string name="home_full_idle_toggle_desc">フルアイドルのバックグラウンドモードを切り替え</string>
+    <string name="home_full_idle_confirm_title">アクティブなバックグラウンド処理を停止しますか？</string>
+    <string name="home_full_idle_confirm_text">ダウンロードまたは RPC タスクが実行中です。フルアイドルにすると、キュー待ちまたは実行中の WorkManager ジョブはキャンセルされます。</string>
+    <string name="home_full_idle_confirm_accept">すべて停止</string>
+    <string name="home_full_idle_confirm_dismiss">実行を続ける</string>
+    <string name="home_full_idle_message_enabled">フルアイドルモードが有効になりました</string>
+    <string name="home_full_idle_message_restored">バックグラウンドアクティビティを復元しました</string>
+    <string name="profile_widget_board_master">すべてのウィジェット</string>
+    <string name="profile_widget_board_name">ウィジェット名</string>
+    <string name="profile_widget_board_user_id">Discord ユーザーID</string>
+    <string name="profile_widget_board_identity_id">リンク済みアイデンティティID</string>
+    <string name="profile_widget_board_bot_token">ボットトークン（書き込み専用）</string>
+    <string name="profile_widget_board_trigger">トリガールーティング</string>
+    <string name="profile_widget_board_linked_preset">リンク済みプリセットID</string>
+    <string name="profile_widget_board_pinned">固定済み</string>
+    <string name="profile_widget_board_link_identity">アイデンティティをリンク</string>
+    <string name="profile_widget_board_identity_linked">アイデンティティをリンクしました</string>
+    <string name="profile_widget_board_identity_missing">アイデンティティがリンクされていません</string>
+    <string name="profile_widget_board_push_now">今すぐプッシュ</string>
+    <string name="profile_widget_board_upload_image">アートワークをアップロード</string>
+    <string name="profile_widget_board_no_boards">まだプリセットがありません。まず Custom RPC 画面から追加してください。</string>
+    <string name="profile_widget_board_no_widgets">まだウィジェットがありません。追加するとプロフィールの更新をプッシュできます。</string>
+    <string name="profile_widget_board_requires_token">Application ID、ユーザーID、ボットトークンが必要です。</string>
+    <string name="profile_widget_board_delete_confirm">アプリ %1$s / ユーザー %2$s のウィジェットを削除しますか？暗号化されたボットトークンと保留中のアップロードも削除されます。</string>
+    <string name="profile_widget_board_status_success">受け付けました</string>
+    <string name="profile_widget_board_status_rate_limited">レート制限中</string>
+    <string name="profile_widget_board_status_forbidden">拒否されました — アイデンティティを再リンクするかトークンをローテーションしてください</string>
+    <string name="profile_widget_board_status_bad_request">ペイロードが拒否されました</string>
+    <string name="profile_widget_board_status_skipped">スキップ（無効またはクールダウン中）</string>
+    <string name="profile_widget_board_status_error">エラー</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds 後に再試行</string>
+    <string name="scrobbler_notification_title">音楽のスコブリングが有効</string>
+    <string name="scrobbler_notification_text">Last.fm、Libre.fm、ListenBrainz にスコブリング中</string>
 </resources>

@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">ሰሌዳ አክል</string>
     <string name="profile_widget_board_edit">ሰሌዳ አርትዕ</string>
     <string name="profile_widget_board_delete">ሰሌዳ ሰርዝ</string>
-    <string name="profile_widget_board_activate">አንቃ</string>
-    <string name="profile_widget_board_deactivate">አጥፋ</string>
-    <string name="profile_widget_board_label">የሰሌዳ መለያ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ብጁ RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">አሁን ያለው</string>
     <string name="color_picker_selected">የተመረጠ</string>
     <string name="color_copy_selected_color">የተመረጠውን ቀለም ቅዳ</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">የቡድን ID</string>
+    <string name="secrets_join">የግባ ሚስጥር</string>
+    <string name="secrets_spectate">የመታቀብ ሚስጥር</string>
+    <string name="secrets_match">የውጊያ ሚስጥር</string>
+    <string name="activity_flags">የእንቅስቃሴ ቀንዶች</string>
+    <string name="manual_select_game_preset">የጨዋታ ቅድመ-ቅምጥ ይምረጡ</string>
+    <string name="manual_fill_overrides_from_presence">የአሁን መገኘትን ወደ መቀየሪያዎች ቅዳ</string>
+    <string name="manual_clear_overrides">ሁሉንም መቀየሪያዎች አጽዳ</string>
+    <string name="manual_overrides_cleared">ለዚህ ኢንስታንስ መቀየሪያዎች ተጠፍተዋል</string>
+    <string name="manual_overrides_filled">የአሁን መገኘት ወደዚህ ኢንስታንስ መቀየሪያዎች ተቀድቷል</string>
+    <string name="manual_game_preset_applied">የጨዋታ ቅድመ-ቅምጥ ወደዚህ ኢንስታንስ ተተግብሯል</string>
+    <string name="manual_no_presence_for_instance">ለዚህ ኢንስታንስ እስካሁን ዕድሜ የሌለ መገኘት የለም</string>
+    <string name="manual_games_loading">ጨዋታዎች በመጫን ላይ…</string>
+    <string name="manual_no_games">የሚገኙ ጨዋታዎች የሉም</string>
+    <string name="manual_search_games">ጨዋታዎች ፈልግ</string>
+    <string name="manual_no_games_match">ከፍለጋዎ ጋር የሚዛመዱ ጨዋታዎች የሉም</string>
+    <string name="home_full_idle_paused">ሙሉ የመቁም ሁነታ (ተቋርጧል)</string>
+    <string name="home_full_idle_active">የጀርባ እንቅስቃሴ ንቁ ነው</string>
+    <string name="home_full_idle_paused_desc">ባትሪ ለማስቀመጥ አገልግሎቶች ቆመዋል &amp; WorkManager ተቋርጧል</string>
+    <string name="home_full_idle_active_desc">%1$d RPC አገልግሎቶች · %2$d WorkManager ሥራዎች</string>
+    <string name="home_full_idle_toggle_desc">ሙሉ የመቁም የጀርባ ሁነታን ቀይር</string>
+    <string name="home_full_idle_confirm_title">ንቁ የጀርባ ሥራ ይቆማን?</string>
+    <string name="home_full_idle_confirm_text">አውርድ ወይም RPC ሥራ ንቁ ነው። ሙሉ መቁመት ገቢ የሆኑ WorkManager ሥራዎችን ይሰረዛል።</string>
+    <string name="home_full_idle_confirm_accept">ሁሉንም አቁም</string>
+    <string name="home_full_idle_confirm_dismiss">አስቀጥል</string>
+    <string name="home_full_idle_message_enabled">ሙሉ የመቁም ሁነታ በጥቅም ላይ ወስዳል</string>
+    <string name="home_full_idle_message_restored">የጀርባ እንቅስቃሴ ተመልሷል</string>
+    <string name="profile_widget_board_master">ሁሉም ሌሎች መቀየሪያዎች</string>
+    <string name="profile_widget_board_name">የሌሎች መቀየሪያ ስም</string>
+    <string name="profile_widget_board_user_id">የDiscord ተጠቃሚ ID</string>
+    <string name="profile_widget_board_identity_id">የተገናኘ ማንነት ID</string>
+    <string name="profile_widget_board_bot_token">የቦት ማስመሰያ (ለጽሑፍ ብቻ)</string>
+    <string name="profile_widget_board_trigger">ማስነጂያ መመሪያ</string>
+    <string name="profile_widget_board_linked_preset">የተገናኘ ቅድመ-ቅምጥ ID</string>
+    <string name="profile_widget_board_pinned">ተሰክቷል</string>
+    <string name="profile_widget_board_link_identity">ማንነት አገናኝ</string>
+    <string name="profile_widget_board_identity_linked">ማንነት ተገናኗል</string>
+    <string name="profile_widget_board_identity_missing">ማንነት አልተገናኘም</string>
+    <string name="profile_widget_board_push_now">አሁን ስጥ</string>
+    <string name="profile_widget_board_upload_image">ሥዕል ጫን</string>
+    <string name="profile_widget_board_no_boards">እስካሁን ቅድመ-ቅምጦች የሉም — በመጀመሪያ ከCustom RPC ማያ ገጽ አንድ ይጨምሩ።</string>
+    <string name="profile_widget_board_no_widgets">እስካሁን ሌሎች መቀየሪያዎች የሉም። የገለጹ ማሻሻያዎችን ለመላክ አንድ ይጨምሩ።</string>
+    <string name="profile_widget_board_requires_token">የመተግበሪያ ID፣ የተጠቃሚ ID እና የቦት ማስመሰያ ያስፈልጋል።</string>
+    <string name="profile_widget_board_delete_confirm">ለመተግበሪያ %1$s / ለተጠቃሚ %2$s ሌላ መቀየሪያ ይሰረዝ? የተሰረዘው የቦት ማስመሰያና የተጠበቁ ጫንዎች ይወገዳሉ።</string>
+    <string name="profile_widget_board_status_success">ተቀባይነት ተቀብሏል</string>
+    <string name="profile_widget_board_status_rate_limited">የደንብ ገደብ ተጠቅሶታል</string>
+    <string name="profile_widget_board_status_forbidden">ተከልክሏል — ማንነትን እንደገና ያገናኝ ወይም ማስመሰያውን ቀይር</string>
+    <string name="profile_widget_board_status_bad_request">ጭርሽ ተመላሽ ሆኖ ተከስቷል</string>
+    <string name="profile_widget_board_status_skipped">ተዘልቷል (ደርሷል ወይም በእረፍት ላይ)</string>
+    <string name="profile_widget_board_status_error">ስህተት</string>
+    <string name="profile_widget_board_status_cooldown">በ %1$ds ውስጥ እንደገና ሞክር</string>
+    <string name="scrobbler_notification_title">የሙዚቃ scrobbling ንቁ ነው</string>
+    <string name="scrobbler_notification_text">ወደ Last.fm፣ Libre.fm እና ListenBrainz scrobbling</string>
 </resources>

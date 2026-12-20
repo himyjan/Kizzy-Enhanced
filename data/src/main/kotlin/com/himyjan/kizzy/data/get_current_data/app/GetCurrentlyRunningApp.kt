@@ -92,11 +92,13 @@ class GetCurrentlyRunningApp @Inject constructor(
     }
 
     private fun resolveApplicationLabel(packageName: String): String =
-        runCatching {
+        try {
             val pm = context.packageManager
             val appInfo = pm.getApplicationInfo(packageName, 0)
-            pm.getApplicationLabel(appInfo).toString().trim().takeIf { it.isNotEmpty() }
-        }.getOrNull() ?: packageName
+            pm.getApplicationLabel(appInfo).toString().trim().takeIf { it.isNotEmpty() } ?: packageName
+        } catch (_: Exception) {
+            packageName
+        }
 
     private fun queryFallbackUsageStats(manager: UsageStatsManager, nowMs: Long): String? {
         val statsBegin = (nowMs - STATS_LOOKBACK_MS).coerceAtLeast(0L)

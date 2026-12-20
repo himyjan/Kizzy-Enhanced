@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Adaugă panou</string>
     <string name="profile_widget_board_edit">Editează panoul</string>
     <string name="profile_widget_board_delete">Șterge panoul</string>
-    <string name="profile_widget_board_activate">Activează</string>
-    <string name="profile_widget_board_deactivate">Dezactivează</string>
-    <string name="profile_widget_board_label">Eticheta panoului</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizat</string>
@@ -754,4 +751,61 @@
     <string name="color_picker_current">Curent</string>
     <string name="color_picker_selected">Selectat</string>
     <string name="color_copy_selected_color">Copiază culoarea selectată</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID de parte</string>
+    <string name="secrets_join">Secret de alăturare</string>
+    <string name="secrets_spectate">Secret de urmărire</string>
+    <string name="secrets_match">Secret de potrivire</string>
+    <string name="activity_flags">Steaguri de activitate</string>
+    <string name="manual_select_game_preset">Selectează presetul de joc</string>
+    <string name="manual_fill_overrides_from_presence">Copiază prezența curentă în substituții</string>
+    <string name="manual_clear_overrides">Șterge toate substituțiile</string>
+    <string name="manual_overrides_cleared">Substituțiile au fost șterse pentru această instanță</string>
+    <string name="manual_overrides_filled">Prezența curentă a fost copiată în substituțiile acestei instanțe</string>
+    <string name="manual_game_preset_applied">Presetul de joc a fost aplicat acestei instanțe</string>
+    <string name="manual_no_presence_for_instance">Nu există prezență live pentru această instanță încă</string>
+    <string name="manual_games_loading">Se încarcă jocurile…</string>
+    <string name="manual_no_games">Nu există jocuri disponibile</string>
+    <string name="manual_search_games">Caută jocuri</string>
+    <string name="manual_no_games_match">Nu există jocuri care se potrivesc cu căutarea ta</string>
+    <string name="home_full_idle_paused">Mod înactiv total (Păzust)</string>
+    <string name="home_full_idle_active">Activitate în fundal activă</string>
+    <string name="home_full_idle_paused_desc">Serviciile au fost oprite și WorkManager păzust pentru a economisi bateria</string>
+    <string name="home_full_idle_active_desc">%1$d servicii RPC · %2$d sarcini WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Comută modul de înactiv total în fundal</string>
+    <string name="home_full_idle_confirm_title">Oprește activitatea în fundal activă?</string>
+    <string name="home_full_idle_confirm_text">O sarcină de descărcare sau RPC este activă. Atunci când intri în Modul de Inactiv Total, sarcinile coada/rulează WorkManager sunt anulate.</string>
+    <string name="home_full_idle_confirm_accept">Oprește toate</string>
+    <string name="home_full_idle_confirm_dismiss">Păstrează rularea</string>
+    <string name="home_full_idle_message_enabled">Modul de înactiv total activat</string>
+    <string name="home_full_idle_message_restored">Activitatea în fundal restaurată</string>
+    <string name="profile_widget_board_master">Toate widget-urile</string>
+    <string name="profile_widget_board_name">Numele widget-ului</string>
+    <string name="profile_widget_board_user_id">ID-ul utilizatorului Discord</string>
+    <string name="profile_widget_board_identity_id">ID-ul identității înrudite</string>
+    <string name="profile_widget_board_bot_token">Tokenul botului (doar scriere)</string>
+    <string name="profile_widget_board_trigger">Rutarea declanșătorului</string>
+    <string name="profile_widget_board_linked_preset">ID-ul presetului înrudit</string>
+    <string name="profile_widget_board_pinned">Afixat</string>
+    <string name="profile_widget_board_link_identity">Legă identitatea</string>
+    <string name="profile_widget_board_identity_linked">Identitatea legată</string>
+    <string name="profile_widget_board_identity_missing">Identitatea nu este legată</string>
+    <string name="profile_widget_board_push_now">Trimite acum</string>
+    <string name="profile_widget_board_upload_image">Încarcă grafică</string>
+    <string name="profile_widget_board_no_boards">Nu există predefiniții încă — adaugă una mai întâi de pe ecranul Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Nu există widget-uri încă. Adaugă unul pentru a începe să trimi actualizări de profil.</string>
+    <string name="profile_widget_board_requires_token">Sunt necesare ID-ul aplicației, ID-ul utilizatorului și un token de bot.</string>
+    <string name="profile_widget_board_delete_confirm">Ștergeți widget-ul pentru aplicația %1$s / utilizatorul %2$s? Tokenul criptat al botului și încărcările aflate în așteptare vor fi eliminate.</string>
+    <string name="profile_widget_board_status_success">Acceptat</string>
+    <string name="profile_widget_board_status_rate_limited">Rata limitată</string>
+    <string name="profile_widget_board_status_forbidden">Interzis — reîncarcează identitatea sau rotesc tokenul</string>
+    <string name="profile_widget_board_status_bad_request">Payload respins</string>
+    <string name="profile_widget_board_status_skipped">Săriți peste (dezactivat sau răcire)</string>
+    <string name="profile_widget_board_status_error">Eroare</string>
+    <string name="profile_widget_board_status_cooldown">reîncearcă în %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling muzică activ</string>
+    <string name="scrobbler_notification_text">Se face scrobbling pentru Last.fm, Libre.fm și ListenBrainz</string>
 </resources>

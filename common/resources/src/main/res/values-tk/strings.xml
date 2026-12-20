@@ -262,9 +262,6 @@
     <string name="profile_widget_board_add">Tablosy Goş</string>
     <string name="profile_widget_board_edit">Tablosy Üýtget</string>
     <string name="profile_widget_board_delete">Tablosy Acyzla</string>
-    <string name="profile_widget_board_activate">Ýhala</string>
-    <string name="profile_widget_board_deactivate">Gagat</string>
-    <string name="profile_widget_board_label">Tabela Belligi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Öz RPC</string>
@@ -747,4 +744,61 @@
     <string name="color_picker_current">Häzirki</string>
     <string name="color_picker_selected">Saýlanan</string>
     <string name="color_copy_selected_color">Saýlanan reňki göçür</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">PARTY ID</string>
+    <string name="secrets_join">Giriş pikiri</string>
+    <string name="secrets_spectate">Nazar pikiri</string>
+    <string name="secrets_match">Match pikiri</string>
+    <string name="activity_flags">aktiv bayraklary</string>
+    <string name="manual_select_game_preset">öýin presetini saýla</string>
+    <string name="manual_fill_overrides_from_presence">özgi presentgi override-ge kopyala</string>
+    <string name="manual_clear_overrides">barındy override-lary OCH</string>
+    <string name="manual_overrides_cleared">bu instance-ın override-lary OCHtoldy</string>
+    <string name="manual_overrides_filled">özgi presentgi bu instance-ın override-larına kopyalandy</string>
+    <string name="manual_game_preset_applied">öýin presetini bu instance-ge kyzatdy</string>
+    <string name="manual_no_presence_for_instance">bu instance-ge hali özgi present joq</string>
+    <string name="manual_games_loading">öýin-ler juklanyp jat…</string>
+    <string name="manual_no_games">kolyan öýinler joq</string>
+    <string name="manual_search_games">öý İzle</string>
+    <string name="manual_no_games_match">Izlewke netije joq</string>
+    <string name="home_full_idle_paused">toğa idle mode (paused)</string>
+    <string name="home_full_idle_active">fon activity active</string>
+    <string name="home_full_idle_paused_desc">servis-der toqtory, WorkManager pause, battery saqta</string>
+    <string name="home_full_idle_active_desc">%1$d RPC servis · %2$d WorkManager ishi</string>
+    <string name="home_full_idle_toggle_desc">toğa idle fon mode-ni switchle</string>
+    <string name="home_full_idle_confirm_title">fon activity-ni toqtoraý mb?</string>
+    <string name="home_full_idle_confirm_text">download all independence RPC task active. toğa idle-ge kirse queue/run WorkManager ishleri cancel.</string>
+    <string name="home_full_idle_confirm_accept">barı toqtyr</string>
+    <string name="home_full_idle_confirm_dismiss">ishlewdı davamlass</string>
+    <string name="home_full_idle_message_enabled">toğa idle mode enabled</string>
+    <string name="home_full_idle_message_restored">fon activity restored</string>
+    <string name="profile_widget_board_master">barı widgetlar</string>
+    <string name="profile_widget_board_name">widget aty</string>
+    <string name="profile_widget_board_user_id">Discord user ID</string>
+    <string name="profile_widget_board_identity_id">linked identity ID</string>
+    <string name="profile_widget_board_bot_token">bot token (write-only)</string>
+    <string name="profile_widget_board_trigger">trigger routing</string>
+    <string name="profile_widget_board_linked_preset">linked preset ID</string>
+    <string name="profile_widget_board_pinned">pinned</string>
+    <string name="profile_widget_board_link_identity">identity linkle</string>
+    <string name="profile_widget_board_identity_linked">identity linked</string>
+    <string name="profile_widget_board_identity_missing">identity linked emes</string>
+    <string name="profile_widget_board_push_now">ozgi pushle</string>
+    <string name="profile_widget_board_upload_image">artwork uploadle</string>
+    <string name="profile_widget_board_no_boards">presetler joq — Custom RPC screen-den birin qoş</string>
+    <string name="profile_widget_board_no_widgets">widgetler joq. birı qoşiń profile update-ler pushlewin</string>
+    <string name="profile_widget_board_requires_token">app ID, user ID, bot token kerek</string>
+    <string name="profile_widget_board_delete_confirm">app %1$s / user %2$s widget-ini deletele mb? token-nen uploadlar deleted</string>
+    <string name="profile_widget_board_status_success">qabul qıldı</string>
+    <string name="profile_widget_board_status_rate_limited">rate limited</string>
+    <string name="profile_widget_board_status_forbidden">forbidden — identity qayta linkle ja token rotatele</string>
+    <string name="profile_widget_board_status_bad_request">payload rejected</string>
+    <string name="profile_widget_board_status_skipped">skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">error</string>
+    <string name="profile_widget_board_status_cooldown">%1$d kii retry</string>
+    <string name="scrobbler_notification_title">muzika scrobbling active</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm ja ListenBrainz-ge scrobbling</string>
 </resources>

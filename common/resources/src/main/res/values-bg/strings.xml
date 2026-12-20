@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Добавяне на табло</string>
     <string name="profile_widget_board_edit">Редактиране на табло</string>
     <string name="profile_widget_board_delete">Изтриване на табло</string>
-    <string name="profile_widget_board_activate">Активиране</string>
-    <string name="profile_widget_board_deactivate">Деактивиране</string>
-    <string name="profile_widget_board_label">Етикет на таблото</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Custom RPC</string>
@@ -754,4 +751,61 @@
     <string name="color_picker_current">Текущ</string>
     <string name="color_picker_selected">Избран</string>
     <string name="color_copy_selected_color">Копирай избран цвят</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID на групата</string>
+    <string name="secrets_join">Тайна за присъединяване</string>
+    <string name="secrets_spectate">Тайна за наблюдение</string>
+    <string name="secrets_match">Тайна за съвпадение</string>
+    <string name="activity_flags">Флагове на активността</string>
+    <string name="manual_select_game_preset">Избор на предварителна настройка за игра</string>
+    <string name="manual_fill_overrides_from_presence">Копиране на текущото присъствие в заместванията</string>
+    <string name="manual_clear_overrides">Изчистване на всички замествания</string>
+    <string name="manual_overrides_cleared">Заместванията за този екземпляр са изчистени</string>
+    <string name="manual_overrides_filled">Текущото присъствие е копирано в заместванията на този екземпляр</string>
+    <string name="manual_game_preset_applied">Предварителната настройка за игра е приложена към този екземпляр</string>
+    <string name="manual_no_presence_for_instance">Все още няма активно присъствие за този екземпляр</string>
+    <string name="manual_games_loading">Зареждане на игри…</string>
+    <string name="manual_no_games">Няма налични игри</string>
+    <string name="manual_search_games">Търсене на игри</string>
+    <string name="manual_no_games_match">Няма игри, отговарящи на търсенето ви</string>
+    <string name="home_full_idle_paused">Пълен режим на покой (пауза)</string>
+    <string name="home_full_idle_active">Фоновата активност е активна</string>
+    <string name="home_full_idle_paused_desc">Услугите са спрени &amp; WorkManager е на пауза, за да се пести батерия</string>
+    <string name="home_full_idle_active_desc">%1$d RPC услуги · %2$d задачи на WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Превключване на пълния фонов режим на покой</string>
+    <string name="home_full_idle_confirm_title">Да се спре ли активната фонова работа?</string>
+    <string name="home_full_idle_confirm_text">Изтегляне или RPC задача е активна. Влизането в Пълен покой отменя планираните/изпълняваните задачи на WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Спри всичко</string>
+    <string name="home_full_idle_confirm_dismiss">Продължи работа</string>
+    <string name="home_full_idle_message_enabled">Пълният режим на покой е активиран</string>
+    <string name="home_full_idle_message_restored">Фоновата активност е възстановена</string>
+    <string name="profile_widget_board_master">Всички widget-и</string>
+    <string name="profile_widget_board_name">Име на widget-а</string>
+    <string name="profile_widget_board_user_id">ID на потребител в Discord</string>
+    <string name="profile_widget_board_identity_id">ID на свързаната самоличност</string>
+    <string name="profile_widget_board_bot_token">Токен на бота (само за запис)</string>
+    <string name="profile_widget_board_trigger">Маршрутизиране на задействанията</string>
+    <string name="profile_widget_board_linked_preset">ID на свързаната предварителна настройка</string>
+    <string name="profile_widget_board_pinned">Закачено</string>
+    <string name="profile_widget_board_link_identity">Свързване на самоличност</string>
+    <string name="profile_widget_board_identity_linked">Самоличността е свързана</string>
+    <string name="profile_widget_board_identity_missing">Самоличността не е свързана</string>
+    <string name="profile_widget_board_push_now">Изпрати сега</string>
+    <string name="profile_widget_board_upload_image">Качване на изображение</string>
+    <string name="profile_widget_board_no_boards">Все още няма предварителни настройки — първо добавете една от екрана Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Все още няма widget-и. Добавете един, за да започнете изпращане на актуализации на профила.</string>
+    <string name="profile_widget_board_requires_token">Идентификаторът на приложението, идентификаторът на потребителя и токенът на бота са задължителни.</string>
+    <string name="profile_widget_board_delete_confirm">Изтриване на widget-а за приложение %1$s / потребител %2$s? Шифрованият токен на бота и чакащите качвания ще бъдат премахнати.</string>
+    <string name="profile_widget_board_status_success">Прието</string>
+    <string name="profile_widget_board_status_rate_limited">Ограничена честота</string>
+    <string name="profile_widget_board_status_forbidden">Забранено — свържете отново самоличността или подменете токена</string>
+    <string name="profile_widget_board_status_bad_request">Заявката е отхвърлена</string>
+    <string name="profile_widget_board_status_skipped">Пропуснато (деактивирано или в охлаждащ период)</string>
+    <string name="profile_widget_board_status_error">Грешка</string>
+    <string name="profile_widget_board_status_cooldown">нов опит след %1$ds</string>
+    <string name="scrobbler_notification_title">Скробълването на музика е активно</string>
+    <string name="scrobbler_notification_text">Скробълване към Last.fm, Libre.fm и ListenBrainz</string>
 </resources>

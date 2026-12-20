@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Lägg till tavla</string>
     <string name="profile_widget_board_edit">Redigera tavla</string>
     <string name="profile_widget_board_delete">Ta bort tavla</string>
-    <string name="profile_widget_board_activate">Aktivera</string>
-    <string name="profile_widget_board_deactivate">Inaktivera</string>
-    <string name="profile_widget_board_label">Tavletikett</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Anpassad RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Aktuell</string>
     <string name="color_picker_selected">Vald</string>
     <string name="color_copy_selected_color">Kopiera vald färg</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Parti-ID</string>
+    <string name="secrets_join">Hemlighet för anslutning</string>
+    <string name="secrets_spectate">Hemlighet för åskådning</string>
+    <string name="secrets_match">Hemlighet för match</string>
+    <string name="activity_flags">Aktivitetsflaggor</string>
+    <string name="manual_select_game_preset">Välj spelläge</string>
+    <string name="manual_fill_overrides_from_presence">Kopiera nuvarande närvaro till överskrivningar</string>
+    <string name="manual_clear_overrides">Rensa alla överskrivningar</string>
+    <string name="manual_overrides_cleared">Överskrivningar rensade för denna instans</string>
+    <string name="manual_overrides_filled">Nuvarande närvaro kopierad till överskrivningar för denna instans</string>
+    <string name="manual_game_preset_applied">Spelläge tillämpat på denna instans</string>
+    <string name="manual_no_presence_for_instance">Ingen levande närvaro för denna instans ännu</string>
+    <string name="manual_games_loading">Laddar spel…</string>
+    <string name="manual_no_games">Inga spel tillgängliga</string>
+    <string name="manual_search_games">Sök efter spel</string>
+    <string name="manual_no_games_match">Inga spel matchar din sökning</string>
+    <string name="home_full_idle_paused">Fullt viloläge (Pausat)</string>
+    <string name="home_full_idle_active">Bakgrundsaktivitet Aktiv</string>
+    <string name="home_full_idle_paused_desc">Tjänster stoppade och WorkManager pausat för att spara batteri</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-tjänster · %2$d WorkManager-jobb</string>
+    <string name="home_full_idle_toggle_desc">Växla fullt viloläge i bakgrunden</string>
+    <string name="home_full_idle_confirm_title">Stoppa aktiv bakgrundsaktivitet?</string>
+    <string name="home_full_idle_confirm_text">En nedladdning eller RPC-uppgift är aktiv. Vid inloggning i Fullt viloläge avbryts köpta/körande WorkManager-uppgifter.</string>
+    <string name="home_full_idle_confirm_accept">Stoppa alla</string>
+    <string name="home_full_idle_confirm_dismiss">Fortsätt köras</string>
+    <string name="home_full_idle_message_enabled">Fullt viloläge aktiverat</string>
+    <string name="home_full_idle_message_restored">Bakgrundsaktivitet återställd</string>
+    <string name="profile_widget_board_master">Alla widgets</string>
+    <string name="profile_widget_board_name">Widget-namn</string>
+    <string name="profile_widget_board_user_id">Discord-användar-ID</string>
+    <string name="profile_widget_board_identity_id">Länkat identitets-ID</string>
+    <string name="profile_widget_board_bot_token">Bot-token (skrivskyddat)</string>
+    <string name="profile_widget_board_trigger">Utlösarroutning</string>
+    <string name="profile_widget_board_linked_preset">Länkat spelläge-ID</string>
+    <string name="profile_widget_board_pinned">Fastnålad</string>
+    <string name="profile_widget_board_link_identity">Länka identitet</string>
+    <string name="profile_widget_board_identity_linked">Identitet länkad</string>
+    <string name="profile_widget_board_identity_missing">Identitet inte länkad</string>
+    <string name="profile_widget_board_push_now">Push nu</string>
+    <string name="profile_widget_board_upload_image">Ladda upp grafik</string>
+    <string name="profile_widget_board_no_boards">Inga spellägen än — lägg till ett från Custom RPC-skärmen först.</string>
+    <string name="profile_widget_board_no_widgets">Inga widgets än. Lägg till ett för att börja pusha profiluppdateringar.</string>
+    <string name="profile_widget_board_requires_token">Program-ID, användar-ID och en bot-token krävs.</string>
+    <string name="profile_widget_board_delete_confirm">Ta bort widget för app %1$s / användare %2$s? Den krypterade bot-tokens och väntande uppladdningar kommer att tas bort.</string>
+    <string name="profile_widget_board_status_success">Godkänt</string>
+    <string name="profile_widget_board_status_rate_limited">Hastighetsbegränsad</string>
+    <string name="profile_widget_board_status_forbidden">Förbjudet — länka om identitet eller rotera token</string>
+    <string name="profile_widget_board_status_bad_request">Nyttolast avvisad</string>
+    <string name="profile_widget_board_status_skipped">Hoppat över (inaktiverat eller svalnar)</string>
+    <string name="profile_widget_board_status_error">Fel</string>
+    <string name="profile_widget_board_status_cooldown">försök igen om %1$ds</string>
+    <string name="scrobbler_notification_title">Musikscrobbling aktiv</string>
+    <string name="scrobbler_notification_text">Scrobblar till Last.fm, Libre.fm och ListenBrainz</string>
 </resources>

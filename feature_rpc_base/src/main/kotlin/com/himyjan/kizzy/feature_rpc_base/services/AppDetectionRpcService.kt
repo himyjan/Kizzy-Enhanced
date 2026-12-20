@@ -502,7 +502,7 @@ class AppDetectionRpcService : Service() {
             // Per Social SDK field semantics: name = game/app name, state = secondary status,
             // details = main description. For app detection the app name goes in name + state.
             val resolvedName = processor.process(templateName)?.takeIf { it.isNotBlank() } ?: appLabel
-            val resolvedDetails = processor.process(templateDetails)
+            val resolvedDetails = processor.process(templateDetails)?.takeIf { it.isNotBlank() } ?: appLabel
             val resolvedState = processor.process(templateState)?.takeIf { it.isNotBlank() }
 
             val baseName = if (cloneLabel != null && !resolvedName.contains(cloneLabel)) {
@@ -541,7 +541,7 @@ class AppDetectionRpcService : Service() {
                     platform = platformOverride.takeIf { it.isNotBlank() },
                     startOffset = customStartOffset ?: elapsedOffset,
                     endOffset = customEndOffset,
-                    statusDisplayType = null,
+                    statusDisplayType = 0,
                     status = overrideStatus.takeIf { it.isNotBlank() },
                     applicationId = customAppId.takeIf { useCustomAppId && it.isNotBlank() } ?: "",
                     flags = flagsStr.toIntOrNull() ?: 0,

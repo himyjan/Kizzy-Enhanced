@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">Lövhə Əlavə Et</string>
     <string name="profile_widget_board_edit">Lövhəni Redaktə Et</string>
     <string name="profile_widget_board_delete">Lövhəni Sil</string>
-    <string name="profile_widget_board_activate">Aktivləşdir</string>
-    <string name="profile_widget_board_deactivate">Deaktiv Et</string>
-    <string name="profile_widget_board_label">Lövhə Etiketi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Fərdi RPC</string>
@@ -752,4 +749,61 @@
     <string name="color_picker_current">Cari</string>
     <string name="color_picker_selected">Seçilmiş</string>
     <string name="color_copy_selected_color">Seçilmiş rəngi köçür</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Qrup ID-si</string>
+    <string name="secrets_join">Qoşulma Sirri</string>
+    <string name="secrets_spectate">İzləmə Sirri</string>
+    <string name="secrets_match">Matç Sirri</string>
+    <string name="activity_flags">Fəaliyyət Bayraqları</string>
+    <string name="manual_select_game_preset">Oyun preseti seçin</string>
+    <string name="manual_fill_overrides_from_presence">Cari statusu keçicilərə köçür</string>
+    <string name="manual_clear_overrides">Bütün keçiciləri təmizlə</string>
+    <string name="manual_overrides_cleared">Bu nümunə üçün keçicilər təmizləndi</string>
+    <string name="manual_overrides_filled">Cari status bu nümunənin keçicilərinə köçürüldü</string>
+    <string name="manual_game_preset_applied">Oyun preseti bu nümunəyə tətbiq edildi</string>
+    <string name="manual_no_presence_for_instance">Bu nümunə üçün hələ canlı status yoxdur</string>
+    <string name="manual_games_loading">Oyunlar yüklənir…</string>
+    <string name="manual_no_games">Mövcud oyun yoxdur</string>
+    <string name="manual_search_games">Oyun axtar</string>
+    <string name="manual_no_games_match">Axtarışınızla uyğun oyun yoxdur</string>
+    <string name="home_full_idle_paused">Tam Boş Rejim (Fasilədə)</string>
+    <string name="home_full_idle_active">Arxa Fon Fəaliyyəti Aktivdir</string>
+    <string name="home_full_idle_paused_desc">Batareyaya qənaət etmək üçün xidmətlər dayandırıldı &amp; WorkManager fasilədədir</string>
+    <string name="home_full_idle_active_desc">%1$d RPC xidməti · %2$d WorkManager tapşırığı</string>
+    <string name="home_full_idle_toggle_desc">Tam boş arxa fon rejimini aç/bağla</string>
+    <string name="home_full_idle_confirm_title">Aktiv arxa fon işi dayandırılsın?</string>
+    <string name="home_full_idle_confirm_text">Yükləmə və ya RPC tapşırığı aktivdir. Tam Boş rejiminə keçmə növbədə olan/gedən WorkManager tapşırıqlarını ləğv edir.</string>
+    <string name="home_full_idle_confirm_accept">Hamısını Dayandır</string>
+    <string name="home_full_idle_confirm_dismiss">İşləməyə Davam Et</string>
+    <string name="home_full_idle_message_enabled">Tam Boş Rejim aktivləşdirildi</string>
+    <string name="home_full_idle_message_restored">Arxa fon fəaliyyəti bərpa edildi</string>
+    <string name="profile_widget_board_master">Bütün Widget-lər</string>
+    <string name="profile_widget_board_name">Widget Adı</string>
+    <string name="profile_widget_board_user_id">Discord İstifadəçi ID-si</string>
+    <string name="profile_widget_board_identity_id">Bağlı Kimlik ID-si</string>
+    <string name="profile_widget_board_bot_token">Bot Tokeni (yalnız yazma)</string>
+    <string name="profile_widget_board_trigger">Tetikləmə Marşrutlaşdırması</string>
+    <string name="profile_widget_board_linked_preset">Bağlı Preset ID-si</string>
+    <string name="profile_widget_board_pinned">Sabitlənib</string>
+    <string name="profile_widget_board_link_identity">Kimliyi Bağla</string>
+    <string name="profile_widget_board_identity_linked">Kimlik bağlandı</string>
+    <string name="profile_widget_board_identity_missing">Kimlik bağlı deyil</string>
+    <string name="profile_widget_board_push_now">İndi Göndər</string>
+    <string name="profile_widget_board_upload_image">Sənət Əsəri Yüklə</string>
+    <string name="profile_widget_board_no_boards">Hələ preset yoxdur — əvvəlcə Custom RPC ekranından biri əlavə edin.</string>
+    <string name="profile_widget_board_no_widgets">Hələ widget yoxdur. Profil yeniləmələrini göndərməyə başlamaq üçün biri əlavə edin.</string>
+    <string name="profile_widget_board_requires_token">Tətbiq ID-si, istifadəçi ID-si və bot tokeni lazımdır.</string>
+    <string name="profile_widget_board_delete_confirm">Tətbiq %1$s / istifadəçi %2$s üçün widget silinsin? Şifrələnmiş bot tokeni və gözləyən yükləmələr silinəcək.</string>
+    <string name="profile_widget_board_status_success">Qəbul edildi</string>
+    <string name="profile_widget_board_status_rate_limited">Sürət məhdudlaşdırılıb</string>
+    <string name="profile_widget_board_status_forbidden">Qadağandır — kimliyi yenidən bağlayın və ya tokeni dəyişin</string>
+    <string name="profile_widget_board_status_bad_request">Yük rədd edildi</string>
+    <string name="profile_widget_board_status_skipped">Keçildi (deaktivdir və ya soyutma rejimindədir)</string>
+    <string name="profile_widget_board_status_error">Xəta</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds sonra yenidən cəhd edin</string>
+    <string name="scrobbler_notification_title">Musiqi scrobbling aktivdir</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm və ListenBrainz-ə scrobbling</string>
 </resources>

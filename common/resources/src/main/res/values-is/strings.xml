@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Bæta við töflu</string>
     <string name="profile_widget_board_edit">Breyta töflu</string>
     <string name="profile_widget_board_delete">Eyða töflu</string>
-    <string name="profile_widget_board_activate">Virkja</string>
-    <string name="profile_widget_board_deactivate">Slökkva</string>
-    <string name="profile_widget_board_label">Merki töflunnar</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Sérsniðið RPC</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">Núverandi</string>
     <string name="color_picker_selected">Valið</string>
     <string name="color_copy_selected_color">Afrita valda lit</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Party ID</string>
+    <string name="secrets_join">Join Secret</string>
+    <string name="secrets_spectate">Spectate Secret</string>
+    <string name="secrets_match">Match Secret</string>
+    <string name="activity_flags">Fánar athafna</string>
+    <string name="manual_select_game_preset">Veldu fyrirstillingu leiks</string>
+    <string name="manual_fill_overrides_from_presence">Afrita núverandi nærveru í yfirskrifanir</string>
+    <string name="manual_clear_overrides">Hreinsa allar yfirskrifanir</string>
+    <string name="manual_overrides_cleared">Yfirskrifanir hreinsaðar fyrir þessa færslu</string>
+    <string name="manual_overrides_filled">Núverandi nærvera afrituð í yfirskriftir þessarar færslu</string>
+    <string name="manual_game_preset_applied">Fyrirstilling leiks beitt á þessa færslu</string>
+    <string name="manual_no_presence_for_instance">Engin virk nærvera fyrir þessa færslu enn</string>
+    <string name="manual_games_loading">Hleð leiki…</string>
+    <string name="manual_no_games">Engir leikir í boði</string>
+    <string name="manual_search_games">Leita að leikjum</string>
+    <string name="manual_no_games_match">Engir leikir passa við leitina</string>
+    <string name="home_full_idle_paused">Fullt hvíldarhamur (í bið)</string>
+    <string name="home_full_idle_active">Bakgrunnsvirkni virk</string>
+    <string name="home_full_idle_paused_desc">Þjónusta stöðvuð &amp; WorkManager í bið til að spara rafhlöðu</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-þjónusta · %2$d WorkManager-verkefni</string>
+    <string name="home_full_idle_toggle_desc">Skipta um fullan hvíldarham í bakgrunni</string>
+    <string name="home_full_idle_confirm_title">Stöðva virka bakgrunnsvirkni?</string>
+    <string name="home_full_idle_confirm_text">Niðurhal eða RPC-verkefni er virkt. Að slá inn fulla hvíld stöðvar biðraðar eða virk WorkManager-verkefni.</string>
+    <string name="home_full_idle_confirm_accept">Stöðva allt</string>
+    <string name="home_full_idle_confirm_dismiss">Halda áfram keyrslu</string>
+    <string name="home_full_idle_message_enabled">Fullur hvíldarhamur virkjaður</string>
+    <string name="home_full_idle_message_restored">Bakgrunnsvirkni endurreist</string>
+    <string name="profile_widget_board_master">Öll widgets</string>
+    <string name="profile_widget_board_name">Heiti widgets</string>
+    <string name="profile_widget_board_user_id">Notanda-ID Discord</string>
+    <string name="profile_widget_board_identity_id">Tengt auðkennis-ID</string>
+    <string name="profile_widget_board_bot_token">Token bots (aðeins skrifanlegt)</string>
+    <string name="profile_widget_board_trigger">Leiðsögn triggara</string>
+    <string name="profile_widget_board_linked_preset">Tengt fyrirstillingar-ID</string>
+    <string name="profile_widget_board_pinned">Festað</string>
+    <string name="profile_widget_board_link_identity">Tengja auðkenni</string>
+    <string name="profile_widget_board_identity_linked">Auðkenni tengt</string>
+    <string name="profile_widget_board_identity_missing">Auðkenni ekki tengt</string>
+    <string name="profile_widget_board_push_now">Senda núna</string>
+    <string name="profile_widget_board_upload_image">Hlaða upp myndefni</string>
+    <string name="profile_widget_board_no_boards">Engar fyrirstillingar enn — bættu við einni úr Custom RPC-skjánum fyrst.</string>
+    <string name="profile_widget_board_no_widgets">Engin widgets enn. Bættu við einu til að byrja að senda uppfæringar á prófíl.</string>
+    <string name="profile_widget_board_requires_token">Application ID, notanda-ID og token bots eru nauðsynleg.</string>
+    <string name="profile_widget_board_delete_confirm">Eyða widget fyrir app %1$s / notanda %2$s? Dulkóðað token bots og upploading sem bíður verða fjarlægð.</string>
+    <string name="profile_widget_board_status_success">Móttekið</string>
+    <string name="profile_widget_board_status_rate_limited">Takmörkuð tíðni</string>
+    <string name="profile_widget_board_status_forbidden">Bannað — tengja auðkenni aftur eða endurnýja token</string>
+    <string name="profile_widget_board_status_bad_request">Gögn hafnað</string>
+    <string name="profile_widget_board_status_skipped">Sleppt (slökkt eða í bið)</string>
+    <string name="profile_widget_board_status_error">Villa</string>
+    <string name="profile_widget_board_status_cooldown">reyna aftur eftir %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling tónlistar virkt</string>
+    <string name="scrobbler_notification_text">Scrobbla á Last.fm, Libre.fm og ListenBrainz</string>
 </resources>

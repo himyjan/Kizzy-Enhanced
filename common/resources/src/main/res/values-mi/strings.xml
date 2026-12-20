@@ -259,9 +259,6 @@
     <string name="profile_widget_board_add">Tāpiri Papa</string>
     <string name="profile_widget_board_edit">Whakatika Papa</string>
     <string name="profile_widget_board_delete">Mukua Papa</string>
-    <string name="profile_widget_board_activate">Whakakā</string>
-    <string name="profile_widget_board_deactivate">Whakaweto</string>
-    <string name="profile_widget_board_label">Tapanga Papa</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC whakaritea</string>
@@ -744,4 +741,61 @@
     <string name="color_picker_current">O tēnei wā</string>
     <string name="color_picker_selected">Kua tīkina</string>
     <string name="color_copy_selected_color">Tāruatia te tae kua tīkina</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Parti ID</string>
+    <string name="secrets_join">Tohu Rāpopoto Whakauru</string>
+    <string name="secrets_spectate">Tohu Rāpopoto Whakatairongo</string>
+    <string name="secrets_match">Tohu Rāpopoto Hāngai</string>
+    <string name="activity_flags">Tūtohu Āhua</string>
+    <string name="manual_select_game_preset">Whiriwhiri takiwā tākaro</string>
+    <string name="manual_fill_overrides_from_presence">Tāpiri ngā whakaritenga i te whakatinana nei</string>
+    <string name="manual_clear_overrides">Mukumuku ngā whakaritenga katoa</string>
+    <string name="manual_overrides_cleared">Whakaritenga tukua mō tēnei hanganga</string>
+    <string name="manual_overrides_filled">Ngā whakaritenga nei tuku ki tēnei hanganga</string>
+    <string name="manual_game_preset_applied">Takitau whakaputa hoko i tēnei hanganga</string>
+    <string name="manual_no_presence_for_instance">Kāore i aianei whakatinanatanga mo tēnei hanganga</string>
+    <string name="manual_games_loading">Ngā tākaro e tautaia ana…</string>
+    <string name="manual_no_games">Kāore i ngā tākaro e taea ana</string>
+    <string name="manual_search_games">Rapu tākaro</string>
+    <string name="manual_no_games_match">Kāore i ngā tākaro e hāngai ana ki tō whakaputunga</string>
+    <string name="home_full_idle_paused">Te Puumanawa (tūhono)</string>
+    <string name="home_full_idle_active">Te āhuatanga whakaurunga</string>
+    <string name="home_full_idle_paused_desc">Ngā ratonga kora, me te WorkManager tūtohu hei whakakapi āhuatanga</string>
+    <string name="home_full_idle_active_desc">%1$d RPC ratonga · %2$d WorkManager mahi</string>
+    <string name="home_full_idle_toggle_desc">Tukua te whakaurunga whakauae noa</string>
+    <string name="home_full_idle_confirm_title">Whakamahue te mahi whakaurunga?</string>
+    <string name="home_full_idle_confirm_text">He whakapakoko rānei he RPC mahi te taea e tūwhera. Inā te Puumanawa e hono ana, tukuna ngā mahi WorkManager i te whakaurunga.</string>
+    <string name="home_full_idle_confirm_accept">Whakamahue katoa</string>
+    <string name="home_full_idle_confirm_dismiss">Tautuhi kia e noho nei</string>
+    <string name="home_full_idle_message_enabled">Te Puumanawa i noho nei</string>
+    <string name="home_full_idle_message_restored">Ngā whakaurunganga hoki nei</string>
+    <string name="profile_widget_board_master">Ngā pānui katoa</string>
+    <string name="profile_widget_board_name">Ingoa Pānui</string>
+    <string name="profile_widget_board_user_id">Discord ID Tāngata</string>
+    <string name="profile_widget_board_identity_id">Te ID Hono</string>
+    <string name="profile_widget_board_bot_token">Bot Token (tātari tikanga)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Te takiwā hono</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Hono ID</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Te ngākau waiata i noho nei</string>
+    <string name="scrobbler_notification_text">Te whakakapi ki Last.fm, Libre.fm me ListenBrainz</string>
 </resources>

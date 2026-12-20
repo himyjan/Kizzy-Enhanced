@@ -261,9 +261,6 @@
     <string name="profile_widget_board_add">বোর্ড যোগ করুন</string>
     <string name="profile_widget_board_edit">বোর্ড সম্পাদনা করুন</string>
     <string name="profile_widget_board_delete">বোর্ড মুছুন</string>
-    <string name="profile_widget_board_activate">সক্রিয় করুন</string>
-    <string name="profile_widget_board_deactivate">নিষ্ক্রিয় করুন</string>
-    <string name="profile_widget_board_label">বোর্ড লেবেল</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">কাস্টম আরপিসি</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">বর্তমান</string>
     <string name="color_picker_selected">নির্বাচিত</string>
     <string name="color_copy_selected_color">নির্বাচিত রঙ কপি করুন</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">পার্টি ID</string>
+    <string name="secrets_join">জয়েন সিক্রেট</string>
+    <string name="secrets_spectate">স্পেকটেট সিক্রেট</string>
+    <string name="secrets_match">ম্যাচ সিক্রেট</string>
+    <string name="activity_flags">অ্যাক্টিভিটি ফ্ল্যাগ</string>
+    <string name="manual_select_game_preset">গেম প্রিসেট নির্বাচন করুন</string>
+    <string name="manual_fill_overrides_from_presence">বর্তমান উপস্থিতি ওভাররাইডে কপি করুন</string>
+    <string name="manual_clear_overrides">সব ওভাররাইড মুছুন</string>
+    <string name="manual_overrides_cleared">এই ইনস্ট্যান্সের ওভাররাইড মুছে ফেলা হয়েছে</string>
+    <string name="manual_overrides_filled">বর্তমান উপস্থিতি এই ইনস্ট্যান্সের ওভাররাইডে কপি করা হয়েছে</string>
+    <string name="manual_game_preset_applied">এই ইনস্ট্যান্সে গেম প্রিসেট প্রয়োগ করা হয়েছে</string>
+    <string name="manual_no_presence_for_instance">এই ইনস্ট্যান্সে এখনও কোনো লাইভ উপস্থিতি নেই</string>
+    <string name="manual_games_loading">গেম লোড হচ্ছে…</string>
+    <string name="manual_no_games">কোনো গেম নেই</string>
+    <string name="manual_search_games">গেম খুঁজুন</string>
+    <string name="manual_no_games_match">আপনার অনুসন্ধানের সাথে মিল থাকা কোনো গেম নেই</string>
+    <string name="home_full_idle_paused">ফুল আইডল মোড (বিরতিদেওয়া)</string>
+    <string name="home_full_idle_active">ব্যাকগ্রাউন্ড কার্যক্রম সক্রিয়</string>
+    <string name="home_full_idle_paused_desc">ব্যাটারি সাশ্রয়ের জন্য পরিষেবা বন্ধ ও WorkManager বিরতি</string>
+    <string name="home_full_idle_active_desc">%1$dটি RPC পরিষেবা · %2$dটি WorkManager জব</string>
+    <string name="home_full_idle_toggle_desc">ফুল আইডল ব্যাকগ্রাউন্ড মোড টগল করুন</string>
+    <string name="home_full_idle_confirm_title">সক্রিয় ব্যাকগ্রাউন্ড কাজ বন্ধ করবেন?</string>
+    <string name="home_full_idle_confirm_text">একটি ডাউনলোড বা RPC কাজ চলছে। ফুল আইডলে ঢোকলে সারিবদ্ধ/চলমান WorkManager জব বাতিল হয়ে যাবে।</string>
+    <string name="home_full_idle_confirm_accept">সব বন্ধ করুন</string>
+    <string name="home_full_idle_confirm_dismiss">চালিয়ে যান</string>
+    <string name="home_full_idle_message_enabled">ফুল আইডল মোড চালু হয়েছে</string>
+    <string name="home_full_idle_message_restored">ব্যাকগ্রাউন্ড কার্যক্রম পুনরুদ্ধার হয়েছে</string>
+    <string name="profile_widget_board_master">সব উইজেট</string>
+    <string name="profile_widget_board_name">উইজেটের নাম</string>
+    <string name="profile_widget_board_user_id">Discord ইউজার ID</string>
+    <string name="profile_widget_board_identity_id">লিংক করা আইডেন্টিটি ID</string>
+    <string name="profile_widget_board_bot_token">বট টোকেন (শুধু লেখার জন্য)</string>
+    <string name="profile_widget_board_trigger">ট্রিগার রাউটিং</string>
+    <string name="profile_widget_board_linked_preset">লিংক করা প্রিসেট ID</string>
+    <string name="profile_widget_board_pinned">পিন করা</string>
+    <string name="profile_widget_board_link_identity">আইডেন্টিটি লিংক করুন</string>
+    <string name="profile_widget_board_identity_linked">আইডেন্টিটি লিংক করা হয়েছে</string>
+    <string name="profile_widget_board_identity_missing">আইডেন্টিটি লিংক করা নেই</string>
+    <string name="profile_widget_board_push_now">এখনই পুশ করুন</string>
+    <string name="profile_widget_board_upload_image">আর্টওয়ার্ক আপলোড করুন</string>
+    <string name="profile_widget_board_no_boards">এখনও কোনো প্রিসেট নেই — আগে কাস্টম RPC স্ক্রিন থেকে একটি যোগ করুন।</string>
+    <string name="profile_widget_board_no_widgets">এখনও কোনো উইজেট নেই। প্রোফাইল আপডেট পুশ করা শুরু করতে একটি যোগ করুন।</string>
+    <string name="profile_widget_board_requires_token">অ্যাপ্লিকেশন ID, ইউজার ID এবং একটি বট টোকেন প্রয়োজন।</string>
+    <string name="profile_widget_board_delete_confirm">অ্যাপ %1$s / ইউজার %2$s-এর জন্য উইজেট ডিলিট করবেন? এর এনক্রিপ্ট করা বট টোকেন এবং অপেক্ষায় থাকা আপলোড মুছে যাবে।</string>
+    <string name="profile_widget_board_status_success">গ্রহণ করা হয়েছে</string>
+    <string name="profile_widget_board_status_rate_limited">হার সীমাবদ্ধ</string>
+    <string name="profile_widget_board_status_forbidden">নিষিদ্ধ — আইডেন্টিটি আবার লিংক করুন বা টোকেন রোটেট করুন</string>
+    <string name="profile_widget_board_status_bad_request">পেলোড প্রত্যাখ্যাত</string>
+    <string name="profile_widget_board_status_skipped">বাদ দেওয়া হয়েছে (নিষ্ক্রিয় বা কুলডাউনে)</string>
+    <string name="profile_widget_board_status_error">ত্রুটি</string>
+    <string name="profile_widget_board_status_cooldown">%1$d সেকেন্ড পরে আবার চেষ্টা করুন</string>
+    <string name="scrobbler_notification_title">সংগীত স্ক্রবলিং সক্রিয়</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm ও ListenBrainz-এ স্ক্রবল করা হচ্ছে</string>
 </resources>

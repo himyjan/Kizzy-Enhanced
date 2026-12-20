@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Ավելացնել վահանակ</string>
     <string name="profile_widget_board_edit">Խմբագրել վահանակը</string>
     <string name="profile_widget_board_delete">Ջնջել վահանակը</string>
-    <string name="profile_widget_board_activate">Ակտիվացնել</string>
-    <string name="profile_widget_board_deactivate">Դեակտիվացնել</string>
-    <string name="profile_widget_board_label">Վահանակի պիտակ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Հատուկ RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Ընթացիկ</string>
     <string name="color_picker_selected">Ընտրված</string>
     <string name="color_copy_selected_color">Պատճենել ընտրված գույնը</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Խմբի ID</string>
+    <string name="secrets_join">Միանալու գաղտնիք</string>
+    <string name="secrets_spectate">Դիտելու գաղտնիք</string>
+    <string name="secrets_match">Համապատասխանեցման գաղտնիք</string>
+    <string name="activity_flags">Գործունեության դրոշներ</string>
+    <string name="manual_select_game_preset">Ընտրել խաղի նախնական կարգավորումը</string>
+    <string name="manual_fill_overrides_from_presence">Պատճենել ընթացիկ ներկայությունը վերագրումներ</string>
+    <string name="manual_clear_overrides">Մաքրել բոլոր վերագրումները</string>
+    <string name="manual_overrides_cleared">Վերագրումները մաքրվել են այս օրինակի համար</string>
+    <string name="manual_overrides_filled">Ընթացիկ ներկայությունը պատճենվել է այս օրինակի վերագրումներում</string>
+    <string name="manual_game_preset_applied">Խաղի նախնական կարգավորումը կիրառվեց այս օրինակի վրա</string>
+    <string name="manual_no_presence_for_instance">Այս օրինակի համար դեռ չկա ուղիղ ներկայություն</string>
+    <string name="manual_games_loading">Խաղերը բեռնվում են…</string>
+    <string name="manual_no_games">Հասանելի խաղեր չկան</string>
+    <string name="manual_search_games">Որոնել խաղեր</string>
+    <string name="manual_no_games_match">Ձեր որոնմանը համապատասխան խաղեր չկան</string>
+    <string name="home_full_idle_paused">Լրիվ անգործ ռեժիմ (դադարեցված)</string>
+    <string name="home_full_idle_active">Ետնապլանի գործունեությունը ակտիվ է</string>
+    <string name="home_full_idle_paused_desc">Ծառայությունները կանգնեցված են, WorkManager-ը՝ դադարեցված, մարտկոցը խնամելու համար</string>
+    <string name="home_full_idle_active_desc">%1$d RPC ծառայություն · %2$d WorkManager աշխատանք</string>
+    <string name="home_full_idle_toggle_desc">Փոխել լրիվ անգործ ետնապլանի ռեժիմը</string>
+    <string name="home_full_idle_confirm_title">Կանգնեցնել ակտիվ ետնապլանի աշխատանքը։</string>
+    <string name="home_full_idle_confirm_text">Ներբեռնում կամ RPC աշխատանք ընթացքում է։ Լրիվ անգործ ռեժիմ մուտքգործելիս հերթում կամ աշխատող WorkManager աշխատանքները չեղարկվում են։</string>
+    <string name="home_full_idle_confirm_accept">Կանգնեցնել բոլորը</string>
+    <string name="home_full_idle_confirm_dismiss">Շարունակել աշխատանքը</string>
+    <string name="home_full_idle_message_enabled">Լրիվ անգործ ռեժիմը միացված է</string>
+    <string name="home_full_idle_message_restored">Ետնապլանի գործունեությունը վերականգնվել է</string>
+    <string name="profile_widget_board_master">Բոլոր վիջեթները</string>
+    <string name="profile_widget_board_name">Վիջեթի անունը</string>
+    <string name="profile_widget_board_user_id">Discord օգտատիրոջ ID</string>
+    <string name="profile_widget_board_identity_id">Կապված ինքնության ID</string>
+    <string name="profile_widget_board_bot_token">Բոթի տոկեն (միայն գրելու համար)</string>
+    <string name="profile_widget_board_trigger">Թրիգերների ուղորդում</string>
+    <string name="profile_widget_board_linked_preset">Կապված նախնական կարգավորման ID</string>
+    <string name="profile_widget_board_pinned">Ամրացված</string>
+    <string name="profile_widget_board_link_identity">Կապել ինքնությունը</string>
+    <string name="profile_widget_board_identity_linked">Ինքնությունը կապված է</string>
+    <string name="profile_widget_board_identity_missing">Ինքնությունը կապված չէ</string>
+    <string name="profile_widget_board_push_now">Հասցնել հիմա</string>
+    <string name="profile_widget_board_upload_image">Վերբեռնել գրաֆիկան</string>
+    <string name="profile_widget_board_no_boards">Դեռ նախապատրաստումներ չկան — նախ ավելացրեք մեկը հատուկ RPC էջից։</string>
+    <string name="profile_widget_board_no_widgets">Դեռ վիջեթներ չկան։ Ավելացրեք մեկը՝ պրոֆիլի թարմացումները հասցնելու համար։</string>
+    <string name="profile_widget_board_requires_token">Պահանջվում են հավելվածի ID, օգտատիրոջ ID և բոթի տոկեն։</string>
+    <string name="profile_widget_board_delete_confirm">Ջնջել %1$s հավելվածի / %2$s օգտատիրոջ վիջեթը։ Դրա գաղտնագրված բոթի տոկենը և սպասող վերբեռնումները կհեռացվեն։</string>
+    <string name="profile_widget_board_status_success">Ընդունված է</string>
+    <string name="profile_widget_board_status_rate_limited">Սահմանափակված արագությամբ</string>
+    <string name="profile_widget_board_status_forbidden">Արգելված — վերակապեք ինքնությունը կամ փոխեք տոկենը</string>
+    <string name="profile_widget_board_status_bad_request">Բեռը մերժվեց</string>
+    <string name="profile_widget_board_status_skipped">Բացթողնված (անջատված կամ սառեցման մեջ)</string>
+    <string name="profile_widget_board_status_error">Սխալ</string>
+    <string name="profile_widget_board_status_cooldown">կրկին %1$ds հետո</string>
+    <string name="scrobbler_notification_title">Երաժշտության սկրոբլինգը ակտիվ է</string>
+    <string name="scrobbler_notification_text">Սկրոբլինգ Last.fm, Libre.fm և ListenBrainz կայքերում</string>
 </resources>

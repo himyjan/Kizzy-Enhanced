@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Tábla hozzáadása</string>
     <string name="profile_widget_board_edit">Tábla szerkesztése</string>
     <string name="profile_widget_board_delete">Tábla törlése</string>
-    <string name="profile_widget_board_activate">Aktiválás</string>
-    <string name="profile_widget_board_deactivate">Deaktiválás</string>
-    <string name="profile_widget_board_label">Tábla felirata</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Egyedi RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Jelenlegi</string>
     <string name="color_picker_selected">Kijelölt</string>
     <string name="color_copy_selected_color">Kijelölt szín másolása</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Csapat ID</string>
+    <string name="secrets_join">Csatlakozási titok</string>
+    <string name="secrets_spectate">Megfigyelési titok</string>
+    <string name="secrets_match">Párosítási titok</string>
+    <string name="activity_flags">Tevékenységjelzők</string>
+    <string name="manual_select_game_preset">Játéksablon kiválasztása</string>
+    <string name="manual_fill_overrides_from_presence">Jelenlegi jelenlét másolása a felülírásokba</string>
+    <string name="manual_clear_overrides">Minden felülírás törlése</string>
+    <string name="manual_overrides_cleared">Felülírások törölve ebben a példányban</string>
+    <string name="manual_overrides_filled">A jelenlegi jelenlét átmásolva ebbe a példány felülírásaiba</string>
+    <string name="manual_game_preset_applied">Játéksablon alkalmazva erre a példányra</string>
+    <string name="manual_no_presence_for_instance">Még nincs élő jelenlét ehhez a példányhoz</string>
+    <string name="manual_games_loading">Játékok betöltése…</string>
+    <string name="manual_no_games">Nincs elérhető játék</string>
+    <string name="manual_search_games">Játékok keresése</string>
+    <string name="manual_no_games_match">Nincs a keresésnek megfelelő játék</string>
+    <string name="home_full_idle_paused">Teljes üresjárat mód (szüneteltetve)</string>
+    <string name="home_full_idle_active">Háttértevékenység aktív</string>
+    <string name="home_full_idle_paused_desc">A szolgáltatások leállítva és a WorkManager szüneteltetve az akkumulátor kímélése érdekében</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-szolgáltatás · %2$d WorkManager-feladat</string>
+    <string name="home_full_idle_toggle_desc">A teljes üresjárat háttérmód be- vagy kikapcsolása</string>
+    <string name="home_full_idle_confirm_title">Leállítja az aktív háttérmunkát?</string>
+    <string name="home_full_idle_confirm_text">Egy letöltés vagy RPC-feladat aktív. A teljes üresjáratba való belépés törli a sorban álló és futó WorkManager-feladatokat.</string>
+    <string name="home_full_idle_confirm_accept">Mindet leállít</string>
+    <string name="home_full_idle_confirm_dismiss">Futtatás fenntartása</string>
+    <string name="home_full_idle_message_enabled">Teljes üresjárat mód bekapcsolva</string>
+    <string name="home_full_idle_message_restored">Háttértevékenység visszaállítva</string>
+    <string name="profile_widget_board_master">Minden widget</string>
+    <string name="profile_widget_board_name">Widget neve</string>
+    <string name="profile_widget_board_user_id">Discord-felhasználó ID</string>
+    <string name="profile_widget_board_identity_id">Kapcsolt identitás ID</string>
+    <string name="profile_widget_board_bot_token">Bot token (csak írásra)</string>
+    <string name="profile_widget_board_trigger">Eseményindító útvonalazása</string>
+    <string name="profile_widget_board_linked_preset">Kapcsolt sablon ID</string>
+    <string name="profile_widget_board_pinned">Rögzítve</string>
+    <string name="profile_widget_board_link_identity">Identitás kapcsolása</string>
+    <string name="profile_widget_board_identity_linked">Az identitás kapcsolva</string>
+    <string name="profile_widget_board_identity_missing">Az identitás nincs kapcsolva</string>
+    <string name="profile_widget_board_push_now">Beküldés most</string>
+    <string name="profile_widget_board_upload_image">Grafika feltöltése</string>
+    <string name="profile_widget_board_no_boards">Még nincs sablon — előbb adjon hozzá egyet az Egyéni RPC képernyőről.</string>
+    <string name="profile_widget_board_no_widgets">Még nincs widget. Adj hozzá egyet a profilfrissítések beküldésének megkezdéséhez.</string>
+    <string name="profile_widget_board_requires_token">Szükség van alkalmazásazonosítóra, felhasználói azonosítóra és bot tokenre.</string>
+    <string name="profile_widget_board_delete_confirm">Törli a(z) %1$s alkalmazás / %2$s felhasználó widgetjét? A titkosított bot token és a függőben lévő feltöltések eltávolításra kerülnek.</string>
+    <string name="profile_widget_board_status_success">Elfogadva</string>
+    <string name="profile_widget_board_status_rate_limited">Sebességkorlátozva</string>
+    <string name="profile_widget_board_status_forbidden">Megtagadva — kapcsolja újra az identitást vagy cserélje ki a tokent</string>
+    <string name="profile_widget_board_status_bad_request">Az adatcsomag elutasítva</string>
+    <string name="profile_widget_board_status_skipped">Kihagyva (kikapcsolva vagy várakozási időben)</string>
+    <string name="profile_widget_board_status_error">Hiba</string>
+    <string name="profile_widget_board_status_cooldown">újra %1$ds múlva</string>
+    <string name="scrobbler_notification_title">Zenei scrobbling aktív</string>
+    <string name="scrobbler_notification_text">Scrobbling a Last.fm, Libre.fm és ListenBrainz oldalakra</string>
 </resources>

@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Ku dar guddi</string>
     <string name="profile_widget_board_edit">Habay guddiga</string>
     <string name="profile_widget_board_delete">Tirtir guddiga</string>
-    <string name="profile_widget_board_activate">Damis</string>
-    <string name="profile_widget_board_deactivate">Damis</string>
-    <string name="profile_widget_board_label">Caddaynta guddiga</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC gaar ah</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Hadda</string>
     <string name="color_picker_selected">La doortay</string>
     <string name="color_copy_selected_color">Koobi midabka la doortay</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Lambarka kooxda</string>
+    <string name="secrets_join">Sirta ku biiridda</string>
+    <string name="secrets_spectate">Sirta daawashada</string>
+    <string name="secrets_match">Sirta ciyaarta</string>
+    <string name="activity_flags">Calanka firfircoonida</string>
+    <string name="manual_select_game_preset">Dooro habka ciyaarta</string>
+    <string name="manual_fill_overrides_from_presence">Ku koobiyeey firfircoonida hadda goobaha la beddelay</string>
+    <string name="manual_clear_overrides">Nadiifi dhammaan goobaha la beddelay</string>
+    <string name="manual_overrides_cleared">Goobaha la beddelay ee kan waa la nadiifiyay</string>
+    <string name="manual_overrides_filled">Firfircoonida hadda waa lagu koobiyeey goobaha la beddelay ee kan</string>
+    <string name="manual_game_preset_applied">Habka ciyaarta waa lagu daba dhigay kan</string>
+    <string name="manual_no_presence_for_instance">Firfircoonida tooska ah ee kan weli ma jiro</string>
+    <string name="manual_games_loading">Soo dejinta ciyaaraha…</string>
+    <string name="manual_no_games">Ma jiro ciyaar la heli karo</string>
+    <string name="manual_search_games">Raadi ciyaaraha</string>
+    <string name="manual_no_games_match">Ma jiro ciyaar u dhiganta raadintaada</string>
+    <string name="home_full_idle_paused">Habka nasashada buuxa (la joojiyay)</string>
+    <string name="home_full_idle_active">Dhaqdhaqaaqa gadaasha wuu shaqeynayaa</string>
+    <string name="home_full_idle_paused_desc">Adeegyada waa la joojiyay &amp; WorkManager wuu hakad yahay si baytariya loo badbaadiyo</string>
+    <string name="home_full_idle_active_desc">%1$d adeeg RPC · %2$d shaqooyin WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Dare habka nasashada buuxa ee gadaasha</string>
+    <string name="home_full_idle_confirm_title">Ma joojiso shaqada gadaasha ee firfircoonida?</string>
+    <string name="home_full_idle_confirm_text">Soo dejin ama shaqo RPC ayaa hadda shaqeynaysa. Gelitaanka Nasashada Buuxa wuu joojiyaa shaqooyinka WorkManager ee sugaya iyo ku shaqeynaya.</string>
+    <string name="home_full_idle_confirm_accept">Jooji dhammaan</string>
+    <string name="home_full_idle_confirm_dismiss">Sii wad inay shaqeeyaan</string>
+    <string name="home_full_idle_message_enabled">Habka Nasashada Buuxa wuu damisan yahay</string>
+    <string name="home_full_idle_message_restored">Dhaqdhaqaaqa gadaasha wuu soo laabtay</string>
+    <string name="profile_widget_board_master">Dhammaan widget-yada</string>
+    <string name="profile_widget_board_name">Magaca widget</string>
+    <string name="profile_widget_board_user_id">Lambarka isticmaale Discord</string>
+    <string name="profile_widget_board_identity_id">Lambarka aqoonsiga xiran</string>
+    <string name="profile_widget_board_bot_token">Token bota (qorista kaliya)</string>
+    <string name="profile_widget_board_trigger">Wadista halginka</string>
+    <string name="profile_widget_board_linked_preset">Lambarka habka xiran</string>
+    <string name="profile_widget_board_pinned">La qoday</string>
+    <string name="profile_widget_board_link_identity">Xiriir aqoonsiga</string>
+    <string name="profile_widget_board_identity_linked">Aqoonsiga wuu xiran yahay</string>
+    <string name="profile_widget_board_identity_missing">Aqoonsiga ma xirna</string>
+    <string name="profile_widget_board_push_now">Dir hadda</string>
+    <string name="profile_widget_board_upload_image">Soo kor u qaad sawir</string>
+    <string name="profile_widget_board_no_boards">Weli ma jiro hab — marka hore ku dar mid shaashadda RPC Gaar ah.</string>
+    <string name="profile_widget_board_no_widgets">Weli ma jiro widget. Ku dar mid si aad u bilowdo dirista cusboonaysiinta profiilka.</string>
+    <string name="profile_widget_board_requires_token">Lambarka barnaamijka, lambarka isticmaaleha iyo token bota ayaa loo baahan yahay.</string>
+    <string name="profile_widget_board_delete_confirm">Ma tirtirtaa widget-ka barnaamijka %1$s / isticmaale %2$s? Token bota ee qarsoon iyo soo dejinnada sugaya waa la tirtiri doonaa.</string>
+    <string name="profile_widget_board_status_success">La aqbalay</string>
+    <string name="profile_widget_board_status_rate_limited">Xaddid xawaare</string>
+    <string name="profile_widget_board_status_forbidden">La mamnuucay — dib u xiriir aqoonsiga ama beddel token</string>
+    <string name="profile_widget_board_status_bad_request">Codsiga waa la diiday</string>
+    <string name="profile_widget_board_status_skipped">La boodday (waa la demiyay ama wuu nasanayaa)</string>
+    <string name="profile_widget_board_status_error">Cilad</string>
+    <string name="profile_widget_board_status_cooldown">is-day %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling-ka muusiga wuu shaqeynayaa</string>
+    <string name="scrobbler_notification_text">Waxaan u scrobblinayaa Last.fm, Libre.fm iyo ListenBrainz</string>
 </resources>

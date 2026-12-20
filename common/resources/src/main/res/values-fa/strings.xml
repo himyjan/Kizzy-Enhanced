@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">افزودن تابلو</string>
     <string name="profile_widget_board_edit">ویرایش تابلو</string>
     <string name="profile_widget_board_delete">حذف تابلو</string>
-    <string name="profile_widget_board_activate">فعال کردن</string>
-    <string name="profile_widget_board_deactivate">غیرفعال کردن</string>
-    <string name="profile_widget_board_label">برچسب تابلو</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC سفارشی</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">فعلی</string>
     <string name="color_picker_selected">انتخاب‌شده</string>
     <string name="color_copy_selected_color">کپی رنگ انتخاب‌شده</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">شناسهٔ گروه</string>
+    <string name="secrets_join">رمز پیوستن</string>
+    <string name="secrets_spectate">رمز تماشا</string>
+    <string name="secrets_match">رمز مسابقه</string>
+    <string name="activity_flags">پرچم‌های فعالیت</string>
+    <string name="manual_select_game_preset">الگوی بازی را انتخاب کنید</string>
+    <string name="manual_fill_overrides_from_presence">کپی وضعیت فعلی در بازنویسی‌ها</string>
+    <string name="manual_clear_overrides">پاک کردن همهٔ بازنویسی‌ها</string>
+    <string name="manual_overrides_cleared">بازنویسی‌های این نمونه پاک شد</string>
+    <string name="manual_overrides_filled">وضعیت فعلی در بازنویسی‌های این نمونه کپی شد</string>
+    <string name="manual_game_preset_applied">الگوی بازی روی این نمونه اعمال شد</string>
+    <string name="manual_no_presence_for_instance">هنوز وضعیت زنده‌ای برای این نمونه وجود ندارد</string>
+    <string name="manual_games_loading">در حال بارگذاری بازی‌ها…</string>
+    <string name="manual_no_games">بازی‌ای موجود نیست</string>
+    <string name="manual_search_games">جست‌وجوی بازی‌ها</string>
+    <string name="manual_no_games_match">هیچ بازی‌ای با جست‌وجوی شما مطابقت ندارد</string>
+    <string name="home_full_idle_paused">حالت بیکار کامل (متوقف)</string>
+    <string name="home_full_idle_active">فعالیت پس‌زمینه فعال</string>
+    <string name="home_full_idle_paused_desc">سرویس‌ها متوقف &amp; WorkManager برای صرفه‌جویی در باتری متوقف شد</string>
+    <string name="home_full_idle_active_desc">%1$d سرویس RPC · %2$d کار WorkManager</string>
+    <string name="home_full_idle_toggle_desc">روشن/خاموش کردن حالت بیکار کامل پس‌زمینه</string>
+    <string name="home_full_idle_confirm_title">فعالیت پس‌زمینهٔ در حال اجرا متوقف شود؟</string>
+    <string name="home_full_idle_confirm_text">یک دانلود یا کار RPC در حال اجراست. ورود به حالت بیکار کامل، کارهای WorkManager در صف یا در حال اجرا را لغو می‌کند.</string>
+    <string name="home_full_idle_confirm_accept">توقف همه</string>
+    <string name="home_full_idle_confirm_dismiss">ادامهٔ اجرا</string>
+    <string name="home_full_idle_message_enabled">حالت بیکار کامل فعال شد</string>
+    <string name="home_full_idle_message_restored">فعالیت پس‌زمینه بازیابی شد</string>
+    <string name="profile_widget_board_master">همهٔ ویجت‌ها</string>
+    <string name="profile_widget_board_name">نام ویجت</string>
+    <string name="profile_widget_board_user_id">شناسهٔ کاربر Discord</string>
+    <string name="profile_widget_board_identity_id">شناسهٔ هویت پیوندداده‌شده</string>
+    <string name="profile_widget_board_bot_token">توکن ربات (فقط نوشتن)</string>
+    <string name="profile_widget_board_trigger">مسیریابی محرک‌ها</string>
+    <string name="profile_widget_board_linked_preset">شناسهٔ الگوی پیوندداده‌شده</string>
+    <string name="profile_widget_board_pinned">سنجاق‌شده</string>
+    <string name="profile_widget_board_link_identity">پیوند هویت</string>
+    <string name="profile_widget_board_identity_linked">هویت پیوند خورد</string>
+    <string name="profile_widget_board_identity_missing">هویت پیوند ندارد</string>
+    <string name="profile_widget_board_push_now">هم‌اکنون ارسال کن</string>
+    <string name="profile_widget_board_upload_image">بارگذاری تصویر</string>
+    <string name="profile_widget_board_no_boards">هنوز الگویی نیست — ابتدا یکی از صفحهٔ RPC سفارشی اضافه کنید.</string>
+    <string name="profile_widget_board_no_widgets">هنوز ویجتی نیست. یکی اضافه کنید تا به‌روزرسانی پروفایل ارسال شود.</string>
+    <string name="profile_widget_board_requires_token">شناسهٔ برنامه، شناسهٔ کاربر و توکن ربات لازم است.</string>
+    <string name="profile_widget_board_delete_confirm">ویجت برنامهٔ %1$s / کاربر %2$s حذف شود؟ توکن ربات رمزگذاری‌شده و بارگذاری‌های در انتظار آن حذف می‌شوند.</string>
+    <string name="profile_widget_board_status_success">پذیرفته شد</string>
+    <string name="profile_widget_board_status_rate_limited">محدودیت نرخ</string>
+    <string name="profile_widget_board_status_forbidden">ممنوع — هویت را دوباره پیوند دهید یا توکن را عوض کنید</string>
+    <string name="profile_widget_board_status_bad_request">درخواست رد شد</string>
+    <string name="profile_widget_board_status_skipped">نادیده گرفته شد (غیرفعال یا در دورهٔ استراحت)</string>
+    <string name="profile_widget_board_status_error">خطا</string>
+    <string name="profile_widget_board_status_cooldown">تلاش مجدد در %1$ds</string>
+    <string name="scrobbler_notification_title">اسکرابل موسیقی فعال است</string>
+    <string name="scrobbler_notification_text">اسکرابل به Last.fm، Libre.fm و ListenBrainz</string>
 </resources>

@@ -275,9 +275,6 @@
     <string name="profile_widget_board_add">Faka Ibhodi</string>
     <string name="profile_widget_board_edit">Hlela Ibhodi</string>
     <string name="profile_widget_board_delete">Susa Ibhodi</string>
-    <string name="profile_widget_board_activate">Vula</string>
-    <string name="profile_widget_board_deactivate">Cima</string>
-    <string name="profile_widget_board_label">Ilebula Lebhodi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">I-Custom RPC</string>
@@ -776,4 +773,61 @@
     <string name="color_picker_current">Okwamanje</string>
     <string name="color_picker_selected">Okukhethiwe</string>
     <string name="color_copy_selected_color">Kopisha umbala okukhethiwe</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">I-ID Yeqembu</string>
+    <string name="secrets_join">I-Secret Yokungena</string>
+    <string name="secrets_spectate">I-Secret Yokubukela</string>
+    <string name="secrets_match">I-Secret Yokuhlangana</string>
+    <string name="activity_flags">Ama-flag enzenzo</string>
+    <string name="manual_select_game_preset">Khetha i-preset yomdlalo</string>
+    <string name="manual_fill_overrides_from_presence">Kopisa okubukwayo okusebenzayo kuma-override</string>
+    <string name="manual_clear_overrides">Cisha wonke ama-override</string>
+    <string name="manual_overrides_cleared">Ama-override asusiwe kulesi simo</string>
+    <string name="manual_overrides_filled">Okubukwayo okusebenzayo sekukopishelwe kuma-override alesi simo</string>
+    <string name="manual_game_preset_applied">I-preset yomdlalo isisetshenzisiwe kulesi simo</string>
+    <string name="manual_no_presence_for_instance">Ayikho okubukwayo okusebenzayo okwalesi simo okwamanje</string>
+    <string name="manual_games_loading">Kulayishwa imidlalo…</string>
+    <string name="manual_no_games">Ayikho imidlalo etholakalayo</string>
+    <string name="manual_search_games">Sesha imidlalo</string>
+    <string name="manual_no_games_match">Akukho imidlalo ehambisana nokusesha kwakho</string>
+    <string name="home_full_idle_paused">Imo Yokuphumula Okuphelele (Imisiwe)</string>
+    <string name="home_full_idle_active">Insebenzo Emuva Isebenzayo</string>
+    <string name="home_full_idle_paused_desc">Izinsiza zimisiwe &amp; i-WorkManager imisiwe ukonga amandla</string>
+    <string name="home_full_idle_active_desc">Izinsiza ze-RPC ezingu-%1$d · Imisebenzi ye-WorkManager engu-%2$d</string>
+    <string name="home_full_idle_toggle_desc">Zima/Vula imo yokuphumula okuphelele esemva</string>
+    <string name="home_full_idle_confirm_title">Misa yonke insebenzo esemva?</string>
+    <string name="home_full_idle_confirm_text">Ukulanda noma umsebenzi we-RPC kuyasebenza. Ukungena ekuphumuleni okuphelele kuyakhansela imisebenzi ye-WorkManager elindele/esebenzayo.</string>
+    <string name="home_full_idle_confirm_accept">Yima Konke</string>
+    <string name="home_full_idle_confirm_dismiss">Qhubeka Usebenza</string>
+    <string name="home_full_idle_message_enabled">Imo yokuphumula okuphelele ivuliwe</string>
+    <string name="home_full_idle_message_restored">Insebenzo esemva ibuyisiwe</string>
+    <string name="profile_widget_board_master">Wonke ama-widget</string>
+    <string name="profile_widget_board_name">Igama Le-widget</string>
+    <string name="profile_widget_board_user_id">I-ID Yomsebenzisi we-Discord</string>
+    <string name="profile_widget_board_identity_id">I-ID Ye-identity Exhunyiwe</string>
+    <string name="profile_widget_board_bot_token">Ithokhini Yebhodi (kuphela ekubhaleni)</string>
+    <string name="profile_widget_board_trigger">Ukuqondisa Kwe-trigger</string>
+    <string name="profile_widget_board_linked_preset">I-ID Ye-preset Exhunyiwe</string>
+    <string name="profile_widget_board_pinned">Iphiniwe</string>
+    <string name="profile_widget_board_link_identity">Xhuma i-identity</string>
+    <string name="profile_widget_board_identity_linked">I-identity ixhunyiwe</string>
+    <string name="profile_widget_board_identity_missing">I-identity ayixhunyiwe</string>
+    <string name="profile_widget_board_push_now">Thumela Manje</string>
+    <string name="profile_widget_board_upload_image">Thumela isithombe</string>
+    <string name="profile_widget_board_no_boards">Ayikho i-preset okwamanje — faka eyodwa ku-Custom RPC kuqala.</string>
+    <string name="profile_widget_board_no_widgets">Akukho ma-widget okwamanje. Faka eyodwa ukuze uqale ukuthumela okushintshile kwephrofayela.</string>
+    <string name="profile_widget_board_requires_token">I-ID ye-app, i-ID yomsebenzisi ne-thokhini yebhodi kuyadingeka.</string>
+    <string name="profile_widget_board_delete_confirm">Susa i-widget ye-app %1$s / umsebenzisi %2$s? Ithokhini yebhodi efihliwe nezithumelo ezilindele kuzosuswa.</string>
+    <string name="profile_widget_board_status_success">Yamukelwe</string>
+    <string name="profile_widget_board_status_rate_limited">Kunomkhawulo wokuthumela</string>
+    <string name="profile_widget_board_status_forbidden">Kwenqatshelwe — phinda uxhume i-identity noma ushintshe ithokhini</string>
+    <string name="profile_widget_board_status_bad_request">Isicelo siyaliwe</string>
+    <string name="profile_widget_board_status_skipped">Kushiwe (kucinywe noma kuyaphola)</string>
+    <string name="profile_widget_board_status_error">Iphutha</string>
+    <string name="profile_widget_board_status_cooldown">zama futhi emva kwe-%1$ds</string>
+    <string name="scrobbler_notification_title">Ukuscrobbling kwemusic kusebenza</string>
+    <string name="scrobbler_notification_text">Ku-scrobbling ku-Last.fm, Libre.fm ne-ListenBrainz</string>
 </resources>

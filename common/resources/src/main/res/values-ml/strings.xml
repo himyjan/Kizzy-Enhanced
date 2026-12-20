@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">ബോർഡ് ചേർക്കുക</string>
     <string name="profile_widget_board_edit">ബോർഡ് എഡിറ്റ് ചെയ്യുക</string>
     <string name="profile_widget_board_delete">ബോർഡ് ഇല്ലാതാക്കുക</string>
-    <string name="profile_widget_board_activate">സജീവമാക്കുക</string>
-    <string name="profile_widget_board_deactivate">നിർജ്ജീവമാക്കുക</string>
-    <string name="profile_widget_board_label">ബോർഡ് ലേബൽ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">കസ്റ്റം RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">നിലവിലുള്ളത്</string>
     <string name="color_picker_selected">തിരഞ്ഞെടുത്തത്</string>
     <string name="color_copy_selected_color">തിരഞ്ഞെടുത്ത നിറം പകർത്തുക</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">പാർട്ടി ഐഡി</string>
+    <string name="secrets_join">ജോയിൻ രഹസ്യം</string>
+    <string name="secrets_spectate">സ്പെക്റ്റേറ്റ് രഹസ്യം</string>
+    <string name="secrets_match">മെച്ച് രഹസ്യം</string>
+    <string name="activity_flags">ആക്റ്റിവിറ്റി ഫ്ലാഗുകൾ</string>
+    <string name="manual_select_game_preset">ഗെയിം പ്രസെറ്റ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="manual_fill_overrides_from_presence">നിലവിലുള്ള പ്രസെンス ഓവർറൈഡുകളിലേക്ക് പകർത്തുക</string>
+    <string name="manual_clear_overrides">എല്ലാ ഓവർറൈഡുകളും നീക്കം ചെയ്യുക</string>
+    <string name="manual_overrides_cleared">ഈ ഇൻസ്റ്റൻസിന് ഓവർറൈഡുകൾ നീക്കം ചെയ്തു</string>
+    <string name="manual_overrides_filled">നിലവിലുള്ള പ്രസെンス ഈ ഇൻസ്റ്റൻസിന്റെ ഓവർറൈഡുകളിലേക്ക് പകർത്തി</string>
+    <string name="manual_game_preset_applied">ഗെയിം പ്രസെറ്റ് ഈ ഇൻസ്റ്റൻസിലേക്ക് പ്രയോഗിച്ചു</string>
+    <string name="manual_no_presence_for_instance">ഈ ഇൻസ്റ്റൻസിന് ഇപ്പോഴും ജീവിയായ പ്രസെンス ഇല്ല</string>
+    <string name="manual_games_loading">ഗെയിമുകൾ ലോഡുചെയ്യുന്നു…</string>
+    <string name="manual_no_games">ലഭ്യമായ ഗെയിമുകൾ ഇല്ല</string>
+    <string name="manual_search_games">ഗെയിമുകൾ തിരയുക</string>
+    <string name="manual_no_games_match">നിങ്ങളുടെ തിരയുന്നതിന് യോജിക്കുന്ന ഗെയിമുകൾ ഇല്ല</string>
+    <string name="home_full_idle_paused">ഫുൾ ഐഡില്‍ മോഡ് (പോസ് ചെയ്തത്)</string>
+    <string name="home_full_idle_active">ബ್ಯാക്ക്‌ഗ്രൗണ്ട് പ്രവർത്തനം സജീവമാണ്</string>
+    <string name="home_full_idle_paused_desc">സേവനങ്ങൾ നിർത്തുകയും വർക്ക്മാനേജർ പോസ് ചെയ്ത് ബാറ്ററി ലാഭിക്കുകയും ചെയ്യുന്നു</string>
+    <string name="home_full_idle_active_desc">%1$d RPC സേവനങ്ങൾ · %2$d വർക്ക്മാനേജർ ജോലികൾ</string>
+    <string name="home_full_idle_toggle_desc">ഫുൾ ഐഡില്‍ ബ್ಯാക്ക്‌ഗ്രൗണ്ട് മോഡ് ടോഗ്‌ഗിൾ ചെയ്യുക</string>
+    <string name="home_full_idle_confirm_title">സജീവമായ ബ്യാക്ക്‌ഗ്രൗണ്ട് ജോലികൾ നിർത്തണോ?</string>
+    <string name="home_full_idle_confirm_text">ഒരു ഡൗൺലോഡ് അല്ലെങ്കിൽ RPC ടാസ്ക് സജീവമാണ്. ഫുൾ ഐഡില്‍ സ്ക്രീനിൽ പ്രവേശിക്കുന്ന തumbnail സര്‍വ്വീസുകൾatalये കാത്തിരിക്കുന്ന/പ്രവർത്തിക്കുന്ന ജോലികൾ റദ്ദാക്കും.</string>
+    <string name="home_full_idle_confirm_accept">എല്ലാം നിർത്തുക</string>
+    <string name="home_full_idle_confirm_dismiss">തുടരുക</string>
+    <string name="home_full_idle_message_enabled">ഫുൾ ഐഡില്‍ മോഡ് സജീവമാക്കി</string>
+    <string name="home_full_idle_message_restored">ബ്യാക്ക്‌ഗ്രൗണ്ട് പ്രവർത്തനം പുനഃസ്ഥാപിച്ചു</string>
+    <string name="profile_widget_board_master">എല്ലാ widget യും</string>
+    <string name="profile_widget_board_name">വിജെറ്റ് പേര്</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">ലിങ്ക് ചെയ്ത ഐഡന്റിറ്റി ഐഡി</string>
+    <string name="profile_widget_board_bot_token">ബോട്ട് ടോക്കൺ (അKNwL mөге)</string>
+    <string name="profile_widget_board_trigger">ട്രിഗർ റൂട്ടിംഗ്</string>
+    <string name="profile_widget_board_linked_preset">ലിങ്ക് ചെയ്ത പ്രസെറ്റ് ഐഡി</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">ഐഡന്റിറ്റി ലിങ്ക് ചെയ്യുക</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">സംഗീതം സ്ക്രോബ്ബിൾنگ സജീവമാണ്</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm Californiaയുടെ ListenBrainz-ലേക്ക് സ്ക്രോബ്ബിൾിംഗ് നടത്തുന്നു</string>
 </resources>

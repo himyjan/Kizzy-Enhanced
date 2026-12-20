@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Shto Tabelë</string>
     <string name="profile_widget_board_edit">Redakto Tabelën</string>
     <string name="profile_widget_board_delete">Fshi Tabelën</string>
-    <string name="profile_widget_board_activate">Aktivizo</string>
-    <string name="profile_widget_board_deactivate">Çaktivizo</string>
-    <string name="profile_widget_board_label">Etiketa e Tabelës</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizuar</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Aktualja</string>
     <string name="color_picker_selected">E zgjedhur</string>
     <string name="color_copy_selected_color">Kopjo ngjyrën e zgjedhur</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID e Ekipit</string>
+    <string name="secrets_join">Sekreti për t\'u bashkuar</string>
+    <string name="secrets_spectate">Sekreti i Vëzhgimit</string>
+    <string name="secrets_match">Sekreti i Ndeshjes</string>
+    <string name="activity_flags">Flamujt e Aktivitetit</string>
+    <string name="manual_select_game_preset">Zgjidh parapërgatitjen e lojës</string>
+    <string name="manual_fill_overrides_from_presence">Kopjo Rich Presence aktual te vlerat manuale</string>
+    <string name="manual_clear_overrides">Pastro të gjitha vlerat manuale</string>
+    <string name="manual_overrides_cleared">Vlerat manuale u pastruan për këtë instancë</string>
+    <string name="manual_overrides_filled">Rich Presence aktual u kopjua te vlerat manuale të kësaj instance</string>
+    <string name="manual_game_preset_applied">Parapërgatitja e lojës u aplikua për këtë instancë</string>
+    <string name="manual_no_presence_for_instance">Ende nuk ka Rich Presence aktiv për këtë instancë</string>
+    <string name="manual_games_loading">Duke ngarkuar lojërat…</string>
+    <string name="manual_no_games">Nuk ka lojëra në dispozicion</string>
+    <string name="manual_search_games">Kërko lojëra</string>
+    <string name="manual_no_games_match">Asnjë lojë nuk përputhet me kërkimin tuaj</string>
+    <string name="home_full_idle_paused">Modaliteti i Gjumit të Plotë (Në pauzë)</string>
+    <string name="home_full_idle_active">Aktiviteti në sfond është aktiv</string>
+    <string name="home_full_idle_paused_desc">Shërbimet janë ndaluar &amp; WorkManager në pauzë për të kursuar baterinë</string>
+    <string name="home_full_idle_active_desc">%1$d shërbime RPC · %2$d detyra WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Ndërron modalitetin e plotë të pushimit në sfond</string>
+    <string name="home_full_idle_confirm_title">Të ndalojë punën aktive në sfond?</string>
+    <string name="home_full_idle_confirm_text">Një shkarkim ose detyrë RPC është aktive. Hyrja në Gjumin e Plotë anulon detyrat WorkManager në pritje ose në ekzekutim.</string>
+    <string name="home_full_idle_confirm_accept">Ndalo të Gjitha</string>
+    <string name="home_full_idle_confirm_dismiss">Lëri të Vazhdojnë</string>
+    <string name="home_full_idle_message_enabled">Modaliteti i Gjumit të Plotë u aktivizua</string>
+    <string name="home_full_idle_message_restored">Aktiviteti në sfond u rikthye</string>
+    <string name="profile_widget_board_master">Të gjitha Widget-et</string>
+    <string name="profile_widget_board_name">Emri i Widget-it</string>
+    <string name="profile_widget_board_user_id">ID e Përdoruesit Discord</string>
+    <string name="profile_widget_board_identity_id">ID e Identitetit të Lidhur</string>
+    <string name="profile_widget_board_bot_token">Token Bote (vetëm për shkrim)</string>
+    <string name="profile_widget_board_trigger">Rutimi i Aktivizuesit</string>
+    <string name="profile_widget_board_linked_preset">ID e Parapërgatitjes së Lidhur</string>
+    <string name="profile_widget_board_pinned">E ngjitur</string>
+    <string name="profile_widget_board_link_identity">Lidh Identitetin</string>
+    <string name="profile_widget_board_identity_linked">Identiteti u lidh</string>
+    <string name="profile_widget_board_identity_missing">Identiteti nuk është i lidhur</string>
+    <string name="profile_widget_board_push_now">Shty Tani</string>
+    <string name="profile_widget_board_upload_image">Ngarko Imazh</string>
+    <string name="profile_widget_board_no_boards">Ende nuk ka parapërgatitje — shto një fillimisht nga ekrani i RPC Personalizuar.</string>
+    <string name="profile_widget_board_no_widgets">Ende nuk ka widget-e. Shto një për të nisur shtyjen e përditësimeve të profilit.</string>
+    <string name="profile_widget_board_requires_token">Kërkohen ID e aplikacionit, ID e përdoruesit dhe një token bote.</string>
+    <string name="profile_widget_board_delete_confirm">Të fshihet widget-i për aplikacionin %1$s / përdoruesin %2$s? Token-i i tij i enkriptuar i botit dhe ngarkimet në pritje do të hiqen.</string>
+    <string name="profile_widget_board_status_success">Pranuar</string>
+    <string name="profile_widget_board_status_rate_limited">Kufizim ritmi</string>
+    <string name="profile_widget_board_status_forbidden">E ndaluar — lidh përsëri identitetin ose rrotullo token-in</string>
+    <string name="profile_widget_board_status_bad_request">Ngarkesa u refuzua</string>
+    <string name="profile_widget_board_status_skipped">Anashkaluar (i çaktivizuar ose në ftohje)</string>
+    <string name="profile_widget_board_status_error">Gabim</string>
+    <string name="profile_widget_board_status_cooldown">riprovo për %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling-i i muzikës është aktiv</string>
+    <string name="scrobbler_notification_text">Scrobbling te Last.fm, Libre.fm dhe ListenBrainz</string>
 </resources>

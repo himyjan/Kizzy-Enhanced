@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Додати панель</string>
     <string name="profile_widget_board_edit">Редагувати панель</string>
     <string name="profile_widget_board_delete">Видалити панель</string>
-    <string name="profile_widget_board_activate">Активувати</string>
-    <string name="profile_widget_board_deactivate">Деактивувати</string>
-    <string name="profile_widget_board_label">Мітка панелі</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Власний RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Поточний</string>
     <string name="color_picker_selected">Вибраний</string>
     <string name="color_copy_selected_color">Копіювати вибраний колір</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID партії</string>
+    <string name="secrets_join">Секрет приєднання</string>
+    <string name="secrets_spectate">Секрет перегляду</string>
+    <string name="secrets_match">Секрет матчу</string>
+    <string name="activity_flags">Прапорці активності</string>
+    <string name="manual_select_game_preset">Вибрати шаблон гри</string>
+    <string name="manual_fill_overrides_from_presence">Скопіювати поточну присутність у перевизначення</string>
+    <string name="manual_clear_overrides">Очистити всі перевизначення</string>
+    <string name="manual_overrides_cleared">Перевизначення цього екземпляра очищено</string>
+    <string name="manual_overrides_filled">Поточну присутність скопійовано в перевизначення цього екземпляра</string>
+    <string name="manual_game_preset_applied">Шаблон гри застосовано до цього екземпляра</string>
+    <string name="manual_no_presence_for_instance">Для цього екземпляра ще немає активної присутності</string>
+    <string name="manual_games_loading">Завантаження ігор…</string>
+    <string name="manual_no_games">Немає доступних ігор</string>
+    <string name="manual_search_games">Пошук ігор</string>
+    <string name="manual_no_games_match">Жодна гра не відповідає вашому запиту</string>
+    <string name="home_full_idle_paused">Повний режим бездіяльності (призупинено)</string>
+    <string name="home_full_idle_active">Фонова активність працює</string>
+    <string name="home_full_idle_paused_desc">Служби зупинено, а WorkManager призупинено для економії батареї</string>
+    <string name="home_full_idle_active_desc">%1$d служб RPC · %2$d завдань WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Увімкнути або вимкнути повний фоновий режим бездіяльності</string>
+    <string name="home_full_idle_confirm_title">Зупинити активну фонову роботу?</string>
+    <string name="home_full_idle_confirm_text">Активне завантаження або завдання RPC. Перехід у повний режим бездіяльності скасує заплановані/активні завдання WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Зупинити все</string>
+    <string name="home_full_idle_confirm_dismiss">Продовжити роботу</string>
+    <string name="home_full_idle_message_enabled">Повний режим бездіяльності увімкнено</string>
+    <string name="home_full_idle_message_restored">Фонову активність відновлено</string>
+    <string name="profile_widget_board_master">Усі віджети</string>
+    <string name="profile_widget_board_name">Назва віджета</string>
+    <string name="profile_widget_board_user_id">ID користувача Discord</string>
+    <string name="profile_widget_board_identity_id">ID пов\'язаної ідентичності</string>
+    <string name="profile_widget_board_bot_token">Токен бота (лише запис)</string>
+    <string name="profile_widget_board_trigger">Маршрутизація тригерів</string>
+    <string name="profile_widget_board_linked_preset">ID пов\'язаного шаблону</string>
+    <string name="profile_widget_board_pinned">Закріплено</string>
+    <string name="profile_widget_board_link_identity">Пов\'язати ідентичність</string>
+    <string name="profile_widget_board_identity_linked">Ідентичність пов\'язано</string>
+    <string name="profile_widget_board_identity_missing">Ідентичність не пов\'язано</string>
+    <string name="profile_widget_board_push_now">Надіслати зараз</string>
+    <string name="profile_widget_board_upload_image">Завантажити обкладинку</string>
+    <string name="profile_widget_board_no_boards">Шаблонів ще немає — спершу додайте один на екрані власного RPC.</string>
+    <string name="profile_widget_board_no_widgets">Віджетів ще немає. Додайте один, щоб почати надсилати оновлення профілю.</string>
+    <string name="profile_widget_board_requires_token">Потрібні ID програми, ID користувача та токен бота.</string>
+    <string name="profile_widget_board_delete_confirm">Видалити віджет для програми %1$s / користувача %2$s? Його шифрований токен бота та очікувані завантаження буде видалено.</string>
+    <string name="profile_widget_board_status_success">Прийнято</string>
+    <string name="profile_widget_board_status_rate_limited">Обмеження швидкості</string>
+    <string name="profile_widget_board_status_forbidden">Заборонено — пов\'яжіть ідентичність знову або змініть токен</string>
+    <string name="profile_widget_board_status_bad_request">Запит відхилено</string>
+    <string name="profile_widget_board_status_skipped">Пропущено (вимкнено або очікування)</string>
+    <string name="profile_widget_board_status_error">Помилка</string>
+    <string name="profile_widget_board_status_cooldown">повтор через %1$ds</string>
+    <string name="scrobbler_notification_title">Скроблінг музики активний</string>
+    <string name="scrobbler_notification_text">Скроблінг до Last.fm, Libre.fm і ListenBrainz</string>
 </resources>

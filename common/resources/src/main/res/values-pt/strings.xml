@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Adicionar painel</string>
     <string name="profile_widget_board_edit">Editar painel</string>
     <string name="profile_widget_board_delete">Excluir painel</string>
-    <string name="profile_widget_board_activate">Ativar</string>
-    <string name="profile_widget_board_deactivate">Desativar</string>
-    <string name="profile_widget_board_label">Rótulo do painel</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizado</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Atual</string>
     <string name="color_picker_selected">Selecionado</string>
     <string name="color_copy_selected_color">Copiar cor selecionada</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID da festa</string>
+    <string name="secrets_join">Segredo de participar</string>
+    <string name="secrets_spectate">Segredo de assistir</string>
+    <string name="secrets_match">Segredo da partida</string>
+    <string name="activity_flags">Sinalizadores de atividade</string>
+    <string name="manual_select_game_preset">Selecionar predefinição do jogo</string>
+    <string name="manual_fill_overrides_from_presence">Copiar presença atual para substituições</string>
+    <string name="manual_clear_overrides">Limpar todas as substituições</string>
+    <string name="manual_overrides_cleared">Substituições limpas para esta instância</string>
+    <string name="manual_overrides_filled">Presença atual copiada para substituições desta instância</string>
+    <string name="manual_game_preset_applied">Predefinição do jogo aplicada a esta instância</string>
+    <string name="manual_no_presence_for_instance">Nenhuma presença ao vivo para esta instância ainda</string>
+    <string name="manual_games_loading">Carregando jogos…</string>
+    <string name="manual_no_games">Nenhum jogo disponível</string>
+    <string name="manual_search_games">Pesquisar jogos</string>
+    <string name="manual_no_games_match">Nenhum jogo corresponde à sua pesquisa</string>
+    <string name="home_full_idle_paused">Modo de inatividade total (Pausado)</string>
+    <string name="home_full_idle_active">Atividade em segundo plano ativa</string>
+    <string name="home_full_idle_paused_desc">Serviços parados e WorkManager pausado para economizar bateria</string>
+    <string name="home_full_idle_active_desc">%1$d serviços RPC · %2$d tarefas do WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Alternar modo de inatividade total em segundo plano</string>
+    <string name="home_full_idle_confirm_title">Parar atividades em segundo plano ativas?</string>
+    <string name="home_full_idle_confirm_text">Uma tarefa de download ou RPC está ativa. Ao entrar no Modo de Inatividade Total, tarefas em fila/executando do WorkManager serão canceladas.</string>
+    <string name="home_full_idle_confirm_accept">Parar tudo</string>
+    <string name="home_full_idle_confirm_dismiss">Manter em execução</string>
+    <string name="home_full_idle_message_enabled">Modo de inatividade total ativado</string>
+    <string name="home_full_idle_message_restored">Atividade em segundo plano restaurada</string>
+    <string name="profile_widget_board_master">Todos os widgets</string>
+    <string name="profile_widget_board_name">Nome do widget</string>
+    <string name="profile_widget_board_user_id">ID do usuário do Discord</string>
+    <string name="profile_widget_board_identity_id">ID de identidade vinculada</string>
+    <string name="profile_widget_board_bot_token">Token do bot (somente gravação)</string>
+    <string name="profile_widget_board_trigger">Roteamento de gatilho</string>
+    <string name="profile_widget_board_linked_preset">ID da predefinição vinculada</string>
+    <string name="profile_widget_board_pinned">Fixado</string>
+    <string name="profile_widget_board_link_identity">Vincular identidade</string>
+    <string name="profile_widget_board_identity_linked">Identidade vinculada</string>
+    <string name="profile_widget_board_identity_missing">Identidade não vinculada</string>
+    <string name="profile_widget_board_push_now">Enviar agora</string>
+    <string name="profile_widget_board_upload_image">Enviar arte</string>
+    <string name="profile_widget_board_no_boards">Nenhuma predefinição ainda — adicione uma primeiro na tela Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Nenhum widget ainda. Adicione um para começar a enviar atualizações de perfil.</string>
+    <string name="profile_widget_board_requires_token">ID do aplicativo, ID do usuário e um token de bot são necessários.</string>
+    <string name="profile_widget_board_delete_confirm">Excluir widget para aplicativo %1$s / usuário %2$s? Seu token de bot criptografado e uploads pendentes serão removidos.</string>
+    <string name="profile_widget_board_status_success">Aceito</string>
+    <string name="profile_widget_board_status_rate_limited">Taxa limitada</string>
+    <string name="profile_widget_board_status_forbidden">Proibido — re-vincular identidade ou rodar token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejeitado</string>
+    <string name="profile_widget_board_status_skipped">Ignorado (desativado ou esfriando)</string>
+    <string name="profile_widget_board_status_error">Erro</string>
+    <string name="profile_widget_board_status_cooldown">tentar novamente em %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling de música ativo</string>
+    <string name="scrobbler_notification_text">Fazendo scrobbling para Last.fm, Libre.fm e ListenBrainz</string>
 </resources>

@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">إضافة لوحة</string>
     <string name="profile_widget_board_edit">تعديل اللوحة</string>
     <string name="profile_widget_board_delete">حذف اللوحة</string>
-    <string name="profile_widget_board_activate">تفعيل</string>
-    <string name="profile_widget_board_deactivate">إلغاء التفعيل</string>
-    <string name="profile_widget_board_label">تسمية اللوحة</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC مخصص</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">الحالي</string>
     <string name="color_picker_selected">المحدد</string>
     <string name="color_copy_selected_color">نسخ اللون المحدد</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">معرّف المجموعة</string>
+    <string name="secrets_join">سر الانضمام</string>
+    <string name="secrets_spectate">سر المشاهدة</string>
+    <string name="secrets_match">سر المباراة</string>
+    <string name="activity_flags">علامات النشاط</string>
+    <string name="manual_select_game_preset">اختر إعداد اللعبة المسبق</string>
+    <string name="manual_fill_overrides_from_presence">نسخ الحضور الحالي إلى التجاوزات</string>
+    <string name="manual_clear_overrides">مسح جميع التجاوزات</string>
+    <string name="manual_overrides_cleared">تم مسح التجاوزات لهذه النسخة</string>
+    <string name="manual_overrides_filled">تم نسخ الحضور الحالي إلى تجاوزات هذه النسخة</string>
+    <string name="manual_game_preset_applied">تم تطبيق إعداد اللعبة المسبق على هذه النسخة</string>
+    <string name="manual_no_presence_for_instance">لا يوجد حضور مباشر لهذه النسخة بعد</string>
+    <string name="manual_games_loading">جارٍ تحميل الألعاب…</string>
+    <string name="manual_no_games">لا توجد ألعاب متاحة</string>
+    <string name="manual_search_games">البحث في الألعاب</string>
+    <string name="manual_no_games_match">لا توجد ألعاب مطابقة لبحثك</string>
+    <string name="home_full_idle_paused">وضع الخامل الكامل (متوقف مؤقتًا)</string>
+    <string name="home_full_idle_active">نشاط الخلفية نشط</string>
+    <string name="home_full_idle_paused_desc">تم إيقاف الخدمات &amp; WorkManager مؤقتًا لتوفير البطارية</string>
+    <string name="home_full_idle_active_desc">%1$d خدمة RPC · %2$d مهمة WorkManager</string>
+    <string name="home_full_idle_toggle_desc">تبديل وضع الخامل الكامل في الخلفية</string>
+    <string name="home_full_idle_confirm_title">إيقاف عمل الخلفية النشط؟</string>
+    <string name="home_full_idle_confirm_text">هناك تنزيل أو مهمة RPC نشط. يؤدي الدخول إلى الخامل الكامل إلى إلغاء مهام WorkManager المجدولة/الجارية.</string>
+    <string name="home_full_idle_confirm_accept">إيقاف الكل</string>
+    <string name="home_full_idle_confirm_dismiss">إبقاء التشغيل</string>
+    <string name="home_full_idle_message_enabled">تم تفعيل وضع الخامل الكامل</string>
+    <string name="home_full_idle_message_restored">تمت استعادة نشاط الخلفية</string>
+    <string name="profile_widget_board_master">جميع الأدوات المصغرة</string>
+    <string name="profile_widget_board_name">اسم الأداة المصغرة</string>
+    <string name="profile_widget_board_user_id">معرّف مستخدم Discord</string>
+    <string name="profile_widget_board_identity_id">معرّف الهوية المرتبطة</string>
+    <string name="profile_widget_board_bot_token">رمز البوت (للقراءة فقط)</string>
+    <string name="profile_widget_board_trigger">توجيه المشغّل</string>
+    <string name="profile_widget_board_linked_preset">معرّف الإعداد المسبق المرتبط</string>
+    <string name="profile_widget_board_pinned">مثبّت</string>
+    <string name="profile_widget_board_link_identity">ربط الهوية</string>
+    <string name="profile_widget_board_identity_linked">تم ربط الهوية</string>
+    <string name="profile_widget_board_identity_missing">الهوية غير مربوطة</string>
+    <string name="profile_widget_board_push_now">دفع الآن</string>
+    <string name="profile_widget_board_upload_image">تحميل العمل الفني</string>
+    <string name="profile_widget_board_no_boards">لا توجد إعدادات مسبقة بعد — أضف واحدًا من شاشة RPC المخصص أولًا.</string>
+    <string name="profile_widget_board_no_widgets">لا توجد أدوات مصغّرة بعد. أضف واحدة لبدء إرسال تحديثات الملف الشخصي.</string>
+    <string name="profile_widget_board_requires_token">معرّف التطبيق ومعرّف المستخدم ورمز البوت مطلوبة.</string>
+    <string name="profile_widget_board_delete_confirm">حذف الأداة المصغّرة للتطبيق %1$s / المستخدم %2$s؟ سيتم إزالة رمز البوت المشفّر وتحميلات الانتظار.</string>
+    <string name="profile_widget_board_status_success">مقبولة</string>
+    <string name="profile_widget_board_status_rate_limited">محدودة المعدّل</string>
+    <string name="profile_widget_board_status_forbidden">ممنوعة — أعد ربط الهوية أو أعد تدوير الرمز</string>
+    <string name="profile_widget_board_status_bad_request">مرفوض الحمولة</string>
+    <string name="profile_widget_board_status_skipped">متخطاة (معطّلة أو في فترة تهدئة)</string>
+    <string name="profile_widget_board_status_error">خطأ</string>
+    <string name="profile_widget_board_status_cooldown">أعد المحاولة بعد %1$ds</string>
+    <string name="scrobbler_notification_title">تسجيل الموسيقى نشط</string>
+    <string name="scrobbler_notification_text">جارٍ التسجيل إلى Last.fm وLibre.fm وListenBrainz</string>
 </resources>

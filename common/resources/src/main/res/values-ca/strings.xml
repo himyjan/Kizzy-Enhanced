@@ -261,9 +261,6 @@
     <string name="profile_widget_board_add">Afegeix tauler</string>
     <string name="profile_widget_board_edit">Edita el tauler</string>
     <string name="profile_widget_board_delete">Elimina el tauler</string>
-    <string name="profile_widget_board_activate">Activa</string>
-    <string name="profile_widget_board_deactivate">Desactiva</string>
-    <string name="profile_widget_board_label">Etiqueta del tauler</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalitzat</string>
@@ -749,4 +746,61 @@
     <string name="color_picker_current">Actual</string>
     <string name="color_picker_selected">Seleccionat</string>
     <string name="color_copy_selected_color">Copia el color seleccionat</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID del grup</string>
+    <string name="secrets_join">Secret d\'unió</string>
+    <string name="secrets_spectate">Secret d\'espectació</string>
+    <string name="secrets_match">Secret de partida</string>
+    <string name="activity_flags">Indicadors d\'activitat</string>
+    <string name="manual_select_game_preset">Selecciona el preajust del joc</string>
+    <string name="manual_fill_overrides_from_presence">Copia la presència actual a les sobreescripcions</string>
+    <string name="manual_clear_overrides">Neteja totes les sobreescripcions</string>
+    <string name="manual_overrides_cleared">Sobreescripcions netejades per a aquesta instància</string>
+    <string name="manual_overrides_filled">Presència actual copiada a les sobreescripcions d\'aquesta instància</string>
+    <string name="manual_game_preset_applied">Preajust del joc aplicat a aquesta instància</string>
+    <string name="manual_no_presence_for_instance">Encara no hi ha cap presència en viu per a aquesta instància</string>
+    <string name="manual_games_loading">S\'estan carregant els jocs…</string>
+    <string name="manual_no_games">No hi ha jocs disponibles</string>
+    <string name="manual_search_games">Cerca jocs</string>
+    <string name="manual_no_games_match">Cap joc no coincideix amb la cerca</string>
+    <string name="home_full_idle_paused">Mode d\'inactivitat total (pausat)</string>
+    <string name="home_full_idle_active">Activitat en segon pla activa</string>
+    <string name="home_full_idle_paused_desc">Serveis aturats &amp; WorkManager pausat per estalviar bateria</string>
+    <string name="home_full_idle_active_desc">%1$d serveis RPC · %2$d treballs de WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Activa o desactiva el mode d\'inactivitat total en segon pla</string>
+    <string name="home_full_idle_confirm_title">Voleu aturar el treball actiu en segon pla?</string>
+    <string name="home_full_idle_confirm_text">Hi ha una baixada o una tasca RPC activa. En entrar a la inactivitat total es cancel·len els treballs de WorkManager en cua o en execució.</string>
+    <string name="home_full_idle_confirm_accept">Atura-ho tot</string>
+    <string name="home_full_idle_confirm_dismiss">Continua executant-se</string>
+    <string name="home_full_idle_message_enabled">Mode d\'inactivitat total activat</string>
+    <string name="home_full_idle_message_restored">Activitat en segon pla restaurada</string>
+    <string name="profile_widget_board_master">Tots els ginys</string>
+    <string name="profile_widget_board_name">Nom del giny</string>
+    <string name="profile_widget_board_user_id">ID d\'usuari de Discord</string>
+    <string name="profile_widget_board_identity_id">ID d\'identitat vinculada</string>
+    <string name="profile_widget_board_bot_token">Token de bot (només escriptura)</string>
+    <string name="profile_widget_board_trigger">Enrutació de disparadors</string>
+    <string name="profile_widget_board_linked_preset">ID del preajust vinculat</string>
+    <string name="profile_widget_board_pinned">Fixat</string>
+    <string name="profile_widget_board_link_identity">Vincula la identitat</string>
+    <string name="profile_widget_board_identity_linked">Identitat vinculada</string>
+    <string name="profile_widget_board_identity_missing">Identitat no vinculada</string>
+    <string name="profile_widget_board_push_now">Envia ara</string>
+    <string name="profile_widget_board_upload_image">Puja la il·lustració</string>
+    <string name="profile_widget_board_no_boards">Encara no hi ha preajustos — afegiu-ne un des de la pantalla RPC personalitzada primer.</string>
+    <string name="profile_widget_board_no_widgets">Encara no hi ha ginys. Afegiu-ne un per començar a enviar actualitzacions del perfil.</string>
+    <string name="profile_widget_board_requires_token">Cal l\'ID de l\'aplicació, l\'ID d\'usuari i un token de bot.</string>
+    <string name="profile_widget_board_delete_confirm">Voleu eliminar el giny de l\'aplicació %1$s / de l\'usuari %2$s? Se n\'eliminarà el token de bot xifrat i les pujades pendents.</string>
+    <string name="profile_widget_board_status_success">Acceptat</string>
+    <string name="profile_widget_board_status_rate_limited">Limitat per taxa</string>
+    <string name="profile_widget_board_status_forbidden">Prohibit — torneu a vincular la identitat o gireu el token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rebutjat</string>
+    <string name="profile_widget_board_status_skipped">Omesa (desactivada o en refredament)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">torna-ho a provar en %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling de música actiu</string>
+    <string name="scrobbler_notification_text">Scrobbling a Last.fm, Libre.fm i ListenBrainz</string>
 </resources>

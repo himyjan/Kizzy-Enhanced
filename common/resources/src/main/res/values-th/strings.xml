@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">เพิ่มบอร์ด</string>
     <string name="profile_widget_board_edit">แก้ไขบอร์ด</string>
     <string name="profile_widget_board_delete">ลบบอร์ด</string>
-    <string name="profile_widget_board_activate">เปิดใช้งาน</string>
-    <string name="profile_widget_board_deactivate">ปิดใช้งาน</string>
-    <string name="profile_widget_board_label">ป้ายชื่อบอร์ด</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">กำหนดเอง RPC</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">ปัจจุบัน</string>
     <string name="color_picker_selected">ที่เลือก</string>
     <string name="color_copy_selected_color">คัดลอกสีที่เลือก</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">รหัส ID</string>
+    <string name="secrets_join">รหัสลับสำหรับเข้าร่วม</string>
+    <string name="secrets_spectate">รหัสลับสำหรับดู</string>
+    <string name="secrets_match">รหัสลับการแข่งขัน</string>
+    <string name="activity_flags">แฟล็กกิจกรรม</string>
+    <string name="manual_select_game_preset">เลือกเกม preset</string>
+    <string name="manual_fill_overrides_from_presence">คัดลอกสถานะปัจจุบันไปยังการแทนที่</string>
+    <string name="manual_clear_overrides">ล้างการแทนที่ทั้งหมด</string>
+    <string name="manual_overrides_cleared">ล้างการแทนที่สำหรับอินสแตนซ์นี้แล้ว</string>
+    <string name="manual_overrides_filled">คัดลอกสถานะปัจจุบันไปยังการแทนที่ของอินสแตนซ์นี้แล้ว</string>
+    <string name="manual_game_preset_applied">ใช้เกม preset กับอินสแตนซ์นี้แล้ว</string>
+    <string name="manual_no_presence_for_instance">ยังไม่มีสถานะปัจจุบันสำหรับอินสแตนซ์นี้</string>
+    <string name="manual_games_loading">กำลังโหลดเกม…</string>
+    <string name="manual_no_games">ไม่มีเกมให้ใช้งาน</string>
+    <string name="manual_search_games">ค้นหาเกม</string>
+    <string name="manual_no_games_match">ไม่พบเกมที่ตรงกับการค้นหาของคุณ</string>
+    <string name="home_full_idle_paused">โหมด idle ทั้งหมด (หยุดชั่วคราว)</string>
+    <string name="home_full_idle_active">กิจกรรมพื้นหลังทำงานอยู่</string>
+    <string name="home_full_idle_paused_desc">บริการถูกหยุดและ WorkManager ถูกหยุดชั่วคราวเพื่อประหยัดแบตเตอรี่</string>
+    <string name="home_full_idle_active_desc">%1$d บริการ RPC · %2$d งาน WorkManager</string>
+    <string name="home_full_idle_toggle_desc">สลับโหมด idle พื้นหลังทั้งหมด</string>
+    <string name="home_full_idle_confirm_title">หยุดงานพื้นหลังที่ใช้งานอยู่หรือไม่?</string>
+    <string name="home_full_idle_confirm_text">มีงานดาวน์โหลดหรืองาน RPC ที่ใช้งานอยู่ การเข้าสู่โหมด idle ทั้งหมดจะยกเลิกงาน WorkManager ที่อยู่ในคิว/กำลังทำงาน</string>
+    <string name="home_full_idle_confirm_accept">หยุดทั้งหมด</string>
+    <string name="home_full_idle_confirm_dismiss">ทำงานต่อไป</string>
+    <string name="home_full_idle_message_enabled">เปิดใช้งานโหมด idle ทั้งหมดแล้ว</string>
+    <string name="home_full_idle_message_restored">กิจกรรมพื้นหลังถูกกู้คืนแล้ว</string>
+    <string name="profile_widget_board_master">วิดเจ็ตทั้งหมด</string>
+    <string name="profile_widget_board_name">ชื่อวิดเจ็ต</string>
+    <string name="profile_widget_board_user_id">รหัสผู้ใช้ Discord</string>
+    <string name="profile_widget_board_identity_id">รหัสตัวตนที่เชื่อมโยง</string>
+    <string name="profile_widget_board_bot_token">โทเค็นบอท (เขียนอย่างเดียว)</string>
+    <string name="profile_widget_board_trigger">การนำทางทริกเกอร์</string>
+    <string name="profile_widget_board_linked_preset">รหัส preset ที่เชื่อมโยง</string>
+    <string name="profile_widget_board_pinned">ปักหมุดแล้ว</string>
+    <string name="profile_widget_board_link_identity">เชื่อมโยงตัวตน</string>
+    <string name="profile_widget_board_identity_linked">ตัวตนเชื่อมโยงแล้ว</string>
+    <string name="profile_widget_board_identity_missing">ตัวตนยังไม่ได้เชื่อมโยง</string>
+    <string name="profile_widget_board_push_now">ส่งทันที</string>
+    <string name="profile_widget_board_upload_image">อัปโหลดผลงาน</string>
+    <string name="profile_widget_board_no_boards">ยังไม่มี preset — โปรดเพิ่มอย่างน้อยหนึ่งรายการจากหน้าจอ Custom RPC ก่อน</string>
+    <string name="profile_widget_board_no_widgets">ยังไม่มีวิดเจ็ต โปรดเพิ่มหนึ่งรายการเพื่อเริ่มส่งการอัปเดตโปรไฟล์</string>
+    <string name="profile_widget_board_requires_token">ต้องระบุรหัสแอป รหัสผู้ใช้ และโทเค็นบอท</string>
+    <string name="profile_widget_board_delete_confirm">ลบวิดเจ็ตสำหรับแอป %1$s / ผู้ใช้ %2$s หรือไม่ โทเค็นบอทที่เข้ารหัสและการอัปโหลดที่รออยู่จะถูกลบ</string>
+    <string name="profile_widget_board_status_success">ยอมรับแล้ว</string>
+    <string name="profile_widget_board_status_rate_limited">ถูกจำกัดอัตรา</string>
+    <string name="profile_widget_board_status_forbidden">ถูกห้าม — เชื่อมโยงตัวตนอีกครั้งหรือหมุนเวียนโทเค็น</string>
+    <string name="profile_widget_board_status_bad_request">ถูกปฏิเสธ payload</string>
+    <string name="profile_widget_board_status_skipped">ข้ามไป (ปิดใช้งานหรือกำลังรอระบายความร้อน)</string>
+    <string name="profile_widget_board_status_error">ข้อผิดพลาด</string>
+    <string name="profile_widget_board_status_cooldown">ลองอีกครั้งใน %1$d</string>
+    <string name="scrobbler_notification_title">การสแครมบลิ่งเพลงใช้งานอยู่</string>
+    <string name="scrobbler_notification_text">กำลังสแครมบล์ไปยัง Last.fm, Libre.fm และ ListenBrainz</string>
 </resources>

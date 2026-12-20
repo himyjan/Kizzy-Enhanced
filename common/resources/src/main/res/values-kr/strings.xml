@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">ಬೋರ್ಡ್ ಸೇರಿಸು</string>
     <string name="profile_widget_board_edit">ಬೋರ್ಡ್ ಸಂಪಾದಿಸು</string>
     <string name="profile_widget_board_delete">ಬೋರ್ಡ್ ಅಳಿಸು</string>
-    <string name="profile_widget_board_activate">ಸಕ್ರಿಯಗೊಳಿಸು</string>
-    <string name="profile_widget_board_deactivate">ನಿಷ್ಕ್ರಿಯಗೊಳಿಸು</string>
-    <string name="profile_widget_board_label">ಬೋರ್ಡ್ ಲೇಬಲ್</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">사용자 정의 RPC</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">현재</string>
     <string name="color_picker_selected">선택됨</string>
     <string name="color_copy_selected_color">선택한 색 복사</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">파티 ID</string>
+    <string name="secrets_join">참여 비밀번호</string>
+    <string name="secrets_spectate">관전 비밀번호</string>
+    <string name="secrets_match">매치 비밀번호</string>
+    <string name="activity_flags">활동 플래그</string>
+    <string name="manual_select_game_preset">게임 프리셋 선택</string>
+    <string name="manual_fill_overrides_from_presence">현재 활동을 오버라이드에 복사</string>
+    <string name="manual_clear_overrides">모든 오버라이드 삭제</string>
+    <string name="manual_overrides_cleared">이 인스턴스의 오버라이드가 삭제되었습니다</string>
+    <string name="manual_overrides_filled">현재 활동이 이 인스턴스의 오버라이드에 복사되었습니다</string>
+    <string name="manual_game_preset_applied">게임 프리셋이 이 인스턴스에 적용되었습니다</string>
+    <string name="manual_no_presence_for_instance">이 인스턴스에 실시간 활동이 아직 없습니다</string>
+    <string name="manual_games_loading">게임 불러오는 중…</string>
+    <string name="manual_no_games">사용 가능한 게임이 없습니다</string>
+    <string name="manual_search_games">게임 검색</string>
+    <string name="manual_no_games_match">검색 조건에 일치하는 게임이 없습니다</string>
+    <string name="home_full_idle_paused">전체 유휴 모드 (일시정지)</string>
+    <string name="home_full_idle_active">백그라운드 활동 활성</string>
+    <string name="home_full_idle_paused_desc">서비스 중지 및 WorkManager 일시정지로 배터리 절약</string>
+    <string name="home_full_idle_active_desc">%1$d RPC 서비스 · %2$d WorkManager 작업</string>
+    <string name="home_full_idle_toggle_desc">전체 유휴 백그라운드 모드 전환</string>
+    <string name="home_full_idle_confirm_title">활성 백그라운드 작업을 중지할까요?</string>
+    <string name="home_full_idle_confirm_text">다운로드 또는 RPC 작업이 진행 중입니다. 전체 유휴 모드로 진입하면 대기 중인/진행 중인 WorkManager 작업이 취소됩니다.</string>
+    <string name="home_full_idle_confirm_accept">모두 중지</string>
+    <string name="home_full_idle_confirm_dismiss">계속 실행</string>
+    <string name="home_full_idle_message_enabled">전체 유휴 모드가 활성화되었습니다</string>
+    <string name="home_full_idle_message_restored">백그라운드 활동이 복원되었습니다</string>
+    <string name="profile_widget_board_master">모든 위젯</string>
+    <string name="profile_widget_board_name">위젯 이름</string>
+    <string name="profile_widget_board_user_id">Discord 사용자 ID</string>
+    <string name="profile_widget_board_identity_id">연결된 ID</string>
+    <string name="profile_widget_board_bot_token">봇 토큰 (쓰기 전용)</string>
+    <string name="profile_widget_board_trigger">트리거 라우팅</string>
+    <string name="profile_widget_board_linked_preset">연결된 프리셋 ID</string>
+    <string name="profile_widget_board_pinned">고정됨</string>
+    <string name="profile_widget_board_link_identity">ID 연결</string>
+    <string name="profile_widget_board_identity_linked">ID 연결됨</string>
+    <string name="profile_widget_board_identity_missing">ID가 연결되지 않음</string>
+    <string name="profile_widget_board_push_now">지금 푸시</string>
+    <string name="profile_widget_board_upload_image">아트워크 업로드</string>
+    <string name="profile_widget_board_no_boards">아직 프리셋이 없습니다 — 커스텀 RPC 화면에서 하나 추가하세요.</string>
+    <string name="profile_widget_board_no_widgets">아직 위젯이 없습니다. 하나 추가하여 프로필 업데이트를 푸시하세요.</string>
+    <string name="profile_widget_board_requires_token">애플리케이션 ID, 사용자 ID, 봇 토큰이 필요합니다.</string>
+    <string name="profile_widget_board_delete_confirm">앱 %1$s / 사용자 %2$s의 위젯을 삭제할까요? 암호화된 봇 토큰과 보류 중인 업로드가 제거됩니다.</string>
+    <string name="profile_widget_board_status_success">수락됨</string>
+    <string name="profile_widget_board_status_rate_limited">요청 제한</string>
+    <string name="profile_widget_board_status_forbidden">금지됨 — ID 재연결 또는 토큰 순환</string>
+    <string name="profile_widget_board_status_bad_request">페이로드 거절됨</string>
+    <string name="profile_widget_board_status_skipped">건너뜀 (사용 안 함 또는 쿨다운 중)</string>
+    <string name="profile_widget_board_status_error">오류</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds 후 재시도</string>
+    <string name="scrobbler_notification_title">음악 스크로블링 활성</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm 및 ListenBrainz에 스크로블링 중</string>
 </resources>

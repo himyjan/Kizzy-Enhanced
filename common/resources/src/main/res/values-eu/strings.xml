@@ -264,9 +264,6 @@
     <string name="profile_widget_board_add">Gehitu taula</string>
     <string name="profile_widget_board_edit">Editatu taula</string>
     <string name="profile_widget_board_delete">Ezabatu taula</string>
-    <string name="profile_widget_board_activate">Aktibatu</string>
-    <string name="profile_widget_board_deactivate">Desaktibatu</string>
-    <string name="profile_widget_board_label">Taularen etiketa</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC pertsonalizatua</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">Oraingoa</string>
     <string name="color_picker_selected">Hautatutakoa</string>
     <string name="color_copy_selected_color">Hautatutako kolorea kopiatu</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Taldearen IDa</string>
+    <string name="secrets_join">Elkartzeko sekretua</string>
+    <string name="secrets_spectate">Ikusteko sekretua</string>
+    <string name="secrets_match">Partidako sekretua</string>
+    <string name="activity_flags">Jarduera-banderaak</string>
+    <string name="manual_select_game_preset">Hautatu joko-txantiloia</string>
+    <string name="manual_fill_overrides_from_presence">Kopiatu uneko egoera gainidazketetara</string>
+    <string name="manual_clear_overrides">Garbitu gainidazketa guztiak</string>
+    <string name="manual_overrides_cleared">Gainidazketak garbitu dira instantzia honetan</string>
+    <string name="manual_overrides_filled">Uneko egoera instantzia honetako gainidazketetara kopiatu da</string>
+    <string name="manual_game_preset_applied">Joko-txantiloia instantzia honetan aplikatu da</string>
+    <string name="manual_no_presence_for_instance">Oraindik ez dago uneko egoerik instantzia honetarako</string>
+    <string name="manual_games_loading">Jokoak kargatzen…</string>
+    <string name="manual_no_games">Ez dago jokorik erabilgarri</string>
+    <string name="manual_search_games">Bilatu jokoak</string>
+    <string name="manual_no_games_match">Ez dago bilaketarekin bat datorren jokorik</string>
+    <string name="home_full_idle_paused">Inaktibo-modu osoa (Pausatuta)</string>
+    <string name="home_full_idle_active">Atzeko planoko jarduerak aktibo</string>
+    <string name="home_full_idle_paused_desc">Zerbitzuak geldituta &amp; WorkManager pausatuta bateria aurrezteko</string>
+    <string name="home_full_idle_active_desc">%1$d RPC zerbitzu · %2$d WorkManager lan</string>
+    <string name="home_full_idle_toggle_desc">Txandakatu atzeko planoko inaktibo-modu osoa</string>
+    <string name="home_full_idle_confirm_title">Gelditu aktibo dagoen atzeko planoko lana?</string>
+    <string name="home_full_idle_confirm_text">Deskarga edo RPC ataza bat aktibo dago. Inaktibo osora sartzean, programatuta edo abian dauden WorkManager lanak bertan behera geratzen dira.</string>
+    <string name="home_full_idle_confirm_accept">Gelditu guztiak</string>
+    <string name="home_full_idle_confirm_dismiss">Mantendu martxan</string>
+    <string name="home_full_idle_message_enabled">Inaktibo-modu osoa gaituta</string>
+    <string name="home_full_idle_message_restored">Atzeko planoko jarduerak berrezarrita</string>
+    <string name="profile_widget_board_master">Widget guztiak</string>
+    <string name="profile_widget_board_name">Widget-aren izena</string>
+    <string name="profile_widget_board_user_id">Discord erabiltzailearen IDa</string>
+    <string name="profile_widget_board_identity_id">Lotutako identitatearen IDa</string>
+    <string name="profile_widget_board_bot_token">Bot tokena (idazteko soilik)</string>
+    <string name="profile_widget_board_trigger">Abiarazleen bideratzea</string>
+    <string name="profile_widget_board_linked_preset">Lotutako txantiloiaren IDa</string>
+    <string name="profile_widget_board_pinned">Finkatuta</string>
+    <string name="profile_widget_board_link_identity">Lotu identitatea</string>
+    <string name="profile_widget_board_identity_linked">Identitatea lotuta</string>
+    <string name="profile_widget_board_identity_missing">Identitatea ez dago lotuta</string>
+    <string name="profile_widget_board_push_now">Bidali orain</string>
+    <string name="profile_widget_board_upload_image">Kargatu irudia</string>
+    <string name="profile_widget_board_no_boards">Oraindik ez dago txantilorik — gehitu bat RPC pertsonalizatuaren pantailatik lehenik.</string>
+    <string name="profile_widget_board_no_widgets">Oraindik ez dago widgetik. Gehitu bat profil-eguneraketak bidaltzen hasteko.</string>
+    <string name="profile_widget_board_requires_token">Aplikazioaren IDa, erabiltzailearen IDa eta bot tokena beharrezkoak dira.</string>
+    <string name="profile_widget_board_delete_confirm">%1$s aplikazioko / %2$s erabiltzailearen widget-a ezabatu? Bere enkriptatutako bot tokena eta zai dauden kargaketak kenduko dira.</string>
+    <string name="profile_widget_board_status_success">Onartuta</string>
+    <string name="profile_widget_board_status_rate_limited">Tasa mugatuta</string>
+    <string name="profile_widget_board_status_forbidden">Ukatuta — lotu berriro identitatea edo birsortu tokena</string>
+    <string name="profile_widget_board_status_bad_request">Payload-a ukatuta</string>
+    <string name="profile_widget_board_status_skipped">Saltatuta (desgaituta edo hoztealdian)</string>
+    <string name="profile_widget_board_status_error">Errorea</string>
+    <string name="profile_widget_board_status_cooldown">berriro saiatu %1$ds barruan</string>
+    <string name="scrobbler_notification_title">Musika-scrobble-a aktibo</string>
+    <string name="scrobbler_notification_text">Scrobble-a egiten Last.fm, Libre.fm eta ListenBrainz-i</string>
 </resources>

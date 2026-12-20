@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Tambah Papan</string>
     <string name="profile_widget_board_edit">Sunting Papan</string>
     <string name="profile_widget_board_delete">Busak Papan</string>
-    <string name="profile_widget_board_activate">Aktifake</string>
-    <string name="profile_widget_board_deactivate">Nonaktifake</string>
-    <string name="profile_widget_board_label">Label Papan</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Kustom</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Saiki</string>
     <string name="color_picker_selected">Dipilih</string>
     <string name="color_copy_selected_color">Salin warna sing dipilih</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID Party</string>
+    <string name="secrets_join">Join Secret</string>
+    <string name="secrets_spectate">Spectate Secret</string>
+    <string name="secrets_match">Match Secret</string>
+    <string name="activity_flags">Tandha Aktivitas</string>
+    <string name="manual_select_game_preset">Pilih prasetel game</string>
+    <string name="manual_fill_overrides_from_presence">Salin presence saiki menyang override</string>
+    <string name="manual_clear_overrides">Buang kabeh override</string>
+    <string name="manual_overrides_cleared">Override dibuang kanggo instance iki</string>
+    <string name="manual_overrides_filled">Presence saiki disalin menyang override instance iki</string>
+    <string name="manual_game_preset_applied">Prasetel game ditrapake kanggo instance iki</string>
+    <string name="manual_no_presence_for_instance">Urung ana presence langsung kanggo instance iki</string>
+    <string name="manual_games_loading">Mbukak game…</string>
+    <string name="manual_no_games">Ora ana game</string>
+    <string name="manual_search_games">Goleki game</string>
+    <string name="manual_no_games_match">Ora ana game sing cocog karo golekan sampeyan</string>
+    <string name="home_full_idle_paused">Mode Idle Penuh (Dijeda)</string>
+    <string name="home_full_idle_active">Aktivitas Latar Mburi Aktif</string>
+    <string name="home_full_idle_paused_desc">Layanan mandheg &amp; WorkManager dijeda kanggo ngirit baterei</string>
+    <string name="home_full_idle_active_desc">%1$d layanan RPC · %2$d padhaonan WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Ganti mode latar mburi idle penuh</string>
+    <string name="home_full_idle_confirm_title">Mandhekake padhaonan latar mburi sing aktif?</string>
+    <string name="home_full_idle_confirm_text">Ana undhuhan utawa tugas RPC sing mlaku. Mlebu Mode Idle Penuh bakal mbatalake padhaonan WorkManager sing antri utawa mlaku.</string>
+    <string name="home_full_idle_confirm_accept">Mandhekake Kabeh</string>
+    <string name="home_full_idle_confirm_dismiss">Terusake</string>
+    <string name="home_full_idle_message_enabled">Mode Idle Penuh dipasang</string>
+    <string name="home_full_idle_message_restored">Aktivitas latar mburi dipulihake</string>
+    <string name="profile_widget_board_master">Kabeh Widget</string>
+    <string name="profile_widget_board_name">Jeneng Widget</string>
+    <string name="profile_widget_board_user_id">ID Pangguna Discord</string>
+    <string name="profile_widget_board_identity_id">ID Identitas Tertaut</string>
+    <string name="profile_widget_board_bot_token">Token Bot (mung tulis)</string>
+    <string name="profile_widget_board_trigger">Routing Pemicu</string>
+    <string name="profile_widget_board_linked_preset">ID Prasetel Tertaut</string>
+    <string name="profile_widget_board_pinned">Disematke</string>
+    <string name="profile_widget_board_link_identity">Sambungake Identitas</string>
+    <string name="profile_widget_board_identity_linked">Identitas wis disambungake</string>
+    <string name="profile_widget_board_identity_missing">Identitas urung disambungake</string>
+    <string name="profile_widget_board_push_now">Kirim Saiki</string>
+    <string name="profile_widget_board_upload_image">Unggah Gambar</string>
+    <string name="profile_widget_board_no_boards">Urung ana prasetel — tambah siji saka layar Custom RPC dhisik.</string>
+    <string name="profile_widget_board_no_widgets">Urung ana widget. Tambah siji kanggo miwiti ngirim panganyar profil.</string>
+    <string name="profile_widget_board_requires_token">Application ID, ID pengguna, lan token bot dibutuhake.</string>
+    <string name="profile_widget_board_delete_confirm">Buang widget kanggo app %1$s / pangguna %2$s? Token bot sing dienkripsi lan unggahan sing ditunggu bakal dihapus.</string>
+    <string name="profile_widget_board_status_success">Ditampa</string>
+    <string name="profile_widget_board_status_rate_limited">Dibatesi laju</string>
+    <string name="profile_widget_board_status_forbidden">Dilarang — sambungake maneh identitas utawa ganti token</string>
+    <string name="profile_widget_board_status_bad_request">Payload ditolak</string>
+    <string name="profile_widget_board_status_skipped">Dilwati (mati utawa lagi jeda)</string>
+    <string name="profile_widget_board_status_error">Kesalahan</string>
+    <string name="profile_widget_board_status_cooldown">coba maneh ing %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobbling musik aktif</string>
+    <string name="scrobbler_notification_text">Scrobbling menyang Last.fm, Libre.fm lan ListenBrainz</string>
 </resources>

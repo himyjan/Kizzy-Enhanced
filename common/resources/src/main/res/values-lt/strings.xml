@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Pridėti lentą</string>
     <string name="profile_widget_board_edit">Redaguoti lentą</string>
     <string name="profile_widget_board_delete">Ištrinti lentą</string>
-    <string name="profile_widget_board_activate">Aktyvuoti</string>
-    <string name="profile_widget_board_deactivate">Išjungti</string>
-    <string name="profile_widget_board_label">Lentos etiketė</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Pasirinktinis RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Dabartinis</string>
     <string name="color_picker_selected">Pasirinkta</string>
     <string name="color_copy_selected_color">Kopijuoti pasirinktą spalvą</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Sutikimo ID</string>
+    <string name="secrets_join">Įsigijimo raktas</string>
+    <string name="secrets_spectate">Stovėjimo raktas</string>
+    <string name="secrets_match">Pagrindinio raktas</string>
+    <string name="activity_flags">Aktyvumo vėliava</string>
+    <string name="manual_select_game_preset">Pasirinkti žaidimo nuostatą</string>
+    <string name="manual_fill_overrides_from_presence">Kopijuoti dabartinį būseną į perrašymus</string>
+    <string name="manual_clear_overrides">Išvalyti visus perrašymus</string>
+    <string name="manual_overrides_cleared">Perrašymas šalintas šiam įrašui</string>
+    <string name="manual_overrides_filled">Dabartinė būseną nukopijuota į šio įrašo perrašymus</string>
+    <string name="manual_game_preset_applied">Žaidimo nuosata pritaikyta šiam įrašui</string>
+    <string name="manual_no_presence_for_instance">Šiems įrašui dar nėra gyvaus būsenos</string>
+    <string name="manual_games_loading">Žaidimai įkeliama…</string>
+    <string name="manual_no_games">Nėra žaidimų</string>
+    <string name="manual_search_games">Ieškoti žaidimų</string>
+    <string name="manual_no_games_match">Žaidimų atitikmenų nėra</string>
+    <string name="home_full_idle_paused">Visam ramumui (pauzė)</string>
+    <string name="home_full_idle_active">Foninio veiklą aktyvusi</string>
+    <string name="home_full_idle_paused_desc">Paslaugos sustabdytos ir WorkManager sustabdytas energijos išlaikymui</string>
+    <string name="home_full_idle_active_desc">%1$d RPC paslaugos · %2$d WorkManager darbai</string>
+    <string name="home_full_idle_toggle_desc">Įjungti arba išjungti visą ramumą foniniame režime</string>
+    <string name="home_full_idle_confirm_title">Sustabdyti aktyvų foninį darbą?</string>
+    <string name="home_full_idle_confirm_text">Atsisiuntimo arba RPC užduotis aktyvi. Įtraukę visą ramumą atšausite rausius/vykstančius WorkManager darbus.</string>
+    <string name="home_full_idle_confirm_accept">Sustabdyti visą</string>
+    <string name="home_full_idle_confirm_dismiss">Toliau vykdyti</string>
+    <string name="home_full_idle_message_enabled">Visas ramumas įjungtas</string>
+    <string name="home_full_idle_message_restored">Foninė veiklą atstatyta</string>
+    <string name="profile_widget_board_master">Visų widžetų</string>
+    <string name="profile_widget_board_name">Widžeto pavadinimas</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Susijusios ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (rašiama tik)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Susijusi preseto ID</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">ID sujungimas</string>
+    <string name="profile_widget_board_identity_linked">ID susijusi</string>
+    <string name="profile_widget_board_identity_missing">ID nėra susijusi</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Music scrobbling active</string>
+    <string name="scrobbler_notification_text">Scrobbling to Last.fm, Libre.fm and ListenBrainz</string>
 </resources>

@@ -265,9 +265,6 @@
     <string name="profile_widget_board_add">Лавха илова кунед</string>
     <string name="profile_widget_board_edit">Лавхаро ислоҳ кунед</string>
     <string name="profile_widget_board_delete">Лавхаро нест кунед</string>
-    <string name="profile_widget_board_activate">Фаъол кунед</string>
-    <string name="profile_widget_board_deactivate">Ғайрифаъол кунед</string>
-    <string name="profile_widget_board_label">Барчаспи лавха</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC-и фард</string>
@@ -753,4 +750,61 @@
     <string name="color_picker_current">ҷорӣ</string>
     <string name="color_picker_selected">интихобшуда</string>
     <string name="color_copy_selected_color">Ранги интихобшударо нусхабардорӣ кунед</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID ҳизба</string>
+    <string name="secrets_join">Сирқи кирдан</string>
+    <string name="secrets_spectate">Сирқи назар кардан</string>
+    <string name="secrets_match">Сирқи мос합ӣ</string>
+    <string name="activity_flags">Флаҳои фаъолият</string>
+    <string name="manual_select_game_preset">Пресети бозиро интихоб кунед</string>
+    <string name="manual_fill_overrides_from_presence">Ҳол资助ӣ ба override насх кунед</string>
+    <string name="manual_clear_overrides">Ҳама overrideҳоро пак кунед</string>
+    <string name="manual_overrides_cleared">Overrideҳо барoe instance пак шуданд</string>
+    <string name="manual_overrides_filled">Ҳол资助ӣ ба overrideҳои instance насх шуд</string>
+    <string name="manual_game_preset_applied">Пресети бозиро instanceро баромеранд</string>
+    <string name="manual_no_presence_for_instance">Барои instance ҳалом нали boшанист</string>
+    <string name="manual_games_loading">Бозҳо баромадаанд…</string>
+    <string name="manual_no_games">Бозҳои мавжуд nested</string>
+    <string name="manual_search_games">Бозҳоро ҷустуҷӯ кунед</string>
+    <string name="manual_no_games_match">Бозҳои magazi</string>
+    <string name="home_full_idle_paused">Режим ҳамкор (Paused)</string>
+    <string name="home_full_idle_active">Фаъолият минбат active</string>
+    <string name="home_full_idle_paused_desc">Ҳизмаतीयрост, WorkManager то шуд</string>
+    <string name="home_full_idle_active_desc">%1$d RPC хизматрасони · %2$d WorkManager корҳо</string>
+    <string name="home_full_idle_toggle_desc">toggle full idle background mode</string>
+    <string name="home_full_idle_confirm_title">stop active background work?</string>
+    <string name="home_full_idle_confirm_text">A download or RPC task is active. Entering Full Idle cancels queued/running WorkManager jobs.</string>
+    <string name="home_full_idle_confirm_accept">Stop All</string>
+    <string name="home_full_idle_confirm_dismiss">Keep Running</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode enabled</string>
+    <string name="home_full_idle_message_restored">Background activity restored</string>
+    <string name="profile_widget_board_master">All Widgets</string>
+    <string name="profile_widget_board_name">Widget Name</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Linked Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (write-only)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Linked Preset ID</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Link Identity</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Music scrobbling active</string>
+    <string name="scrobbler_notification_text">Scrobbling to Last.fm, Libre.fm and ListenBrainz</string>
 </resources>

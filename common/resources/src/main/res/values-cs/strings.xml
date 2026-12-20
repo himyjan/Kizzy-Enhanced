@@ -260,9 +260,6 @@
     <string name="profile_widget_board_add">Přidat panel</string>
     <string name="profile_widget_board_edit">Upravit panel</string>
     <string name="profile_widget_board_delete">Odstranit panel</string>
-    <string name="profile_widget_board_activate">Aktivovat</string>
-    <string name="profile_widget_board_deactivate">Deaktivovat</string>
-    <string name="profile_widget_board_label">Popisek panelu</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Vlastní RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">Aktuální</string>
     <string name="color_picker_selected">Vybraná</string>
     <string name="color_copy_selected_color">Zkopírovat vybranou barvu</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID skupiny</string>
+    <string name="secrets_join">Tajemství připojení</string>
+    <string name="secrets_spectate">Tajemství sledování</string>
+    <string name="secrets_match">Tajemství zápasu</string>
+    <string name="activity_flags">Příznaky aktivity</string>
+    <string name="manual_select_game_preset">Vybrat předvolbu hry</string>
+    <string name="manual_fill_overrides_from_presence">Zkopírovat aktuální stav do přepisů</string>
+    <string name="manual_clear_overrides">Vymazat všechny přepisy</string>
+    <string name="manual_overrides_cleared">Přepisy pro tuto instanci vymazány</string>
+    <string name="manual_overrides_filled">Aktuální stav zkopírován do přepisů této instance</string>
+    <string name="manual_game_preset_applied">Předvolba hry použita na tuto instanci</string>
+    <string name="manual_no_presence_for_instance">Pro tuto instanci zatím žádný živý stav</string>
+    <string name="manual_games_loading">Načítání her…</string>
+    <string name="manual_no_games">Žádné hry k dispozici</string>
+    <string name="manual_search_games">Hledat hry</string>
+    <string name="manual_no_games_match">Vašemu hledání neodpovídají žádné hry</string>
+    <string name="home_full_idle_paused">Režim úplné nečinnosti (pozastaveno)</string>
+    <string name="home_full_idle_active">Aktivita na pozadí aktivní</string>
+    <string name="home_full_idle_paused_desc">Služby zastaveny &amp; WorkManager pozastaven pro úsporu baterie</string>
+    <string name="home_full_idle_active_desc">%1$d RPC služeb · %2$d úloh WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Přepnout režim úplné nečinnosti na pozadí</string>
+    <string name="home_full_idle_confirm_title">Zastavit aktivní práci na pozadí?</string>
+    <string name="home_full_idle_confirm_text">Probíhá stahování nebo RPC úkol. Vstupem do režimu úplné nečinnosti se zruší zařazené a spuštěné úlohy WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Zastavit vše</string>
+    <string name="home_full_idle_confirm_dismiss">Nechat běžet</string>
+    <string name="home_full_idle_message_enabled">Režim úplné nečinnosti povolen</string>
+    <string name="home_full_idle_message_restored">Aktivita na pozadí obnovena</string>
+    <string name="profile_widget_board_master">Všechny widgety</string>
+    <string name="profile_widget_board_name">Název widgetu</string>
+    <string name="profile_widget_board_user_id">ID uživatele Discord</string>
+    <string name="profile_widget_board_identity_id">ID propojené identity</string>
+    <string name="profile_widget_board_bot_token">Token bota (pouze pro zápis)</string>
+    <string name="profile_widget_board_trigger">Směrování spouštěčů</string>
+    <string name="profile_widget_board_linked_preset">ID propojené předvolby</string>
+    <string name="profile_widget_board_pinned">Připnuté</string>
+    <string name="profile_widget_board_link_identity">Propojit identitu</string>
+    <string name="profile_widget_board_identity_linked">Identita propojena</string>
+    <string name="profile_widget_board_identity_missing">Identita není propojena</string>
+    <string name="profile_widget_board_push_now">Odeslat nyní</string>
+    <string name="profile_widget_board_upload_image">Nahrát obrázek</string>
+    <string name="profile_widget_board_no_boards">Zatím žádné předvolby — nejprve přidejte jednu na obrazovce Vlastní RPC.</string>
+    <string name="profile_widget_board_no_widgets">Zatím žádné widgety. Přidejte jeden, aby se spustilo odesílání aktualizací profilu.</string>
+    <string name="profile_widget_board_requires_token">Jsou vyžadovány ID aplikace, ID uživatele a token bota.</string>
+    <string name="profile_widget_board_delete_confirm">Smazat widget pro aplikaci %1$s / uživatele %2$s? Jeho šifrovaný token bota a čekající nahrávání budou odstraněny.</string>
+    <string name="profile_widget_board_status_success">Přijato</string>
+    <string name="profile_widget_board_status_rate_limited">Omezeno rychlostí</string>
+    <string name="profile_widget_board_status_forbidden">Zakázáno — znovu propojte identitu nebo obnovte token</string>
+    <string name="profile_widget_board_status_bad_request">Payload odmítnut</string>
+    <string name="profile_widget_board_status_skipped">Přeskočeno (vypnuto nebo chlazení)</string>
+    <string name="profile_widget_board_status_error">Chyba</string>
+    <string name="profile_widget_board_status_cooldown">opakovat za %1$ds</string>
+    <string name="scrobbler_notification_title">Aktivní scrobblování hudby</string>
+    <string name="scrobbler_notification_text">Scrobblování na Last.fm, Libre.fm a ListenBrainz</string>
 </resources>

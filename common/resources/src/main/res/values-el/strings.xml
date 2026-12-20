@@ -260,9 +260,6 @@
     <string name="profile_widget_board_add">Προσθήκη πίνακα</string>
     <string name="profile_widget_board_edit">Επεξεργασία πίνακα</string>
     <string name="profile_widget_board_delete">Διαγραφή πίνακα</string>
-    <string name="profile_widget_board_activate">Ενεργοποίηση</string>
-    <string name="profile_widget_board_deactivate">Απενεργοποίηση</string>
-    <string name="profile_widget_board_label">Ετικέτα πίνακα</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Προσαρμοσμένο RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">Τρέχον</string>
     <string name="color_picker_selected">Επιλεγμένο</string>
     <string name="color_copy_selected_color">Αντιγραφή επιλεγμένου χρώματος</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID ομάδας</string>
+    <string name="secrets_join">Μυστικό σύνδεσης</string>
+    <string name="secrets_spectate">Μυστικό παρακολούθησης</string>
+    <string name="secrets_match">Μυστικό αγώνα</string>
+    <string name="activity_flags">Σημαίες δραστηριότητας</string>
+    <string name="manual_select_game_preset">Επιλογή προτύπου παιχνιδιού</string>
+    <string name="manual_fill_overrides_from_presence">Αντιγραφή τρέχουσας παρουσίας στις παρακάμψεις</string>
+    <string name="manual_clear_overrides">Εκκαθάριση όλων των παρακαμψέων</string>
+    <string name="manual_overrides_cleared">Οι παρακάμψεις εκκαθαρίστηκαν για αυτήν την υπόσταση</string>
+    <string name="manual_overrides_filled">Η τρέχουσα παρουσία αντιγράφηκε στις παρακάμψεις αυτής της υπόστασης</string>
+    <string name="manual_game_preset_applied">Το πρότυπο παιχνιδιού εφαρμόστηκε σε αυτήν την υπόσταση</string>
+    <string name="manual_no_presence_for_instance">Δεν υπάρχει ενεργή παρουσία για αυτήν την υπόσταση ακόμη</string>
+    <string name="manual_games_loading">Φόρτωση παιχνιδιών…</string>
+    <string name="manual_no_games">Δεν υπάρχουν διαθέσιμα παιχνίδια</string>
+    <string name="manual_search_games">Αναζήτηση παιχνιδιών</string>
+    <string name="manual_no_games_match">Κανένα παιχνίδι δεν ταιριάζει με την αναζήτησή σας</string>
+    <string name="home_full_idle_paused">Λειτουργία πλήρους αδρανείας (Παύση)</string>
+    <string name="home_full_idle_active">Ενεργή δραστηριότητα στο παρασκήνιο</string>
+    <string name="home_full_idle_paused_desc">Οι υπηρεσίες σταμάτησαν και το WorkManager σε παύση για εξοικονόμηση μπαταρίας</string>
+    <string name="home_full_idle_active_desc">%1$d υπηρεσίες RPC · %2$d εργασίες WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Εναλλαγή λειτουργίας πλήρους αδρανείας στο παρασκήνιο</string>
+    <string name="home_full_idle_confirm_title">Σταμάτηση ενεργής εργασίας στο παρασκήνιο?</string>
+    <string name="home_full_idle_confirm_text">Μια λήψη ή εργασία RPC είναι ενεργή. Η είσοδος σε πλήρη αδρανεία ακυρώνει τις εκκρεμείς και τις ενεργές εργασίες WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Σταμάτηση όλων</string>
+    <string name="home_full_idle_confirm_dismiss">Συνέχιση εκτέλεσης</string>
+    <string name="home_full_idle_message_enabled">Η λειτουργία πλήρους αδρανείας ενεργοποιήθηκε</string>
+    <string name="home_full_idle_message_restored">Η δραστηριότητα στο παρασκήνιο αποκαταστάθηκε</string>
+    <string name="profile_widget_board_master">Όλα τα widget</string>
+    <string name="profile_widget_board_name">Όνομα widget</string>
+    <string name="profile_widget_board_user_id">ID χρήστη Discord</string>
+    <string name="profile_widget_board_identity_id">ID συνδεδεμένης ταυτότητας</string>
+    <string name="profile_widget_board_bot_token">Token bot (μόνο εγγραφής)</string>
+    <string name="profile_widget_board_trigger">Δρομολόγηση ενεργοποιήσεων</string>
+    <string name="profile_widget_board_linked_preset">ID συνδεδεμένου προτύπου</string>
+    <string name="profile_widget_board_pinned">Καρφιτσωμένο</string>
+    <string name="profile_widget_board_link_identity">Σύνδεση ταυτότητας</string>
+    <string name="profile_widget_board_identity_linked">Η ταυτότητα συνδέθηκε</string>
+    <string name="profile_widget_board_identity_missing">Η ταυτότητα δεν συνδέθηκε</string>
+    <string name="profile_widget_board_push_now">Αποστολή τώρα</string>
+    <string name="profile_widget_board_upload_image">Μεταφόρτωση γραφικού</string>
+    <string name="profile_widget_board_no_boards">Δεν υπάρχουν πρότυπα ακόμη — προσθέστε ένα από την οθόνη Προσαρμοσμένο RPC πρώτα.</string>
+    <string name="profile_widget_board_no_widgets">Δεν υπάρχουν widget ακόμη. Προσθέστε ένα για να αρχίσετε την αποστολή ενημερώσεων προφίλ.</string>
+    <string name="profile_widget_board_requires_token">Απαιτούνται ID εφαρμογής, ID χρήστη και token bot.</string>
+    <string name="profile_widget_board_delete_confirm">Διαγραφή widget για εφαρμογή %1$s / χρήστη %2$s? Το κρυπτογραφημένο token bot και οι εκκρεμείς μεταφορτώσεις θα αφαιρεθούν.</string>
+    <string name="profile_widget_board_status_success">Αποδεκτό</string>
+    <string name="profile_widget_board_status_rate_limited">Περιορισμός ρυθμού</string>
+    <string name="profile_widget_board_status_forbidden">Απαγορευμένο — ξανασυνδέστε την ταυτότητα ή περιστρέψτε το token</string>
+    <string name="profile_widget_board_status_bad_request">Το αίτημα απορρίφθηκε</string>
+    <string name="profile_widget_board_status_skipped">Παραλείφθηκε (ανενεργό ή σε απόψυξη)</string>
+    <string name="profile_widget_board_status_error">Σφάλμα</string>
+    <string name="profile_widget_board_status_cooldown">επανάληψη σε %1$ds</string>
+    <string name="scrobbler_notification_title">Ενεργό scrobbling μουσικής</string>
+    <string name="scrobbler_notification_text">Scrobbling στο Last.fm, Libre.fm και ListenBrainz</string>
 </resources>

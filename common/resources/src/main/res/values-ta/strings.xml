@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">பலகை சேர்</string>
     <string name="profile_widget_board_edit">பலகையைத் திருத்து</string>
     <string name="profile_widget_board_delete">பலகையை நீக்கு</string>
-    <string name="profile_widget_board_activate">இயக்கு</string>
-    <string name="profile_widget_board_deactivate">முடக்கு</string>
-    <string name="profile_widget_board_label">பலகை லேபிள்</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">கஸ்டம் RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">தற்போதைய</string>
     <string name="color_picker_selected">தேர்ந்தெடுக்கப்பட்ட</string>
     <string name="color_copy_selected_color">தேர்ந்தெடுக்கப்பட்ட நிறத்தை நகலெடு</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">பகுப்பு ஐடி</string>
+    <string name="secrets_join">இணைப்பு ரகசியம்</string>
+    <string name="secrets_spectate">பார்வை ரகசியம்</string>
+    <string name="secrets_match">போட்டி ரகசியம்</string>
+    <string name="activity_flags">செயலில் அடையாளங்கள்</string>
+    <string name="manual_select_game_preset">விளையாட்டு முன்னெ我说道த்தை தேர்வு செய்யவும்</string>
+    <string name="manual_fill_overrides_from_presence">தற்போதைய உள்ளونی substitutionsக்கு நகலெடுத்து</string>
+    <string name="manual_clear_overrides">எல்லா substitutionsகளையும் நீக்கவும்</string>
+    <string name="manual_overrides_cleared">இந்த instanceக்கு substitutions நீக்கப்பட்டது</string>
+    <string name="manual_overrides_filled">தற்போதைய உள்ளনী இந்த instance substitutionsக்கு நகலெடுத்து</string>
+    <string name="manual_game_preset_applied">விளையாட்டு முன்னெ ఇంట solle occurrence seiyappatta</string>
+    <string name="manual_no_presence_for_instance">இந்த instanceக்கு இன்னும் செயலில் உள்ள உள்ளニー இல்லை</string>
+    <string name="manual_games_loading">விளையாட்டுகள் ஏற்றப்படும்…</string>
+    <string name="manual_no_games">எந்த விளையாட்டும் கிடைக்கவில்லை</string>
+    <string name="manual_search_games">விளையாட்டை தேடவும்</string>
+    <string name="manual_no_games_match">உங்கள் தேடலுடன் பொருந்தும் விளையாட்டு எதுவும் இல்லை</string>
+    <string name="home_full_idle_paused">முழு vacío mode (Paused)</string>
+    <string name="home_full_idle_active">பின்புற செயல்作用ம்</string>
+    <string name="home_full_idle_paused_desc">சேவைகள் நிறுத்தப்பட்டு WorkManagerتاجاری தடைबंधித்தது</string>
+    <string name="home_full_idle_active_desc">%1$d RPC services · %2$d WorkManager jobs</string>
+    <string name="home_full_idle_toggle_desc">toggle full idle background mode</string>
+    <string name="home_full_idle_confirm_title">stop active background work?</string>
+    <string name="home_full_idle_confirm_text">A download or RPC task is active. Entering Full Idle cancels queued/running WorkManager jobs.</string>
+    <string name="home_full_idle_confirm_accept">Stop All</string>
+    <string name="home_full_idle_confirm_dismiss">Keep Running</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode enabled</string>
+    <string name="home_full_idle_message_restored">Background activity restored</string>
+    <string name="profile_widget_board_master">முதலிய Wndget</string>
+    <string name="profile_widget_board_name">Window Name</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Linked Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (write-only)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Linked Preset ID</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Link Identity</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">Music scrobbling active</string>
+    <string name="scrobbler_notification_text">Scrobbling to Last.fm, Libre.fm and ListenBrainz</string>
 </resources>

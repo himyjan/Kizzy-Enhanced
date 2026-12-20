@@ -261,9 +261,6 @@
     <string name="profile_widget_board_add">Ychwanegu bwrdd</string>
     <string name="profile_widget_board_edit">Golygu bwrdd</string>
     <string name="profile_widget_board_delete">Dileu bwrdd</string>
-    <string name="profile_widget_board_activate">Gweithredu</string>
-    <string name="profile_widget_board_deactivate">Dadactifadu</string>
-    <string name="profile_widget_board_label">Label y bwrdd</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personol</string>
@@ -750,4 +747,61 @@
     <string name="color_picker_current">Presennol</string>
     <string name="color_picker_selected">Dewiswyd</string>
     <string name="color_copy_selected_color">Copïwch y lliw a ddewiswyd</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID y parti</string>
+    <string name="secrets_join">Cyfrinach ymuno</string>
+    <string name="secrets_spectate">Cyfrinach gwylio</string>
+    <string name="secrets_match">Cyfrinach y gêm</string>
+    <string name="activity_flags">Baneri gweithgaredd</string>
+    <string name="manual_select_game_preset">Dewis rhagosodiad gêm</string>
+    <string name="manual_fill_overrides_from_presence">Copïo\'r presenoldeb cyfredol i\'r diorseddiadau</string>
+    <string name="manual_clear_overrides">Clirio\'r holl ddiorseddiadau</string>
+    <string name="manual_overrides_cleared">Diorseddiadau wedi\'u clirio ar gyfer yr enghraifft hon</string>
+    <string name="manual_overrides_filled">Presenoldeb cyfredol wedi\'i gopio i ddiorseddiadau\'r enghraifft hon</string>
+    <string name="manual_game_preset_applied">Rhagosodiad gêm wedi\'i gymhwyso i\'r enghraifft hon</string>
+    <string name="manual_no_presence_for_instance">Dim presenoldeb byw ar gyfer yr enghraifft hon eto</string>
+    <string name="manual_games_loading">Yn llwytho gemau…</string>
+    <string name="manual_no_games">Dim gemau ar gael</string>
+    <string name="manual_search_games">Chwilio gemau</string>
+    <string name="manual_no_games_match">Dim gemau\'n cyfateb i\'ch chwiliad</string>
+    <string name="home_full_idle_paused">Modd Segur Llawn (Wedi\'i oedi)</string>
+    <string name="home_full_idle_active">Gweithgaredd cefn yn weithredol</string>
+    <string name="home_full_idle_paused_desc">Gwasanaethau wedi\'u stopio &amp; WorkManager wedi\'i oedi i arbed batri</string>
+    <string name="home_full_idle_active_desc">%1$d gwasanaeth RPC · %2$d job WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Troi\'r modd cefn segur llawn ymlaen neu i ffwrdd</string>
+    <string name="home_full_idle_confirm_title">A ydych am roi\'r gwaith cefn gweithredol i ben?</string>
+    <string name="home_full_idle_confirm_text">Mae llwytho i lawr neu dasg RPC yn weithredol. Mae mynd i\'r Segur Llawn yn canslo\'r jobs sy\'n aros a\'r rheini sy\'n rhedeg.</string>
+    <string name="home_full_idle_confirm_accept">Stopio Popeth</string>
+    <string name="home_full_idle_confirm_dismiss">Parhau\'i redeg</string>
+    <string name="home_full_idle_message_enabled">Modd Segur Llawn wedi\'i alluogi</string>
+    <string name="home_full_idle_message_restored">Gweithgaredd cefn wedi\'i adfer</string>
+    <string name="profile_widget_board_master">Pob widig</string>
+    <string name="profile_widget_board_name">Enw\'r widig</string>
+    <string name="profile_widget_board_user_id">ID Defnyddiwr Discord</string>
+    <string name="profile_widget_board_identity_id">ID Hunaniaeth Gysylltiedig</string>
+    <string name="profile_widget_board_bot_token">Tocyn Bot (ysgrifennu\'n unig)</string>
+    <string name="profile_widget_board_trigger">Llwybr Trigwr</string>
+    <string name="profile_widget_board_linked_preset">ID Rhagosodiad Gysylltiedig</string>
+    <string name="profile_widget_board_pinned">Wedi\'i binnio</string>
+    <string name="profile_widget_board_link_identity">Cysylltu\'r Hunaniaeth</string>
+    <string name="profile_widget_board_identity_linked">Hunaniaeth wedi\'i chysylltu</string>
+    <string name="profile_widget_board_identity_missing">Hunaniaeth heb ei chysylltu</string>
+    <string name="profile_widget_board_push_now">Gyrru nawr</string>
+    <string name="profile_widget_board_upload_image">Uwchlwytho Celfwaith</string>
+    <string name="profile_widget_board_no_boards">Dim rhagosodion eto — ychwanegwch un o\'r sgrin RPC Personol yn gyntaf.</string>
+    <string name="profile_widget_board_no_widgets">Dim widigau eto. Ychwanegwch un i ddechrau gyrru diweddariadau proffil.</string>
+    <string name="profile_widget_board_requires_token">Mae ID yr ap, ID y defnyddiwr a thocyn bot yn ofynnol.</string>
+    <string name="profile_widget_board_delete_confirm">Dileu\'r widig ar gyfer ap %1$s / defnyddiwr %2$s? Bydd ei thocyn bot sydd wedi\'i ddiogelu a\'r uwchlwythiadau sy\'n aros yn cael eu tynnu.</string>
+    <string name="profile_widget_board_status_success">Derbyniwyd</string>
+    <string name="profile_widget_board_status_rate_limited">Cyfyngedig ar gyfradd</string>
+    <string name="profile_widget_board_status_forbidden">Waharddedig — ailgysylltwch yr hunaniaeth neu rowndiwch y tocyn</string>
+    <string name="profile_widget_board_status_bad_request">Payload wedi\'i wrthod</string>
+    <string name="profile_widget_board_status_skipped">Wedi\'i hepgor (analluog neu\'n oeri)</string>
+    <string name="profile_widget_board_status_error">Gwall</string>
+    <string name="profile_widget_board_status_cooldown">ail-gynnig mewn %1$ds</string>
+    <string name="scrobbler_notification_title">Scrobblu cerddoriaeth yn weithredol</string>
+    <string name="scrobbler_notification_text">Scrobblu i Last.fm, Libre.fm a ListenBrainz</string>
 </resources>

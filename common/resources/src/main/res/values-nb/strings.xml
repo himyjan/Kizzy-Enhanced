@@ -260,9 +260,6 @@
     <string name="profile_widget_board_add">Legg til tavle</string>
     <string name="profile_widget_board_edit">Rediger tavle</string>
     <string name="profile_widget_board_delete">Slett tavle</string>
-    <string name="profile_widget_board_activate">Aktiver</string>
-    <string name="profile_widget_board_deactivate">Deaktiver</string>
-    <string name="profile_widget_board_label">Tavleetikett</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Egendefinert RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">Gjeldende</string>
     <string name="color_picker_selected">Valgt</string>
     <string name="color_copy_selected_color">Kopier valgt farge</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Gruppe-ID</string>
+    <string name="secrets_join">Hemmelighet for å bli med</string>
+    <string name="secrets_spectate">Hemmelighet for å se på</string>
+    <string name="secrets_match">Hemmelighet for kamp</string>
+    <string name="activity_flags">Aktivitetsflagg</string>
+    <string name="manual_select_game_preset">Velg spillforhåndsinnstilling</string>
+    <string name="manual_fill_overrides_from_presence">Kopier gjeldende tilstedeværelse til overskrivinger</string>
+    <string name="manual_clear_overrides">Tøm alle overskrivinger</string>
+    <string name="manual_overrides_cleared">Overskrivinger tømt for denne instansen</string>
+    <string name="manual_overrides_filled">Gjeldende tilstedeværelse kopiert til denne instansens overskrivinger</string>
+    <string name="manual_game_preset_applied">Spillforhåndsinnstilling anvendt på denne instansen</string>
+    <string name="manual_no_presence_for_instance">Ingen live-tilstedeværelse for denne instansen ennå</string>
+    <string name="manual_games_loading">Laster spill…</string>
+    <string name="manual_no_games">Ingen spill tilgjengelig</string>
+    <string name="manual_search_games">Søk i spill</string>
+    <string name="manual_no_games_match">Ingen spill passer søket ditt</string>
+    <string name="home_full_idle_paused">Full inaktivmodus (på pause)</string>
+    <string name="home_full_idle_active">Bakgrunnsaktivitet aktiv</string>
+    <string name="home_full_idle_paused_desc">Tjenester stoppet &amp; WorkManager satt på pause for å spare batteri</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-tjenester · %2$d WorkManager-jobber</string>
+    <string name="home_full_idle_toggle_desc">Veksle full inaktiv bakgrunnsmodus</string>
+    <string name="home_full_idle_confirm_title">Stoppe aktivt bakgrunnsarbeid?</string>
+    <string name="home_full_idle_confirm_text">En nedlasting eller RPC-oppgave er aktiv. Ved å gå inn i full inaktiv kanselleres planlagte/pågående WorkManager-jobber.</string>
+    <string name="home_full_idle_confirm_accept">Stopp alt</string>
+    <string name="home_full_idle_confirm_dismiss">La det kjøre</string>
+    <string name="home_full_idle_message_enabled">Full inaktivmodus aktivert</string>
+    <string name="home_full_idle_message_restored">Bakgrunnsaktivitet gjenopprettet</string>
+    <string name="profile_widget_board_master">Alle widgeter</string>
+    <string name="profile_widget_board_name">Widgetnavn</string>
+    <string name="profile_widget_board_user_id">Discord-bruker-ID</string>
+    <string name="profile_widget_board_identity_id">Lenket identitets-ID</string>
+    <string name="profile_widget_board_bot_token">Bot-token (kun skriving)</string>
+    <string name="profile_widget_board_trigger">Trigger-ruting</string>
+    <string name="profile_widget_board_linked_preset">Lenket forhåndsinnstillings-ID</string>
+    <string name="profile_widget_board_pinned">Festet</string>
+    <string name="profile_widget_board_link_identity">Lenk identitet</string>
+    <string name="profile_widget_board_identity_linked">Identitet lenket</string>
+    <string name="profile_widget_board_identity_missing">Identitet ikke lenket</string>
+    <string name="profile_widget_board_push_now">Skyv nå</string>
+    <string name="profile_widget_board_upload_image">Last opp grafikk</string>
+    <string name="profile_widget_board_no_boards">Ingen tavler ennå — legg til én fra Custom RPC-skjermen først.</string>
+    <string name="profile_widget_board_no_widgets">Ingen widgeter ennå. Legg til en for å begynne å skyve profiloppdateringer.</string>
+    <string name="profile_widget_board_requires_token">Application ID, bruker-ID og en bot-token kreves.</string>
+    <string name="profile_widget_board_delete_confirm">Slette widget for app %1$s / bruker %2$s? Den krypterte bot-tokenen og ventende opplastinger fjernes.</string>
+    <string name="profile_widget_board_status_success">Godtatt</string>
+    <string name="profile_widget_board_status_rate_limited">Hastighetsbegrenset</string>
+    <string name="profile_widget_board_status_forbidden">Nektet — lenk identiteten på nytt eller roter token</string>
+    <string name="profile_widget_board_status_bad_request">Nyttelast avvist</string>
+    <string name="profile_widget_board_status_skipped">Hoppet over (deaktivert eller nedkjøling)</string>
+    <string name="profile_widget_board_status_error">Feil</string>
+    <string name="profile_widget_board_status_cooldown">prøv igjen om %1$ds</string>
+    <string name="scrobbler_notification_title">Musikkscrobbling aktiv</string>
+    <string name="scrobbler_notification_text">Scrobbler til Last.fm, Libre.fm og ListenBrainz</string>
 </resources>

@@ -260,9 +260,6 @@
     <string name="profile_widget_board_add">Lisää taulu</string>
     <string name="profile_widget_board_edit">Muokkaa taulua</string>
     <string name="profile_widget_board_delete">Poista taulu</string>
-    <string name="profile_widget_board_activate">Aktivoi</string>
-    <string name="profile_widget_board_deactivate">Poista käytöstä</string>
-    <string name="profile_widget_board_label">Taulun nimike</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Mukautettu RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">Nykyinen</string>
     <string name="color_picker_selected">Valittu</string>
     <string name="color_copy_selected_color">Kopioi valittu väri</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Ryhmän ID</string>
+    <string name="secrets_join">Liittymisen salaisuus</string>
+    <string name="secrets_spectate">Katselun salaisuus</string>
+    <string name="secrets_match">Ottelun salaisuus</string>
+    <string name="activity_flags">Toimintoliput</string>
+    <string name="manual_select_game_preset">Valitse peliesiasetus</string>
+    <string name="manual_fill_overrides_from_presence">Kopioi nykyinen läsnäolo korvauksiin</string>
+    <string name="manual_clear_overrides">Tyhjennä kaikki korvaukset</string>
+    <string name="manual_overrides_cleared">Korvaukset tyhjennetty tässä instanssissa</string>
+    <string name="manual_overrides_filled">Nykyinen läsnäolo kopioitu tämän instanssin korvauksiin</string>
+    <string name="manual_game_preset_applied">Peliesiasetus sovellettu tähän instanssiin</string>
+    <string name="manual_no_presence_for_instance">Tälle instanssille ei ole vielä aktiivista läsnäoloa</string>
+    <string name="manual_games_loading">Ladataan pelejä…</string>
+    <string name="manual_no_games">Ei pelejä saatavilla</string>
+    <string name="manual_search_games">Hae pelejä</string>
+    <string name="manual_no_games_match">Yksikään peli ei vastaa hakua</string>
+    <string name="home_full_idle_paused">Täysi lepotila (Keskeytetty)</string>
+    <string name="home_full_idle_active">Taustatoiminta aktiivinen</string>
+    <string name="home_full_idle_paused_desc">Palvelut pysäytetty &amp; WorkManager keskeytetty säästämään akkua</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-palvelua · %2$d WorkManager-työtä</string>
+    <string name="home_full_idle_toggle_desc">Ota täysi lepotila käyttöön tai pois</string>
+    <string name="home_full_idle_confirm_title">Pysäytetään aktiivinen taustatyö?</string>
+    <string name="home_full_idle_confirm_text">Lataus tai RPC-tehtävä on aktiivinen. Täysiin lepotilaan siirtyminen peruuttaa jonossa olevat ja käynnissä olevat WorkManager-tehtävät.</string>
+    <string name="home_full_idle_confirm_accept">Pysäytä kaikki</string>
+    <string name="home_full_idle_confirm_dismiss">Pidä käynnissä</string>
+    <string name="home_full_idle_message_enabled">Täysi lepotila käytössä</string>
+    <string name="home_full_idle_message_restored">Taustatoiminta palautettu</string>
+    <string name="profile_widget_board_master">Kaikki widgetit</string>
+    <string name="profile_widget_board_name">Widgetin nimi</string>
+    <string name="profile_widget_board_user_id">Discord-käyttäjän ID</string>
+    <string name="profile_widget_board_identity_id">Liitetyn identiteetin ID</string>
+    <string name="profile_widget_board_bot_token">Bot-avain (vain kirjoitus)</string>
+    <string name="profile_widget_board_trigger">Laukaisimen reititys</string>
+    <string name="profile_widget_board_linked_preset">Liitetyn esiasetuksen ID</string>
+    <string name="profile_widget_board_pinned">Kiinnitetty</string>
+    <string name="profile_widget_board_link_identity">Liitä identiteetti</string>
+    <string name="profile_widget_board_identity_linked">Identiteetti liitetty</string>
+    <string name="profile_widget_board_identity_missing">Identiteettiä ei ole liitetty</string>
+    <string name="profile_widget_board_push_now">Lähetä nyt</string>
+    <string name="profile_widget_board_upload_image">Lataa kuva</string>
+    <string name="profile_widget_board_no_boards">Ei esiasetuksia vielä — lisää ensin yksi Mukautettu RPC -näytöstä.</string>
+    <string name="profile_widget_board_no_widgets">Ei widgetejä vielä. Lisää yksi aloittaaksesi profiilipäivitysten lähettämisen.</string>
+    <string name="profile_widget_board_requires_token">Sovelluksen ID, käyttäjän ID ja bot-avain vaaditaan.</string>
+    <string name="profile_widget_board_delete_confirm">Poistetaanko widget sovellukselle %1$s / käyttäjälle %2$s? Salattu bot-avain ja odottavat lataukset poistetaan.</string>
+    <string name="profile_widget_board_status_success">Hyväksytty</string>
+    <string name="profile_widget_board_status_rate_limited">Nopeusrajoitus</string>
+    <string name="profile_widget_board_status_forbidden">Kielletty — liitä identiteetti uudelleen tai vaihda avain</string>
+    <string name="profile_widget_board_status_bad_request">Pyyntö hylätty</string>
+    <string name="profile_widget_board_status_skipped">Ohitettu (pois käytöstä tai jäähdytysaikana)</string>
+    <string name="profile_widget_board_status_error">Virhe</string>
+    <string name="profile_widget_board_status_cooldown">yritä uudelleen %1$ds kuluttua</string>
+    <string name="scrobbler_notification_title">Musiikin scrobbling aktiivinen</string>
+    <string name="scrobbler_notification_text">Scrobblataan Last.fm:ään, Libre.fm:ään ja ListenBrainziin</string>
 </resources>

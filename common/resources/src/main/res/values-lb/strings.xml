@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Brett derbäisetzen</string>
     <string name="profile_widget_board_edit">Brett änneren</string>
     <string name="profile_widget_board_delete">Brett läschen</string>
-    <string name="profile_widget_board_activate">Aktivéieren</string>
-    <string name="profile_widget_board_deactivate">Deaktivéieren</string>
-    <string name="profile_widget_board_label">Brett-Bezeechnung</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Eigenes RPC</string>
@@ -740,4 +737,61 @@
     <string name="color_picker_current">Aktuell</string>
     <string name="color_picker_selected">Erausgewielt</string>
     <string name="color_copy_selected_color">Erausgewielte Faarw kopéieren</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID vun der Party</string>
+    <string name="secrets_join">Geheimnisse fir d\'Join</string>
+    <string name="secrets_spectate">Geheimnisse fir d\'Spectate</string>
+    <string name="secrets_match">Geheimnisse vir Match</string>
+    <string name="activity_flags">Aktivitéitsflige</string>
+    <string name="manual_select_game_preset">Spillpreset wäiselen</string>
+    <string name="manual_fill_overrides_from_presence">Gengeswaart vun der Presence e Kopieerin zu Overrides</string>
+    <string name="manual_clear_overrides">Allek Overrides klarémachen</string>
+    <string name="manual_overrides_cleared">Overrides fir séin Instance klarémacht</string>
+    <string name="manual_overrides_filled">Engeswaart vun der Presence kopiéiert zu den Overrides vun dëseem Instance</string>
+    <string name="manual_game_preset_applied">Spillpreset op dëseem Instance angewendet</string>
+    <string name="manual_no_presence_for_instance">Eng live Presence haut an nei für dëse Instance</string>
+    <string name="manual_games_loading">Spill geladen gëtt…</string>
+    <string name="manual_no_games">Kei Spill verfügbar</string>
+    <string name="manual_search_games">Spillen suuchen</string>
+    <string name="manual_no_games_match">Kei Spill gouf fundéiert wei der Suuch</string>
+    <string name="home_full_idle_paused">Full Idle Mode (Paused)</string>
+    <string name="home_full_idle_active">Hannergronn Aktivitéitéit Aktiv</string>
+    <string name="home_full_idle_paused_desc">Dienst gestuopp an WorkManager pauzéiert fir Batterie ze spueren</string>
+    <string name="home_full_idle_active_desc">%1$d RPC Services · %2$d WorkManager Jobs</string>
+    <string name="home_full_idle_toggle_desc">Full Idle Background Mode auslöschen</string>
+    <string name="home_full_idle_confirm_title">Aktive Hannergronn Aarbecht stoppen?</string>
+    <string name="home_full_idle_confirm_text">Eng Download- oder RPC-Task läuft aktiv. Beim Entréieren vun Full Idle ginn gestuoppte/lofende WorkManager Jobs avioléiert.</string>
+    <string name="home_full_idle_confirm_accept">All stoppen</string>
+    <string name="home_full_idle_confirm_dismiss">Weider läuft lassen</string>
+    <string name="home_full_idle_message_enabled">Full Idle Mode aktivéiert</string>
+    <string name="home_full_idle_message_restored">Hannergronn Aktivitéitéit restauréiert</string>
+    <string name="profile_widget_board_master">All Widgets</string>
+    <string name="profile_widget_board_name">Numm vun der Widget</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Verknéppte Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (schreiwen an)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Verknéppte Preset ID</string>
+    <string name="profile_widget_board_pinned">Gepinnéiert</string>
+    <string name="profile_widget_board_link_identity">Identity verknéippen</string>
+    <string name="profile_widget_board_identity_linked">Identity verknéippt</string>
+    <string name="profile_widget_board_identity_missing">Identity net verknéippt</string>
+    <string name="profile_widget_board_push_now">Aktioun pushen</string>
+    <string name="profile_widget_board_upload_image">Artwork uploaded</string>
+    <string name="profile_widget_board_no_boards">Kei Presets haut — erst eent vum Custom RPC Screen zéitossen</string>
+    <string name="profile_widget_board_no_widgets">Kei Widgets haut. Eent hinzufügen fir Profile-Updates ze pushen</string>
+    <string name="profile_widget_board_requires_token">Applikatiouns-ID, Benotzer-ID a Bot Token sinn noutzwendeg</string>
+    <string name="profile_widget_board_delete_confirm">Widget fir App %1$s / Benotzer %2$s löschen? Den encrypted Bot Token a ausstehenden Uploads ginn deréngeräicht</string>
+    <string name="profile_widget_board_status_success">Akzeptéiert</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limitéiert</string>
+    <string name="profile_widget_board_status_forbidden">Verboguet — Identity erneiégt verknéippen oder Token rotéieren</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejetéiert</string>
+    <string name="profile_widget_board_status_skipped">Ausgelasséiert (deaktivéiert oder an Abkühlung)</string>
+    <string name="profile_widget_board_status_error">Feeler</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds wäitersproche</string>
+    <string name="scrobbler_notification_title">Musike Scrobbling aktiv</string>
+    <string name="scrobbler_notification_text">Scrobblen op Last.fm, Libre.fm a ListenBrainz</string>
 </resources>

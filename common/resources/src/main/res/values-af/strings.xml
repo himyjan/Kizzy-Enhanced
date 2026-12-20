@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Voeg bord by</string>
     <string name="profile_widget_board_edit">Wysig bord</string>
     <string name="profile_widget_board_delete">Skrap bord</string>
-    <string name="profile_widget_board_activate">Aktiveer</string>
-    <string name="profile_widget_board_deactivate">Deaktiveer</string>
-    <string name="profile_widget_board_label">Bordetiket</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Eie RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Huidig</string>
     <string name="color_picker_selected">Geselekteer</string>
     <string name="color_copy_selected_color">Geselekteerde kleur kopieer</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Party-ID</string>
+    <string name="secrets_join">Geheimsleutel om aan te sluit</string>
+    <string name="secrets_spectate">Geheimsleutel om toe te kyk</string>
+    <string name="secrets_match">Geheimsleutel vir wedstryd</string>
+    <string name="activity_flags">Aktiwiteitsvlagge</string>
+    <string name="manual_select_game_preset">Kies speletjievoorafstelling</string>
+    <string name="manual_fill_overrides_from_presence">Kopieer huidige teenwoordigheid na oorskrywings</string>
+    <string name="manual_clear_overrides">Maak alle oorskrywings skoon</string>
+    <string name="manual_overrides_cleared">Oorskrywings vir hierdie instansie skoongemaak</string>
+    <string name="manual_overrides_filled">Huidige teenwoordigheid gekopieer na hierdie instansie se oorskrywings</string>
+    <string name="manual_game_preset_applied">Speletjievoorafstelling op hierdie instansie toegepas</string>
+    <string name="manual_no_presence_for_instance">Nog geen regstreekse teenwoordigheid vir hierdie instansie nie</string>
+    <string name="manual_games_loading">Speletjies laai…</string>
+    <string name="manual_no_games">Geen speletjies beskikbaar nie</string>
+    <string name="manual_search_games">Soek speletjies</string>
+    <string name="manual_no_games_match">Geen speletjies stem met jou soektog ooreen nie</string>
+    <string name="home_full_idle_paused">Volledige luiermodus (gepouseer)</string>
+    <string name="home_full_idle_active">Agtergrondaktiwiteit aktief</string>
+    <string name="home_full_idle_paused_desc">Dienste gestop &amp; WorkManager gestop om battery te spaar</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-dienste · %2$d WorkManager-take</string>
+    <string name="home_full_idle_toggle_desc">Skakel volledige luier-agtergrondmodus om</string>
+    <string name="home_full_idle_confirm_title">Aktiewe agtergrondwerk stop?</string>
+    <string name="home_full_idle_confirm_text">\'n Aflaai- of RPC-taak is aktief. Volledige luier kanselleer geskeduleerde/lopende WorkManager-take.</string>
+    <string name="home_full_idle_confirm_accept">Stop alles</string>
+    <string name="home_full_idle_confirm_dismiss">Laat loop</string>
+    <string name="home_full_idle_message_enabled">Volledige luiermodus geaktiveer</string>
+    <string name="home_full_idle_message_restored">Agtergrondaktiwiteit herstel</string>
+    <string name="profile_widget_board_master">Alle widgets</string>
+    <string name="profile_widget_board_name">Widgetnaam</string>
+    <string name="profile_widget_board_user_id">Discord-gebruiker-ID</string>
+    <string name="profile_widget_board_identity_id">Gekoppelde identiteit-ID</string>
+    <string name="profile_widget_board_bot_token">Bot-token (slegs skryf)</string>
+    <string name="profile_widget_board_trigger">Snellerroetering</string>
+    <string name="profile_widget_board_linked_preset">Gekoppelde voorafstelling-ID</string>
+    <string name="profile_widget_board_pinned">Vasgespeld</string>
+    <string name="profile_widget_board_link_identity">Koppel identiteit</string>
+    <string name="profile_widget_board_identity_linked">Identiteit gekoppel</string>
+    <string name="profile_widget_board_identity_missing">Identiteit nie gekoppel nie</string>
+    <string name="profile_widget_board_push_now">Stuur nou</string>
+    <string name="profile_widget_board_upload_image">Laai kunswerk op</string>
+    <string name="profile_widget_board_no_boards">Nog geen voorafstellings nie — voeg eers een by vanaf die Eie RPC-skerm.</string>
+    <string name="profile_widget_board_no_widgets">Nog geen widgets nie. Voeg een by om profielopdaterings te stuur.</string>
+    <string name="profile_widget_board_requires_token">Toepassing-ID, gebruiker-ID en \'n bot-token is nodig.</string>
+    <string name="profile_widget_board_delete_confirm">Widget vir toepassing %1$s / gebruiker %2$s skrap? Die geënte bot-token en hangende oploadings sal verwyder word.</string>
+    <string name="profile_widget_board_status_success">Aanvaar</string>
+    <string name="profile_widget_board_status_rate_limited">Tempo beperk</string>
+    <string name="profile_widget_board_status_forbidden">Verbied — koppel identiteit weer of rol token</string>
+    <string name="profile_widget_board_status_bad_request">Nutslading verwerp</string>
+    <string name="profile_widget_board_status_skipped">Overslaan (deaktiveer of afkoel)</string>
+    <string name="profile_widget_board_status_error">Fout</string>
+    <string name="profile_widget_board_status_cooldown">weer probeer oor %1$ds</string>
+    <string name="scrobbler_notification_title">Musiek-scrobbling aktief</string>
+    <string name="scrobbler_notification_text">Scrobbling na Last.fm, Libre.fm en ListenBrainz</string>
 </resources>

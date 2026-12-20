@@ -261,9 +261,6 @@
     <string name="profile_widget_board_add">ਬੋਰਡ ਸ਼ਾਮਲ ਕਰੋ</string>
     <string name="profile_widget_board_edit">ਬੋਰਡ ਸੰਪਾਦਿਤ ਕਰੋ</string>
     <string name="profile_widget_board_delete">ਬੋਰਡ ਮਿਟਾਓ</string>
-    <string name="profile_widget_board_activate">ਸਰਗਰਮ ਕਰੋ</string>
-    <string name="profile_widget_board_deactivate">ਨਿਸ਼ਕਿਰਿਆ ਕਰੋ</string>
-    <string name="profile_widget_board_label">ਬੋਰਡ ਲੇਬਲ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ਕਸਟਮ RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">ਮੌਜੂਦਾ</string>
     <string name="color_picker_selected">ਚੁਣਿਆ ਹੋਇਆ</string>
     <string name="color_copy_selected_color">ਚੁਣਿਆ ਰੰਗ ਕਾਪੀ ਕਰੋ</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ਪਾਰਟੀ ਆਈਡੀ</string>
+    <string name="secrets_join">ਜੋਇਨ ਰਾਜ਼</string>
+    <string name="secrets_spectate">ਸਪੈਕਟੇਟ ਰਾਜ਼</string>
+    <string name="secrets_match">ਮੈਚ ਰਾਜ਼</string>
+    <string name="activity_flags">ਐਕਟੀਵਿਟੀ ਫਲੈਗਜ਼</string>
+    <string name="manual_select_game_preset">ਗੇਮ ਪ੍ਰਿਸੈਟ ਚੁਣੋ</string>
+    <string name="manual_fill_overrides_from_presence">ਮੌਜੂਦ ਮੌਜੂਦਗੀ ਨੂੰ overrides ਵਿੱਚ ਕਾਪੀ ਕਰੋ</string>
+    <string name="manual_clear_overrides">ਸਾਰੇ overrides ਸਾਫ ਕਰੋ</string>
+    <string name="manual_overrides_cleared">ਇਸ ਇੰਸਟੈਂਸ ਲਈ overrides ਸਾਫ ਕੀਤੇ ਗਏ</string>
+    <string name="manual_overrides_filled">ਮੌਜੂਦ ਮੌਜੂਦਗੀ ਇਸ ਇੰਸਟੈਂਸ ਦੇ overrides ਵਿੱਚ ਕਾਪੀ ਕੀਤੀ ਗਈ</string>
+    <string name="manual_game_preset_applied">ਗੇਮ ਪ੍ਰਿਸੈਟ ਇਸ ਇੰਸਟੈਂਸ ਉੱਤੇ ਲਾਗੂ ਕੀਤਾ ਗਿਆ</string>
+    <string name="manual_no_presence_for_instance">ਇਸ ਇੰਸਟੈਂਸ ਲਈ ਅਜੇ ਲਾਈਵ ਮੌਜੂਦਗੀ ਨਹੀਂ ਹੈ</string>
+    <string name="manual_games_loading">ਗੇਮ ਲੋਡ ਹੋ ਰਹੀ ਹੈ…</string>
+    <string name="manual_no_games">ਕੋਈ ਗੇਮ ਉਪਲਬਧ ਨਹੀਂ</string>
+    <string name="manual_search_games">ਗੇਮ ਲੱਭੋ</string>
+    <string name="manual_no_games_match">ਤੁਹਾਡੀ ਖੋਜ ਨਾਲ ਮੇਲ ਖਾਣਾ ਕੋਈ ਗੇਮ ਨਹੀਂ</string>
+    <string name="home_full_idle_paused">ਫੁੱਲ ਆਈਡਲ ਮੋਡ (ਪਾਊਜ਼ਡ)</string>
+    <string name="home_full_idle_active">ਬੈਕਗ੍ਰਾਊਂਡ ਗਤੀਵਿਧੀ ਸਰਗਰਮ</string>
+    <string name="home_full_idle_paused_desc">ਸੇਵਾਵਾਂ ਬੰਦ ਹਨ ਅਤੇ WorkManager ਪਾਊਜ਼ ਕੀਤਾ ਗਿਆ ਬੈਟਰੀ ਬਚਾਉਣ ਲਈ</string>
+    <string name="home_full_idle_active_desc">%1$d RPC ਸੇਵਾਵਾਂ · %2$d WorkManager ਨੌਕਰੀਆਂ</string>
+    <string name="home_full_idle_toggle_desc">ਫੁੱਲ ਆਈਡਲ ਬੈਕਗ੍ਰਾਊਂਡ ਮੋਡ ਟੋਗਲ ਕਰੋ</string>
+    <string name="home_full_idle_confirm_title">ਸਰਗਰਮ ਬੈਕਗ੍ਰਾਊਂਡ ਕੰਮ ਬੰਦ ਕਰਨ?</string>
+    <string name="home_full_idle_confirm_text">ਇੱਕ ਡਾਊਨਲੋਡ ਜਾਂ ਆਰਪੀਸੀ ਟਾਸਕ ਸਰਗਰਮ ਹੈ. ਫੁੱਲ ਆਈਡਲ ਵਿੱਚ ਪ੍ਰਵੇਸ਼ ਕਰਨ \'ਤੇ WorkManager ਨੌਕਰੀਆਂ ਰੱਦ ਹੋ ਜਾਣਗੇ.</string>
+    <string name="home_full_idle_confirm_accept">ਸਾਰੇ ਬੰਦ ਕਰੋ</string>
+    <string name="home_full_idle_confirm_dismiss">ਜਾਰੀ ਰੱਖੋ</string>
+    <string name="home_full_idle_message_enabled">ਫੁੱਲ ਆਈਡਲ ਮੋਡ ਸਰਗਰਮ ਕੀਤਾ ਗਿਆ</string>
+    <string name="home_full_idle_message_restored">ਬੈਕਗ੍ਰਾਊਂਡ ਗਤੀਵਿਧੀ ਬਹਾਲ ਕੀਤੀ ਗਈ</string>
+    <string name="profile_widget_board_master">ਸਾਰੇ widget</string>
+    <string name="profile_widget_board_name">ਵਿਜੇਟ ਨਾਮ</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">ਲਿੰਕ ਕੀਤੀ ਪਛਾਣ ਆਈਡੀ</string>
+    <string name="profile_widget_board_bot_token">ਬੋਟ ਟੋਕਨ (ਲੇਖਣ ਲਈ ਸਿਰਫ)</string>
+    <string name="profile_widget_board_trigger">ਟ੍ਰਿਗਰ ਰੂਟਿੰਗ</string>
+    <string name="profile_widget_board_linked_preset">ਲਿੰਕ ਕੀਤਾ ਪ੍ਰਿਸੈਟ ਆਈਡੀ</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">ਪਛਾਣ ਲਿੰਕ ਕਰੋ</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
+    <string name="scrobbler_notification_title">ਸੰਗੀਤ ਸਕ੍ਰੌਬਲਿੰਗ ਸਰਗਰਮ</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm ਅਤੇ ListenBrainz \'ਤੇ ਸਕ੍ਰੌਬਲਿੰਗ ਸਰਗਰਮ ਹੈ</string>
 </resources>

@@ -258,9 +258,6 @@
     <string name="profile_widget_board_add">Додај таблу</string>
     <string name="profile_widget_board_edit">Уреди таблу</string>
     <string name="profile_widget_board_delete">Обрисај таблу</string>
-    <string name="profile_widget_board_activate">Активирај</string>
-    <string name="profile_widget_board_deactivate">Деактивирај</string>
-    <string name="profile_widget_board_label">Ознака табле</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Prilagođen RPC</string>
@@ -741,4 +738,61 @@
     <string name="color_picker_current">Текуће</string>
     <string name="color_picker_selected">Изабрано</string>
     <string name="color_copy_selected_color">Копирај изабрану боју</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">ID групе</string>
+    <string name="secrets_join">Тајна за придруживање</string>
+    <string name="secrets_spectate">Тајна за гледање</string>
+    <string name="secrets_match">Тајна меча</string>
+    <string name="activity_flags">Ознаке активности</string>
+    <string name="manual_select_game_preset">Изаберите предподешење игре</string>
+    <string name="manual_fill_overrides_from_presence">Копирајте тренутни Rich Presence у намештене вредности</string>
+    <string name="manual_clear_overrides">Обришите све намештене вредности</string>
+    <string name="manual_overrides_cleared">Намештене вредности су обрисане за овај примерак</string>
+    <string name="manual_overrides_filled">Тренутни Rich Presence је копиран у намештене вредности овог примерка</string>
+    <string name="manual_game_preset_applied">Предподешење игре је примењено на овај примерак</string>
+    <string name="manual_no_presence_for_instance">За овај примерак још нема активног Rich Presence-а</string>
+    <string name="manual_games_loading">Учитавање игара…</string>
+    <string name="manual_no_games">Нема доступних игара</string>
+    <string name="manual_search_games">Претражи игре</string>
+    <string name="manual_no_games_match">Ниједна игра не одговара претрази</string>
+    <string name="home_full_idle_paused">Пун режим мировања (паузирано)</string>
+    <string name="home_full_idle_active">Активност у позадини је активна</string>
+    <string name="home_full_idle_paused_desc">Услуге су заустављене &amp; WorkManager је паузиран да би се батерија очувала</string>
+    <string name="home_full_idle_active_desc">%1$d RPC услуга · %2$d задаци WorkManager</string>
+    <string name="home_full_idle_toggle_desc">Укључи/искључи пун режим мировања у позадини</string>
+    <string name="home_full_idle_confirm_title">Зауставити активан рад у позадини?</string>
+    <string name="home_full_idle_confirm_text">Преузимање или RPC задатак је активан. Улазак у пун режим мировања отказује заказане и покренуте задатке WorkManager.</string>
+    <string name="home_full_idle_confirm_accept">Заустави све</string>
+    <string name="home_full_idle_confirm_dismiss">Настави са радом</string>
+    <string name="home_full_idle_message_enabled">Пун режим мировања је укључен</string>
+    <string name="home_full_idle_message_restored">Активност у позадини је обновљена</string>
+    <string name="profile_widget_board_master">Сви виджети</string>
+    <string name="profile_widget_board_name">Назив виджета</string>
+    <string name="profile_widget_board_user_id">Discord кориснички ID</string>
+    <string name="profile_widget_board_identity_id">ID повезаног идентитета</string>
+    <string name="profile_widget_board_bot_token">Токен бота (само за упис)</string>
+    <string name="profile_widget_board_trigger">Усмеравање окидача</string>
+    <string name="profile_widget_board_linked_preset">ID повезаног предподешавања</string>
+    <string name="profile_widget_board_pinned">Прикачен</string>
+    <string name="profile_widget_board_link_identity">Повежи идентитет</string>
+    <string name="profile_widget_board_identity_linked">Идентитет је повезан</string>
+    <string name="profile_widget_board_identity_missing">Идентитет није повезан</string>
+    <string name="profile_widget_board_push_now">Пошаљи сада</string>
+    <string name="profile_widget_board_upload_image">Отпреми слику</string>
+    <string name="profile_widget_board_no_boards">Још нема предподешавања — прво додајте једно са екрана Custom RPC.</string>
+    <string name="profile_widget_board_no_widgets">Још нема виджета. Додајте један да бисте почели слање ажурирања профила.</string>
+    <string name="profile_widget_board_requires_token">Потребни су ID апликације, ID корисника и токен бота.</string>
+    <string name="profile_widget_board_delete_confirm">Обрисати виджет за апликацију %1$s / корисника %2$s? Његов шифровани токен бота и одложена отпремања биће уклоњени.</string>
+    <string name="profile_widget_board_status_success">Прихваћено</string>
+    <string name="profile_widget_board_status_rate_limited">Ограничење брзине</string>
+    <string name="profile_widget_board_status_forbidden">Забрањено — повежите идентитет поново или промените токен</string>
+    <string name="profile_widget_board_status_bad_request">Одбачен садржај</string>
+    <string name="profile_widget_board_status_skipped">Прескочено (искључено или у хлађењу)</string>
+    <string name="profile_widget_board_status_error">Грешка</string>
+    <string name="profile_widget_board_status_cooldown">покушај поново за %1$ds</string>
+    <string name="scrobbler_notification_title">Скробловање музике је активно</string>
+    <string name="scrobbler_notification_text">Скробловање на Last.fm, Libre.fm и ListenBrainz</string>
 </resources>

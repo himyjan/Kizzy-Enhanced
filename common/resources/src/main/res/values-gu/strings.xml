@@ -259,9 +259,6 @@
     <string name="profile_widget_board_add">બોર્ડ ઉમેરો</string>
     <string name="profile_widget_board_edit">બોર્ડ સંપાદિત કરો</string>
     <string name="profile_widget_board_delete">બોર્ડ કાઢી નાખો</string>
-    <string name="profile_widget_board_activate">સક્રિય કરો</string>
-    <string name="profile_widget_board_deactivate">નિષ્ક્રિય કરો</string>
-    <string name="profile_widget_board_label">બોર્ડ લેબલ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">કસ્ટમ રિક્વિઅર્સ્ટ સેટિંગ</string>
@@ -744,4 +741,61 @@
     <string name="color_picker_current">વર્તમાન</string>
     <string name="color_picker_selected">પસંદ કરેલ</string>
     <string name="color_copy_selected_color">પસંદ કરેલ રંગ કોપી કરો</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">પાર્ટી ID</string>
+    <string name="secrets_join">જોડાણ સિક્રેટ</string>
+    <string name="secrets_spectate">નિહાળવાનું સિક્રેટ</string>
+    <string name="secrets_match">મેચ સિક્રેટ</string>
+    <string name="activity_flags">પ્રવૃત્તિ ફ્લેગ્સ</string>
+    <string name="manual_select_game_preset">ગેમ પ્રીસેટ પસંદ કરો</string>
+    <string name="manual_fill_overrides_from_presence">વર્તમાન પ્રેઝન્સને ઓવરરાઇડમાં કોપી કરો</string>
+    <string name="manual_clear_overrides">બધા ઓવરરાઇડ સાફ કરો</string>
+    <string name="manual_overrides_cleared">આ ઇન્સ્ટન્સ માટે ઓવરરાઇડ સાફ થયા</string>
+    <string name="manual_overrides_filled">વર્તમાન પ્રેઝન્સ આ ઇન્સ્ટન્સના ઓવરરાઇડમાં કોપી થયો</string>
+    <string name="manual_game_preset_applied">આ ઇન્સ્ટન્સ પર ગેમ પ્રીસેટ લાગુ થયો</string>
+    <string name="manual_no_presence_for_instance">આ ઇન્સ્ટન્સ માટે હજી કોઈ લાઇવ પ્રેઝન્સ નથી</string>
+    <string name="manual_games_loading">ગેમ્સ લોડ થઈ રહી છે…</string>
+    <string name="manual_no_games">કોઈ ગેમ ઉપલબ્ધ નથી</string>
+    <string name="manual_search_games">ગેમ્સ શોધો</string>
+    <string name="manual_no_games_match">તમારી શોધ સાથે કોઈ ગેમ મેળ ખાતી નથી</string>
+    <string name="home_full_idle_paused">ફુલ આઇડલ મોડ (રોકાયેલ)</string>
+    <string name="home_full_idle_active">બેકગ્રાઉન્ડ પ્રવૃત્તિ સક્રિય</string>
+    <string name="home_full_idle_paused_desc">બેટરી બચાવવા સેવાઓ બંધ અને WorkManager રોકાયેલ</string>
+    <string name="home_full_idle_active_desc">%1$d RPC સેવાઓ · %2$d WorkManager જોબ્સ</string>
+    <string name="home_full_idle_toggle_desc">ફુલ આઇડલ બેકગ્રાઉન્ડ મોડ ટૉગલ કરો</string>
+    <string name="home_full_idle_confirm_title">સક્રિય બેકગ્રાઉન્ડ કામ બંધ કરવું?</string>
+    <string name="home_full_idle_confirm_text">કોઈ ડાઉનલોડ અથવા RPC કાર્ય સક્રિય છે. ફુલ આઇડલમાં પ્રવેશ કરવાથી કતારમાં અને ચાલુ WorkManager જોબ્સ રદ થાય છે.</string>
+    <string name="home_full_idle_confirm_accept">બધું બંધ કરો</string>
+    <string name="home_full_idle_confirm_dismiss">ચાલુ રાખો</string>
+    <string name="home_full_idle_message_enabled">ફુલ આઇડલ મોડ સક્રિય થયો</string>
+    <string name="home_full_idle_message_restored">બેકગ્રાઉન્ડ પ્રવૃત્તિ પુનઃસ્થાપિત થઈ</string>
+    <string name="profile_widget_board_master">બધા વિજેટ્સ</string>
+    <string name="profile_widget_board_name">વિજેટનું નામ</string>
+    <string name="profile_widget_board_user_id">Discord વપરાશકર્તા ID</string>
+    <string name="profile_widget_board_identity_id">લિંક કરેલી ઓળખ ID</string>
+    <string name="profile_widget_board_bot_token">બોટ ટોકન (માત્ર લખવા માટે)</string>
+    <string name="profile_widget_board_trigger">ટ્રિગર રૂટિંગ</string>
+    <string name="profile_widget_board_linked_preset">લિંક કરેલો પ્રીસેટ ID</string>
+    <string name="profile_widget_board_pinned">પિન કરેલ</string>
+    <string name="profile_widget_board_link_identity">ઓળખ લિંક કરો</string>
+    <string name="profile_widget_board_identity_linked">ઓળખ લિંક થઈ</string>
+    <string name="profile_widget_board_identity_missing">ઓળખ લિંક નથી</string>
+    <string name="profile_widget_board_push_now">હવે પુશ કરો</string>
+    <string name="profile_widget_board_upload_image">આર્ટવર્ક અપલોડ કરો</string>
+    <string name="profile_widget_board_no_boards">હજી કોઈ પ્રીસેટ નથી — પહેલાં કસ્ટમ RPC સ્ક્રીનમાંથી એક ઉમેરો.</string>
+    <string name="profile_widget_board_no_widgets">હજી કોઈ વિજેટ નથી. પ્રોફાઇલ અપડેટ મોકલવાનું શરૂ કરવા એક ઉમેરો.</string>
+    <string name="profile_widget_board_requires_token">એપ્લિકેશન ID, વપરાશકર્તા ID અને બોટ ટોકન જરૂરી છે.</string>
+    <string name="profile_widget_board_delete_confirm">એપ %1$s / વપરાશકર્તા %2$s માટે વિજેટ ડિલીટ કરવું? તેનું એન્ક્રિપ્ટેડ બોટ ટોકન અને બાકી અપલોડ્સ દૂર થશે.</string>
+    <string name="profile_widget_board_status_success">સ્વીકાર્યું</string>
+    <string name="profile_widget_board_status_rate_limited">રેટ લિમિટેડ</string>
+    <string name="profile_widget_board_status_forbidden">નિષિદ્ધ — ઓળખ ફરી લિંક કરો અથવા ટોકન બદલો</string>
+    <string name="profile_widget_board_status_bad_request">પેલોડ નકાર્યો</string>
+    <string name="profile_widget_board_status_skipped">છોડી દીધું (બંધ અથવા કૂલડાઉનમાં)</string>
+    <string name="profile_widget_board_status_error">ભૂલ</string>
+    <string name="profile_widget_board_status_cooldown">%1$ds માં ફરી પ્રયત્ન કરો</string>
+    <string name="scrobbler_notification_title">સ્ક્રોબલિંગ સક્રિય</string>
+    <string name="scrobbler_notification_text">Last.fm, Libre.fm અને ListenBrainz પર સ્ક્રોબલિંગ</string>
 </resources>

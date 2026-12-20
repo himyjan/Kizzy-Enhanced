@@ -260,9 +260,6 @@
     <string name="profile_widget_board_add">Lisa tahvel</string>
     <string name="profile_widget_board_edit">Muuda tahvlit</string>
     <string name="profile_widget_board_delete">Kustuta tahvel</string>
-    <string name="profile_widget_board_activate">Aktiveeri</string>
-    <string name="profile_widget_board_deactivate">Deaktiveeri</string>
-    <string name="profile_widget_board_label">Tahvli silt</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Kohandatud RPC</string>
@@ -745,4 +742,61 @@
     <string name="color_picker_current">Praegune</string>
     <string name="color_picker_selected">Valitud</string>
     <string name="color_copy_selected_color">Kopeeri valitud värv</string>
+
+    <!-- ===================================================================== -->
+    <!-- Manual RPC presets, Full Idle, widget board, scrobblers (new UI)       -->
+    <!-- ===================================================================== -->
+    <string name="party_id">Rühma ID</string>
+    <string name="secrets_join">Liitumissaladus</string>
+    <string name="secrets_spectate">Vaatamissaladus</string>
+    <string name="secrets_match">Matšisaladus</string>
+    <string name="activity_flags">Tegevuse lipud</string>
+    <string name="manual_select_game_preset">Vali mängu mall</string>
+    <string name="manual_fill_overrides_from_presence">Kopeeri praegune olek asendustesse</string>
+    <string name="manual_clear_overrides">Tühjenda kõik asendused</string>
+    <string name="manual_overrides_cleared">Asendused selle instantsi kohta tühjendatud</string>
+    <string name="manual_overrides_filled">Praegune olek kopeeritud selle instantsi asendustesse</string>
+    <string name="manual_game_preset_applied">Mängu mall rakendatud sellele instantsile</string>
+    <string name="manual_no_presence_for_instance">Selle instantsi jaoks pole veel reaalset olekut</string>
+    <string name="manual_games_loading">Mängude laadimine…</string>
+    <string name="manual_no_games">Saadaolevaid mänge pole</string>
+    <string name="manual_search_games">Otsi mänge</string>
+    <string name="manual_no_games_match">Ükski mäng ei vasta sinu otsingule</string>
+    <string name="home_full_idle_paused">Täielik puhkerežiim (pausil)</string>
+    <string name="home_full_idle_active">Taustategevus aktiivne</string>
+    <string name="home_full_idle_paused_desc">Teenused peatatud ja WorkManager pausil, et akut säästa</string>
+    <string name="home_full_idle_active_desc">%1$d RPC-teenust · %2$d WorkManageri ülesannet</string>
+    <string name="home_full_idle_toggle_desc">Lülita täielik puhkerežiim taustal sisse või välja</string>
+    <string name="home_full_idle_confirm_title">Peata aktiivne taustatöö?</string>
+    <string name="home_full_idle_confirm_text">Allalaadimine või RPC-ülesanne on aktiivne. Täielikku puhkesse minnes tühistatakse järjekorras või töötavad WorkManageri ülesanded.</string>
+    <string name="home_full_idle_confirm_accept">Peata kõik</string>
+    <string name="home_full_idle_confirm_dismiss">Jätka töötamist</string>
+    <string name="home_full_idle_message_enabled">Täielik puhkerežiim aktiveeritud</string>
+    <string name="home_full_idle_message_restored">Taustategevus taastatud</string>
+    <string name="profile_widget_board_master">Kõik vidinad</string>
+    <string name="profile_widget_board_name">Vidini nimi</string>
+    <string name="profile_widget_board_user_id">Discordi kasutaja ID</string>
+    <string name="profile_widget_board_identity_id">Lingitud identiteedi ID</string>
+    <string name="profile_widget_board_bot_token">Boti token (ainult kirjutamiseks)</string>
+    <string name="profile_widget_board_trigger">Aktivaatori marsruutimine</string>
+    <string name="profile_widget_board_linked_preset">Lingitud malli ID</string>
+    <string name="profile_widget_board_pinned">Kinnitatud</string>
+    <string name="profile_widget_board_link_identity">Lingi identiteet</string>
+    <string name="profile_widget_board_identity_linked">Identiteet lingitud</string>
+    <string name="profile_widget_board_identity_missing">Identiteet pole lingitud</string>
+    <string name="profile_widget_board_push_now">Saada kohe</string>
+    <string name="profile_widget_board_upload_image">Laadi üles graafika</string>
+    <string name="profile_widget_board_no_boards">Malle veel pole — lisa kõigepealt üks jaotisest Kohandatud RPC.</string>
+    <string name="profile_widget_board_no_widgets">Vidinaid veel pole. Lisa üks, et alustada profiili uuenduste saatmist.</string>
+    <string name="profile_widget_board_requires_token">Rakenduse ID, kasutaja ID ja boti token on kohustuslikud.</string>
+    <string name="profile_widget_board_delete_confirm">Kustutada vidin rakenduse %1$s / kasutaja %2$s jaoks? Selle krüptitud boti token ja ootel üleslaadimised eemaldatakse.</string>
+    <string name="profile_widget_board_status_success">Aktsepteeritud</string>
+    <string name="profile_widget_board_status_rate_limited">Kiiruse piirang</string>
+    <string name="profile_widget_board_status_forbidden">Keelatud — lingi identiteet uuesti või vaheta token</string>
+    <string name="profile_widget_board_status_bad_request">Päring tagasi lükatud</string>
+    <string name="profile_widget_board_status_skipped">Mööda jäetud (keelatud või jahtumine)</string>
+    <string name="profile_widget_board_status_error">Viga</string>
+    <string name="profile_widget_board_status_cooldown">proovi %1$ds pärast uuesti</string>
+    <string name="scrobbler_notification_title">Muusika scrobbling aktiivne</string>
+    <string name="scrobbler_notification_text">Scrobling teenustesse Last.fm, Libre.fm ja ListenBrainz</string>
 </resources>

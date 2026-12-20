@@ -138,6 +138,7 @@ class BroadcastDiscordWebSocket : DiscordWebSocket {
                         activity.copy(
                             applicationId = resolvedAppId,
                             name = resolvedName,
+                            statusDisplayType = activity.statusDisplayType ?: 0,
                         )
                     },
                 )
