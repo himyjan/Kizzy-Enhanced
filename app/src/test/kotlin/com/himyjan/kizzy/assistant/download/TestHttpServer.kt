@@ -239,8 +239,8 @@ class TestHttpServer {
         while (true) {
             val b = input.read()
             if (b == -1) break
-            if (b == '\n'.code.toInt()) break
-            if (prev != '\r'.code.toInt()) {
+            if (b == '\n'.code) break
+            if (prev != '\r'.code) {
                 sb.append(b.toChar())
             }
             prev = b
