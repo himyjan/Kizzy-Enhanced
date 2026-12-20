@@ -198,6 +198,20 @@ object YouTubeResolver {
     private val HANDLE_REGEX = Regex("^[A-Za-z0-9._-]+$")
     private val COLLAB_SEPARATOR_REGEX = Regex("""\b(feat\.?|ft\.?|x|vs\.?)\b|[&,]""", RegexOption.IGNORE_CASE)
 
+    /**
+     * Clears all in-memory YouTube resolution caches. Call when the app moves to background
+     * or memory is tight so a stale negative entry or a wrong video/channel avatar resolved
+     * earlier (e.g. a topic-channel uploader) cannot linger across track switches.
+     */
+    fun clearCaches() {
+        videoCache.clear()
+        failedLookups.clear()
+        channelAvatarCache.clear()
+        channelAvatarFailures.clear()
+        artistChannelCache.clear()
+        artistChannelFailures.clear()
+    }
+
     private fun <K, V> pruneIfNeeded(
         map: ConcurrentHashMap<K, TimedEntry<V>>,
         ttlMs: Long,

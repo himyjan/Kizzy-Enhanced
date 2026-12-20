@@ -30,6 +30,16 @@ class YouTubeResolverTest {
     }
 
     @Test
+    fun `clearCaches leaves resolution working and is safe to call repeatedly`() {
+        // Guards against a stale negative/wrong-video cache lingering across track switches:
+        // clearing must be a no-op-safe reset that does not corrupt subsequent lookups.
+        YouTubeResolver.clearCaches()
+        YouTubeResolver.clearCaches()
+        assertFalse(YouTubeResolver.isValidVideoId("bad-id"))
+        assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", YouTubeResolver.watchUrl("dQw4w9WgXcQ"))
+    }
+
+    @Test
     fun `artist channel lookup yields a canonical direct channel link`() {
         // Music9453 is the uploader of ciqJRi2qTKU, but the credited artist is 陳嫺靜.
         val html = """{"officialCardViewModel":{"header":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{"text":{"content":"陳嫺靜"}}}}}},"browseEndpoint":{"browseId":"UCGs1i0pUKljEuh6tPwILpgw"},"image":{"contentPreviewImageViewModel":{"image":{"sources":[{"url":"https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj-mo"}]}}}}}"""

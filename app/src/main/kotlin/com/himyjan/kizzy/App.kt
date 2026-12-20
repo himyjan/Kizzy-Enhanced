@@ -272,6 +272,10 @@ class App : Application(), Configuration.Provider, ComponentCallbacks2 {
                 com.himyjan.kizzy.ui.components.AppIconCache.onTrimMemory(level)
                 com.himyjan.kizzy.data.rpc.trimAllAssetKeyResolvers(level)
                 com.himyjan.kizzy.data.rpc.YouTubeChannelAvatarResolver.Companion.trimAll(level)
+                // Clear resolver-level video/negative/artist-channel caches so a stale wrong
+                // video (e.g. a topic-channel uploader) cannot survive a background/foreground
+                // cycle across track switches.
+                com.himyjan.kizzy.data.rpc.YouTubeResolver.clearCaches()
                 com.himyjan.kizzy.data.get_current_data.media.MetadataResolver.Companion.trimAll(level)
             }
             else -> {
