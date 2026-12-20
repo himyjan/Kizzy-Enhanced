@@ -583,6 +583,7 @@ class MediaRpcService : Service(), RpcTargetHost {
             Constants.NOTIFICATION_CHANNEL_ID,
         )
             .setSmallIcon(R.drawable.ic_media_rpc)
+            .setContentIntent(appLaunchPendingIntent(Constants.NOTIFICATION_ID_MEDIA_RPC))
             .setContentTitle("Rich Presence Active")
             .setContentText("Starting...")
             .setOngoing(true)

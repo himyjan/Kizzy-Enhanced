@@ -492,6 +492,7 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val builder = Notification.Builder(this, Constants.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_manual_rpc)
+            .setContentIntent(appLaunchPendingIntent(Constants.NOTIFICATION_ID_MANUAL_RPC))
             .setContentTitle(title)
             .setContentText(contentText)
             .setOngoing(true)

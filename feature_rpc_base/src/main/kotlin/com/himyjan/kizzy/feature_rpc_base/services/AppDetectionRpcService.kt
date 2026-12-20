@@ -745,6 +745,7 @@ class AppDetectionRpcService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText("App detection RPC active")
             .setSmallIcon(R.drawable.ic_app_detection)
+            .setContentIntent(appLaunchPendingIntent(notificationId))
             .addAction(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Notification.Action.Builder(
