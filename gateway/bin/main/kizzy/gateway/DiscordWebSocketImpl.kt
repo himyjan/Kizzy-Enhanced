@@ -62,6 +62,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
+import kotlin.text.Charsets.UTF_8
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -129,6 +130,30 @@ open class DiscordWebSocketImpl(
         @Volatile
         var instance: DiscordWebSocketImpl? = null
 
+        /**
+         * Shared, process-wide auth gate. A token rejected with 4004 latches here so every
+         * gateway instance stops opening sockets with that credential until a different token
+         * is saved. Transport actions are already owned by each [DiscordWebSocketImpl] (its own
+         * close/reconnect handling), so the gate's transport is a no-op.
+         */
+        private val authGate = GatewayAuthGate(
+            transport = object : GatewayTransport {
+                override fun cancelReconnectJobs() = Unit
+                override fun closeSocket(code: Int, reason: String) = Unit
+                override fun scheduleReconnect(delayMs: Long, allowResume: Boolean) = Unit
+            },
+            clearResumeCursor = {},
+            onStateChanged = {},
+        )
+
+        /** Sanitizes a token for the terminal-rejection check. */
+        internal fun sanitizeToken(raw: String?): String? = GatewayAuthGate.sanitizeToken(raw)
+
+        /** Clears the terminal-auth latch when the user switches connection method. */
+        fun clearAuthLatchForMethodSwitch() {
+            authGate.onConnectionMethodChanged()
+        }
+
         private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
         private const val DEFAULT_CLIENT_VERSION = "16.3.8"
         private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
@@ -149,9 +174,36 @@ open class DiscordWebSocketImpl(
         private const val PRESENCE_DROP_REAPPLY_COOLDOWN_MS = 2_000L
 
         private val NON_RESUMABLE_CLOSE_CODES = setOf(4004, 4010, 4011, 4012, 4013, 4014)
+        private const val IDENTIFY_MIN_GAP_MS = 1_800L
+        private const val IDENTIFY_JITTER_MAX_MS = 600L
+
+        private object IdentifyGate {
+            private val mutex = Mutex()
+            private var lastIdentifyAtMs: Long = 0L
+
+            suspend fun pace(onBeforeDelay: () -> Unit = {}) {
+                mutex.lock()
+                try {
+                    val now = System.currentTimeMillis()
+                    val earliestNext = lastIdentifyAtMs + IDENTIFY_MIN_GAP_MS + Random.nextLong(0L, IDENTIFY_JITTER_MAX_MS + 1)
+                    val waitMs = (earliestNext - now).coerceAtLeast(0L)
+                    if (waitMs > 0L) {
+                        onBeforeDelay()
+                        delay(waitMs)
+                    }
+                    lastIdentifyAtMs = System.currentTimeMillis()
+                } finally {
+                    mutex.unlock()
+                }
+            }
+        }
     }
 
     override var onPresenceDropped: (() -> Unit)? = null
+
+    override var onCustomStatusChanged: ((String?) -> Unit)? = null
+
+    override var onLoginRejected: (() -> Unit)? = null
 
     /** Last time a dropped activity triggered a re-apply, guarded by cooldown. */
     @Volatile
@@ -185,7 +237,7 @@ open class DiscordWebSocketImpl(
 
     private val json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = false
+        encodeDefaults = true
     }
 
     private val scopeJob = SupervisorJob(externalScope?.coroutineContext?.get(Job))
@@ -275,6 +327,16 @@ open class DiscordWebSocketImpl(
             logger.w(logTag, "Connect skipped: device is offline")
             return
         }
+        // Refuse to open a socket with a credential Discord already rejected (4004/4014).
+        // Only a genuinely different saved token clears this latch.
+        if (!authGate.canOpenSocket(token)) {
+            val present = sanitizeToken(token) != null
+            logger.w(logTag, "Connect skipped: token unusable or rejected " +
+                "(tokenPresent=$present, state=${authGate.currentState()})")
+            emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            return
+        }
+        authGate.onConnecting()
         if (isWebSocketConnected()) {
             logger.d(logTag, "Connect called while already connected; keeping it")
             return
@@ -367,7 +429,8 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun scheduleReconnect(expectedGen: Int) {
-        if (deliberateClose || reconnectScheduled || expectedGen != generation) return
+        // Pause reconnect loops while offline; resume only after isOnlineState transitions back to true.
+        if (isOnlineState?.value == false || deliberateClose || reconnectScheduled || expectedGen != generation) return
         reconnectScheduled = true
         cancelHeartbeatJob()
         connected = false
@@ -455,7 +518,7 @@ open class DiscordWebSocketImpl(
             json.decodeFromString<PayloadData<Boolean>>(jsonString).d
         }.getOrNull() ?: false
 
-        if (gen != generation || deliberateClose) return
+        if (isOnlineState?.value == false || gen != generation || deliberateClose) return
 
         if (resumable && sequence > 0 && !sessionId.isNullOrBlank()) {
             logger.i(logTag, "Invalid session (resumable) — resuming")
@@ -464,7 +527,7 @@ open class DiscordWebSocketImpl(
         } else {
             logger.i(logTag, "Invalid session (not resumable) — identifying again")
             resetSessionState()
-            delay(INVALID_SESSION_IDENTIFY_DELAY_MS)
+            delay(INVALID_SESSION_IDENTIFY_DELAY_MS + Random.nextLong(0L, 1_200L))
             if (gen == generation && !deliberateClose) sendIdentify()
         }
     }
@@ -487,8 +550,36 @@ open class DiscordWebSocketImpl(
      * ping-pong presence updates indefinitely.
      */
     internal fun handleSessionsReplace(jsonString: String) {
+        val sessions = runCatching {
+            json.decodeFromString<PayloadData<List<SessionReplaceEntry>>>(jsonString).d
+        }.getOrNull()
+        if (sessions != null) {
+            // Diagnostic: list every activity Discord currently holds for this account. If
+            // only one of several RPC sessions appears, Discord is evicting the others on
+            // SESSIONS_REPLACE rather than us failing to send SET_ACTIVITY.
+            val visibleActivities = sessions.asSequence()
+                .flatMap { it.activities.asSequence() }
+                .filter { it.type != CUSTOM_STATUS_TYPE }
+                .map { a -> "${a.applicationId ?: "?"}:${a.name ?: "?"}" }
+                .toList()
+            logger.d(logTag, "SESSIONS_REPLACE visibleActivities=$visibleActivities")
+            val customStatus = sessions
+                .filter { it.sessionId != "all" }
+                .ifEmpty { sessions }
+                .asSequence()
+                .flatMap { it.activities.asSequence() }
+                .firstOrNull { it.type == CUSTOM_STATUS_TYPE && !it.state.isNullOrBlank() }
+                ?.state
+            onCustomStatusChanged?.invoke(customStatus)
+        }
         if (isOurActivityPresent(jsonString)) {
             logger.d(logTag, "SESSIONS_REPLACE still contains our activity")
+            return
+        }
+        logger.d(logTag, "SESSIONS_REPLACE missing activity; sentAppId=$lastSentActivityApplicationId sentName=$lastSentActivityName raw=${jsonString.take(1500)}")
+        // Bearer OAuth2 tokens do not publish user presence into SESSIONS_REPLACE; skip re-apply to prevent a loop.
+        if (token.trim().startsWith("Bearer ", ignoreCase = true)) {
+            logger.d(logTag, "Skipping SESSIONS_REPLACE presence re-apply for Bearer token")
             return
         }
         val now = System.currentTimeMillis()
@@ -546,6 +637,9 @@ open class DiscordWebSocketImpl(
         logger.w(logTag, "WebSocket closed: code=$code, reason=${closeReason?.message ?: "none"}")
         if (code in NON_RESUMABLE_CLOSE_CODES) {
             logger.e(logTag, "Non-resumable close ($code): authentication failed, not reconnecting")
+            // Latch this credential so no instance reopens a socket with it until the user
+            // saves a different token. The gate owns the terminal-vs-transient policy.
+            authGate.onClose(code, closeReason?.message ?: "")
             resetSessionState()
             deliberateClose = true
             _connectionState.value = ConnectionState.Disconnected
@@ -578,21 +672,38 @@ open class DiscordWebSocketImpl(
             emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
             return
         }
-        logger.i(logTag, "Sending $IDENTIFY")
+        IdentifyGate.pace {
+            logger.d(logTag, "Pacing $IDENTIFY across active gateway sessions")
+        }
+        // Redacted token-shape diagnostic: never log the token itself, only whether it carries
+        // an auth prefix and its length. Helps distinguish a bad credential from a bad format
+        // (e.g. "Bearer " incorrectly prefixed on the IDENTIFY token field).
+        val tokenShape = when {
+            token.startsWith("Bearer ", ignoreCase = true) -> "Bearer"
+            token.startsWith("Bot ", ignoreCase = true) -> "Bot"
+            token.count { it == '.' } >= 2 -> "raw-account"
+            else -> "raw-other"
+        }
+        // Strip accidental Bearer/Bot prefixes, quotes, and whitespace right before IDENTIFY.
+        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
+        logger.i(logTag, "Sending $IDENTIFY (tokenPresent=${cleanToken.isNotBlank()} " +
+            "tokenLength=${cleanToken.length} tokenShape=$tokenShape)")
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(identifyProfile.toIdentifyProperties())
+            d = cleanToken.toIdentifyPayload(identifyProfile.toIdentifyProperties())
         )
     }
 
     private suspend fun sendResume() {
+        // Keep RESUME token hygiene aligned with IDENTIFY so 4004 cannot recur on resume.
+        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
         logger.i(logTag, "Sending $RESUME")
         send(
             op = RESUME,
             d = Resume(
                 seq = sequence,
                 sessionId = sessionId,
-                token = token
+                token = cleanToken
             )
         )
     }
@@ -631,6 +742,9 @@ open class DiscordWebSocketImpl(
                 d = d,
             )
         )
+        if (op == PRESENCE_UPDATE) {
+            logger.d(logTag, "Outgoing PRESENCE_UPDATE JSON: $encoded")
+        }
         return sendMutex.withLock {
             val activeSocket = websocket
             if (activeSocket != null && activeSocket.isActive) {
@@ -658,6 +772,28 @@ open class DiscordWebSocketImpl(
         sessionId = null
         resumeGatewayUrl = null
         sequence = 0
+        // Release the plaintext token reference on disconnect so it can be GC'd.
+        // String is immutable so contents cannot be wiped in place; nulling the reference
+        // is the best available cleanup without a mutable wrapper.
+        token = ""
+    }
+
+    /**
+     * Zeroes the previous token's bytes before replacing it with [newToken].
+     *
+     * String is immutable so the old instance cannot be wiped in place; this overwrites
+     * a defensive ByteArray copy to reduce the window the old plaintext sits in heap.
+     *
+     * This lives in [DiscordWebSocketImpl] (the `gateway` module) rather than using
+     * [SecretBytes] from `common:preference` because `gateway` is a pure JVM/Kotlin
+     * module with no Android dependency — it cannot import `common:preference`.
+     *
+     * Called by [refreshIdentifyProperties] on every token rotation, so the old
+     * token's copy is zeroed before any reconnect frame can reference it.
+     */
+    private fun zeroOldToken(oldToken: String) {
+        val bytes = oldToken.toByteArray(kotlin.text.Charsets.UTF_8)
+        for (i in bytes.indices) bytes[i] = 0
     }
 
     private suspend fun closeSocketQuietly(
@@ -689,6 +825,12 @@ open class DiscordWebSocketImpl(
 
     override fun close() {
         deliberateClose = true
+        connected = false
+        cancelHeartbeatJob()
+        cancelReconnectJob()
+        connectionJob?.cancel()
+        connectionJob = null
+        _connectionState.value = ConnectionState.Disconnected
         launch {
             try {
                 connectionMutex.withLock {
@@ -707,6 +849,11 @@ open class DiscordWebSocketImpl(
     }
 
     override suspend fun sendActivity(presence: Presence): Boolean {
+        // Skip outbound RPC while completely offline (airplane mode / no Wi-Fi, cellular, or USB link).
+        if (isOnlineState?.value == false) {
+            logger.d(logTag, "Skipping presence update while offline")
+            return false
+        }
         val connectedInTime = withTimeoutOrNull(CONNECT_WAIT_TIMEOUT_MS) {
             while (!isSocketConnectedToAccount()) {
                 delay(250.milliseconds)
@@ -818,6 +965,15 @@ open class DiscordWebSocketImpl(
     }
 
     suspend fun updateTokenAndReconnect(newToken: String) {
+        // Only a genuinely different token clears a terminal-auth latch. If the gate rejects
+        // this token (same one Discord already 4004'd, or blank), do not reopen the socket —
+        // otherwise a preference reload recreates the rejected connection in a tight loop.
+        if (!authGate.onTokenUpdated(newToken)) {
+            logger.w(logTag, "Token update ignored: unchanged rejected token or blank " +
+                "(state=${authGate.currentState()})")
+            emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            return
+        }
         logger.i(logTag, "Token updated — reconnecting with new credentials")
         connectionMutex.withLock {
             deliberateClose = false
@@ -835,8 +991,26 @@ open class DiscordWebSocketImpl(
         token: String,
         profile: ClientIdentityProfile,
     ) {
+        zeroOldToken(this.token)
         this.token = token
         this.identifyProfile = profile
+    }
+
+    // Tear down socket/timers on offline transition without latching authGate so reconnect can resume.
+    fun onNetworkStateChanged(isOnline: Boolean) {
+        if (!isOnline) {
+            deliberateClose = true
+            launch {
+                try {
+                    connectionMutex.withLock { stopConnectionInternally() }
+                    logger.i(logTag, "Gateway paused: device is offline")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.w(logTag, "Error pausing gateway on offline transition: ${e.message ?: ""}")
+                }
+            }
+        }
     }
 
     fun disconnect() {
@@ -864,5 +1038,8 @@ open class DiscordWebSocketImpl(
 
     private fun emitEvent(event: RpcEvent, message: String) {
         logger.i(logTag, "$event: $message")
+        if (event == RpcEvent.LOGIN_REJECTED) {
+            onLoginRejected?.invoke()
+        }
     }
 }

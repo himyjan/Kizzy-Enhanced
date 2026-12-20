@@ -13,8 +13,8 @@ class OpCodeSerializer : KSerializer<OpCode> {
 
     override fun deserialize(decoder: Decoder): OpCode {
         val opCode = decoder.decodeInt()
-        return OpCode.entries.firstOrNull { it.value == opCode }
-            ?: throw IllegalArgumentException("Unknown OpCode $opCode")
+        // Fall back to UNKNOWN so future/unrecognized Gateway opcodes do not drop frames.
+        return OpCode.entries.firstOrNull { it.value == opCode } ?: OpCode.UNKNOWN
     }
 
     override fun serialize(encoder: Encoder, value: OpCode) {
