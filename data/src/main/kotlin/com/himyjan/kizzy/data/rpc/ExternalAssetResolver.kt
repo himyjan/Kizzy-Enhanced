@@ -6,6 +6,7 @@ import com.himyjan.kizzy.data.utils.toMaxResolutionUrl
 import com.himyjan.kizzy.domain.interfaces.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -68,6 +69,21 @@ private data class LastGoodEntry(
     val assetKey: String,
     val expiresAtMs: Long,
 )
+
+/**
+ * Outcome of an external asset upload attempt.
+ *
+ * A [Transient] result (network/worker timeout) must NOT be written to the negative cache:
+ * the worker is merely slow, and poisoning the cache for the full TTL would drop a freshly
+ * resolved channel icon until the TTL expires — exactly the "no icon after song change"
+ * case, where the new avatar URL has no last-good entry to fall back to. A [Failed] result
+ * (definitive HTTP error / invalid body) is safe to negative-cache.
+ */
+private sealed interface AssetAttempt {
+    data class Success(val key: String) : AssetAttempt
+    data object Transient : AssetAttempt
+    data object Failed : AssetAttempt
+}
 
 /**
  * Resolves external image URLs into Discord `mp:external/...` asset keys for Rich Presence.
@@ -182,30 +198,45 @@ class ExternalAssetResolver(
                     networkUrl
                 }
 
-                var resolved = resolveAcrossCredentials(
+                var attempt = resolveAcrossCredentials(
                     imageUrl = primaryUrl,
                     credentials = credentials,
-                )?.trim()?.takeIf { it.isNotEmpty() }
-
-                if (resolved == null && isYouTubeMaxRes) {
+                )
+                // A YouTube max-res thumbnail retries with hqdefault; a transient timeout on
+                // the first attempt still allows the fallback (it is a different URL).
+                if (attempt is AssetAttempt.Failed && isYouTubeMaxRes) {
                     logger.d("ExternalAssetResolver", "hqdefault failed for url=$primaryUrl; trying fallback $networkUrl")
-                    resolved = resolveAcrossCredentials(
+                    attempt = resolveAcrossCredentials(
                         imageUrl = networkUrl,
                         credentials = credentials,
-                    )?.trim()?.takeIf { it.isNotEmpty() }
+                    )
+                }
+                val resolved = when (attempt) {
+                    is AssetAttempt.Success -> attempt.key.trim().takeIf { it.isNotEmpty() }
+                    else -> null
                 }
                 if (resolved == null) {
-                    // Jitter the negative TTL so a burst of instances cannot retry the
-                    // same failing worker on the same tick after cooldown expires.
-                    val jitter = (networkUrl.hashCode().toLong() and 0x7fff) % failureCacheTtlMs
-                    failedUrls[networkUrl] = NegativeCacheEntry(
-                        expiresAtMs = nowMs() + failureCacheTtlMs + jitter,
-                    )
+                    // Only definitive failures are negative-cached. A transient timeout is a
+                    // slow worker, not a broken URL — caching it would suppress the icon for
+                    // the whole TTL with no last-good fallback after a song change.
+                    if (attempt is AssetAttempt.Failed) {
+                        // Jitter the negative TTL so a burst of instances cannot retry the
+                        // same failing worker on the same tick after cooldown expires.
+                        val jitter = (networkUrl.hashCode().toLong() and 0x7fff) % failureCacheTtlMs
+                        failedUrls[networkUrl] = NegativeCacheEntry(
+                            expiresAtMs = nowMs() + failureCacheTtlMs + jitter,
+                        )
+                    } else {
+                        logger.d(
+                            "ExternalAssetResolver",
+                            "Transient timeout for url=$networkUrl; skipping negative cache so next tick retries",
+                        )
+                    }
                     val good = lastGoodUrls[networkUrl]
                     if (good != null && nowMs() < good.expiresAtMs) {
                         logger.w(
                             "ExternalAssetResolver",
-                            "Resolution failed for url=$networkUrl; keeping last-good large_image",
+                            "Resolution failed for url=$networkUrl; keeping last-good asset",
                         )
                         good.assetKey
                     } else {
@@ -259,7 +290,7 @@ class ExternalAssetResolver(
     private suspend fun resolveAcrossCredentials(
         imageUrl: String,
         credentials: List<DiscordAssetCredential>,
-    ): String? {
+    ): AssetAttempt {
         val seenPairs = HashSet<String>(credentials.size)
         var attemptedDirectDiscord = false
 
@@ -293,7 +324,7 @@ class ExternalAssetResolver(
             )
             if (!assetKey.isNullOrBlank()) {
                 logger.d("ExternalAssetResolver", "Direct Discord resolved key=$assetKey for url=$imageUrl")
-                return assetKey
+                return AssetAttempt.Success(assetKey)
             }
         }
 
@@ -383,6 +414,12 @@ class ExternalAssetResolver(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: HttpRequestTimeoutException) {
+                logger.w(
+                    "ExternalAssetResolver",
+                    "Direct Discord timeout for appId=$applicationId; will retry next tick",
+                )
+                null
             } catch (e: Exception) {
                 logger.w(
                     "ExternalAssetResolver",
@@ -393,10 +430,10 @@ class ExternalAssetResolver(
         }
     }
 
-    private suspend fun tryResolveViaCloudflare(imageUrl: String): String? {
+    private suspend fun tryResolveViaCloudflare(imageUrl: String): AssetAttempt {
         if (cloudflareImageEndpoint.isBlank()) {
             logger.d("ExternalAssetResolver", "Cloudflare Worker endpoint is blank; skipping fallback for url=$imageUrl")
-            return null
+            return AssetAttempt.Failed
         }
 
         return try {
@@ -411,11 +448,14 @@ class ExternalAssetResolver(
                     "ExternalAssetResolver",
                     "Cloudflare Worker failed: status=${response.status.value} url=$imageUrl",
                 )
-                return null
+                // 5xx errors (except 504 Gateway Timeout) and 429 are definitive failures:
+                // the worker explicitly rejected the request or the target URL is invalid.
+                // 504 is a timeout — a slow worker, not a broken URL — so treat it as transient.
+                return if (response.status == HttpStatusCode.GatewayTimeout) AssetAttempt.Transient else AssetAttempt.Failed
             }
 
             val rawBody = response.bodyAsText().trim()
-            if (rawBody.isEmpty()) return null
+            if (rawBody.isEmpty()) return AssetAttempt.Failed
 
             val parsedPath = runCatching {
                 when {
@@ -443,15 +483,20 @@ class ExternalAssetResolver(
                     "ExternalAssetResolver",
                     "Cloudflare Worker returned invalid asset path='$parsedPath' for url=$imageUrl",
                 )
+                AssetAttempt.Failed
             } else {
                 logger.d("ExternalAssetResolver", "Cloudflare Worker resolved key=$normalizedKey for url=$imageUrl")
+                AssetAttempt.Success(normalizedKey)
             }
-            normalizedKey
         } catch (e: CancellationException) {
             throw e
+        } catch (e: HttpRequestTimeoutException) {
+            // A timeout is a slow worker, not a broken URL — never negative-cache it.
+            logger.w("ExternalAssetResolver", "Cloudflare Worker timeout for url=$imageUrl; will retry next tick")
+            AssetAttempt.Transient
         } catch (e: Exception) {
             logger.w("ExternalAssetResolver", "Cloudflare Worker error for url=$imageUrl: ${e::class.simpleName}: ${e.message}")
-            null
+            AssetAttempt.Failed
         }
     }
 
