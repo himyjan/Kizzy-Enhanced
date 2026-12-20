@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">ለመገልበጥ ምንም መገኘት የለም</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">የብጁ RPC ሰሌዳ</string>
-    <string name="custom_rpc_board_open">የብጁ RPC ሰሌዳን ክፈት</string>
-    <string name="custom_rpc_board_open_desc">ብጁ የመገኘት ሰሌዳዎችን ያስተዳድሩ እና ያንቁ</string>
-    <string name="custom_rpc_board_add">ሰሌዳ አክል</string>
-    <string name="custom_rpc_board_edit">ሰሌዳ አርትዕ</string>
-    <string name="custom_rpc_board_delete">ሰሌዳ ሰርዝ</string>
-    <string name="custom_rpc_board_activate">አንቃ</string>
-    <string name="custom_rpc_board_deactivate">አጥፋ</string>
-    <string name="custom_rpc_board_label">የሰሌዳ መለያ</string>
+    <string name="profile_widget_board">የብጁ RPC ሰሌዳ</string>
+    <string name="profile_widget_board_open">የብጁ RPC ሰሌዳን ክፈት</string>
+    <string name="profile_widget_board_open_desc">ብጁ የመገኘት ሰሌዳዎችን ያስተዳድሩ እና ያንቁ</string>
+    <string name="profile_widget_board_add">ሰሌዳ አክል</string>
+    <string name="profile_widget_board_edit">ሰሌዳ አርትዕ</string>
+    <string name="profile_widget_board_delete">ሰሌዳ ሰርዝ</string>
+    <string name="profile_widget_board_activate">አንቃ</string>
+    <string name="profile_widget_board_deactivate">አጥፋ</string>
+    <string name="profile_widget_board_label">የሰሌዳ መለያ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ብጁ RPC</string>

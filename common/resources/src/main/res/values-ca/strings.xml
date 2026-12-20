@@ -255,15 +255,15 @@
     <string name="copy_to_custom_rpc_no_presence">No hi ha cap presència per copiar</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tauler de RPC personalitzat</string>
-    <string name="custom_rpc_board_open">Obre el tauler de RPC personalitzat</string>
-    <string name="custom_rpc_board_open_desc">Gestiona i activa taulers de presència personalitzada</string>
-    <string name="custom_rpc_board_add">Afegeix tauler</string>
-    <string name="custom_rpc_board_edit">Edita el tauler</string>
-    <string name="custom_rpc_board_delete">Elimina el tauler</string>
-    <string name="custom_rpc_board_activate">Activa</string>
-    <string name="custom_rpc_board_deactivate">Desactiva</string>
-    <string name="custom_rpc_board_label">Etiqueta del tauler</string>
+    <string name="profile_widget_board">Tauler de RPC personalitzat</string>
+    <string name="profile_widget_board_open">Obre el tauler de RPC personalitzat</string>
+    <string name="profile_widget_board_open_desc">Gestiona i activa taulers de presència personalitzada</string>
+    <string name="profile_widget_board_add">Afegeix tauler</string>
+    <string name="profile_widget_board_edit">Edita el tauler</string>
+    <string name="profile_widget_board_delete">Elimina el tauler</string>
+    <string name="profile_widget_board_activate">Activa</string>
+    <string name="profile_widget_board_deactivate">Desactiva</string>
+    <string name="profile_widget_board_label">Etiqueta del tauler</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalitzat</string>

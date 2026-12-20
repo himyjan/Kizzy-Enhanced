@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ni prisotnosti za kopiranje</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tabla RPC po meri</string>
-    <string name="custom_rpc_board_open">Odpri tablo RPC po meri</string>
-    <string name="custom_rpc_board_open_desc">Upravljajte in aktivirajte table prisotnosti po meri</string>
-    <string name="custom_rpc_board_add">Dodaj tablo</string>
-    <string name="custom_rpc_board_edit">Uredi tablo</string>
-    <string name="custom_rpc_board_delete">Izbriši tablo</string>
-    <string name="custom_rpc_board_activate">Aktiviraj</string>
-    <string name="custom_rpc_board_deactivate">Deaktiviraj</string>
-    <string name="custom_rpc_board_label">Oznaka table</string>
+    <string name="profile_widget_board">Tabla RPC po meri</string>
+    <string name="profile_widget_board_open">Odpri tablo RPC po meri</string>
+    <string name="profile_widget_board_open_desc">Upravljajte in aktivirajte table prisotnosti po meri</string>
+    <string name="profile_widget_board_add">Dodaj tablo</string>
+    <string name="profile_widget_board_edit">Uredi tablo</string>
+    <string name="profile_widget_board_delete">Izbriši tablo</string>
+    <string name="profile_widget_board_activate">Aktiviraj</string>
+    <string name="profile_widget_board_deactivate">Deaktiviraj</string>
+    <string name="profile_widget_board_label">Oznaka table</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Prilagojen RPC</string>

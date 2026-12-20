@@ -255,15 +255,15 @@
     <string name="copy_to_custom_rpc_no_presence">ਕਾਪੀ ਕਰਨ ਲਈ ਕੋਈ ਪ੍ਰੈਜ਼ੈਂਸ ਨਹੀਂ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ਕਸਟਮ RPC ਬੋਰਡ</string>
-    <string name="custom_rpc_board_open">ਕਸਟਮ RPC ਬੋਰਡ ਖੋਲ੍ਹੋ</string>
-    <string name="custom_rpc_board_open_desc">ਕਸਟਮ ਪ੍ਰੈਜ਼ੈਂਸ ਬੋਰਡਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਅਤੇ ਸਰਗਰਮੀਕਰਨ</string>
-    <string name="custom_rpc_board_add">ਬੋਰਡ ਸ਼ਾਮਲ ਕਰੋ</string>
-    <string name="custom_rpc_board_edit">ਬੋਰਡ ਸੰਪਾਦਿਤ ਕਰੋ</string>
-    <string name="custom_rpc_board_delete">ਬੋਰਡ ਮਿਟਾਓ</string>
-    <string name="custom_rpc_board_activate">ਸਰਗਰਮ ਕਰੋ</string>
-    <string name="custom_rpc_board_deactivate">ਨਿਸ਼ਕਿਰਿਆ ਕਰੋ</string>
-    <string name="custom_rpc_board_label">ਬੋਰਡ ਲੇਬਲ</string>
+    <string name="profile_widget_board">ਕਸਟਮ RPC ਬੋਰਡ</string>
+    <string name="profile_widget_board_open">ਕਸਟਮ RPC ਬੋਰਡ ਖੋਲ੍ਹੋ</string>
+    <string name="profile_widget_board_open_desc">ਕਸਟਮ ਪ੍ਰੈਜ਼ੈਂਸ ਬੋਰਡਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਅਤੇ ਸਰਗਰਮੀਕਰਨ</string>
+    <string name="profile_widget_board_add">ਬੋਰਡ ਸ਼ਾਮਲ ਕਰੋ</string>
+    <string name="profile_widget_board_edit">ਬੋਰਡ ਸੰਪਾਦਿਤ ਕਰੋ</string>
+    <string name="profile_widget_board_delete">ਬੋਰਡ ਮਿਟਾਓ</string>
+    <string name="profile_widget_board_activate">ਸਰਗਰਮ ਕਰੋ</string>
+    <string name="profile_widget_board_deactivate">ਨਿਸ਼ਕਿਰਿਆ ਕਰੋ</string>
+    <string name="profile_widget_board_label">ਬੋਰਡ ਲੇਬਲ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ਕਸਟਮ RPC</string>

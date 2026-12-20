@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Geen aanwezigheid om te kopiëren</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Bord voor aangepaste RPC</string>
-    <string name="custom_rpc_board_open">Bord voor aangepaste RPC openen</string>
-    <string name="custom_rpc_board_open_desc">Beheer en activeer aangepaste aanwezigheidsborden</string>
-    <string name="custom_rpc_board_add">Bord toevoegen</string>
-    <string name="custom_rpc_board_edit">Bord bewerken</string>
-    <string name="custom_rpc_board_delete">Bord verwijderen</string>
-    <string name="custom_rpc_board_activate">Activeren</string>
-    <string name="custom_rpc_board_deactivate">Deactiveren</string>
-    <string name="custom_rpc_board_label">Bordlabel</string>
+    <string name="profile_widget_board">Bord voor aangepaste RPC</string>
+    <string name="profile_widget_board_open">Bord voor aangepaste RPC openen</string>
+    <string name="profile_widget_board_open_desc">Beheer en activeer aangepaste aanwezigheidsborden</string>
+    <string name="profile_widget_board_add">Bord toevoegen</string>
+    <string name="profile_widget_board_edit">Bord bewerken</string>
+    <string name="profile_widget_board_delete">Bord verwijderen</string>
+    <string name="profile_widget_board_activate">Activeren</string>
+    <string name="profile_widget_board_deactivate">Deactiveren</string>
+    <string name="profile_widget_board_label">Bordlabel</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Aangepaste RPC</string>

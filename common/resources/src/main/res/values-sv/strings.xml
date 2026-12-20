@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ingen närvaro att kopiera</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Anpassad RPC-tavla</string>
-    <string name="custom_rpc_board_open">Öppna anpassad RPC-tavla</string>
-    <string name="custom_rpc_board_open_desc">Hantera och aktivera anpassade närvarotavlor</string>
-    <string name="custom_rpc_board_add">Lägg till tavla</string>
-    <string name="custom_rpc_board_edit">Redigera tavla</string>
-    <string name="custom_rpc_board_delete">Ta bort tavla</string>
-    <string name="custom_rpc_board_activate">Aktivera</string>
-    <string name="custom_rpc_board_deactivate">Inaktivera</string>
-    <string name="custom_rpc_board_label">Tavletikett</string>
+    <string name="profile_widget_board">Anpassad RPC-tavla</string>
+    <string name="profile_widget_board_open">Öppna anpassad RPC-tavla</string>
+    <string name="profile_widget_board_open_desc">Hantera och aktivera anpassade närvarotavlor</string>
+    <string name="profile_widget_board_add">Lägg till tavla</string>
+    <string name="profile_widget_board_edit">Redigera tavla</string>
+    <string name="profile_widget_board_delete">Ta bort tavla</string>
+    <string name="profile_widget_board_activate">Aktivera</string>
+    <string name="profile_widget_board_deactivate">Inaktivera</string>
+    <string name="profile_widget_board_label">Tavletikett</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Anpassad RPC</string>

@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Brak obecności do skopiowania</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tablica niestandardowego RPC</string>
-    <string name="custom_rpc_board_open">Otwórz tablicę niestandardowego RPC</string>
-    <string name="custom_rpc_board_open_desc">Zarządzaj i aktywuj tablice niestandardowej obecności</string>
-    <string name="custom_rpc_board_add">Dodaj tablicę</string>
-    <string name="custom_rpc_board_edit">Edytuj tablicę</string>
-    <string name="custom_rpc_board_delete">Usuń tablicę</string>
-    <string name="custom_rpc_board_activate">Aktywuj</string>
-    <string name="custom_rpc_board_deactivate">Deaktywuj</string>
-    <string name="custom_rpc_board_label">Etykieta tablicy</string>
+    <string name="profile_widget_board">Tablica niestandardowego RPC</string>
+    <string name="profile_widget_board_open">Otwórz tablicę niestandardowego RPC</string>
+    <string name="profile_widget_board_open_desc">Zarządzaj i aktywuj tablice niestandardowej obecności</string>
+    <string name="profile_widget_board_add">Dodaj tablicę</string>
+    <string name="profile_widget_board_edit">Edytuj tablicę</string>
+    <string name="profile_widget_board_delete">Usuń tablicę</string>
+    <string name="profile_widget_board_activate">Aktywuj</string>
+    <string name="profile_widget_board_deactivate">Deaktywuj</string>
+    <string name="profile_widget_board_label">Etykieta tablicy</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Własne RPC</string>

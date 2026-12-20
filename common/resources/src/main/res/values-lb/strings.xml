@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Keng Präsenz fir ze kopéieren</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Personaliséiert RPC-Brett</string>
-    <string name="custom_rpc_board_open">Personaliséiert RPC-Brett opmaachen</string>
-    <string name="custom_rpc_board_open_desc">Personaliséiert Presence-Breet verwalten an aktivéieren</string>
-    <string name="custom_rpc_board_add">Brett derbäisetzen</string>
-    <string name="custom_rpc_board_edit">Brett änneren</string>
-    <string name="custom_rpc_board_delete">Brett läschen</string>
-    <string name="custom_rpc_board_activate">Aktivéieren</string>
-    <string name="custom_rpc_board_deactivate">Deaktivéieren</string>
-    <string name="custom_rpc_board_label">Brett-Bezeechnung</string>
+    <string name="profile_widget_board">Personaliséiert RPC-Brett</string>
+    <string name="profile_widget_board_open">Personaliséiert RPC-Brett opmaachen</string>
+    <string name="profile_widget_board_open_desc">Personaliséiert Presence-Breet verwalten an aktivéieren</string>
+    <string name="profile_widget_board_add">Brett derbäisetzen</string>
+    <string name="profile_widget_board_edit">Brett änneren</string>
+    <string name="profile_widget_board_delete">Brett läschen</string>
+    <string name="profile_widget_board_activate">Aktivéieren</string>
+    <string name="profile_widget_board_deactivate">Deaktivéieren</string>
+    <string name="profile_widget_board_label">Brett-Bezeechnung</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Eigenes RPC</string>

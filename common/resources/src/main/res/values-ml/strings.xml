@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">പകർത്താൻ സാന്നിധ്യമില്ല</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ഇഷ്ടാനുസൃത RPC ബോർഡ്</string>
-    <string name="custom_rpc_board_open">ഇഷ്ടാനുസൃത RPC ബോർഡ് തുറക്കുക</string>
-    <string name="custom_rpc_board_open_desc">ഇഷ്ടാനുസൃത സാന്നിധ്യ ബോർഡുകൾ നിയന്ത്രിക്കുകയും സജീവമാക്കുകയും ചെയ്യുക</string>
-    <string name="custom_rpc_board_add">ബോർഡ് ചേർക്കുക</string>
-    <string name="custom_rpc_board_edit">ബോർഡ് എഡിറ്റ് ചെയ്യുക</string>
-    <string name="custom_rpc_board_delete">ബോർഡ് ഇല്ലാതാക്കുക</string>
-    <string name="custom_rpc_board_activate">സജീവമാക്കുക</string>
-    <string name="custom_rpc_board_deactivate">നിർജ്ജീവമാക്കുക</string>
-    <string name="custom_rpc_board_label">ബോർഡ് ലേബൽ</string>
+    <string name="profile_widget_board">ഇഷ്ടാനുസൃത RPC ബോർഡ്</string>
+    <string name="profile_widget_board_open">ഇഷ്ടാനുസൃത RPC ബോർഡ് തുറക്കുക</string>
+    <string name="profile_widget_board_open_desc">ഇഷ്ടാനുസൃത സാന്നിധ്യ ബോർഡുകൾ നിയന്ത്രിക്കുകയും സജീവമാക്കുകയും ചെയ്യുക</string>
+    <string name="profile_widget_board_add">ബോർഡ് ചേർക്കുക</string>
+    <string name="profile_widget_board_edit">ബോർഡ് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="profile_widget_board_delete">ബോർഡ് ഇല്ലാതാക്കുക</string>
+    <string name="profile_widget_board_activate">സജീവമാക്കുക</string>
+    <string name="profile_widget_board_deactivate">നിർജ്ജീവമാക്കുക</string>
+    <string name="profile_widget_board_label">ബോർഡ് ലേബൽ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">കസ്റ്റം RPC</string>

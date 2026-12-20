@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Kopyalanacak varlık yok</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Özel RPC Panosu</string>
-    <string name="custom_rpc_board_open">Özel RPC Panosunu Aç</string>
-    <string name="custom_rpc_board_open_desc">Özel varlık panolarını yönet ve etkinleştir</string>
-    <string name="custom_rpc_board_add">Pano Ekle</string>
-    <string name="custom_rpc_board_edit">Panoyu Düzenle</string>
-    <string name="custom_rpc_board_delete">Panoyu Sil</string>
-    <string name="custom_rpc_board_activate">Etkinleştir</string>
-    <string name="custom_rpc_board_deactivate">Devre dışı bırak</string>
-    <string name="custom_rpc_board_label">Pano Etiketi</string>
+    <string name="profile_widget_board">Özel RPC Panosu</string>
+    <string name="profile_widget_board_open">Özel RPC Panosunu Aç</string>
+    <string name="profile_widget_board_open_desc">Özel varlık panolarını yönet ve etkinleştir</string>
+    <string name="profile_widget_board_add">Pano Ekle</string>
+    <string name="profile_widget_board_edit">Panoyu Düzenle</string>
+    <string name="profile_widget_board_delete">Panoyu Sil</string>
+    <string name="profile_widget_board_activate">Etkinleştir</string>
+    <string name="profile_widget_board_deactivate">Devre dışı bırak</string>
+    <string name="profile_widget_board_label">Pano Etiketi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Özel RPC</string>

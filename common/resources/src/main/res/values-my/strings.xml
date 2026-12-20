@@ -255,15 +255,15 @@
     <string name="copy_to_custom_rpc_no_presence">ကူးယူမယ့် ရှိနေမှုအခြေအနေ မရှိပါ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">စိတ်ကြိုက် RPC ဘုတ်</string>
-    <string name="custom_rpc_board_open">စိတ်ကြိုက် RPC ဘုတ်ကို ဖွင့်ရန်</string>
-    <string name="custom_rpc_board_open_desc">စိတ်ကြိုက် ရှိနေမှုအခြေအနေ ဘုတ်တွေကို စီမံခန့်ခွဲပြီး အသက်သွင်းရန်</string>
-    <string name="custom_rpc_board_add">ဘုတ်ထည့်ရန်</string>
-    <string name="custom_rpc_board_edit">ဘုတ်ပြင်ဆင်ရန်</string>
-    <string name="custom_rpc_board_delete">ဘုတ်ဖျက်ရန်</string>
-    <string name="custom_rpc_board_activate">အသက်သွင်းရန်</string>
-    <string name="custom_rpc_board_deactivate">အသက်ပြန်ဖြုတ်ရန်</string>
-    <string name="custom_rpc_board_label">ဘုတ်အညွှန်းစာသား</string>
+    <string name="profile_widget_board">စိတ်ကြိုက် RPC ဘုတ်</string>
+    <string name="profile_widget_board_open">စိတ်ကြိုက် RPC ဘုတ်ကို ဖွင့်ရန်</string>
+    <string name="profile_widget_board_open_desc">စိတ်ကြိုက် ရှိနေမှုအခြေအနေ ဘုတ်တွေကို စီမံခန့်ခွဲပြီး အသက်သွင်းရန်</string>
+    <string name="profile_widget_board_add">ဘုတ်ထည့်ရန်</string>
+    <string name="profile_widget_board_edit">ဘုတ်ပြင်ဆင်ရန်</string>
+    <string name="profile_widget_board_delete">ဘုတ်ဖျက်ရန်</string>
+    <string name="profile_widget_board_activate">အသက်သွင်းရန်</string>
+    <string name="profile_widget_board_deactivate">အသက်ပြန်ဖြုတ်ရန်</string>
+    <string name="profile_widget_board_label">ဘုတ်အညွှန်းစာသား</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">စိတ်ကြိုက် RPC</string>

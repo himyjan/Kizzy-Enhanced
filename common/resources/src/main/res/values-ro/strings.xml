@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nicio prezență de copiat</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Panou RPC personalizat</string>
-    <string name="custom_rpc_board_open">Deschide panoul RPC personalizat</string>
-    <string name="custom_rpc_board_open_desc">Gestionează și activează panourile de prezență personalizate</string>
-    <string name="custom_rpc_board_add">Adaugă panou</string>
-    <string name="custom_rpc_board_edit">Editează panoul</string>
-    <string name="custom_rpc_board_delete">Șterge panoul</string>
-    <string name="custom_rpc_board_activate">Activează</string>
-    <string name="custom_rpc_board_deactivate">Dezactivează</string>
-    <string name="custom_rpc_board_label">Eticheta panoului</string>
+    <string name="profile_widget_board">Panou RPC personalizat</string>
+    <string name="profile_widget_board_open">Deschide panoul RPC personalizat</string>
+    <string name="profile_widget_board_open_desc">Gestionează și activează panourile de prezență personalizate</string>
+    <string name="profile_widget_board_add">Adaugă panou</string>
+    <string name="profile_widget_board_edit">Editează panoul</string>
+    <string name="profile_widget_board_delete">Șterge panoul</string>
+    <string name="profile_widget_board_activate">Activează</string>
+    <string name="profile_widget_board_deactivate">Dezactivează</string>
+    <string name="profile_widget_board_label">Eticheta panoului</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizat</string>

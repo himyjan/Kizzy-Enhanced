@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">არ არის პრეზენსი კოპირებისთვის</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">მორგებული RPC დაფა</string>
-    <string name="custom_rpc_board_open">მორგებული RPC დაფის გახსნა</string>
-    <string name="custom_rpc_board_open_desc">მართე და გააქტიურე მორგებული პრეზენსის დაფები</string>
-    <string name="custom_rpc_board_add">დაფის დამატება</string>
-    <string name="custom_rpc_board_edit">დაფის რედაქტირება</string>
-    <string name="custom_rpc_board_delete">დაფის წაშლა</string>
-    <string name="custom_rpc_board_activate">გააქტიურე</string>
-    <string name="custom_rpc_board_deactivate">გათიშე</string>
-    <string name="custom_rpc_board_label">დაფის ეტიკეტი</string>
+    <string name="profile_widget_board">მორგებული RPC დაფა</string>
+    <string name="profile_widget_board_open">მორგებული RPC დაფის გახსნა</string>
+    <string name="profile_widget_board_open_desc">მართე და გააქტიურე მორგებული პრეზენსის დაფები</string>
+    <string name="profile_widget_board_add">დაფის დამატება</string>
+    <string name="profile_widget_board_edit">დაფის რედაქტირება</string>
+    <string name="profile_widget_board_delete">დაფის წაშლა</string>
+    <string name="profile_widget_board_activate">გააქტიურე</string>
+    <string name="profile_widget_board_deactivate">გათიშე</string>
+    <string name="profile_widget_board_label">დაფის ეტიკეტი</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">მორგებული RPC</string>

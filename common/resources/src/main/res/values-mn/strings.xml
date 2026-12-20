@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Хуулах байдал байхгүй байна</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Захиалгат RPC самбар</string>
-    <string name="custom_rpc_board_open">Захиалгат RPC самбарыг нээх</string>
-    <string name="custom_rpc_board_open_desc">Захиалгат байдлын самбаруудыг удирдах, идэвхжүүлэх</string>
-    <string name="custom_rpc_board_add">Самбар нэмэх</string>
-    <string name="custom_rpc_board_edit">Самбар засах</string>
-    <string name="custom_rpc_board_delete">Самбар устгах</string>
-    <string name="custom_rpc_board_activate">Идэвхжүүлэх</string>
-    <string name="custom_rpc_board_deactivate">Идэвхгүй болгох</string>
-    <string name="custom_rpc_board_label">Самбарын шошго</string>
+    <string name="profile_widget_board">Захиалгат RPC самбар</string>
+    <string name="profile_widget_board_open">Захиалгат RPC самбарыг нээх</string>
+    <string name="profile_widget_board_open_desc">Захиалгат байдлын самбаруудыг удирдах, идэвхжүүлэх</string>
+    <string name="profile_widget_board_add">Самбар нэмэх</string>
+    <string name="profile_widget_board_edit">Самбар засах</string>
+    <string name="profile_widget_board_delete">Самбар устгах</string>
+    <string name="profile_widget_board_activate">Идэвхжүүлэх</string>
+    <string name="profile_widget_board_deactivate">Идэвхгүй болгох</string>
+    <string name="profile_widget_board_label">Самбарын шошго</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Захиалгат RPC</string>

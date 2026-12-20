@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">ບໍ່ມີ presence ທີ່ຈະຄັດລອງ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ກະດານ RPC ແບບກຳນົດເອງ</string>
-    <string name="custom_rpc_board_open">ເປີດກະດານ RPC ແບບກຳນົດເອງ</string>
-    <string name="custom_rpc_board_open_desc">ຈັດການ ແລະເປີດໃຊ້ກະດານ presence ແບບກຳນົດເອງ</string>
-    <string name="custom_rpc_board_add">ເພີ່ມກະດານ</string>
-    <string name="custom_rpc_board_edit">ແກ້ໄຂກະດານ</string>
-    <string name="custom_rpc_board_delete">ລຶບກະດານ</string>
-    <string name="custom_rpc_board_activate">ເປີດໃຊ້</string>
-    <string name="custom_rpc_board_deactivate">ປິດໃຊ້ງານ</string>
-    <string name="custom_rpc_board_label">ປ້າຍກະດານ</string>
+    <string name="profile_widget_board">ກະດານ RPC ແບບກຳນົດເອງ</string>
+    <string name="profile_widget_board_open">ເປີດກະດານ RPC ແບບກຳນົດເອງ</string>
+    <string name="profile_widget_board_open_desc">ຈັດການ ແລະເປີດໃຊ້ກະດານ presence ແບບກຳນົດເອງ</string>
+    <string name="profile_widget_board_add">ເພີ່ມກະດານ</string>
+    <string name="profile_widget_board_edit">ແກ້ໄຂກະດານ</string>
+    <string name="profile_widget_board_delete">ລຶບກະດານ</string>
+    <string name="profile_widget_board_activate">ເປີດໃຊ້</string>
+    <string name="profile_widget_board_deactivate">ປິດໃຊ້ງານ</string>
+    <string name="profile_widget_board_label">ປ້າຍກະດານ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC ແບບກຳນົດເອງ</string>

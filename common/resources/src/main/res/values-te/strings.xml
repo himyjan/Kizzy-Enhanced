@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">కాపీ చేయడానికి ప్రెజెన్స్ లేదు</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">అనుకూల RPC బోర్డ్</string>
-    <string name="custom_rpc_board_open">అనుకూల RPC బోర్డ్ తెరవండి</string>
-    <string name="custom_rpc_board_open_desc">అనుకూల ప్రెజెన్స్ బోర్డ్‌లను నిర్వహించి ప్రారంభించండి</string>
-    <string name="custom_rpc_board_add">బోర్డ్ జోడించు</string>
-    <string name="custom_rpc_board_edit">బోర్డ్ సవరించు</string>
-    <string name="custom_rpc_board_delete">బోర్డ్ తొలగించు</string>
-    <string name="custom_rpc_board_activate">ప్రారంభించు</string>
-    <string name="custom_rpc_board_deactivate">నిలిపివేయి</string>
-    <string name="custom_rpc_board_label">బోర్డ్ లేబుల్</string>
+    <string name="profile_widget_board">అనుకూల RPC బోర్డ్</string>
+    <string name="profile_widget_board_open">అనుకూల RPC బోర్డ్ తెరవండి</string>
+    <string name="profile_widget_board_open_desc">అనుకూల ప్రెజెన్స్ బోర్డ్‌లను నిర్వహించి ప్రారంభించండి</string>
+    <string name="profile_widget_board_add">బోర్డ్ జోడించు</string>
+    <string name="profile_widget_board_edit">బోర్డ్ సవరించు</string>
+    <string name="profile_widget_board_delete">బోర్డ్ తొలగించు</string>
+    <string name="profile_widget_board_activate">ప్రారంభించు</string>
+    <string name="profile_widget_board_deactivate">నిలిపివేయి</string>
+    <string name="profile_widget_board_label">బోర్డ్ లేబుల్</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">కస్టమ్ RPC</string>

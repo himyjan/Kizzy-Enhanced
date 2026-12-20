@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">نۇسخا كۆچۈرىدىغان مەۋجۇتلۇق يوق</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ئالاھىدە RPC تاختىسى</string>
-    <string name="custom_rpc_board_open">ئالاھىدە RPC تاختىسىنى ئېچىش</string>
-    <string name="custom_rpc_board_open_desc">ئالاھىدە مەۋجۇتلۇق تاختىلىرىنى باشقۇرۇش ۋە قوزغىتىش</string>
-    <string name="custom_rpc_board_add">تاختا قوشۇش</string>
-    <string name="custom_rpc_board_edit">تاختانى تەھرىرلەش</string>
-    <string name="custom_rpc_board_delete">تاختانى ئۆچۈرۈش</string>
-    <string name="custom_rpc_board_activate">قوزغىتىش</string>
-    <string name="custom_rpc_board_deactivate">توختىتىش</string>
-    <string name="custom_rpc_board_label">تاختا بېلگىسى</string>
+    <string name="profile_widget_board">ئالاھىدە RPC تاختىسى</string>
+    <string name="profile_widget_board_open">ئالاھىدە RPC تاختىسىنى ئېچىش</string>
+    <string name="profile_widget_board_open_desc">ئالاھىدە مەۋجۇتلۇق تاختىلىرىنى باشقۇرۇش ۋە قوزغىتىش</string>
+    <string name="profile_widget_board_add">تاختا قوشۇش</string>
+    <string name="profile_widget_board_edit">تاختانى تەھرىرلەش</string>
+    <string name="profile_widget_board_delete">تاختانى ئۆچۈرۈش</string>
+    <string name="profile_widget_board_activate">قوزغىتىش</string>
+    <string name="profile_widget_board_deactivate">توختىتىش</string>
+    <string name="profile_widget_board_label">تاختا بېلگىسى</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ئۆز RPC</string>

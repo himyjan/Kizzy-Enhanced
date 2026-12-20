@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ҳузур барои нусха бардорӣ нест</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Лавхаи RPC-и шахсӣ</string>
-    <string name="custom_rpc_board_open">Лавхаи RPC-и шахсиро кушоед</string>
-    <string name="custom_rpc_board_open_desc">Лавхаҳои ҳурури шахсиро идора ва фаъол кунед</string>
-    <string name="custom_rpc_board_add">Лавха илова кунед</string>
-    <string name="custom_rpc_board_edit">Лавхаро ислоҳ кунед</string>
-    <string name="custom_rpc_board_delete">Лавхаро нест кунед</string>
-    <string name="custom_rpc_board_activate">Фаъол кунед</string>
-    <string name="custom_rpc_board_deactivate">Ғайрифаъол кунед</string>
-    <string name="custom_rpc_board_label">Барчаспи лавха</string>
+    <string name="profile_widget_board">Лавхаи RPC-и шахсӣ</string>
+    <string name="profile_widget_board_open">Лавхаи RPC-и шахсиро кушоед</string>
+    <string name="profile_widget_board_open_desc">Лавхаҳои ҳурури шахсиро идора ва фаъол кунед</string>
+    <string name="profile_widget_board_add">Лавха илова кунед</string>
+    <string name="profile_widget_board_edit">Лавхаро ислоҳ кунед</string>
+    <string name="profile_widget_board_delete">Лавхаро нест кунед</string>
+    <string name="profile_widget_board_activate">Фаъол кунед</string>
+    <string name="profile_widget_board_deactivate">Ғайрифаъол кунед</string>
+    <string name="profile_widget_board_label">Барчаспи лавха</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC-и фард</string>

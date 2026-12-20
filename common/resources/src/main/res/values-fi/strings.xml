@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ei kopioitavaa läsnäoloa</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Mukautettu RPC-taulu</string>
-    <string name="custom_rpc_board_open">Avaa mukautettu RPC-taulu</string>
-    <string name="custom_rpc_board_open_desc">Hallitse ja aktivoi mukautettuja läsnäolotauluja</string>
-    <string name="custom_rpc_board_add">Lisää taulu</string>
-    <string name="custom_rpc_board_edit">Muokkaa taulua</string>
-    <string name="custom_rpc_board_delete">Poista taulu</string>
-    <string name="custom_rpc_board_activate">Aktivoi</string>
-    <string name="custom_rpc_board_deactivate">Poista käytöstä</string>
-    <string name="custom_rpc_board_label">Taulun nimike</string>
+    <string name="profile_widget_board">Mukautettu RPC-taulu</string>
+    <string name="profile_widget_board_open">Avaa mukautettu RPC-taulu</string>
+    <string name="profile_widget_board_open_desc">Hallitse ja aktivoi mukautettuja läsnäolotauluja</string>
+    <string name="profile_widget_board_add">Lisää taulu</string>
+    <string name="profile_widget_board_edit">Muokkaa taulua</string>
+    <string name="profile_widget_board_delete">Poista taulu</string>
+    <string name="profile_widget_board_activate">Aktivoi</string>
+    <string name="profile_widget_board_deactivate">Poista käytöstä</string>
+    <string name="profile_widget_board_label">Taulun nimike</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Mukautettu RPC</string>

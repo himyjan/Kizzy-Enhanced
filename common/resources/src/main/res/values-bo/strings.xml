@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">བསྐུར་རྒྱུའི་གནས་སྟངས་མི་འདུག</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">རང་བཟོའི་ RPC་བརྡ་པང་།</string>
-    <string name="custom_rpc_board_open">རང་བཟོའི་ RPC་བརྡ་པང་ཁ་ཕྱེ་རོགས།</string>
-    <string name="custom_rpc_board_open_desc">རང་བཟོའི་གནས་སྟངས་བརྡ་པང་དག་བཅོས་སྐྱོང་དང་འགུག་པ།</string>
-    <string name="custom_rpc_board_add">བརྡ་པང་བསྣན་པ།</string>
-    <string name="custom_rpc_board_edit">བརྡ་པང་བཟོ་བཅོས་བྱེད་པ།</string>
-    <string name="custom_rpc_board_delete">བརྡ་པང་བསུབ་པ།</string>
-    <string name="custom_rpc_board_activate">འགུག་པ།</string>
-    <string name="custom_rpc_board_deactivate">འགོག་པ།</string>
-    <string name="custom_rpc_board_label">བརྡ་པང་གི་མཚོན་མིང་།</string>
+    <string name="profile_widget_board">རང་བཟོའི་ RPC་བརྡ་པང་།</string>
+    <string name="profile_widget_board_open">རང་བཟོའི་ RPC་བརྡ་པང་ཁ་ཕྱེ་རོགས།</string>
+    <string name="profile_widget_board_open_desc">རང་བཟོའི་གནས་སྟངས་བརྡ་པང་དག་བཅོས་སྐྱོང་དང་འགུག་པ།</string>
+    <string name="profile_widget_board_add">བརྡ་པང་བསྣན་པ།</string>
+    <string name="profile_widget_board_edit">བརྡ་པང་བཟོ་བཅོས་བྱེད་པ།</string>
+    <string name="profile_widget_board_delete">བརྡ་པང་བསུབ་པ།</string>
+    <string name="profile_widget_board_activate">འགུག་པ།</string>
+    <string name="profile_widget_board_deactivate">འགོག་པ།</string>
+    <string name="profile_widget_board_label">བརྡ་པང་གི་མཚོན་མིང་།</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">རང་བཟོའི་ RPC</string>

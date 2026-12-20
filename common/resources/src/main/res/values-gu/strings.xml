@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">કોપી કરવા માટે કોઈ હાજરી નથી</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">કસ્ટમ RPC બોર્ડ</string>
-    <string name="custom_rpc_board_open">કસ્ટમ RPC બોર્ડ ખોલો</string>
-    <string name="custom_rpc_board_open_desc">કસ્ટમ હાજરી બોર્ડનું સંચાલન અને સક્રિયકરણ કરો</string>
-    <string name="custom_rpc_board_add">બોર્ડ ઉમેરો</string>
-    <string name="custom_rpc_board_edit">બોર્ડ સંપાદિત કરો</string>
-    <string name="custom_rpc_board_delete">બોર્ડ કાઢી નાખો</string>
-    <string name="custom_rpc_board_activate">સક્રિય કરો</string>
-    <string name="custom_rpc_board_deactivate">નિષ્ક્રિય કરો</string>
-    <string name="custom_rpc_board_label">બોર્ડ લેબલ</string>
+    <string name="profile_widget_board">કસ્ટમ RPC બોર્ડ</string>
+    <string name="profile_widget_board_open">કસ્ટમ RPC બોર્ડ ખોલો</string>
+    <string name="profile_widget_board_open_desc">કસ્ટમ હાજરી બોર્ડનું સંચાલન અને સક્રિયકરણ કરો</string>
+    <string name="profile_widget_board_add">બોર્ડ ઉમેરો</string>
+    <string name="profile_widget_board_edit">બોર્ડ સંપાદિત કરો</string>
+    <string name="profile_widget_board_delete">બોર્ડ કાઢી નાખો</string>
+    <string name="profile_widget_board_activate">સક્રિય કરો</string>
+    <string name="profile_widget_board_deactivate">નિષ્ક્રિય કરો</string>
+    <string name="profile_widget_board_label">બોર્ડ લેબલ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">કસ્ટમ રિક્વિઅર્સ્ટ સેટિંગ</string>

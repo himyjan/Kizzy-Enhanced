@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">وضعیتی برای کپی وجود ندارد</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">تابلوی RPC سفارشی</string>
-    <string name="custom_rpc_board_open">باز کردن تابلوی RPC سفارشی</string>
-    <string name="custom_rpc_board_open_desc">مدیریت و فعالسازی تابلوهای وضعیت سفارشی</string>
-    <string name="custom_rpc_board_add">افزودن تابلو</string>
-    <string name="custom_rpc_board_edit">ویرایش تابلو</string>
-    <string name="custom_rpc_board_delete">حذف تابلو</string>
-    <string name="custom_rpc_board_activate">فعال کردن</string>
-    <string name="custom_rpc_board_deactivate">غیرفعال کردن</string>
-    <string name="custom_rpc_board_label">برچسب تابلو</string>
+    <string name="profile_widget_board">تابلوی RPC سفارشی</string>
+    <string name="profile_widget_board_open">باز کردن تابلوی RPC سفارشی</string>
+    <string name="profile_widget_board_open_desc">مدیریت و فعالسازی تابلوهای وضعیت سفارشی</string>
+    <string name="profile_widget_board_add">افزودن تابلو</string>
+    <string name="profile_widget_board_edit">ویرایش تابلو</string>
+    <string name="profile_widget_board_delete">حذف تابلو</string>
+    <string name="profile_widget_board_activate">فعال کردن</string>
+    <string name="profile_widget_board_deactivate">غیرفعال کردن</string>
+    <string name="profile_widget_board_label">برچسب تابلو</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC سفارشی</string>

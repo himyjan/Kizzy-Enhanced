@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nėra būsenos, kurią būtų galima nukopijuoti</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tinkintas RPC lentos</string>
-    <string name="custom_rpc_board_open">Atidaryti tinkintą RPC lentą</string>
-    <string name="custom_rpc_board_open_desc">Tvarkyti ir aktyvinti tinkintos būsenos lentas</string>
-    <string name="custom_rpc_board_add">Pridėti lentą</string>
-    <string name="custom_rpc_board_edit">Redaguoti lentą</string>
-    <string name="custom_rpc_board_delete">Ištrinti lentą</string>
-    <string name="custom_rpc_board_activate">Aktyvuoti</string>
-    <string name="custom_rpc_board_deactivate">Išjungti</string>
-    <string name="custom_rpc_board_label">Lentos etiketė</string>
+    <string name="profile_widget_board">Tinkintas RPC lentos</string>
+    <string name="profile_widget_board_open">Atidaryti tinkintą RPC lentą</string>
+    <string name="profile_widget_board_open_desc">Tvarkyti ir aktyvinti tinkintos būsenos lentas</string>
+    <string name="profile_widget_board_add">Pridėti lentą</string>
+    <string name="profile_widget_board_edit">Redaguoti lentą</string>
+    <string name="profile_widget_board_delete">Ištrinti lentą</string>
+    <string name="profile_widget_board_activate">Aktyvuoti</string>
+    <string name="profile_widget_board_deactivate">Išjungti</string>
+    <string name="profile_widget_board_label">Lentos etiketė</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Pasirinktinis RPC</string>

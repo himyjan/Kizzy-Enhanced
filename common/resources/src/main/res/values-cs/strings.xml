@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Žádný stav ke kopírování</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Panel vlastního RPC</string>
-    <string name="custom_rpc_board_open">Otevřít panel vlastního RPC</string>
-    <string name="custom_rpc_board_open_desc">Spravujte a aktivujte panely vlastního stavu</string>
-    <string name="custom_rpc_board_add">Přidat panel</string>
-    <string name="custom_rpc_board_edit">Upravit panel</string>
-    <string name="custom_rpc_board_delete">Odstranit panel</string>
-    <string name="custom_rpc_board_activate">Aktivovat</string>
-    <string name="custom_rpc_board_deactivate">Deaktivovat</string>
-    <string name="custom_rpc_board_label">Popisek panelu</string>
+    <string name="profile_widget_board">Panel vlastního RPC</string>
+    <string name="profile_widget_board_open">Otevřít panel vlastního RPC</string>
+    <string name="profile_widget_board_open_desc">Spravujte a aktivujte panely vlastního stavu</string>
+    <string name="profile_widget_board_add">Přidat panel</string>
+    <string name="profile_widget_board_edit">Upravit panel</string>
+    <string name="profile_widget_board_delete">Odstranit panel</string>
+    <string name="profile_widget_board_activate">Aktivovat</string>
+    <string name="profile_widget_board_deactivate">Deaktivovat</string>
+    <string name="profile_widget_board_label">Popisek panelu</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Vlastní RPC</string>

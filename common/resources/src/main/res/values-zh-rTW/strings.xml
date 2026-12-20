@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">沒有可複製的狀態</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">自訂 RPC 看板</string>
-    <string name="custom_rpc_board_open">開啟自訂 RPC 看板</string>
-    <string name="custom_rpc_board_open_desc">管理和啟用自訂狀態看板</string>
-    <string name="custom_rpc_board_add">新增看板</string>
-    <string name="custom_rpc_board_edit">編輯看板</string>
-    <string name="custom_rpc_board_delete">刪除看板</string>
-    <string name="custom_rpc_board_activate">啟用</string>
-    <string name="custom_rpc_board_deactivate">停用</string>
-    <string name="custom_rpc_board_label">看板標籤</string>
+    <string name="profile_widget_board">自訂 RPC 看板</string>
+    <string name="profile_widget_board_open">開啟自訂 RPC 看板</string>
+    <string name="profile_widget_board_open_desc">管理和啟用自訂狀態看板</string>
+    <string name="profile_widget_board_add">新增看板</string>
+    <string name="profile_widget_board_edit">編輯看板</string>
+    <string name="profile_widget_board_delete">刪除看板</string>
+    <string name="profile_widget_board_activate">啟用</string>
+    <string name="profile_widget_board_deactivate">停用</string>
+    <string name="profile_widget_board_label">看板標籤</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">自訂 RPC</string>

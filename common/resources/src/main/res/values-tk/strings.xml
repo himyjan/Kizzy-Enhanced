@@ -256,15 +256,15 @@
     <string name="copy_to_custom_rpc_no_presence">Göçürmek üçin holat ýok</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Şahsy RPC Tablosy</string>
-    <string name="custom_rpc_board_open">Şahsy RPC Tablosyny Aç</string>
-    <string name="custom_rpc_board_open_desc">Şahsy holat tablolaryny saýla we ýhala</string>
-    <string name="custom_rpc_board_add">Tablosy Goş</string>
-    <string name="custom_rpc_board_edit">Tablosy Üýtget</string>
-    <string name="custom_rpc_board_delete">Tablosy Acyzla</string>
-    <string name="custom_rpc_board_activate">Ýhala</string>
-    <string name="custom_rpc_board_deactivate">Gagat</string>
-    <string name="custom_rpc_board_label">Tabela Belligi</string>
+    <string name="profile_widget_board">Şahsy RPC Tablosy</string>
+    <string name="profile_widget_board_open">Şahsy RPC Tablosyny Aç</string>
+    <string name="profile_widget_board_open_desc">Şahsy holat tablolaryny saýla we ýhala</string>
+    <string name="profile_widget_board_add">Tablosy Goş</string>
+    <string name="profile_widget_board_edit">Tablosy Üýtget</string>
+    <string name="profile_widget_board_delete">Tablosy Acyzla</string>
+    <string name="profile_widget_board_activate">Ýhala</string>
+    <string name="profile_widget_board_deactivate">Gagat</string>
+    <string name="profile_widget_board_label">Tabela Belligi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Öz RPC</string>

@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Պատճենելու ներկայություն չկա</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Հատուկ RPC վահանակ</string>
-    <string name="custom_rpc_board_open">Բացել Հատուկ RPC վահանակը</string>
-    <string name="custom_rpc_board_open_desc">Կառավարել և ակտիվացնել հատուկ ներկայության վահանակները</string>
-    <string name="custom_rpc_board_add">Ավելացնել վահանակ</string>
-    <string name="custom_rpc_board_edit">Խմբագրել վահանակը</string>
-    <string name="custom_rpc_board_delete">Ջնջել վահանակը</string>
-    <string name="custom_rpc_board_activate">Ակտիվացնել</string>
-    <string name="custom_rpc_board_deactivate">Դեակտիվացնել</string>
-    <string name="custom_rpc_board_label">Վահանակի պիտակ</string>
+    <string name="profile_widget_board">Հատուկ RPC վահանակ</string>
+    <string name="profile_widget_board_open">Բացել Հատուկ RPC վահանակը</string>
+    <string name="profile_widget_board_open_desc">Կառավարել և ակտիվացնել հատուկ ներկայության վահանակները</string>
+    <string name="profile_widget_board_add">Ավելացնել վահանակ</string>
+    <string name="profile_widget_board_edit">Խմբագրել վահանակը</string>
+    <string name="profile_widget_board_delete">Ջնջել վահանակը</string>
+    <string name="profile_widget_board_activate">Ակտիվացնել</string>
+    <string name="profile_widget_board_deactivate">Դեակտիվացնել</string>
+    <string name="profile_widget_board_label">Վահանակի պիտակ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Հատուկ RPC</string>

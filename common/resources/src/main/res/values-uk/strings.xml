@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Немає присутності для копіювання</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Панель власного RPC</string>
-    <string name="custom_rpc_board_open">Відкрити панель власного RPC</string>
-    <string name="custom_rpc_board_open_desc">Керувати та активувати панелі власної присутності</string>
-    <string name="custom_rpc_board_add">Додати панель</string>
-    <string name="custom_rpc_board_edit">Редагувати панель</string>
-    <string name="custom_rpc_board_delete">Видалити панель</string>
-    <string name="custom_rpc_board_activate">Активувати</string>
-    <string name="custom_rpc_board_deactivate">Деактивувати</string>
-    <string name="custom_rpc_board_label">Мітка панелі</string>
+    <string name="profile_widget_board">Панель власного RPC</string>
+    <string name="profile_widget_board_open">Відкрити панель власного RPC</string>
+    <string name="profile_widget_board_open_desc">Керувати та активувати панелі власної присутності</string>
+    <string name="profile_widget_board_add">Додати панель</string>
+    <string name="profile_widget_board_edit">Редагувати панель</string>
+    <string name="profile_widget_board_delete">Видалити панель</string>
+    <string name="profile_widget_board_activate">Активувати</string>
+    <string name="profile_widget_board_deactivate">Деактивувати</string>
+    <string name="profile_widget_board_label">Мітка панелі</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Власний RPC</string>

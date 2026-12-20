@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Không có hiển thị để sao chép</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Bảng RPC tùy chỉnh</string>
-    <string name="custom_rpc_board_open">Mở bảng RPC tùy chỉnh</string>
-    <string name="custom_rpc_board_open_desc">Quản lý và kích hoạt các bảng hiển thị tùy chỉnh</string>
-    <string name="custom_rpc_board_add">Thêm bảng</string>
-    <string name="custom_rpc_board_edit">Sửa bảng</string>
-    <string name="custom_rpc_board_delete">Xóa bảng</string>
-    <string name="custom_rpc_board_activate">Kích hoạt</string>
-    <string name="custom_rpc_board_deactivate">Vô hiệu hóa</string>
-    <string name="custom_rpc_board_label">Nhãn bảng</string>
+    <string name="profile_widget_board">Bảng RPC tùy chỉnh</string>
+    <string name="profile_widget_board_open">Mở bảng RPC tùy chỉnh</string>
+    <string name="profile_widget_board_open_desc">Quản lý và kích hoạt các bảng hiển thị tùy chỉnh</string>
+    <string name="profile_widget_board_add">Thêm bảng</string>
+    <string name="profile_widget_board_edit">Sửa bảng</string>
+    <string name="profile_widget_board_delete">Xóa bảng</string>
+    <string name="profile_widget_board_activate">Kích hoạt</string>
+    <string name="profile_widget_board_deactivate">Vô hiệu hóa</string>
+    <string name="profile_widget_board_label">Nhãn bảng</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC tùy chỉnh</string>

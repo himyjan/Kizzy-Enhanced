@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">"Nuk ka prani për t'u kopjuar"</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tabela e RPC Personalizuar</string>
-    <string name="custom_rpc_board_open">Hap Tabelën e RPC Personalizuar</string>
-    <string name="custom_rpc_board_open_desc">Menaxho dhe aktivizo tabelat e pranive personalizuar</string>
-    <string name="custom_rpc_board_add">Shto Tabelë</string>
-    <string name="custom_rpc_board_edit">Redakto Tabelën</string>
-    <string name="custom_rpc_board_delete">Fshi Tabelën</string>
-    <string name="custom_rpc_board_activate">Aktivizo</string>
-    <string name="custom_rpc_board_deactivate">Çaktivizo</string>
-    <string name="custom_rpc_board_label">Etiketa e Tabelës</string>
+    <string name="profile_widget_board">Tabela e RPC Personalizuar</string>
+    <string name="profile_widget_board_open">Hap Tabelën e RPC Personalizuar</string>
+    <string name="profile_widget_board_open_desc">Menaxho dhe aktivizo tabelat e pranive personalizuar</string>
+    <string name="profile_widget_board_add">Shto Tabelë</string>
+    <string name="profile_widget_board_edit">Redakto Tabelën</string>
+    <string name="profile_widget_board_delete">Fshi Tabelën</string>
+    <string name="profile_widget_board_activate">Aktivizo</string>
+    <string name="profile_widget_board_deactivate">Çaktivizo</string>
+    <string name="profile_widget_board_label">Etiketa e Tabelës</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizuar</string>

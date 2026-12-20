@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Aucune présence à copier</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tableau de RPC personnalisé</string>
-    <string name="custom_rpc_board_open">Ouvrir le tableau de RPC personnalisé</string>
-    <string name="custom_rpc_board_open_desc">Gérer et activer les tableaux de présence personnalisés</string>
-    <string name="custom_rpc_board_add">Ajouter un tableau</string>
-    <string name="custom_rpc_board_edit">Modifier le tableau</string>
-    <string name="custom_rpc_board_delete">Supprimer le tableau</string>
-    <string name="custom_rpc_board_activate">Activer</string>
-    <string name="custom_rpc_board_deactivate">Désactiver</string>
-    <string name="custom_rpc_board_label">Libellé du tableau</string>
+    <string name="profile_widget_board">Tableau de RPC personnalisé</string>
+    <string name="profile_widget_board_open">Ouvrir le tableau de RPC personnalisé</string>
+    <string name="profile_widget_board_open_desc">Gérer et activer les tableaux de présence personnalisés</string>
+    <string name="profile_widget_board_add">Ajouter un tableau</string>
+    <string name="profile_widget_board_edit">Modifier le tableau</string>
+    <string name="profile_widget_board_delete">Supprimer le tableau</string>
+    <string name="profile_widget_board_activate">Activer</string>
+    <string name="profile_widget_board_deactivate">Désactiver</string>
+    <string name="profile_widget_board_label">Libellé du tableau</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personnalisé</string>

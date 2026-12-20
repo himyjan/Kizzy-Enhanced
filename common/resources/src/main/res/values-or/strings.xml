@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">କପି କରିବାକୁ କୌଣସି ଉପସ୍ଥିତି ନାହିଁ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">କଷ୍ଟମ୍ RPC ବୋର୍ଡ୍</string>
-    <string name="custom_rpc_board_open">କଷ୍ଟମ୍ RPC ବୋର୍ଡ୍ ଖୋଲନ୍ତୁ</string>
-    <string name="custom_rpc_board_open_desc">କଷ୍ଟମ୍ ଉପସ୍ଥିତି ବୋର୍ଡ୍ ଗୁଡ଼ିକ ପରିଚାଳନା ଓ ସକ୍ରିୟ କରନ୍ତୁ</string>
-    <string name="custom_rpc_board_add">ବୋର୍ଡ୍ ଯୋଡ଼ନ୍ତୁ</string>
-    <string name="custom_rpc_board_edit">ବୋର୍ଡ୍ ସଂପାଦନା କରନ୍ତୁ</string>
-    <string name="custom_rpc_board_delete">ବୋର୍ଡ୍ ମିଟାନ୍ତୁ</string>
-    <string name="custom_rpc_board_activate">ସକ୍ରିୟ କରନ୍ତୁ</string>
-    <string name="custom_rpc_board_deactivate">ନିଷ୍କ୍ରିୟ କରନ୍ତୁ</string>
-    <string name="custom_rpc_board_label">ବୋର୍ଡ୍ ଲେବଲ୍</string>
+    <string name="profile_widget_board">କଷ୍ଟମ୍ RPC ବୋର୍ଡ୍</string>
+    <string name="profile_widget_board_open">କଷ୍ଟମ୍ RPC ବୋର୍ଡ୍ ଖୋଲନ୍ତୁ</string>
+    <string name="profile_widget_board_open_desc">କଷ୍ଟମ୍ ଉପସ୍ଥିତି ବୋର୍ଡ୍ ଗୁଡ଼ିକ ପରିଚାଳନା ଓ ସକ୍ରିୟ କରନ୍ତୁ</string>
+    <string name="profile_widget_board_add">ବୋର୍ଡ୍ ଯୋଡ଼ନ୍ତୁ</string>
+    <string name="profile_widget_board_edit">ବୋର୍ଡ୍ ସଂପାଦନା କରନ୍ତୁ</string>
+    <string name="profile_widget_board_delete">ବୋର୍ଡ୍ ମିଟାନ୍ତୁ</string>
+    <string name="profile_widget_board_activate">ସକ୍ରିୟ କରନ୍ତୁ</string>
+    <string name="profile_widget_board_deactivate">ନିଷ୍କ୍ରିୟ କରନ୍ତୁ</string>
+    <string name="profile_widget_board_label">ବୋର୍ଡ୍ ଲେବଲ୍</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">କଷ୍ଟମ୍ RPC</string>

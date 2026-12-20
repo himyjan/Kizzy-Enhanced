@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">복사할 프레즌스가 없습니다</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">사용자 지정 RPC 보드</string>
-    <string name="custom_rpc_board_open">사용자 지정 RPC 보드 열기</string>
-    <string name="custom_rpc_board_open_desc">사용자 지정 프레즌스 보드를 관리하고 활성화합니다</string>
-    <string name="custom_rpc_board_add">보드 추가</string>
-    <string name="custom_rpc_board_edit">보드 편집</string>
-    <string name="custom_rpc_board_delete">보드 삭제</string>
-    <string name="custom_rpc_board_activate">활성화</string>
-    <string name="custom_rpc_board_deactivate">비활성화</string>
-    <string name="custom_rpc_board_label">보드 레이블</string>
+    <string name="profile_widget_board">사용자 지정 RPC 보드</string>
+    <string name="profile_widget_board_open">사용자 지정 RPC 보드 열기</string>
+    <string name="profile_widget_board_open_desc">사용자 지정 프레즌스 보드를 관리하고 활성화합니다</string>
+    <string name="profile_widget_board_add">보드 추가</string>
+    <string name="profile_widget_board_edit">보드 편집</string>
+    <string name="profile_widget_board_delete">보드 삭제</string>
+    <string name="profile_widget_board_activate">활성화</string>
+    <string name="profile_widget_board_deactivate">비활성화</string>
+    <string name="profile_widget_board_label">보드 레이블</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">커스텀 RPC</string>

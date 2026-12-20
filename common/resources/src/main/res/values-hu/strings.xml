@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nincs másolandó jelenlét</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Egyéni RPC tábla</string>
-    <string name="custom_rpc_board_open">Egyéni RPC tábla megnyitása</string>
-    <string name="custom_rpc_board_open_desc">Egyéni jelenlét táblák kezelése és aktiválása</string>
-    <string name="custom_rpc_board_add">Tábla hozzáadása</string>
-    <string name="custom_rpc_board_edit">Tábla szerkesztése</string>
-    <string name="custom_rpc_board_delete">Tábla törlése</string>
-    <string name="custom_rpc_board_activate">Aktiválás</string>
-    <string name="custom_rpc_board_deactivate">Deaktiválás</string>
-    <string name="custom_rpc_board_label">Tábla felirata</string>
+    <string name="profile_widget_board">Egyéni RPC tábla</string>
+    <string name="profile_widget_board_open">Egyéni RPC tábla megnyitása</string>
+    <string name="profile_widget_board_open_desc">Egyéni jelenlét táblák kezelése és aktiválása</string>
+    <string name="profile_widget_board_add">Tábla hozzáadása</string>
+    <string name="profile_widget_board_edit">Tábla szerkesztése</string>
+    <string name="profile_widget_board_delete">Tábla törlése</string>
+    <string name="profile_widget_board_activate">Aktiválás</string>
+    <string name="profile_widget_board_deactivate">Deaktiválás</string>
+    <string name="profile_widget_board_label">Tábla felirata</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Egyedi RPC</string>

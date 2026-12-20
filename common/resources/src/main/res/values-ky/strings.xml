@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Көчүрүүгө presence жок</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Ыңгайлаштырылган RPC тактасы</string>
-    <string name="custom_rpc_board_open">Ыңгайлаштырылган RPC тактасын ачуу</string>
-    <string name="custom_rpc_board_open_desc">Ыңгайлаштырылган presence такталарын башкаруу жана иштетүү</string>
-    <string name="custom_rpc_board_add">Такта кошуу</string>
-    <string name="custom_rpc_board_edit">Такта түзөтүү</string>
-    <string name="custom_rpc_board_delete">Такта өчүрүү</string>
-    <string name="custom_rpc_board_activate">Иштетүү</string>
-    <string name="custom_rpc_board_deactivate">Өчүрүү</string>
-    <string name="custom_rpc_board_label">Такта энбелгиси</string>
+    <string name="profile_widget_board">Ыңгайлаштырылган RPC тактасы</string>
+    <string name="profile_widget_board_open">Ыңгайлаштырылган RPC тактасын ачуу</string>
+    <string name="profile_widget_board_open_desc">Ыңгайлаштырылган presence такталарын башкаруу жана иштетүү</string>
+    <string name="profile_widget_board_add">Такта кошуу</string>
+    <string name="profile_widget_board_edit">Такта түзөтүү</string>
+    <string name="profile_widget_board_delete">Такта өчүрүү</string>
+    <string name="profile_widget_board_activate">Иштетүү</string>
+    <string name="profile_widget_board_deactivate">Өчүрүү</string>
+    <string name="profile_widget_board_label">Такта энбелгиси</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Ыңгайлаштырылган RPC</string>

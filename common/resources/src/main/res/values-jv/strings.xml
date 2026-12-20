@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ora ana presence kanggo disalin</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Papan RPC Kustom</string>
-    <string name="custom_rpc_board_open">Bukak Papan RPC Kustom</string>
-    <string name="custom_rpc_board_open_desc">Atur lan aktifake papan presence kustom</string>
-    <string name="custom_rpc_board_add">Tambah Papan</string>
-    <string name="custom_rpc_board_edit">Sunting Papan</string>
-    <string name="custom_rpc_board_delete">Busak Papan</string>
-    <string name="custom_rpc_board_activate">Aktifake</string>
-    <string name="custom_rpc_board_deactivate">Nonaktifake</string>
-    <string name="custom_rpc_board_label">Label Papan</string>
+    <string name="profile_widget_board">Papan RPC Kustom</string>
+    <string name="profile_widget_board_open">Bukak Papan RPC Kustom</string>
+    <string name="profile_widget_board_open_desc">Atur lan aktifake papan presence kustom</string>
+    <string name="profile_widget_board_add">Tambah Papan</string>
+    <string name="profile_widget_board_edit">Sunting Papan</string>
+    <string name="profile_widget_board_delete">Busak Papan</string>
+    <string name="profile_widget_board_activate">Aktifake</string>
+    <string name="profile_widget_board_deactivate">Nonaktifake</string>
+    <string name="profile_widget_board_label">Label Papan</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Kustom</string>

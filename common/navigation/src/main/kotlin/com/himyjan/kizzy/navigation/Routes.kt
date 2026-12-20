@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
  *   AppsDetection                  -> :feature_apps_rpc
  *   Profile, RpcPreview            -> :feature_profile
  *   StyleAndAppearance, Languages, About, RpcSettings, LogsScreen,
- *   DarkTheme, CustomRpcBoard, Leaderboard, Credits -> :feature_settings
+ *   DarkTheme, ProfileWidgetBoard, Leaderboard, Credits -> :feature_settings
  */
 @Serializable
 sealed interface AppRoute : NavKey {
@@ -114,7 +114,7 @@ sealed interface AppRoute : NavKey {
     object DarkTheme : AppRoute
 
     @Serializable
-    object CustomRpcBoard : AppRoute
+    object ProfileWidgetBoard : AppRoute
 
     @Serializable
     object Leaderboard : AppRoute

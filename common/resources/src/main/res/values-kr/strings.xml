@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">ನಕಲು ಮಾಡಲು ಯಾವುದೇ ಉಪಸ್ಥಿತಿಯಿಲ್ಲ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ಕಸ್ಟಮ್ RPC ಬೋರ್ಡ್</string>
-    <string name="custom_rpc_board_open">ಕಸ್ಟಮ್ RPC ಬೋರ್ಡ್ ತೆರೆಯಿರಿ</string>
-    <string name="custom_rpc_board_open_desc">ಕಸ್ಟಮ್ ಉಪಸ್ಥಿತಿ ಬೋರ್ಡ್‍ಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸು</string>
-    <string name="custom_rpc_board_add">ಬೋರ್ಡ್ ಸೇರಿಸು</string>
-    <string name="custom_rpc_board_edit">ಬೋರ್ಡ್ ಸಂಪಾದಿಸು</string>
-    <string name="custom_rpc_board_delete">ಬೋರ್ಡ್ ಅಳಿಸು</string>
-    <string name="custom_rpc_board_activate">ಸಕ್ರಿಯಗೊಳಿಸು</string>
-    <string name="custom_rpc_board_deactivate">ನಿಷ್ಕ್ರಿಯಗೊಳಿಸು</string>
-    <string name="custom_rpc_board_label">ಬೋರ್ಡ್ ಲೇಬಲ್</string>
+    <string name="profile_widget_board">ಕಸ್ಟಮ್ RPC ಬೋರ್ಡ್</string>
+    <string name="profile_widget_board_open">ಕಸ್ಟಮ್ RPC ಬೋರ್ಡ್ ತೆರೆಯಿರಿ</string>
+    <string name="profile_widget_board_open_desc">ಕಸ್ಟಮ್ ಉಪಸ್ಥಿತಿ ಬೋರ್ಡ್‍ಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸು</string>
+    <string name="profile_widget_board_add">ಬೋರ್ಡ್ ಸೇರಿಸು</string>
+    <string name="profile_widget_board_edit">ಬೋರ್ಡ್ ಸಂಪಾದಿಸು</string>
+    <string name="profile_widget_board_delete">ಬೋರ್ಡ್ ಅಳಿಸು</string>
+    <string name="profile_widget_board_activate">ಸಕ್ರಿಯಗೊಳಿಸು</string>
+    <string name="profile_widget_board_deactivate">ನಿಷ್ಕ್ರಿಯಗೊಳಿಸು</string>
+    <string name="profile_widget_board_label">ಬೋರ್ಡ್ ಲೇಬಲ್</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">사용자 정의 RPC</string>

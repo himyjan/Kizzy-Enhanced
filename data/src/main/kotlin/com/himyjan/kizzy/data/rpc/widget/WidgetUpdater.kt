@@ -1,5 +1,6 @@
 package com.himyjan.kizzy.data.rpc.widget
 
+import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.WidgetConfig
 import com.himyjan.kizzy.preference.WidgetPatchRequest
 import io.ktor.client.HttpClient
@@ -11,6 +12,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -97,8 +100,12 @@ class WidgetUpdater(
     // disabled and stops burning Discord's IP-wide invalid-request budget.
     private val consecutiveForbiddenByWidget = mutableMapOf<WidgetKey, Int>()
 
+    /** In-flight update jobs, kept so deleting a widget can cancel its queued work. */
+    private val activeJobs = mutableMapOf<WidgetKey, Job>()
+
     /** Uniquely identifies a linked widget identity across bots sharing the same App ID. */
     private data class WidgetKey(
+        val widgetId: String,
         val appId: String,
         val providerIssuedUserId: String,
     )
@@ -127,14 +134,27 @@ class WidgetUpdater(
         forceRefresh: Boolean = false,
         onAutoPaused: ((WidgetConfig) -> Unit)? = null,
     ): WidgetUpdateResult {
+        // Global master switch short-circuits before any network work. This is the same
+        // Prefs flag the board UI toggles, so "Master Off" is authoritative everywhere.
+        if (!Prefs[Prefs.ENABLE_PROFILE_WIDGETS, false]) return WidgetUpdateResult.Skipped
         if (!config.enabled) return WidgetUpdateResult.Skipped
+
+        // Enforce Discord's 10 KB UTF-8 payload cap even for requests built without
+        // WidgetPatchRequest.fromDynamic (which already validates at construction time).
+        val payloadBytes = Json.encodeToString(request).toByteArray(Charsets.UTF_8).size
+        if (payloadBytes > WidgetPatchRequest.MAX_PAYLOAD_SIZE_BYTES) {
+            return WidgetUpdateResult.BadRequest
+        }
 
         return withContext(Dispatchers.IO) {
             updateMutex.withLock {
                 val now = System.currentTimeMillis()
                 val appId = config.appId
-                val key = WidgetKey(config.appId, config.providerIssuedUserId)
+                val key = WidgetKey(config.widgetId, config.appId, config.providerIssuedUserId)
+                val job = currentCoroutineContext()[Job]
+                if (job != null) activeJobs[key] = job
 
+                try {
                 val lastUpdate = lastUpdateMillisByApp[appId] ?: 0L
                 val retryAfter = retryAfterMillisByApp[appId] ?: 0L
 
@@ -165,8 +185,24 @@ class WidgetUpdater(
                     }
                     result
                 }
+                } finally {
+                    activeJobs.remove(key)
+                }
             }
         }
+    }
+
+    /**
+     * Cancels in-flight work and clears debounce / 429 / 403 state for one widget.
+     * Called from the delete flow so stale cooldown badges never linger and no PATCH is
+     * sent after a widget is removed. Sibling widgets keep their independent buckets.
+     */
+    fun cancelWidgetWork(config: WidgetConfig) {
+        val key = WidgetKey(config.widgetId, config.appId, config.providerIssuedUserId)
+        activeJobs.remove(key)?.cancel()
+        consecutiveForbiddenByWidget.remove(key)
+        // Per-appId debounce / 429 buckets are intentionally left untouched: sibling
+        // widgets sharing the same application id must keep their independent backoff.
     }
 
     /**
@@ -218,6 +254,13 @@ class WidgetUpdater(
             }
         }
     }
+
+    /**
+     * Remaining 429 backoff for [appId], in milliseconds (0 when the bucket is clear).
+     * Used by the board UI to render a live cooldown badge without triggering a PATCH.
+     */
+    fun retryAfterMsFor(appId: String): Long =
+        ((retryAfterMillisByApp[appId] ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
 
     /**
      * Convenience: update widget from a flat dynamic field map.

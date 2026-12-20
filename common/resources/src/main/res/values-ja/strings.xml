@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">コピーするプレゼンスがありません</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">カスタムRPCボード</string>
-    <string name="custom_rpc_board_open">カスタムRPCボードを開く</string>
-    <string name="custom_rpc_board_open_desc">カスタムプレゼンスボードを管理・有効化</string>
-    <string name="custom_rpc_board_add">ボードを追加</string>
-    <string name="custom_rpc_board_edit">ボードを編集</string>
-    <string name="custom_rpc_board_delete">ボードを削除</string>
-    <string name="custom_rpc_board_activate">有効化</string>
-    <string name="custom_rpc_board_deactivate">無効化</string>
-    <string name="custom_rpc_board_label">ボードのラベル</string>
+    <string name="profile_widget_board">カスタムRPCボード</string>
+    <string name="profile_widget_board_open">カスタムRPCボードを開く</string>
+    <string name="profile_widget_board_open_desc">カスタムプレゼンスボードを管理・有効化</string>
+    <string name="profile_widget_board_add">ボードを追加</string>
+    <string name="profile_widget_board_edit">ボードを編集</string>
+    <string name="profile_widget_board_delete">ボードを削除</string>
+    <string name="profile_widget_board_activate">有効化</string>
+    <string name="profile_widget_board_deactivate">無効化</string>
+    <string name="profile_widget_board_label">ボードのラベル</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">カスタム RPC</string>

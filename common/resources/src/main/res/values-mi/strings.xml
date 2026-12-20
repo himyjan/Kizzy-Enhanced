@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">Kāore he Aroaro hei Tārua</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Papa RPC Ritenga</string>
-    <string name="custom_rpc_board_open">Whakatuwheratia te Papa RPC Ritenga</string>
-    <string name="custom_rpc_board_open_desc">Whakahaerehia, whakakāhia hoki ngā papa aroaro ritenga</string>
-    <string name="custom_rpc_board_add">Tāpiri Papa</string>
-    <string name="custom_rpc_board_edit">Whakatika Papa</string>
-    <string name="custom_rpc_board_delete">Mukua Papa</string>
-    <string name="custom_rpc_board_activate">Whakakā</string>
-    <string name="custom_rpc_board_deactivate">Whakaweto</string>
-    <string name="custom_rpc_board_label">Tapanga Papa</string>
+    <string name="profile_widget_board">Papa RPC Ritenga</string>
+    <string name="profile_widget_board_open">Whakatuwheratia te Papa RPC Ritenga</string>
+    <string name="profile_widget_board_open_desc">Whakahaerehia, whakakāhia hoki ngā papa aroaro ritenga</string>
+    <string name="profile_widget_board_add">Tāpiri Papa</string>
+    <string name="profile_widget_board_edit">Whakatika Papa</string>
+    <string name="profile_widget_board_delete">Mukua Papa</string>
+    <string name="profile_widget_board_activate">Whakakā</string>
+    <string name="profile_widget_board_deactivate">Whakaweto</string>
+    <string name="profile_widget_board_label">Tapanga Papa</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC whakaritea</string>

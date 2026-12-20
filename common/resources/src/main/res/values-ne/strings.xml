@@ -255,15 +255,15 @@
     <string name="copy_to_custom_rpc_no_presence">प्रतिलिपि गर्न कुनै उपस्थिति छैन</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">आफू अनुकूल RPC बोर्ड</string>
-    <string name="custom_rpc_board_open">आफू अनुकूल RPC बोर्ड खोल्नुहोस्</string>
-    <string name="custom_rpc_board_open_desc">आफू अनुकूल उपस्थिति बोर्डहरू व्यवस्थित र सक्रिय गर्नुहोस्</string>
-    <string name="custom_rpc_board_add">बोर्ड थप्नुहोस्</string>
-    <string name="custom_rpc_board_edit">बोर्ड सम्पादन गर्नुहोस्</string>
-    <string name="custom_rpc_board_delete">बोर्ड मेटाउनुहोस्</string>
-    <string name="custom_rpc_board_activate">सक्रिय गर्नुहोस्</string>
-    <string name="custom_rpc_board_deactivate">निष्क्रिय गर्नुहोस्</string>
-    <string name="custom_rpc_board_label">बोर्ड लेबल</string>
+    <string name="profile_widget_board">आफू अनुकूल RPC बोर्ड</string>
+    <string name="profile_widget_board_open">आफू अनुकूल RPC बोर्ड खोल्नुहोस्</string>
+    <string name="profile_widget_board_open_desc">आफू अनुकूल उपस्थिति बोर्डहरू व्यवस्थित र सक्रिय गर्नुहोस्</string>
+    <string name="profile_widget_board_add">बोर्ड थप्नुहोस्</string>
+    <string name="profile_widget_board_edit">बोर्ड सम्पादन गर्नुहोस्</string>
+    <string name="profile_widget_board_delete">बोर्ड मेटाउनुहोस्</string>
+    <string name="profile_widget_board_activate">सक्रिय गर्नुहोस्</string>
+    <string name="profile_widget_board_deactivate">निष्क्रिय गर्नुहोस्</string>
+    <string name="profile_widget_board_label">बोर्ड लेबल</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">कस्टम RPC</string>

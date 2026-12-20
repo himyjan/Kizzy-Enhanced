@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">د کاپي کولو لپاره هیڅ حالت نشته</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">د دودیز RPC بورډ</string>
-    <string name="custom_rpc_board_open">د دودیز RPC بورډ خلاص کړئ</string>
-    <string name="custom_rpc_board_open_desc">د دودیز حالت بورډونه اداره او فعال کړئ</string>
-    <string name="custom_rpc_board_add">بورډ اضافه کړئ</string>
-    <string name="custom_rpc_board_edit">بورډ سم کړئ</string>
-    <string name="custom_rpc_board_delete">بورډ حذف کړئ</string>
-    <string name="custom_rpc_board_activate">فعال کړئ</string>
-    <string name="custom_rpc_board_deactivate">غیر فعال کړئ</string>
-    <string name="custom_rpc_board_label">د بورډ لیبل</string>
+    <string name="profile_widget_board">د دودیز RPC بورډ</string>
+    <string name="profile_widget_board_open">د دودیز RPC بورډ خلاص کړئ</string>
+    <string name="profile_widget_board_open_desc">د دودیز حالت بورډونه اداره او فعال کړئ</string>
+    <string name="profile_widget_board_add">بورډ اضافه کړئ</string>
+    <string name="profile_widget_board_edit">بورډ سم کړئ</string>
+    <string name="profile_widget_board_delete">بورډ حذف کړئ</string>
+    <string name="profile_widget_board_activate">فعال کړئ</string>
+    <string name="profile_widget_board_deactivate">غیر فعال کړئ</string>
+    <string name="profile_widget_board_label">د بورډ لیبل</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">دودیز RPC</string>

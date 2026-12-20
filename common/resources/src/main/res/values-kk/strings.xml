@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Көшіретін қатысу жоқ</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Реттелген RPC тақтасы</string>
-    <string name="custom_rpc_board_open">Реттелген RPC тақтасын ашу</string>
-    <string name="custom_rpc_board_open_desc">Реттелген қатысу тақталарын басқару және іске қосу</string>
-    <string name="custom_rpc_board_add">Тақта қосу</string>
-    <string name="custom_rpc_board_edit">Тақтаны өңдеу</string>
-    <string name="custom_rpc_board_delete">Тақтаны жою</string>
-    <string name="custom_rpc_board_activate">Іске қосу</string>
-    <string name="custom_rpc_board_deactivate">Өшіру</string>
-    <string name="custom_rpc_board_label">Тақта белгісі</string>
+    <string name="profile_widget_board">Реттелген RPC тақтасы</string>
+    <string name="profile_widget_board_open">Реттелген RPC тақтасын ашу</string>
+    <string name="profile_widget_board_open_desc">Реттелген қатысу тақталарын басқару және іске қосу</string>
+    <string name="profile_widget_board_add">Тақта қосу</string>
+    <string name="profile_widget_board_edit">Тақтаны өңдеу</string>
+    <string name="profile_widget_board_delete">Тақтаны жою</string>
+    <string name="profile_widget_board_activate">Іске қосу</string>
+    <string name="profile_widget_board_deactivate">Өшіру</string>
+    <string name="profile_widget_board_label">Тақта белгісі</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Реттелген RPC</string>

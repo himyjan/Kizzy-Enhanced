@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">कॉपी करण्यासाठी कोणतीही उपस्थिती नाही</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">सानुकूल RPC बोर्ड</string>
-    <string name="custom_rpc_board_open">सानुकूल RPC बोर्ड उघडा</string>
-    <string name="custom_rpc_board_open_desc">सानुकूल उपस्थिती बोर्ड व्यवस्थापित व सक्रिय करा</string>
-    <string name="custom_rpc_board_add">बोर्ड जोडा</string>
-    <string name="custom_rpc_board_edit">बोर्ड संपादित करा</string>
-    <string name="custom_rpc_board_delete">बोर्ड हटवा</string>
-    <string name="custom_rpc_board_activate">सक्रिय करा</string>
-    <string name="custom_rpc_board_deactivate">निष्क्रिय करा</string>
-    <string name="custom_rpc_board_label">बोर्ड लेबल</string>
+    <string name="profile_widget_board">सानुकूल RPC बोर्ड</string>
+    <string name="profile_widget_board_open">सानुकूल RPC बोर्ड उघडा</string>
+    <string name="profile_widget_board_open_desc">सानुकूल उपस्थिती बोर्ड व्यवस्थापित व सक्रिय करा</string>
+    <string name="profile_widget_board_add">बोर्ड जोडा</string>
+    <string name="profile_widget_board_edit">बोर्ड संपादित करा</string>
+    <string name="profile_widget_board_delete">बोर्ड हटवा</string>
+    <string name="profile_widget_board_activate">सक्रिय करा</string>
+    <string name="profile_widget_board_deactivate">निष्क्रिय करा</string>
+    <string name="profile_widget_board_label">बोर्ड लेबल</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">कस्टम RPC</string>

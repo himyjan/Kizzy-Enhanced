@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">کاپی کرنے کے لیے کوئی موجودگی نہیں</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">حسب منصور RPC بورڈ</string>
-    <string name="custom_rpc_board_open">حسب منصور RPC بورڈ کھولیں</string>
-    <string name="custom_rpc_board_open_desc">حسب منصور موجودگی بورڈز کا انتظام اور فعال کریں</string>
-    <string name="custom_rpc_board_add">بورڈ شامل کریں</string>
-    <string name="custom_rpc_board_edit">بورڈ میں ترمیم کریں</string>
-    <string name="custom_rpc_board_delete">بورڈ حذف کریں</string>
-    <string name="custom_rpc_board_activate">فعال کریں</string>
-    <string name="custom_rpc_board_deactivate">غیر فعال کریں</string>
-    <string name="custom_rpc_board_label">بورڈ لیبل</string>
+    <string name="profile_widget_board">حسب منصور RPC بورڈ</string>
+    <string name="profile_widget_board_open">حسب منصور RPC بورڈ کھولیں</string>
+    <string name="profile_widget_board_open_desc">حسب منصور موجودگی بورڈز کا انتظام اور فعال کریں</string>
+    <string name="profile_widget_board_add">بورڈ شامل کریں</string>
+    <string name="profile_widget_board_edit">بورڈ میں ترمیم کریں</string>
+    <string name="profile_widget_board_delete">بورڈ حذف کریں</string>
+    <string name="profile_widget_board_activate">فعال کریں</string>
+    <string name="profile_widget_board_deactivate">غیر فعال کریں</string>
+    <string name="profile_widget_board_label">بورڈ لیبل</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">کاسٹم RPC</string>

@@ -45,6 +45,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class WidgetConfig(
+    /** Stable per-widget id (UUID). Used as the Compose key and token-alias suffix. */
+    @SerialName("widget_id")
+    val widgetId: String = "",
+
     @SerialName("name")
     val name: String = "",
 
@@ -60,11 +64,35 @@ data class WidgetConfig(
     @SerialName("bot_token")
     val botToken: String = "",
 
+    /**
+     * Logical alias for this widget's encrypted token entry, e.g.
+     * `widget_bot_token_<widgetId>`. The underlying AEAD key remains the single
+     * Android Keystore-backed Tink keyset managed by [SecurePrefs]; the alias lets
+     * rotation/deletion be scoped to one widget without touching its siblings.
+     */
+    @SerialName("bot_token_alias")
+    val botTokenAlias: String = "",
+
+    @SerialName("created_at")
+    val createdAt: Long = 0L,
+
+    @SerialName("is_pinned")
+    val isPinned: Boolean = false,
+
     @SerialName("enabled")
     val enabled: Boolean = false,
 
     @SerialName("trigger")
     val trigger: String = "media",
+
+    /**
+     * Optional id of the [CustomRpcBoardItem] preset whose fields feed this widget's PATCH
+     * payload. Empty means "no preset linked" — the caller may build a payload from live state.
+     *
+     * Kept as a plain id (never a token); the preset itself is stored by CustomRpcBoardManager.
+     */
+    @SerialName("board_id")
+    val boardId: String = "",
 
     /** Display order for drag-and-drop reordering in settings. Lower numbers appear first. */
     @SerialName("order")

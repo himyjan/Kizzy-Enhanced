@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">நகலெடுக்க இருப்பு இல்லை</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">தனிப்பயன் RPC பலகை</string>
-    <string name="custom_rpc_board_open">தனிப்பயன் RPC பலகையைத் திற</string>
-    <string name="custom_rpc_board_open_desc">தனிப்பயன் இருப்புப் பலகைகளை நிர்வகித்து இயக்கு</string>
-    <string name="custom_rpc_board_add">பலகை சேர்</string>
-    <string name="custom_rpc_board_edit">பலகையைத் திருத்து</string>
-    <string name="custom_rpc_board_delete">பலகையை நீக்கு</string>
-    <string name="custom_rpc_board_activate">இயக்கு</string>
-    <string name="custom_rpc_board_deactivate">முடக்கு</string>
-    <string name="custom_rpc_board_label">பலகை லேபிள்</string>
+    <string name="profile_widget_board">தனிப்பயன் RPC பலகை</string>
+    <string name="profile_widget_board_open">தனிப்பயன் RPC பலகையைத் திற</string>
+    <string name="profile_widget_board_open_desc">தனிப்பயன் இருப்புப் பலகைகளை நிர்வகித்து இயக்கு</string>
+    <string name="profile_widget_board_add">பலகை சேர்</string>
+    <string name="profile_widget_board_edit">பலகையைத் திருத்து</string>
+    <string name="profile_widget_board_delete">பலகையை நீக்கு</string>
+    <string name="profile_widget_board_activate">இயக்கு</string>
+    <string name="profile_widget_board_deactivate">முடக்கு</string>
+    <string name="profile_widget_board_label">பலகை லேபிள்</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">கஸ்டம் RPC</string>

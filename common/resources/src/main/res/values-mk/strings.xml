@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">Нема присутност за копирање</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Табла за прилагоден RPC</string>
-    <string name="custom_rpc_board_open">Отвори табла за прилагоден RPC</string>
-    <string name="custom_rpc_board_open_desc">Управувајте и активирајте табли со прилагодена присутност</string>
-    <string name="custom_rpc_board_add">Додај табла</string>
-    <string name="custom_rpc_board_edit">Уреди табла</string>
-    <string name="custom_rpc_board_delete">Избриши табла</string>
-    <string name="custom_rpc_board_activate">Активирај</string>
-    <string name="custom_rpc_board_deactivate">Деактивирај</string>
-    <string name="custom_rpc_board_label">Етикета на таблата</string>
+    <string name="profile_widget_board">Табла за прилагоден RPC</string>
+    <string name="profile_widget_board_open">Отвори табла за прилагоден RPC</string>
+    <string name="profile_widget_board_open_desc">Управувајте и активирајте табли со прилагодена присутност</string>
+    <string name="profile_widget_board_add">Додај табла</string>
+    <string name="profile_widget_board_edit">Уреди табла</string>
+    <string name="profile_widget_board_delete">Избриши табла</string>
+    <string name="profile_widget_board_activate">Активирај</string>
+    <string name="profile_widget_board_deactivate">Деактивирај</string>
+    <string name="profile_widget_board_label">Етикета на таблата</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Прилагоден RPC</string>

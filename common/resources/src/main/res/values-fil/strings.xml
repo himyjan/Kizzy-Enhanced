@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Walang presensyang makokopya</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Lupon ng Pasadyang RPC</string>
-    <string name="custom_rpc_board_open">Buksan ang Lupon ng Pasadyang RPC</string>
-    <string name="custom_rpc_board_open_desc">Pamahalaan at iaktibo ang mga lupon ng pasadyang presensya</string>
-    <string name="custom_rpc_board_add">Magdagdag ng Lupon</string>
-    <string name="custom_rpc_board_edit">Baguhin ang Lupon</string>
-    <string name="custom_rpc_board_delete">Tanggalin ang Lupon</string>
-    <string name="custom_rpc_board_activate">I-aktibo</string>
-    <string name="custom_rpc_board_deactivate">Alisin sa paggamit</string>
-    <string name="custom_rpc_board_label">Pamagat ng Lupon</string>
+    <string name="profile_widget_board">Lupon ng Pasadyang RPC</string>
+    <string name="profile_widget_board_open">Buksan ang Lupon ng Pasadyang RPC</string>
+    <string name="profile_widget_board_open_desc">Pamahalaan at iaktibo ang mga lupon ng pasadyang presensya</string>
+    <string name="profile_widget_board_add">Magdagdag ng Lupon</string>
+    <string name="profile_widget_board_edit">Baguhin ang Lupon</string>
+    <string name="profile_widget_board_delete">Tanggalin ang Lupon</string>
+    <string name="profile_widget_board_activate">I-aktibo</string>
+    <string name="profile_widget_board_deactivate">Alisin sa paggamit</string>
+    <string name="profile_widget_board_label">Pamagat ng Lupon</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Pasadyang RPC</string>

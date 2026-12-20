@@ -20,6 +20,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.himyjan.kizzy.data.rpc.CustomRpcBoardItem
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdateResult
+import com.himyjan.kizzy.data.rpc.widget.WidgetUpdater
+import com.himyjan.kizzy.data.rpc.widget.toWidgetPatchRequestOrNull
+import com.himyjan.kizzy.preference.WidgetConfig
+import com.himyjan.kizzy.preference.WidgetPrefs
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -59,6 +66,17 @@ class CustomRpcBoardManager @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
     private val stateMutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Dedicated client for widget PATCH calls. Kept separate from any user-token/gateway
+     * transport so bot credentials can never end up on the WebSocket path.
+     */
+    private val widgetHttpClient by lazy {
+        HttpClient(OkHttp) {
+            engine { config { followRedirects(true); retryOnConnectionFailure(true) } }
+        }
+    }
+    private val widgetUpdater by lazy { WidgetUpdater(widgetHttpClient, scope) }
 
     private val _boardsFlow = MutableStateFlow<List<CustomRpcBoardItem>>(emptyList())
     val boardsFlow: StateFlow<List<CustomRpcBoardItem>> = _boardsFlow.asStateFlow()
@@ -191,7 +209,7 @@ class CustomRpcBoardManager @Inject constructor(
         return if (id != null) getBoard(id) else null
     }
 
-    /** Activates the given board: persists it (if not already), sets it as active. */
+    /** Activates the given board: persists it, sets it active, and fans out to widgets. */
     suspend fun activateBoard(board: CustomRpcBoardItem) {
         stateMutex.withLock {
             val updated = if (_boards.any { it.id == board.id }) _boards else _boards + board
@@ -200,6 +218,43 @@ class CustomRpcBoardManager @Inject constructor(
             setActiveBoardId(board.id)
             persistBoards(updated)
         }
+        pushBoardToWidgets(board)
+    }
+
+    /**
+     * Routes a board activation only to enabled widget configs whose linked preset is
+     * this board (or, for legacy configs with no preset, those routed on "custom").
+     * No user-token RPC service is started or stopped here.
+     *
+     * @return per-widget outcomes keyed by [WidgetConfig.widgetId] for UI status badges.
+     */
+    suspend fun pushBoardToWidgets(
+        board: CustomRpcBoardItem,
+    ): Map<String, WidgetUpdateResult> {
+        val request = board.toWidgetPatchRequestOrNull() ?: return emptyMap()
+        val targets = WidgetPrefs.loadWidgetConfigs(appContext).filter { config ->
+            config.enabled && (
+                config.boardId == board.id ||
+                    (config.boardId.isBlank() && config.trigger == "custom")
+                )
+        }
+        val results = linkedMapOf<String, WidgetUpdateResult>()
+        targets.forEach { config ->
+            results[config.widgetId] = widgetUpdater.updateWidget(
+                config = config,
+                request = request,
+                forceRefresh = true,
+                onAutoPaused = { paused ->
+                    WidgetPrefs.setWidgetAutoPausedFor403(
+                        context = appContext,
+                        appId = paused.appId,
+                        providerIssuedUserId = paused.providerIssuedUserId,
+                        autoPaused = true,
+                    )
+                },
+            )
+        }
+        return results
     }
 
     /** Deactivates the currently active board (clears the active board id). */

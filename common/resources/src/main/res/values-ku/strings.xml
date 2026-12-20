@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">Tu rewş ji bo kopîkirinê tune</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Taxteya RPC-ya xwerû</string>
-    <string name="custom_rpc_board_open">Taxteya RPC-ya xwerû vekin</string>
-    <string name="custom_rpc_board_open_desc">Taxteyên rewşa xwerû birêve bibin û çalak bikin</string>
-    <string name="custom_rpc_board_add">Taxte lê zêde bike</string>
-    <string name="custom_rpc_board_edit">Taxte biguherîne</string>
-    <string name="custom_rpc_board_delete">Taxte jê bibe</string>
-    <string name="custom_rpc_board_activate">Çalak bike</string>
-    <string name="custom_rpc_board_deactivate">Neçalak bike</string>
-    <string name="custom_rpc_board_label">Etîketa taxteyê</string>
+    <string name="profile_widget_board">Taxteya RPC-ya xwerû</string>
+    <string name="profile_widget_board_open">Taxteya RPC-ya xwerû vekin</string>
+    <string name="profile_widget_board_open_desc">Taxteyên rewşa xwerû birêve bibin û çalak bikin</string>
+    <string name="profile_widget_board_add">Taxte lê zêde bike</string>
+    <string name="profile_widget_board_edit">Taxte biguherîne</string>
+    <string name="profile_widget_board_delete">Taxte jê bibe</string>
+    <string name="profile_widget_board_activate">Çalak bike</string>
+    <string name="profile_widget_board_deactivate">Neçalak bike</string>
+    <string name="profile_widget_board_label">Etîketa taxteyê</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC bi taybet</string>

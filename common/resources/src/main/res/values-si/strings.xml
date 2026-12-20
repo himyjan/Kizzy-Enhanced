@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">පිටපත් කිරීමට පැවැත්මක් නැත</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">අභිරුචි RPC පුවරුව</string>
-    <string name="custom_rpc_board_open">අභිරුචි RPC පුවරුව විවෘත කරන්න</string>
-    <string name="custom_rpc_board_open_desc">අභිරුචි පැවැත්ම පුවරු කළමනාකරණය කර සක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_add">පුවරුව එකතු කරන්න</string>
-    <string name="custom_rpc_board_edit">පුවරුව සංස්කරණය කරන්න</string>
-    <string name="custom_rpc_board_delete">පුවරුව මකන්න</string>
-    <string name="custom_rpc_board_activate">සක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_deactivate">අක්‍රීය කරන්න</string>
-    <string name="custom_rpc_board_label">පුවරු ලේබලය</string>
+    <string name="profile_widget_board">අභිරුචි RPC පුවරුව</string>
+    <string name="profile_widget_board_open">අභිරුචි RPC පුවරුව විවෘත කරන්න</string>
+    <string name="profile_widget_board_open_desc">අභිරුචි පැවැත්ම පුවරු කළමනාකරණය කර සක්‍රීය කරන්න</string>
+    <string name="profile_widget_board_add">පුවරුව එකතු කරන්න</string>
+    <string name="profile_widget_board_edit">පුවරුව සංස්කරණය කරන්න</string>
+    <string name="profile_widget_board_delete">පුවරුව මකන්න</string>
+    <string name="profile_widget_board_activate">සක්‍රීය කරන්න</string>
+    <string name="profile_widget_board_deactivate">අක්‍රීය කරන්න</string>
+    <string name="profile_widget_board_label">පුවරු ලේබලය</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">අභිරුචි RPC</string>

@@ -10,6 +10,7 @@
 package com.himyjan.kizzy
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import kotlinx.coroutines.launch
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -61,9 +64,11 @@ import com.himyjan.kizzy.feature_profile.ui.user.UserScreen
 import com.himyjan.kizzy.feature_profile.ui.user.UserState
 import com.himyjan.kizzy.feature_profile.ui.user.UserViewModel
 import com.himyjan.kizzy.feature_settings.language.Language
-import com.himyjan.kizzy.feature_settings.rpc_settings.CustomRpcBoardScreen
 import com.himyjan.kizzy.feature_settings.rpc_settings.LeaderboardSettings
+import com.himyjan.kizzy.feature_settings.rpc_settings.ProfileWidgetBoardScreen
+import com.himyjan.kizzy.feature_settings.rpc_settings.ProfileWidgetBoardViewModel
 import com.himyjan.kizzy.feature_settings.rpc_settings.RpcSettings
+import com.himyjan.kizzy.feature_settings.rpc_settings.WidgetOAuthLauncher
 import com.himyjan.kizzy.feature_settings.style.Appearance
 import com.himyjan.kizzy.feature_settings.style.DarkThemePreferences
 import com.himyjan.kizzy.feature_startup.StartUp
@@ -591,7 +596,7 @@ internal fun Kizzy(
                         onBackPressed = { goBack() },
                         authTabLauncher = authTabLauncher,
                         onBindAuthTabCallback = onBindAuthTabCallback,
-                        navigateToCustomRpcBoardScreen = { navigateTo(AppRoute.CustomRpcBoard) },
+                        navigateToProfileWidgetBoardScreen = { navigateTo(AppRoute.ProfileWidgetBoard) },
                         navigateToLeaderboardScreen = { navigateTo(AppRoute.Leaderboard) },
                     )
                 }
@@ -600,8 +605,43 @@ internal fun Kizzy(
                     LeaderboardSettings(onBackPressed = { goBack() })
                 }
 
-                entry<AppRoute.CustomRpcBoard> {
-                    CustomRpcBoardScreen(onBackPressed = { goBack() })
+                entry<AppRoute.ProfileWidgetBoard> {
+                    val viewModel = hiltViewModel<ProfileWidgetBoardViewModel>()
+                    val activity = LocalContext.current as? Activity
+                    val oauthScope = rememberCoroutineScope()
+                    var widgetOAuthLauncher by remember {
+                        mutableStateOf<WidgetOAuthLauncher?>(null)
+                    }
+
+                    // MainActivity forwards AuthTab/CustomTabs results through the same
+                    // normalized callback used by the RPC settings OAuth flow.
+                    DisposableEffect(onBindAuthTabCallback) {
+                        val callback: (Int, Intent?) -> Unit = { resultCode, data ->
+                            widgetOAuthLauncher?.onActivityResult(resultCode, data)
+                        }
+                        onBindAuthTabCallback?.invoke(callback)
+                        onDispose { onBindAuthTabCallback?.invoke { _, _ -> } }
+                    }
+
+                    ProfileWidgetBoardScreen(
+                        onBackPressed = { goBack() },
+                        viewModel = viewModel,
+                        onUploadArtwork = { config, slot, uri ->
+                            viewModel.uploadWidgetImage(config, slot, uri)
+                        },
+                        onLaunchOAuth = { config, onResult ->
+                            if (activity == null) {
+                                onResult(
+                                    com.himyjan.kizzy.data.rpc.widget.WidgetOAuthHelper.WidgetOAuthResult
+                                        .Error("OAuth requires an Activity context"),
+                                )
+                            } else {
+                                val launcher = viewModel.createOAuthLauncher(activity, authTabLauncher)
+                                widgetOAuthLauncher = launcher
+                                oauthScope.launch { onResult(launcher.link(config.appId)) }
+                            }
+                        },
+                    )
                 }
 
                 // ┌─────────────────────────────────────────────────────────┐

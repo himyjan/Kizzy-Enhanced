@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nenia ĉeesto por kopii</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tabulo de propra RPC</string>
-    <string name="custom_rpc_board_open">Malfermi tabulon de propra RPC</string>
-    <string name="custom_rpc_board_open_desc">Administri kaj aktivigi proprajn tabulojn de ĉeesto</string>
-    <string name="custom_rpc_board_add">Aldoni tabulon</string>
-    <string name="custom_rpc_board_edit">Redakti tabulon</string>
-    <string name="custom_rpc_board_delete">Forigi tabulon</string>
-    <string name="custom_rpc_board_activate">Aktivigi</string>
-    <string name="custom_rpc_board_deactivate">Malaktivigi</string>
-    <string name="custom_rpc_board_label">Etikedo de tabulo</string>
+    <string name="profile_widget_board">Tabulo de propra RPC</string>
+    <string name="profile_widget_board_open">Malfermi tabulon de propra RPC</string>
+    <string name="profile_widget_board_open_desc">Administri kaj aktivigi proprajn tabulojn de ĉeesto</string>
+    <string name="profile_widget_board_add">Aldoni tabulon</string>
+    <string name="profile_widget_board_edit">Redakti tabulon</string>
+    <string name="profile_widget_board_delete">Forigi tabulon</string>
+    <string name="profile_widget_board_activate">Aktivigi</string>
+    <string name="profile_widget_board_deactivate">Malaktivigi</string>
+    <string name="profile_widget_board_label">Etikedo de tabulo</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Propra RPC</string>

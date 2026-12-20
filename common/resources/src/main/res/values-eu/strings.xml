@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ez dago kopiatzeko egoerarik</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">RPC pertsonalizatuaren taula</string>
-    <string name="custom_rpc_board_open">Ireki RPC pertsonalizatuaren taula</string>
-    <string name="custom_rpc_board_open_desc">Kudeatu eta aktibatu egoera-taula pertsonalizatuak</string>
-    <string name="custom_rpc_board_add">Gehitu taula</string>
-    <string name="custom_rpc_board_edit">Editatu taula</string>
-    <string name="custom_rpc_board_delete">Ezabatu taula</string>
-    <string name="custom_rpc_board_activate">Aktibatu</string>
-    <string name="custom_rpc_board_deactivate">Desaktibatu</string>
-    <string name="custom_rpc_board_label">Taularen etiketa</string>
+    <string name="profile_widget_board">RPC pertsonalizatuaren taula</string>
+    <string name="profile_widget_board_open">Ireki RPC pertsonalizatuaren taula</string>
+    <string name="profile_widget_board_open_desc">Kudeatu eta aktibatu egoera-taula pertsonalizatuak</string>
+    <string name="profile_widget_board_add">Gehitu taula</string>
+    <string name="profile_widget_board_edit">Editatu taula</string>
+    <string name="profile_widget_board_delete">Ezabatu taula</string>
+    <string name="profile_widget_board_activate">Aktibatu</string>
+    <string name="profile_widget_board_deactivate">Desaktibatu</string>
+    <string name="profile_widget_board_label">Taularen etiketa</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC pertsonalizatua</string>

@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">Нет статуса для копирования</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Доска пользовательского RPC</string>
-    <string name="custom_rpc_board_open">Открыть доску пользовательского RPC</string>
-    <string name="custom_rpc_board_open_desc">Управление и активация досок пользовательских статусов</string>
-    <string name="custom_rpc_board_add">Добавить доску</string>
-    <string name="custom_rpc_board_edit">Редактировать доску</string>
-    <string name="custom_rpc_board_delete">Удалить доску</string>
-    <string name="custom_rpc_board_activate">Активировать</string>
-    <string name="custom_rpc_board_deactivate">Деактивировать</string>
-    <string name="custom_rpc_board_label">Название доски</string>
+    <string name="profile_widget_board">Доска пользовательского RPC</string>
+    <string name="profile_widget_board_open">Открыть доску пользовательского RPC</string>
+    <string name="profile_widget_board_open_desc">Управление и активация досок пользовательских статусов</string>
+    <string name="profile_widget_board_add">Добавить доску</string>
+    <string name="profile_widget_board_edit">Редактировать доску</string>
+    <string name="profile_widget_board_delete">Удалить доску</string>
+    <string name="profile_widget_board_activate">Активировать</string>
+    <string name="profile_widget_board_deactivate">Деактивировать</string>
+    <string name="profile_widget_board_label">Название доски</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Свой RPC</string>

@@ -268,16 +268,16 @@
     <string name="copy_to_custom_rpc_no_presence">Akukho okukuphekayo ukukopisha</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Ibhodi Le-Custom RPC</string>
-    <string name="custom_rpc_board_open">Vula Ibhodi Le-Custom RPC</string>
-    <string name="custom_rpc_board_open_desc">Phatha futhi uvule amabhodi okubukwayo
+    <string name="profile_widget_board">Ibhodi Le-Custom RPC</string>
+    <string name="profile_widget_board_open">Vula Ibhodi Le-Custom RPC</string>
+    <string name="profile_widget_board_open_desc">Phatha futhi uvule amabhodi okubukwayo
         akhethekile</string>
-    <string name="custom_rpc_board_add">Faka Ibhodi</string>
-    <string name="custom_rpc_board_edit">Hlela Ibhodi</string>
-    <string name="custom_rpc_board_delete">Susa Ibhodi</string>
-    <string name="custom_rpc_board_activate">Vula</string>
-    <string name="custom_rpc_board_deactivate">Cima</string>
-    <string name="custom_rpc_board_label">Ilebula Lebhodi</string>
+    <string name="profile_widget_board_add">Faka Ibhodi</string>
+    <string name="profile_widget_board_edit">Hlela Ibhodi</string>
+    <string name="profile_widget_board_delete">Susa Ibhodi</string>
+    <string name="profile_widget_board_activate">Vula</string>
+    <string name="profile_widget_board_deactivate">Cima</string>
+    <string name="profile_widget_board_label">Ilebula Lebhodi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">I-Custom RPC</string>

@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Няма прысутнасці для капіравання</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Дошка Custom RPC</string>
-    <string name="custom_rpc_board_open">Адкрыць дошку Custom RPC</string>
-    <string name="custom_rpc_board_open_desc">Кіраванне і актывацыя дошак уласнай прысутнасці</string>
-    <string name="custom_rpc_board_add">Дадаць дошку</string>
-    <string name="custom_rpc_board_edit">Рэдагаваць дошку</string>
-    <string name="custom_rpc_board_delete">Выдаліць дошку</string>
-    <string name="custom_rpc_board_activate">Актываваць</string>
-    <string name="custom_rpc_board_deactivate">Дэактываваць</string>
-    <string name="custom_rpc_board_label">Метка дошкі</string>
+    <string name="profile_widget_board">Дошка Custom RPC</string>
+    <string name="profile_widget_board_open">Адкрыць дошку Custom RPC</string>
+    <string name="profile_widget_board_open_desc">Кіраванне і актывацыя дошак уласнай прысутнасці</string>
+    <string name="profile_widget_board_add">Дадаць дошку</string>
+    <string name="profile_widget_board_edit">Рэдагаваць дошку</string>
+    <string name="profile_widget_board_delete">Выдаліць дошку</string>
+    <string name="profile_widget_board_activate">Актываваць</string>
+    <string name="profile_widget_board_deactivate">Дэактываваць</string>
+    <string name="profile_widget_board_label">Метка дошкі</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Custom RPC</string>

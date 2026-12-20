@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">Hakuna uwepo wa kunakili</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Bodi ya RPC Maalum</string>
-    <string name="custom_rpc_board_open">Fungua Bodi ya RPC Maalum</string>
-    <string name="custom_rpc_board_open_desc">Simamia na washa bodi za uwepo maalum</string>
-    <string name="custom_rpc_board_add">Ongeza Bodi</string>
-    <string name="custom_rpc_board_edit">Hariri Bodi</string>
-    <string name="custom_rpc_board_delete">Futa Bodi</string>
-    <string name="custom_rpc_board_activate">Washa</string>
-    <string name="custom_rpc_board_deactivate">Zima</string>
-    <string name="custom_rpc_board_label">Lebo ya Bodi</string>
+    <string name="profile_widget_board">Bodi ya RPC Maalum</string>
+    <string name="profile_widget_board_open">Fungua Bodi ya RPC Maalum</string>
+    <string name="profile_widget_board_open_desc">Simamia na washa bodi za uwepo maalum</string>
+    <string name="profile_widget_board_add">Ongeza Bodi</string>
+    <string name="profile_widget_board_edit">Hariri Bodi</string>
+    <string name="profile_widget_board_delete">Futa Bodi</string>
+    <string name="profile_widget_board_activate">Washa</string>
+    <string name="profile_widget_board_deactivate">Zima</string>
+    <string name="profile_widget_board_label">Lebo ya Bodi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Maalum</string>

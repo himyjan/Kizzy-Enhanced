@@ -313,16 +313,37 @@
     <string name="manual_search_games">Search games</string>
     <string name="manual_no_games_match">No games match your search</string>
 
-    <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Custom RPC Board</string>
-    <string name="custom_rpc_board_open">Open Custom RPC Board</string>
-    <string name="custom_rpc_board_open_desc">Manage and activate custom presence boards.</string>
-    <string name="custom_rpc_board_add">Add Board</string>
-    <string name="custom_rpc_board_edit">Edit Board</string>
-    <string name="custom_rpc_board_delete">Delete Board</string>
-    <string name="custom_rpc_board_activate">Activate</string>
-    <string name="custom_rpc_board_deactivate">Deactivate</string>
-    <string name="custom_rpc_board_label">Board Label</string>
+    <!-- Profile Widget Board (Discord Custom Profile Widget PATCH API) -->
+    <string name="profile_widget_board">Profile Widget Board</string>
+    <string name="profile_widget_board_open">Open Profile Widget Board</string>
+    <string name="profile_widget_board_open_desc">Manage bot-linked widgets that push your presence boards to Discord.</string>
+    <string name="profile_widget_board_add">Add Widget</string>
+    <string name="profile_widget_board_edit">Edit Widget</string>
+    <string name="profile_widget_board_delete">Delete Widget</string>
+    <string name="profile_widget_board_master">All Widgets</string>
+    <string name="profile_widget_board_name">Widget Name</string>
+    <string name="profile_widget_board_user_id">Discord User ID</string>
+    <string name="profile_widget_board_identity_id">Linked Identity ID</string>
+    <string name="profile_widget_board_bot_token">Bot Token (write-only)</string>
+    <string name="profile_widget_board_trigger">Trigger Routing</string>
+    <string name="profile_widget_board_linked_preset">Linked Preset ID</string>
+    <string name="profile_widget_board_pinned">Pinned</string>
+    <string name="profile_widget_board_link_identity">Link Identity</string>
+    <string name="profile_widget_board_identity_linked">Identity linked</string>
+    <string name="profile_widget_board_identity_missing">Identity not linked</string>
+    <string name="profile_widget_board_push_now">Push Now</string>
+    <string name="profile_widget_board_upload_image">Upload Artwork</string>
+    <string name="profile_widget_board_no_boards">No presets yet — add one from the Custom RPC screen first.</string>
+    <string name="profile_widget_board_no_widgets">No widgets yet. Add one to start pushing profile updates.</string>
+    <string name="profile_widget_board_requires_token">Application ID, user ID, and a bot token are required.</string>
+    <string name="profile_widget_board_delete_confirm">Delete widget for app %1$s / user %2$s? Its encrypted bot token and pending uploads will be removed.</string>
+    <string name="profile_widget_board_status_success">Accepted</string>
+    <string name="profile_widget_board_status_rate_limited">Rate limited</string>
+    <string name="profile_widget_board_status_forbidden">Forbidden — re-link identity or rotate token</string>
+    <string name="profile_widget_board_status_bad_request">Payload rejected</string>
+    <string name="profile_widget_board_status_skipped">Skipped (disabled or cooling down)</string>
+    <string name="profile_widget_board_status_error">Error</string>
+    <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Custom RPC</string>

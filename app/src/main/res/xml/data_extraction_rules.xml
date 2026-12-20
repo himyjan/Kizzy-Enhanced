@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <!-- Cloud backup is disabled via android:allowBackup="false"; keep these rules
-         explicit so the encrypted preferences file and keyset are never backed up. -->
+         explicit so the encrypted preferences file and keyset are never backed up.
+         This covers Prefs.WIDGET_CONFIGS (encrypted bot tokens) and the Tink keyset;
+         neither widget credentials nor device-transfer data may leave the device. -->
     <cloud-backup>
         <!-- Legacy plaintext prefs file - no longer used but kept for safety. -->
         <exclude domain="sharedpref" path="com.himyjan.kizzy_preferences.xml" />

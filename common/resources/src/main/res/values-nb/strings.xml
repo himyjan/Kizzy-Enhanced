@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ingen tilstedeværelse å kopiere</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Tavle for egendefinert RPC</string>
-    <string name="custom_rpc_board_open">Åpne tavle for egendefinert RPC</string>
-    <string name="custom_rpc_board_open_desc">Administrer og aktiver egendefinerte tilstedeværelsestavler</string>
-    <string name="custom_rpc_board_add">Legg til tavle</string>
-    <string name="custom_rpc_board_edit">Rediger tavle</string>
-    <string name="custom_rpc_board_delete">Slett tavle</string>
-    <string name="custom_rpc_board_activate">Aktiver</string>
-    <string name="custom_rpc_board_deactivate">Deaktiver</string>
-    <string name="custom_rpc_board_label">Tavleetikett</string>
+    <string name="profile_widget_board">Tavle for egendefinert RPC</string>
+    <string name="profile_widget_board_open">Åpne tavle for egendefinert RPC</string>
+    <string name="profile_widget_board_open_desc">Administrer og aktiver egendefinerte tilstedeværelsestavler</string>
+    <string name="profile_widget_board_add">Legg til tavle</string>
+    <string name="profile_widget_board_edit">Rediger tavle</string>
+    <string name="profile_widget_board_delete">Slett tavle</string>
+    <string name="profile_widget_board_activate">Aktiver</string>
+    <string name="profile_widget_board_deactivate">Deaktiver</string>
+    <string name="profile_widget_board_label">Tavleetikett</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Egendefinert RPC</string>

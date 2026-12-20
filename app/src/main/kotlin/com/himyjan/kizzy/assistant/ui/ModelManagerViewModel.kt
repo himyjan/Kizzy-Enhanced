@@ -89,6 +89,12 @@ class ModelManagerViewModel @Inject constructor(
         }
     }
 
+    /** A folder choice is required before installing very large models. */
+    private data class PendingFolderInstall(
+        val spec: GemmaModelSpec,
+        val requireUnmetered: Boolean,
+    )
+
     /** Transient UI controls held separately from derived catalog/work state. */
     private data class Controls(
         val isSheetOpen: Boolean = false,
@@ -97,6 +103,8 @@ class ModelManagerViewModel @Inject constructor(
         val isSwitchingEngine: Boolean = false,
         val bannerMessage: String? = null,
         val isVoiceRunning: Boolean = false,
+        val pendingFolderInstall: PendingFolderInstall? = null,
+        val showFolderPromptDialog: Boolean = false,
     )
 
     private val controls = MutableStateFlow(Controls())

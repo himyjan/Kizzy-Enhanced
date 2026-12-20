@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">គ្មានវត្តមានដែលត្រូវចម្លង</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">ក្តារ RPC ផ្ទាល់ខ្លួន</string>
-    <string name="custom_rpc_board_open">បើកក្តារ RPC ផ្ទាល់ខ្លួន</string>
-    <string name="custom_rpc_board_open_desc">គ្រប់គ្រង និងបើកដំណើរការក្តារវត្តមានផ្ទាល់ខ្លួន</string>
-    <string name="custom_rpc_board_add">បន្ថែមក្តារ</string>
-    <string name="custom_rpc_board_edit">កែសម្រួលក្តារ</string>
-    <string name="custom_rpc_board_delete">លុបក្តារ</string>
-    <string name="custom_rpc_board_activate">បើកដំណើរការ</string>
-    <string name="custom_rpc_board_deactivate">បិទដំណើរការ</string>
-    <string name="custom_rpc_board_label">ស្លាកក្តារ</string>
+    <string name="profile_widget_board">ក្តារ RPC ផ្ទាល់ខ្លួន</string>
+    <string name="profile_widget_board_open">បើកក្តារ RPC ផ្ទាល់ខ្លួន</string>
+    <string name="profile_widget_board_open_desc">គ្រប់គ្រង និងបើកដំណើរការក្តារវត្តមានផ្ទាល់ខ្លួន</string>
+    <string name="profile_widget_board_add">បន្ថែមក្តារ</string>
+    <string name="profile_widget_board_edit">កែសម្រួលក្តារ</string>
+    <string name="profile_widget_board_delete">លុបក្តារ</string>
+    <string name="profile_widget_board_activate">បើកដំណើរការ</string>
+    <string name="profile_widget_board_deactivate">បិទដំណើរការ</string>
+    <string name="profile_widget_board_label">ស្លាកក្តារ</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">ការកំណត់ RPC ផ្ទាល់ខ្លួន</string>

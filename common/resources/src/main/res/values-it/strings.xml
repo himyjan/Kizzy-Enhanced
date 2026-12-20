@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nessuna presenza da copiare</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Bacheca RPC personalizzata</string>
-    <string name="custom_rpc_board_open">Apri bacheca RPC personalizzata</string>
-    <string name="custom_rpc_board_open_desc">Gestisci e attiva le bacheche di presenza personalizzate</string>
-    <string name="custom_rpc_board_add">Aggiungi bacheca</string>
-    <string name="custom_rpc_board_edit">Modifica bacheca</string>
-    <string name="custom_rpc_board_delete">Elimina bacheca</string>
-    <string name="custom_rpc_board_activate">Attiva</string>
-    <string name="custom_rpc_board_deactivate">Disattiva</string>
-    <string name="custom_rpc_board_label">Etichetta bacheca</string>
+    <string name="profile_widget_board">Bacheca RPC personalizzata</string>
+    <string name="profile_widget_board_open">Apri bacheca RPC personalizzata</string>
+    <string name="profile_widget_board_open_desc">Gestisci e attiva le bacheche di presenza personalizzate</string>
+    <string name="profile_widget_board_add">Aggiungi bacheca</string>
+    <string name="profile_widget_board_edit">Modifica bacheca</string>
+    <string name="profile_widget_board_delete">Elimina bacheca</string>
+    <string name="profile_widget_board_activate">Attiva</string>
+    <string name="profile_widget_board_deactivate">Disattiva</string>
+    <string name="profile_widget_board_label">Etichetta bacheca</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC personalizzato</string>

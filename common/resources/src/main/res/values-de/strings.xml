@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Keine Präsenz zum Kopieren</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Benutzerdefiniertes RPC-Board</string>
-    <string name="custom_rpc_board_open">Benutzerdefiniertes RPC-Board öffnen</string>
-    <string name="custom_rpc_board_open_desc">Benutzerdefinierte Präsenz-Boards verwalten und aktivieren</string>
-    <string name="custom_rpc_board_add">Board hinzufügen</string>
-    <string name="custom_rpc_board_edit">Board bearbeiten</string>
-    <string name="custom_rpc_board_delete">Board löschen</string>
-    <string name="custom_rpc_board_activate">Aktivieren</string>
-    <string name="custom_rpc_board_deactivate">Deaktivieren</string>
-    <string name="custom_rpc_board_label">Board-Bezeichnung</string>
+    <string name="profile_widget_board">Benutzerdefiniertes RPC-Board</string>
+    <string name="profile_widget_board_open">Benutzerdefiniertes RPC-Board öffnen</string>
+    <string name="profile_widget_board_open_desc">Benutzerdefinierte Präsenz-Boards verwalten und aktivieren</string>
+    <string name="profile_widget_board_add">Board hinzufügen</string>
+    <string name="profile_widget_board_edit">Board bearbeiten</string>
+    <string name="profile_widget_board_delete">Board löschen</string>
+    <string name="profile_widget_board_activate">Aktivieren</string>
+    <string name="profile_widget_board_deactivate">Deaktivieren</string>
+    <string name="profile_widget_board_label">Board-Bezeichnung</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Eigenes RPC</string>

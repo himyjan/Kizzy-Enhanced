@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">ไม่มีการมีอยู่ให้คัดลอก</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">บอร์ด RPC แบบกำหนดเอง</string>
-    <string name="custom_rpc_board_open">เปิดบอร์ด RPC แบบกำหนดเอง</string>
-    <string name="custom_rpc_board_open_desc">จัดการและเปิดใช้งานบอร์ดการมีอยู่แบบกำหนดเอง</string>
-    <string name="custom_rpc_board_add">เพิ่มบอร์ด</string>
-    <string name="custom_rpc_board_edit">แก้ไขบอร์ด</string>
-    <string name="custom_rpc_board_delete">ลบบอร์ด</string>
-    <string name="custom_rpc_board_activate">เปิดใช้งาน</string>
-    <string name="custom_rpc_board_deactivate">ปิดใช้งาน</string>
-    <string name="custom_rpc_board_label">ป้ายชื่อบอร์ด</string>
+    <string name="profile_widget_board">บอร์ด RPC แบบกำหนดเอง</string>
+    <string name="profile_widget_board_open">เปิดบอร์ด RPC แบบกำหนดเอง</string>
+    <string name="profile_widget_board_open_desc">จัดการและเปิดใช้งานบอร์ดการมีอยู่แบบกำหนดเอง</string>
+    <string name="profile_widget_board_add">เพิ่มบอร์ด</string>
+    <string name="profile_widget_board_edit">แก้ไขบอร์ด</string>
+    <string name="profile_widget_board_delete">ลบบอร์ด</string>
+    <string name="profile_widget_board_activate">เปิดใช้งาน</string>
+    <string name="profile_widget_board_deactivate">ปิดใช้งาน</string>
+    <string name="profile_widget_board_label">ป้ายชื่อบอร์ด</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">กำหนดเอง RPC</string>

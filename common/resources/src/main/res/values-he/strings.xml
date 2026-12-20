@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">אין נוכחות להעתקה</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">לוח RPC מותאם אישית</string>
-    <string name="custom_rpc_board_open">פתח לוח RPC מותאם אישית</string>
-    <string name="custom_rpc_board_open_desc">נהל והפעל לוחות נוכחות מותאמים אישית</string>
-    <string name="custom_rpc_board_add">הוסף לוח</string>
-    <string name="custom_rpc_board_edit">ערוך לוח</string>
-    <string name="custom_rpc_board_delete">מחק לוח</string>
-    <string name="custom_rpc_board_activate">הפעל</string>
-    <string name="custom_rpc_board_deactivate">השבת</string>
-    <string name="custom_rpc_board_label">תווית הלוח</string>
+    <string name="profile_widget_board">לוח RPC מותאם אישית</string>
+    <string name="profile_widget_board_open">פתח לוח RPC מותאם אישית</string>
+    <string name="profile_widget_board_open_desc">נהל והפעל לוחות נוכחות מותאמים אישית</string>
+    <string name="profile_widget_board_add">הוסף לוח</string>
+    <string name="profile_widget_board_edit">ערוך לוח</string>
+    <string name="profile_widget_board_delete">מחק לוח</string>
+    <string name="profile_widget_board_activate">הפעל</string>
+    <string name="profile_widget_board_deactivate">השבת</string>
+    <string name="profile_widget_board_label">תווית הלוח</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC מותאם אישית</string>

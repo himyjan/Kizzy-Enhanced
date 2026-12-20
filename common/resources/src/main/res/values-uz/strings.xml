@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">"Nusxalash uchun mavjudlik yo'q"</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Maxsus RPC kengashi</string>
-    <string name="custom_rpc_board_open">Maxsus RPC kengashini ochish</string>
-    <string name="custom_rpc_board_open_desc">Maxsus mavjudlik kengashlarini boshqarish va faollashtirish</string>
-    <string name="custom_rpc_board_add">"Kengash qo'shish"</string>
-    <string name="custom_rpc_board_edit">Kengashni tahrirlash</string>
-    <string name="custom_rpc_board_delete">"Kengashni o'chirish"</string>
-    <string name="custom_rpc_board_activate">Faollashtirish</string>
-    <string name="custom_rpc_board_deactivate">"O'chirish"</string>
-    <string name="custom_rpc_board_label">"Kengash yorlig'i"</string>
+    <string name="profile_widget_board">Maxsus RPC kengashi</string>
+    <string name="profile_widget_board_open">Maxsus RPC kengashini ochish</string>
+    <string name="profile_widget_board_open_desc">Maxsus mavjudlik kengashlarini boshqarish va faollashtirish</string>
+    <string name="profile_widget_board_add">"Kengash qo'shish"</string>
+    <string name="profile_widget_board_edit">Kengashni tahrirlash</string>
+    <string name="profile_widget_board_delete">"Kengashni o'chirish"</string>
+    <string name="profile_widget_board_activate">Faollashtirish</string>
+    <string name="profile_widget_board_deactivate">"O'chirish"</string>
+    <string name="profile_widget_board_label">"Kengash yorlig'i"</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Maxsus RPC</string>

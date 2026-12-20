@@ -111,7 +111,7 @@ fun RpcSettings(
     onBackPressed: () -> Unit,
     authTabLauncher: ActivityResultLauncher<Intent>? = null,
     onBindAuthTabCallback: (((Int, Intent?) -> Unit) -> Unit)? = null,
-    navigateToCustomRpcBoardScreen: (() -> Unit)? = null,
+    navigateToProfileWidgetBoardScreen: (() -> Unit)? = null,
     navigateToLeaderboardScreen: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -403,16 +403,16 @@ fun RpcSettings(
             item(key = "multi_rpc_header") {
                 Subtitle(text = stringResource(id = R.string.multiple_rpc_applications))
             }
-            item(key = "custom_rpc_board_section") {
-                Subtitle(text = stringResource(id = R.string.custom_rpc_board))
+            item(key = "profile_widget_board_section") {
+                Subtitle(text = stringResource(id = R.string.profile_widget_board))
             }
-            item(key = "custom_rpc_board_open") {
+            item(key = "profile_widget_board_open") {
                 SettingItem(
-                    title = stringResource(id = R.string.custom_rpc_board_open),
-                    description = stringResource(id = R.string.custom_rpc_board_open_desc),
+                    title = stringResource(id = R.string.profile_widget_board_open),
+                    description = stringResource(id = R.string.profile_widget_board_open_desc),
                     icon = ImageVector.vectorResource(R.drawable.ic_custom_rpc),
                 ) {
-                    navigateToCustomRpcBoardScreen?.invoke()
+                    navigateToProfileWidgetBoardScreen?.invoke()
                 }
             }
             item(key = "discord_leaderboard_section") {

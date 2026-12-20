@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">لا يوجد حضور لنسخه</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">لوحة RPC المخصص</string>
-    <string name="custom_rpc_board_open">فتح لوحة RPC المخصص</string>
-    <string name="custom_rpc_board_open_desc">إدارة وتفعيل لوحات الحضور المخصصة</string>
-    <string name="custom_rpc_board_add">إضافة لوحة</string>
-    <string name="custom_rpc_board_edit">تعديل اللوحة</string>
-    <string name="custom_rpc_board_delete">حذف اللوحة</string>
-    <string name="custom_rpc_board_activate">تفعيل</string>
-    <string name="custom_rpc_board_deactivate">إلغاء التفعيل</string>
-    <string name="custom_rpc_board_label">تسمية اللوحة</string>
+    <string name="profile_widget_board">لوحة RPC المخصص</string>
+    <string name="profile_widget_board_open">فتح لوحة RPC المخصص</string>
+    <string name="profile_widget_board_open_desc">إدارة وتفعيل لوحات الحضور المخصصة</string>
+    <string name="profile_widget_board_add">إضافة لوحة</string>
+    <string name="profile_widget_board_edit">تعديل اللوحة</string>
+    <string name="profile_widget_board_delete">حذف اللوحة</string>
+    <string name="profile_widget_board_activate">تفعيل</string>
+    <string name="profile_widget_board_deactivate">إلغاء التفعيل</string>
+    <string name="profile_widget_board_label">تسمية اللوحة</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC مخصص</string>

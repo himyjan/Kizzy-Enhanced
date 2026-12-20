@@ -258,15 +258,15 @@
     <string name="copy_to_custom_rpc_no_presence">Kopyalanacaq status yoxdur</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Fərdi RPC Lövhəsi</string>
-    <string name="custom_rpc_board_open">Fərdi RPC Lövhəsini Aç</string>
-    <string name="custom_rpc_board_open_desc">Fərdi status lövhələrini idarə et və aktivləşdir</string>
-    <string name="custom_rpc_board_add">Lövhə Əlavə Et</string>
-    <string name="custom_rpc_board_edit">Lövhəni Redaktə Et</string>
-    <string name="custom_rpc_board_delete">Lövhəni Sil</string>
-    <string name="custom_rpc_board_activate">Aktivləşdir</string>
-    <string name="custom_rpc_board_deactivate">Deaktiv Et</string>
-    <string name="custom_rpc_board_label">Lövhə Etiketi</string>
+    <string name="profile_widget_board">Fərdi RPC Lövhəsi</string>
+    <string name="profile_widget_board_open">Fərdi RPC Lövhəsini Aç</string>
+    <string name="profile_widget_board_open_desc">Fərdi status lövhələrini idarə et və aktivləşdir</string>
+    <string name="profile_widget_board_add">Lövhə Əlavə Et</string>
+    <string name="profile_widget_board_edit">Lövhəni Redaktə Et</string>
+    <string name="profile_widget_board_delete">Lövhəni Sil</string>
+    <string name="profile_widget_board_activate">Aktivləşdir</string>
+    <string name="profile_widget_board_deactivate">Deaktiv Et</string>
+    <string name="profile_widget_board_label">Lövhə Etiketi</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Fərdi RPC</string>

@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">Ma jiro firfircoon la koobiyeeyo</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Guddiga RPC gaar ah</string>
-    <string name="custom_rpc_board_open">Fur guddiga RPC gaar ah</string>
-    <string name="custom_rpc_board_open_desc">Maaree oo damis guddiga firfircoonida gaar ah</string>
-    <string name="custom_rpc_board_add">Ku dar guddi</string>
-    <string name="custom_rpc_board_edit">Habay guddiga</string>
-    <string name="custom_rpc_board_delete">Tirtir guddiga</string>
-    <string name="custom_rpc_board_activate">Damis</string>
-    <string name="custom_rpc_board_deactivate">Damis</string>
-    <string name="custom_rpc_board_label">Caddaynta guddiga</string>
+    <string name="profile_widget_board">Guddiga RPC gaar ah</string>
+    <string name="profile_widget_board_open">Fur guddiga RPC gaar ah</string>
+    <string name="profile_widget_board_open_desc">Maaree oo damis guddiga firfircoonida gaar ah</string>
+    <string name="profile_widget_board_add">Ku dar guddi</string>
+    <string name="profile_widget_board_edit">Habay guddiga</string>
+    <string name="profile_widget_board_delete">Tirtir guddiga</string>
+    <string name="profile_widget_board_activate">Damis</string>
+    <string name="profile_widget_board_deactivate">Damis</string>
+    <string name="profile_widget_board_label">Caddaynta guddiga</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC gaar ah</string>

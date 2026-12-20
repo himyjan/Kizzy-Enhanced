@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Δεν υπάρχει παρουσία για αντιγραφή</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Πίνακας προσαρμοσμένου RPC</string>
-    <string name="custom_rpc_board_open">Άνοιγμα πίνακα προσαρμοσμένου RPC</string>
-    <string name="custom_rpc_board_open_desc">Διαχείριση και ενεργοποίηση προσαρμοσμένων πινάκων παρουσίας</string>
-    <string name="custom_rpc_board_add">Προσθήκη πίνακα</string>
-    <string name="custom_rpc_board_edit">Επεξεργασία πίνακα</string>
-    <string name="custom_rpc_board_delete">Διαγραφή πίνακα</string>
-    <string name="custom_rpc_board_activate">Ενεργοποίηση</string>
-    <string name="custom_rpc_board_deactivate">Απενεργοποίηση</string>
-    <string name="custom_rpc_board_label">Ετικέτα πίνακα</string>
+    <string name="profile_widget_board">Πίνακας προσαρμοσμένου RPC</string>
+    <string name="profile_widget_board_open">Άνοιγμα πίνακα προσαρμοσμένου RPC</string>
+    <string name="profile_widget_board_open_desc">Διαχείριση και ενεργοποίηση προσαρμοσμένων πινάκων παρουσίας</string>
+    <string name="profile_widget_board_add">Προσθήκη πίνακα</string>
+    <string name="profile_widget_board_edit">Επεξεργασία πίνακα</string>
+    <string name="profile_widget_board_delete">Διαγραφή πίνακα</string>
+    <string name="profile_widget_board_activate">Ενεργοποίηση</string>
+    <string name="profile_widget_board_deactivate">Απενεργοποίηση</string>
+    <string name="profile_widget_board_label">Ετικέτα πίνακα</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Προσαρμοσμένο RPC</string>

@@ -255,15 +255,15 @@
     <string name="copy_to_custom_rpc_no_presence">কপি করার মতো কোনো উপস্থিতি নেই</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">কাস্টম RPC বোর্ড</string>
-    <string name="custom_rpc_board_open">কাস্টম RPC বোর্ড খুলুন</string>
-    <string name="custom_rpc_board_open_desc">কাস্টম উপস্থিতির বোর্ড পরিচালনা ও সক্রিয় করুন</string>
-    <string name="custom_rpc_board_add">বোর্ড যোগ করুন</string>
-    <string name="custom_rpc_board_edit">বোর্ড সম্পাদনা করুন</string>
-    <string name="custom_rpc_board_delete">বোর্ড মুছুন</string>
-    <string name="custom_rpc_board_activate">সক্রিয় করুন</string>
-    <string name="custom_rpc_board_deactivate">নিষ্ক্রিয় করুন</string>
-    <string name="custom_rpc_board_label">বোর্ড লেবেল</string>
+    <string name="profile_widget_board">কাস্টম RPC বোর্ড</string>
+    <string name="profile_widget_board_open">কাস্টম RPC বোর্ড খুলুন</string>
+    <string name="profile_widget_board_open_desc">কাস্টম উপস্থিতির বোর্ড পরিচালনা ও সক্রিয় করুন</string>
+    <string name="profile_widget_board_add">বোর্ড যোগ করুন</string>
+    <string name="profile_widget_board_edit">বোর্ড সম্পাদনা করুন</string>
+    <string name="profile_widget_board_delete">বোর্ড মুছুন</string>
+    <string name="profile_widget_board_activate">সক্রিয় করুন</string>
+    <string name="profile_widget_board_deactivate">নিষ্ক্রিয় করুন</string>
+    <string name="profile_widget_board_label">বোর্ড লেবেল</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">কাস্টম আরপিসি</string>

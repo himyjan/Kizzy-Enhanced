@@ -253,15 +253,15 @@
     <string name="copy_to_custom_rpc_no_presence">Tidak ada kehadiran untuk disalin</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Papan RPC Kustom</string>
-    <string name="custom_rpc_board_open">Buka Papan RPC Kustom</string>
-    <string name="custom_rpc_board_open_desc">Kelola dan aktifkan papan kehadiran kustom</string>
-    <string name="custom_rpc_board_add">Tambah Papan</string>
-    <string name="custom_rpc_board_edit">Sunting Papan</string>
-    <string name="custom_rpc_board_delete">Hapus Papan</string>
-    <string name="custom_rpc_board_activate">Aktifkan</string>
-    <string name="custom_rpc_board_deactivate">Nonaktifkan</string>
-    <string name="custom_rpc_board_label">Label Papan</string>
+    <string name="profile_widget_board">Papan RPC Kustom</string>
+    <string name="profile_widget_board_open">Buka Papan RPC Kustom</string>
+    <string name="profile_widget_board_open_desc">Kelola dan aktifkan papan kehadiran kustom</string>
+    <string name="profile_widget_board_add">Tambah Papan</string>
+    <string name="profile_widget_board_edit">Sunting Papan</string>
+    <string name="profile_widget_board_delete">Hapus Papan</string>
+    <string name="profile_widget_board_activate">Aktifkan</string>
+    <string name="profile_widget_board_deactivate">Nonaktifkan</string>
+    <string name="profile_widget_board_label">Label Papan</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">RPC Kustom</string>

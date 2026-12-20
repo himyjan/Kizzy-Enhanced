@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Nav klātbūtnes, ko kopēt</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Pielāgotā RPC tāfele</string>
-    <string name="custom_rpc_board_open">Atvērt pielāgoto RPC tāfeli</string>
-    <string name="custom_rpc_board_open_desc">Pārvaldīt un aktivizēt pielāgotās klātbūtnes tāfeles</string>
-    <string name="custom_rpc_board_add">Pievienot tāfeli</string>
-    <string name="custom_rpc_board_edit">Rediģēt tāfeli</string>
-    <string name="custom_rpc_board_delete">Dzēst tāfeli</string>
-    <string name="custom_rpc_board_activate">Aktivizēt</string>
-    <string name="custom_rpc_board_deactivate">Deaktivizēt</string>
-    <string name="custom_rpc_board_label">Tāfeles etiķete</string>
+    <string name="profile_widget_board">Pielāgotā RPC tāfele</string>
+    <string name="profile_widget_board_open">Atvērt pielāgoto RPC tāfeli</string>
+    <string name="profile_widget_board_open_desc">Pārvaldīt un aktivizēt pielāgotās klātbūtnes tāfeles</string>
+    <string name="profile_widget_board_add">Pievienot tāfeli</string>
+    <string name="profile_widget_board_edit">Rediģēt tāfeli</string>
+    <string name="profile_widget_board_delete">Dzēst tāfeli</string>
+    <string name="profile_widget_board_activate">Aktivizēt</string>
+    <string name="profile_widget_board_deactivate">Deaktivizēt</string>
+    <string name="profile_widget_board_label">Tāfeles etiķete</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Pielāgoto RPC</string>

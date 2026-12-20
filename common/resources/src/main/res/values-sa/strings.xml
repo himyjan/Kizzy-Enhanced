@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">प्रतिलिप्यितुं कोऽपि उपस्थितिः नास्ति</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">अनुकूलित-RPC-फलकम्</string>
-    <string name="custom_rpc_board_open">अनुकूलित-RPC-फलकं उद्घाटयतु</string>
-    <string name="custom_rpc_board_open_desc">अनुकूलित-उपस्थिति-फलकानि प्रबन्धयतु सक्रियं च कुरु</string>
-    <string name="custom_rpc_board_add">फलकं योजयतु</string>
-    <string name="custom_rpc_board_edit">फलकं सम्पादयतु</string>
-    <string name="custom_rpc_board_delete">फलकं विलोपयतु</string>
-    <string name="custom_rpc_board_activate">सक्रिय कुरु</string>
-    <string name="custom_rpc_board_deactivate">निष्क्रिय कुरु</string>
-    <string name="custom_rpc_board_label">फलक-अभिधानम्</string>
+    <string name="profile_widget_board">अनुकूलित-RPC-फलकम्</string>
+    <string name="profile_widget_board_open">अनुकूलित-RPC-फलकं उद्घाटयतु</string>
+    <string name="profile_widget_board_open_desc">अनुकूलित-उपस्थिति-फलकानि प्रबन्धयतु सक्रियं च कुरु</string>
+    <string name="profile_widget_board_add">फलकं योजयतु</string>
+    <string name="profile_widget_board_edit">फलकं सम्पादयतु</string>
+    <string name="profile_widget_board_delete">फलकं विलोपयतु</string>
+    <string name="profile_widget_board_activate">सक्रिय कुरु</string>
+    <string name="profile_widget_board_deactivate">निष्क्रिय कुरु</string>
+    <string name="profile_widget_board_label">फलक-अभिधानम्</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">अनुकूलित RPC</string>

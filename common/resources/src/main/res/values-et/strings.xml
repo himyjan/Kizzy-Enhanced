@@ -254,15 +254,15 @@
     <string name="copy_to_custom_rpc_no_presence">Olekut pole, mida kopeerida</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Kohandatud RPC tahvel</string>
-    <string name="custom_rpc_board_open">Ava kohandatud RPC tahvel</string>
-    <string name="custom_rpc_board_open_desc">Halda ja aktiveeri kohandatud olekutahvleid</string>
-    <string name="custom_rpc_board_add">Lisa tahvel</string>
-    <string name="custom_rpc_board_edit">Muuda tahvlit</string>
-    <string name="custom_rpc_board_delete">Kustuta tahvel</string>
-    <string name="custom_rpc_board_activate">Aktiveeri</string>
-    <string name="custom_rpc_board_deactivate">Deaktiveeri</string>
-    <string name="custom_rpc_board_label">Tahvli silt</string>
+    <string name="profile_widget_board">Kohandatud RPC tahvel</string>
+    <string name="profile_widget_board_open">Ava kohandatud RPC tahvel</string>
+    <string name="profile_widget_board_open_desc">Halda ja aktiveeri kohandatud olekutahvleid</string>
+    <string name="profile_widget_board_add">Lisa tahvel</string>
+    <string name="profile_widget_board_edit">Muuda tahvlit</string>
+    <string name="profile_widget_board_delete">Kustuta tahvel</string>
+    <string name="profile_widget_board_activate">Aktiveeri</string>
+    <string name="profile_widget_board_deactivate">Deaktiveeri</string>
+    <string name="profile_widget_board_label">Tahvli silt</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Kohandatud RPC</string>

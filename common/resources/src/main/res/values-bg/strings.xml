@@ -259,15 +259,15 @@
     <string name="copy_to_custom_rpc_no_presence">Няма присъствие за копиране</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">Табло на Custom RPC</string>
-    <string name="custom_rpc_board_open">Отваряне на таблото на Custom RPC</string>
-    <string name="custom_rpc_board_open_desc">Управление и активиране на табла за потребителско присъствие</string>
-    <string name="custom_rpc_board_add">Добавяне на табло</string>
-    <string name="custom_rpc_board_edit">Редактиране на табло</string>
-    <string name="custom_rpc_board_delete">Изтриване на табло</string>
-    <string name="custom_rpc_board_activate">Активиране</string>
-    <string name="custom_rpc_board_deactivate">Деактивиране</string>
-    <string name="custom_rpc_board_label">Етикет на таблото</string>
+    <string name="profile_widget_board">Табло на Custom RPC</string>
+    <string name="profile_widget_board_open">Отваряне на таблото на Custom RPC</string>
+    <string name="profile_widget_board_open_desc">Управление и активиране на табла за потребителско присъствие</string>
+    <string name="profile_widget_board_add">Добавяне на табло</string>
+    <string name="profile_widget_board_edit">Редактиране на табло</string>
+    <string name="profile_widget_board_delete">Изтриване на табло</string>
+    <string name="profile_widget_board_activate">Активиране</string>
+    <string name="profile_widget_board_deactivate">Деактивиране</string>
+    <string name="profile_widget_board_label">Етикет на таблото</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">Custom RPC</string>

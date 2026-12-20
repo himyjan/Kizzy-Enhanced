@@ -252,15 +252,15 @@
     <string name="copy_to_custom_rpc_no_presence">没有可复制的在线状态</string>
 
     <!-- Custom RPC Board -->
-    <string name="custom_rpc_board">自定义 RPC 面板</string>
-    <string name="custom_rpc_board_open">打开自定义 RPC 面板</string>
-    <string name="custom_rpc_board_open_desc">管理和启用自定义在线状态面板</string>
-    <string name="custom_rpc_board_add">添加面板</string>
-    <string name="custom_rpc_board_edit">编辑面板</string>
-    <string name="custom_rpc_board_delete">删除面板</string>
-    <string name="custom_rpc_board_activate">启用</string>
-    <string name="custom_rpc_board_deactivate">停用</string>
-    <string name="custom_rpc_board_label">面板标签</string>
+    <string name="profile_widget_board">自定义 RPC 面板</string>
+    <string name="profile_widget_board_open">打开自定义 RPC 面板</string>
+    <string name="profile_widget_board_open_desc">管理和启用自定义在线状态面板</string>
+    <string name="profile_widget_board_add">添加面板</string>
+    <string name="profile_widget_board_edit">编辑面板</string>
+    <string name="profile_widget_board_delete">删除面板</string>
+    <string name="profile_widget_board_activate">启用</string>
+    <string name="profile_widget_board_deactivate">停用</string>
+    <string name="profile_widget_board_label">面板标签</string>
 
     <!-- Console RPC tabs, options, game detection, and presets -->
     <string name="rpc_tab_custom_settings">自定义 RPC</string>
