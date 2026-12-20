@@ -542,4 +542,61 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         )
         assertEquals("https://i1.sndcdn.com/avatars-000999888-t500x500.jpg", iconUrl)
     }
+
+    @Test
+    fun `getArtistUrl prefers artist channel direct link over video uploader`() = runTest { // YT Music uploads by topic channels must not hijack the artist link
+        mockkObject(YouTubeResolver) // Stub the artist-channel lookup; cleaned up in tearDown
+        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜") } returns YouTubeResolver.ArtistChannel(
+            channelUrl = "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw", // Canonical artist channel direct link
+            avatarUrl = "https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj",
+            name = "陳嫺靜",
+        )
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "陳嫺靜", // Credited artist differs from the uploader
+                "android.media.metadata.SOURCE_URL" to "https://music.youtube.com/watch?v=ciqJRi2qTKU",
+            ),
+        )
+        assertEquals(
+            "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw",
+            resolver.getArtistUrl(meta, "app.morphe.android.apps.youtube.music"), // Must be the artist channel, not @music9453songyinyue
+        )
+    }
+
+    @Test
+    fun `getChannelAvatarUrl uses artist channel avatar instead of uploader avatar`() = runTest { // Small channel icon must represent the artist
+        mockkObject(YouTubeResolver)
+        coEvery { YouTubeResolver.lookupArtistChannel("陳嫺靜") } returns YouTubeResolver.ArtistChannel(
+            channelUrl = "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw",
+            avatarUrl = "https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj",
+            name = "陳嫺靜",
+        )
+        val avatarResolver = mockk<YouTubeChannelAvatarResolver>(relaxed = true) // Must not be used for the uploader avatar
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "陳嫺靜",
+                MediaMetadata.METADATA_KEY_MEDIA_ID to "ciqJRi2qTKU",
+            ),
+        )
+        assertEquals(
+            "https://yt3.ggpht.com/ytc/AIdro_nEckrooowAVE0IPtHv0FOvs1xy19HS_1PeN-2CVs82Ww=s176-c-k-c0x00ffffff-no-rj",
+            resolver.getChannelAvatarUrl(
+                meta,
+                "app.morphe.android.apps.youtube.music",
+                avatarResolver = avatarResolver,
+            ),
+        )
+    }
+
+    @Test
+    fun `CancellationException from artist channel lookup is rethrown`() { // Structured cancellation must never be swallowed
+        mockkObject(YouTubeResolver)
+        coEvery { YouTubeResolver.lookupArtistChannel("Cancel Artist") } throws CancellationException("cancelled")
+        val meta = mockMetadata(entries = mapOf(MediaMetadata.METADATA_KEY_ARTIST to "Cancel Artist"))
+        assertThrows(CancellationException::class.java) {
+            runBlocking { // Run suspending lookup outside nested runTest so CancellationException propagates directly
+                resolver.getArtistUrl(meta, "app.morphe.android.apps.youtube.music")
+            }
+        }
+    }
 }

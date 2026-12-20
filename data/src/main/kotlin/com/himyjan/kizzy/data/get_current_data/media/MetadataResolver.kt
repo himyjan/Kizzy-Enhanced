@@ -1746,6 +1746,16 @@ class MetadataResolver @Inject constructor(
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() ?: "unknown" // Title for diagnostics
         val artist = getArtistOrAuthor(metadata)?.trim() ?: "unknown" // Artist for diagnostics
 
+        // Prefer the credited artist's own channel avatar over the video uploader's avatar.
+        // YouTube Music videos are often uploaded by generic topic channels (e.g. "Music9453")
+        // whose avatar is unrelated to the actual artist.
+        val artistChannel = resolveArtistChannel(artist)
+        if (artistChannel != null) {
+            artistChannel.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+            YouTubeResolver.lookupChannelAvatarByChannelUrl(artistChannel.channelUrl)
+                ?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        }
+
         val video = resolveYouTubeVideo(metadata, extraValues) // Resolve YouTube video metadata
         val videoId = video?.let { YouTubeResolver.extractVideoId(it.watchUrl) } // Extract video ID from watch URL
 
@@ -2168,6 +2178,23 @@ class MetadataResolver @Inject constructor(
         return null // No direct YouTube URL found
     }
 
+    /**
+     * Resolves the credited artist's own YouTube channel (canonical direct link + avatar).
+     * Returns null when the artist name is unusable or the lookup fails, so callers can keep
+     * their existing uploader-channel fallback. Cancellation always propagates.
+     */
+    private suspend fun resolveArtistChannel(artist: String): YouTubeResolver.ArtistChannel? {
+        val name = artist.trim().takeIf { it.isNotEmpty() && !it.equals("unknown", ignoreCase = true) }
+            ?: return null
+        return try {
+            YouTubeResolver.lookupArtistChannel(name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun getArtistUrl(metadata: MediaMetadata, packageName: String?): String? {
         val artist = getArtistOrAuthor(metadata) // Artist or author is required to resolve an artist URL
         if (artist.isNullOrEmpty()) return null // Return null when no artist/author is present
@@ -2239,6 +2266,12 @@ class MetadataResolver @Inject constructor(
                 extractSlugAfterKey(sourceUrl, "tidal.com", "artist", "https://tidal.com/artist/") // Extract Tidal artist URL
 
             else -> extractGenericHostProfileUrl(sourceUrl) // Generic profile fallback for other media hosts
+        }
+        // YouTube Music tracks are frequently uploaded by generic topic channels (e.g.
+        // `@music9453songyinyue` for 陳嫺靜). Prefer the credited artist's own channel — a
+        // canonical direct link, never a search URL — over the video uploader's channel.
+        if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
+            resolveArtistChannel(artist)?.channelUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
         if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl // Return valid artist URL
 

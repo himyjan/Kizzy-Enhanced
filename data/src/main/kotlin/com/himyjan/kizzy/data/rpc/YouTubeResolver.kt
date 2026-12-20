@@ -58,6 +58,22 @@ object YouTubeResolver {
     )
 
     /**
+     * A channel resolved by searching for an artist name.
+     *
+     * YouTube Music tracks are often uploaded by generic topic channels (e.g.
+     * `@music9453songyinyue`) that have nothing to do with the credited artist, so the
+     * video uploader cannot be used as the artist's channel link or avatar.
+     */
+    data class ArtistChannel(
+        /** Canonical direct channel URL, e.g. `https://www.youtube.com/channel/UC...`. */
+        val channelUrl: String,
+        /** Avatar URL extracted from the search result, when available. */
+        val avatarUrl: String? = null,
+        /** Display name of the matched channel. */
+        val name: String = "",
+    )
+
+    /**
      * Normalized display metadata derived from raw YouTube/media fields.
      */
     data class NormalizedYouTubeMeta(
@@ -99,6 +115,13 @@ object YouTubeResolver {
 
     // Matches "videoId":"ID" and escaped variants (\"videoId\":\"ID\") inside ytInitialData payloads.
     private val VIDEO_ID_PATTERN = Regex("""\\?"videoId\\?":\\?"([A-Za-z0-9_-]{10,12})\\?"""")
+
+    // Matches the "official artist card" on a YouTube search-results page and captures the
+    // channel display name, its canonical channel id, and its avatar. The bounded gaps keep
+    // the match inside a single card instead of bleeding into neighbouring results.
+    private val ARTIST_CHANNEL_PATTERN = Regex(
+        """"officialCardViewModel":\{[\s\S]{0,800}?"content":"([^"]+)"[\s\S]{0,6000}?"browseEndpoint":\{"browseId":"(UC[A-Za-z0-9_-]{20,})"[\s\S]{0,3000}?"contentPreviewImageViewModel":\{"image":\{"sources":\[\{"url":"(https://yt3[^"]+)""",
+    )
 
     // Matches channel IDs in both JSON payloads and HTML meta/itemprop attributes.
     private val CHANNEL_ID_PATTERN =
@@ -143,6 +166,10 @@ object YouTubeResolver {
     // A cached null in channelAvatarCache cannot be read by getCached() (?.let skips null),
     // which made every tick re-download the same page (e.g. non-YouTube channel URLs).
     private val channelAvatarFailures = ConcurrentHashMap<String, TimedEntry<Boolean>>()
+    // Artist -> canonical channel (direct link + avatar), resolved via a name lookup. Keeps
+    // the per-tick presence loop from re-searching YouTube for the same artist.
+    private val artistChannelCache = ConcurrentHashMap<String, TimedEntry<ArtistChannel>>()
+    private val artistChannelFailures = ConcurrentHashMap<String, TimedEntry<Boolean>>()
 
     // Pre-compiled and ordered from most specific (channel owner avatar) to broader fallbacks.
     private val CHANNEL_AVATAR_REGEXES: List<Regex> = listOf(
@@ -496,6 +523,73 @@ object YouTubeResolver {
         val body = response.bodyAsText()
         return VIDEO_ID_PATTERN.find(body)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
     }
+
+    /**
+     * Resolves the artist's own channel by looking up the artist name on YouTube.
+     *
+     * This is required for YouTube Music tracks whose video is uploaded by a generic topic
+     * channel (for example `Music9453 鬆音樂` / `@music9453songyinyue` for `陳嫺靜`). The
+     * returned [ArtistChannel.channelUrl] is always a canonical channel **direct link** —
+     * never a `results?search_query=...` URL — so it is safe for clickable RPC assets.
+     */
+    suspend fun lookupArtistChannel(
+        artist: String,
+        client: HttpClient = this.client,
+    ): ArtistChannel? {
+        val name = artist.trim()
+        if (name.isEmpty()) return null
+        val key = name.lowercase()
+        getCached(artistChannelCache, key, POSITIVE_CACHE_TTL_MS)?.let { return it }
+        if (getCached(artistChannelFailures, key, NEGATIVE_CACHE_TTL_MS) == true) return null
+
+        return try {
+            val encoded = withContext(Dispatchers.IO) {
+                URLEncoder.encode(name, StandardCharsets.UTF_8.name())
+            }
+            val response = client.get("$SEARCH_URL_PREFIX$encoded") {
+                headers.append("User-Agent", USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
+            }
+            if (response.status.value !in 200..299) {
+                putCached(artistChannelFailures, key, true, NEGATIVE_CACHE_TTL_MS)
+                return null
+            }
+            val result = parseArtistChannel(response.bodyAsText(), name)
+            if (result != null) {
+                putCached(artistChannelCache, key, result, POSITIVE_CACHE_TTL_MS)
+            } else {
+                putCached(artistChannelFailures, key, true, NEGATIVE_CACHE_TTL_MS)
+            }
+            result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            putCached(artistChannelFailures, key, true, NEGATIVE_CACHE_TTL_MS)
+            null
+        }
+    }
+
+    /** Parses the first official channel card whose display name matches [artist]. */
+    internal fun parseArtistChannel(html: String, artist: String): ArtistChannel? {
+        val cleaned = html.replace("\\/", "/").replace("\\u0026", "&").replace("&amp;", "&")
+        val needle = normalizeArtistName(artist)
+        for (match in ARTIST_CHANNEL_PATTERN.findAll(cleaned)) {
+            val name = match.groupValues[1].trim()
+            val channelId = match.groupValues[2]
+            // Ignore unrelated channels returned alongside the artist (covers / fan pages).
+            val matchedName = normalizeArtistName(name)
+            if (matchedName != needle && !matchedName.contains(needle) && !needle.contains(matchedName)) continue
+            val channelUrl = channelUrl(channelId)
+            val avatarUrl = match.groupValues[3].trim()
+                .trimEnd(',', ';', '"', '\'', ')', ']')
+                .takeIf { it.startsWith("https://yt3.ggpht.com/") || it.startsWith("https://yt3.googleusercontent.com/") }
+            return ArtistChannel(channelUrl = channelUrl, avatarUrl = avatarUrl, name = name)
+        }
+        return null
+    }
+
+    private fun normalizeArtistName(name: String): String =
+        name.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
 
     /**
      * Resolves video metadata via YouTube's oEmbed endpoint, enriched with a canonical channel URL.
