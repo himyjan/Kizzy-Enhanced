@@ -120,7 +120,7 @@ class MetadataResolver @Inject constructor(
         private const val SHORT_LINK_CACHE_TTL_MS = 30L * 60L * 1_000L // 30-minute TTL for expanded short URLs
         private const val TRACK_LOOKUP_CACHE_TTL_MS = 30L * 60L * 1_000L // 30-minute TTL for positive track/artwork lookups
         private const val TRACK_LOOKUP_NEGATIVE_TTL_MS = 10L * 60L * 1_000L // 10-minute TTL for negative/empty lookups
-        private const val HTML_LOOKUP_TIMEOUT_MS = 15_000L // Network timeout for HTML scraping requests
+        private const val HTML_LOOKUP_TIMEOUT_MS = 4_000L // Fail fast on slow HTML/search scraping
         private const val MAX_CACHE_ENTRIES = 128 // Bound per-cache size to prevent unbounded growth
         private const val CHANNEL_ID_PREFIX = "UC" // Standard YouTube channel ID prefix
         private const val MIN_CHANNEL_ID_LENGTH = 22 // Minimum length for valid YouTube channel IDs
@@ -229,7 +229,35 @@ class MetadataResolver @Inject constructor(
     private val lookupJob = SupervisorJob() // Supervisor job isolating background lookup coroutines
     private val lookupScope = CoroutineScope(lookupJob + Dispatchers.IO) // IO coroutine scope for network lookup tasks
 
-    private data class CachedStringEntry(val value: String?, val timestamp: Long) // Cached string value with creation timestamp
+    private data class CachedStringEntry(
+        val value: String?,
+        val timestamp: Long,
+        val negative: Boolean = false,
+    )
+
+    private fun isNegativeCached(
+        map: ConcurrentHashMap<String, CachedStringEntry>,
+        key: String,
+        ttlMs: Long = TRACK_LOOKUP_NEGATIVE_TTL_MS,
+    ): Boolean {
+        val entry = map[key] ?: return false
+        if (!entry.negative) return false
+        if (System.currentTimeMillis() - entry.timestamp > ttlMs) {
+            map.remove(key, entry)
+            return false
+        }
+        return true
+    }
+
+    private fun cachePutNegative(
+        map: ConcurrentHashMap<String, CachedStringEntry>,
+        key: String,
+    ) {
+        if (map.size >= MAX_CACHE_ENTRIES) {
+            map.entries.firstOrNull()?.key?.let { map.remove(it) }
+        }
+        map[key] = CachedStringEntry(value = null, timestamp = System.currentTimeMillis(), negative = true)
+    }
 
     private fun cacheGet(
         map: ConcurrentHashMap<String, CachedStringEntry>,
@@ -1339,6 +1367,7 @@ class MetadataResolver @Inject constructor(
 
     private suspend fun lookupAvatarBySearch(query: String, hostHint: String?): String? {
         val key = "${hostHint.orEmpty()}|${query.lowercase()}" // Cache key combining host hint and query
+        if (isNegativeCached(searchAvatarCache, key)) return null // Skip recently failed search avatar lookup
         cacheGet(searchAvatarCache, key, AVATAR_CACHE_TTL_MS)?.let { return it } // Return cached avatar if fresh
         val existing = searchAvatarInFlight[key] // Check in-flight search
         if (existing != null) return existing.await() // Join existing in-flight search
@@ -1409,7 +1438,7 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             }
             val avatar = html?.let { harvestAvatarFromHtml(it, query, hostHint) } // Harvest avatar from search results HTML
-            if (avatar != null) cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS) // Cache non-null avatar
+            if (avatar != null) cachePut(searchAvatarCache, key, avatar, AVATAR_CACHE_TTL_MS) else cachePutNegative(searchAvatarCache, key) // Cache hit or negative miss
             logger.v("MediaImage", "Generic search avatar for '$query' ($hostHint) -> ${avatar ?: "null"}") // Log outcome
             deferred.complete(avatar) // Complete deferred for waiters
             return avatar // Return avatar URL or null
@@ -1618,8 +1647,8 @@ class MetadataResolver @Inject constructor(
 
         if (profileUrl != null && profileUrl.isUsableDirectUrl()) {
             val cacheKey = profileUrl.lowercase() // Normalized profile URL cache key
-            cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let { cached ->
-                if (cached.isUsableDirectUrl()) return cached // Return cached icon URL if valid
+            if (isNegativeCached(channelIconCache, cacheKey)) null else cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let {
+                if (it.isUsableDirectUrl()) return it // Return cached icon URL if valid
             }
 
             val fromProfile = try {
@@ -1631,6 +1660,8 @@ class MetadataResolver @Inject constructor(
                 }?.let { html -> extractChannelIconUrlFromHtml(html, profileUrl) } // Extract icon URL from profile HTML
                 if (iconUrl != null) {
                     cachePut(channelIconCache, cacheKey, iconUrl, AVATAR_CACHE_TTL_MS) // Cache extracted icon URL
+                } else {
+                    cachePutNegative(channelIconCache, cacheKey) // Negative-cache missing profile icon
                 }
                 iconUrl // Return extracted icon URL or null
             } catch (e: CancellationException) {
@@ -1648,8 +1679,10 @@ class MetadataResolver @Inject constructor(
         }
         if (hostHint != null) {
             val hostRootUrl = "https://$hostHint" // Root media host URL for browser/38-host icon fallback
-            cacheGet(channelIconCache, hostRootUrl.lowercase(), AVATAR_CACHE_TTL_MS)?.let { cached ->
-                if (cached.isUsableDirectUrl()) return cached // Return cached host icon when available
+            val hostCacheKey = hostRootUrl.lowercase()
+            if (isNegativeCached(channelIconCache, hostCacheKey)) return null
+            cacheGet(channelIconCache, hostCacheKey, AVATAR_CACHE_TTL_MS)?.let {
+                if (it.isUsableDirectUrl()) return it // Return cached host icon when available
             }
             val fromHostRoot = try {
                 val iconUrl = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
