@@ -1221,7 +1221,12 @@ class MetadataResolver @Inject constructor(
                 }.bodyAsText()
             } ?: return@lookupTrackUrlWithCache null // Return null on timeout
 
-            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(html, artist = artist, title = title) // Rank and select best matching song URL
+            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(
+                html = html,
+                artist = artist,
+                title = title,
+                preferredChannel = streetVoiceChannelFromArtwork(metadata), // Real uploader from cover-art path
+            ) // Rank and select best matching song URL
             logger.d("StreetVoice", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}") // Log lookup outcome
             resolvedTrack // Return resolved song URL
         }
@@ -1480,6 +1485,7 @@ class MetadataResolver @Inject constructor(
         html: String,
         artist: String = "",
         title: String = "",
+        preferredChannel: String? = null,
     ): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&") // Unescape slashes and entities
         fun normalized(value: String): String = value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
@@ -1526,8 +1532,18 @@ class MetadataResolver @Inject constructor(
                 artistNorm.length >= 3 && channelNorm.contains(artistNorm) -> 4
                 else -> 0
             }
-            if (!titleExact && !(titleAllTokens && artistMatch > 0)) continue
-            val score = (if (titleExact) 4 else 2) + artistMatch
+            // An exact title can still belong to a different uploader. Accept the
+            // candidate when the credited artist matches the uploader channel, or
+            // when the artwork CDN path identifies that channel. Without either
+            // signal, an exact title alone is not enough to claim the real song.
+            val artworkChannelNorm = preferredChannel?.let(::normalized).orEmpty()
+            val artworkMatch = artworkChannelNorm.isNotEmpty() &&
+                (channelNorm == artworkChannelNorm ||
+                    channelNorm.contains(artworkChannelNorm) ||
+                    artworkChannelNorm.contains(channelNorm))
+            if (artworkChannelNorm.isNotEmpty() && artistMatch == 0 && !artworkMatch) continue
+            if (!titleExact && !titleAllTokens) continue
+            val score = (if (titleExact) 4 else 2) + artistMatch + (if (artworkMatch) 5 else 0)
             val prev = ranked[canonical] // Existing score if seen before
             if (prev == null || score > prev) ranked[canonical] = score // Retain highest score for URL
         }
