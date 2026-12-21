@@ -317,7 +317,7 @@ class HybridAssistantRouterImpl @Inject constructor(
             .trim()
         val jsonMatch = Regex("\\{\\s*\"tool\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"args\"\\s*:\\s*\\{([^}]*)\\}\\s*\\}").find(cleaned)
         val toolName = jsonMatch?.groups?.get(1) ?: return null
-        val argsJson = jsonMatch.groups?.get(2) ?: return null
+        val argsJson = jsonMatch.groups.get(2) ?: return null
         
         val args = mutableMapOf<String, String>()
         val argsJsonText = argsJson.value
