@@ -838,4 +838,5 @@
     <string name="profile_widget_board_activate">Activate</string>
     <string name="profile_widget_board_deactivate">Deactivate</string>
     <string name="profile_widget_board_label">Board Label</string>
+    <string name="home_manual_rpc_media_data">Media data</string>
 </resources>

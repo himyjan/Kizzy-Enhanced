@@ -798,4 +798,5 @@
     <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
     <string name="scrobbler_notification_title">Te ngākau waiata i noho nei</string>
     <string name="scrobbler_notification_text">Te whakakapi ki Last.fm, Libre.fm me ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Raraunga pāpāho</string>
 </resources>

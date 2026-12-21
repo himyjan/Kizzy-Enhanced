@@ -795,4 +795,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds 后重试</string>
     <string name="scrobbler_notification_title">音乐 scrobbling 进行中</string>
     <string name="scrobbler_notification_text">正在向 Last.fm、Libre.fm 和 ListenBrainz 发送 scrobbling</string>
+    <string name="home_manual_rpc_media_data">媒体数据</string>
 </resources>

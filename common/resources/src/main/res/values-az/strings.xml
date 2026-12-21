@@ -806,4 +806,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds sonra yenidən cəhd edin</string>
     <string name="scrobbler_notification_title">Musiqi scrobbling aktivdir</string>
     <string name="scrobbler_notification_text">Last.fm, Libre.fm və ListenBrainz-ə scrobbling</string>
+    <string name="home_manual_rpc_media_data">Media məlumatları</string>
 </resources>

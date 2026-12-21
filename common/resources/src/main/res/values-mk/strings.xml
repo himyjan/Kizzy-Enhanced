@@ -798,4 +798,5 @@
     <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
     <string name="scrobbler_notification_title">Музикален скрамблинг е активен</string>
     <string name="scrobbler_notification_text">Скрамблирање во Last.fm, Libre.fm и ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Медиски податоци</string>
 </resources>

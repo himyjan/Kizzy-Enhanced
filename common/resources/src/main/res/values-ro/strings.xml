@@ -808,4 +808,5 @@
     <string name="profile_widget_board_status_cooldown">reîncearcă în %1$ds</string>
     <string name="scrobbler_notification_title">Scrobbling muzică activ</string>
     <string name="scrobbler_notification_text">Se face scrobbling pentru Last.fm, Libre.fm și ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Date media</string>
 </resources>

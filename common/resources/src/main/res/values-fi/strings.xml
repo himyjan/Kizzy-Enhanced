@@ -799,4 +799,5 @@
     <string name="profile_widget_board_status_cooldown">yritä uudelleen %1$ds kuluttua</string>
     <string name="scrobbler_notification_title">Musiikin scrobbling aktiivinen</string>
     <string name="scrobbler_notification_text">Scrobblataan Last.fm:ään, Libre.fm:ään ja ListenBrainziin</string>
+    <string name="home_manual_rpc_media_data">Mediatiedot</string>
 </resources>

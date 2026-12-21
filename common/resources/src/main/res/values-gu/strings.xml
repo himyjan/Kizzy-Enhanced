@@ -798,4 +798,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds માં ફરી પ્રયત્ન કરો</string>
     <string name="scrobbler_notification_title">સ્ક્રોબલિંગ સક્રિય</string>
     <string name="scrobbler_notification_text">Last.fm, Libre.fm અને ListenBrainz પર સ્ક્રોબલિંગ</string>
+    <string name="home_manual_rpc_media_data">મીડિયા ડેટા</string>
 </resources>

@@ -807,4 +807,5 @@
     <string name="profile_widget_board_status_cooldown">reyna aftur eftir %1$ds</string>
     <string name="scrobbler_notification_title">Scrobbling tónlistar virkt</string>
     <string name="scrobbler_notification_text">Scrobbla á Last.fm, Libre.fm og ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Miðlugögn</string>
 </resources>

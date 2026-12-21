@@ -796,4 +796,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds 후 재시도</string>
     <string name="scrobbler_notification_title">음악 스크로블링 활성</string>
     <string name="scrobbler_notification_text">Last.fm, Libre.fm 및 ListenBrainz에 스크로블링 중</string>
+    <string name="home_manual_rpc_media_data">미디어 데이터</string>
 </resources>

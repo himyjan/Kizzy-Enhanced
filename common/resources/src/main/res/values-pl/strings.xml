@@ -799,4 +799,5 @@
     <string name="profile_widget_board_status_cooldown">ponów za %1$ds</string>
     <string name="scrobbler_notification_title">Scrobblowanie muzyki aktywne</string>
     <string name="scrobbler_notification_text">Scrobblowanie do Last.fm, Libre.fm i ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Dane multimediów</string>
 </resources>

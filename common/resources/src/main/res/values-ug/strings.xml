@@ -795,4 +795,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds دىن كېيىن قايتا سىناڭ</string>
     <string name="scrobbler_notification_title">مۇزىكا scrobbling ئاكتىپ</string>
     <string name="scrobbler_notification_text">Last.fm، Libre.fm ۋە ListenBrainz غا scrobbling</string>
+    <string name="home_manual_rpc_media_data">مېدىيا سانلىق مەلۇماتى</string>
 </resources>

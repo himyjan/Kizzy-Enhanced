@@ -799,4 +799,5 @@
     <string name="profile_widget_board_status_cooldown">opnieuw proberen over %1$ds</string>
     <string name="scrobbler_notification_title">Muziek scrobbelen actief</string>
     <string name="scrobbler_notification_text">Scrobblen naar Last.fm, Libre.fm en ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Mediagegevens</string>
 </resources>

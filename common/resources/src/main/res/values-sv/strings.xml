@@ -795,4 +795,5 @@
     <string name="profile_widget_board_status_cooldown">försök igen om %1$ds</string>
     <string name="scrobbler_notification_title">Musikscrobbling aktiv</string>
     <string name="scrobbler_notification_text">Scrobblar till Last.fm, Libre.fm och ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Mediedata</string>
 </resources>

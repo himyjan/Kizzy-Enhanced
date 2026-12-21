@@ -830,4 +830,5 @@
     <string name="profile_widget_board_status_cooldown">zama futhi emva kwe-%1$ds</string>
     <string name="scrobbler_notification_title">Ukuscrobbling kwemusic kusebenza</string>
     <string name="scrobbler_notification_text">Ku-scrobbling ku-Last.fm, Libre.fm ne-ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Idatha yemidiya</string>
 </resources>

@@ -794,4 +794,5 @@
     <string name="profile_widget_board_status_cooldown">በ %1$ds ውስጥ እንደገና ሞክር</string>
     <string name="scrobbler_notification_title">የሙዚቃ scrobbling ንቁ ነው</string>
     <string name="scrobbler_notification_text">ወደ Last.fm፣ Libre.fm እና ListenBrainz scrobbling</string>
+    <string name="home_manual_rpc_media_data">የሚዲያ ውሂብ</string>
 </resources>

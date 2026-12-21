@@ -804,4 +804,5 @@
     <string name="profile_widget_board_status_cooldown">ail-gynnig mewn %1$ds</string>
     <string name="scrobbler_notification_title">Scrobblu cerddoriaeth yn weithredol</string>
     <string name="scrobbler_notification_text">Scrobblu i Last.fm, Libre.fm a ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Data cyfryngau</string>
 </resources>

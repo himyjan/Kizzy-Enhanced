@@ -808,4 +808,5 @@
     <string name="profile_widget_board_status_cooldown">coba lagi dalam %1$ds</string>
     <string name="scrobbler_notification_title">Scrobbling musik aktif</string>
     <string name="scrobbler_notification_text">Scrobbling ke Last.fm, Libre.fm dan ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Data media</string>
 </resources>

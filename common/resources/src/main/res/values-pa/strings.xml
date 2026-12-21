@@ -799,4 +799,5 @@
     <string name="profile_widget_board_status_cooldown">retry in %1$ds</string>
     <string name="scrobbler_notification_title">ਸੰਗੀਤ ਸਕ੍ਰੌਬਲਿੰਗ ਸਰਗਰਮ</string>
     <string name="scrobbler_notification_text">Last.fm, Libre.fm ਅਤੇ ListenBrainz \'ਤੇ ਸਕ੍ਰੌਬਲਿੰਗ ਸਰਗਰਮ ਹੈ</string>
+    <string name="home_manual_rpc_media_data">ਮੀਡੀਆ ਡਾਟਾ</string>
 </resources>

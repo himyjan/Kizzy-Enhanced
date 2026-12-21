@@ -799,4 +799,5 @@
     <string name="profile_widget_board_status_cooldown">proovi %1$ds pärast uuesti</string>
     <string name="scrobbler_notification_title">Muusika scrobbling aktiivne</string>
     <string name="scrobbler_notification_text">Scrobling teenustesse Last.fm, Libre.fm ja ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">Meegiandmed</string>
 </resources>

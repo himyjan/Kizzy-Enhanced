@@ -807,4 +807,5 @@
     <string name="profile_widget_board_status_cooldown">berriro saiatu %1$ds barruan</string>
     <string name="scrobbler_notification_title">Musika-scrobble-a aktibo</string>
     <string name="scrobbler_notification_text">Scrobble-a egiten Last.fm, Libre.fm eta ListenBrainz-i</string>
+    <string name="home_manual_rpc_media_data">Multimedia datuak</string>
 </resources>

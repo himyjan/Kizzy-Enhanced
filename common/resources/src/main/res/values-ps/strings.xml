@@ -808,4 +808,5 @@
     <string name="profile_widget_board_status_cooldown">%1$ds کې بیا هڅه</string>
     <string name="scrobbler_notification_title">د موسیقي scrobbling فعال</string>
     <string name="scrobbler_notification_text">Last.fm، Libre.fm او ListenBrainz ته scrobbling</string>
+    <string name="home_manual_rpc_media_data">د رسنیو معلومات</string>
 </resources>

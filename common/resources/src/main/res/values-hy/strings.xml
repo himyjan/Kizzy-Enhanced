@@ -795,4 +795,5 @@
     <string name="profile_widget_board_status_cooldown">կրկին %1$ds հետո</string>
     <string name="scrobbler_notification_title">Երաժշտության սկրոբլինգը ակտիվ է</string>
     <string name="scrobbler_notification_text">Սկրոբլինգ Last.fm, Libre.fm և ListenBrainz կայքերում</string>
+    <string name="home_manual_rpc_media_data">Մեդիա տվյալներ</string>
 </resources>

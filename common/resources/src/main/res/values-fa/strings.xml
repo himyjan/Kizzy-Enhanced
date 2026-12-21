@@ -807,4 +807,5 @@
     <string name="profile_widget_board_status_cooldown">تلاش مجدد در %1$ds</string>
     <string name="scrobbler_notification_title">اسکرابل موسیقی فعال است</string>
     <string name="scrobbler_notification_text">اسکرابل به Last.fm، Libre.fm و ListenBrainz</string>
+    <string name="home_manual_rpc_media_data">داده‌های رسانه</string>
 </resources>
