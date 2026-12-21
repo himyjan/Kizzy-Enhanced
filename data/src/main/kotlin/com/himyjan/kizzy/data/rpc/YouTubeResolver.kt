@@ -553,6 +553,10 @@ object YouTubeResolver {
         val response = client.get("$SEARCH_URL_PREFIX$encoded") {
             headers.append("User-Agent", USER_AGENT)
             headers.append("Accept-Language", "en-US,en;q=0.9")
+            // Without the consent cookie YouTube can redirect searches through an
+            // endless consent loop ("Too many follow-up requests: 21"), which makes
+            // title lookups — and therefore channel avatars — fail entirely.
+            headers.append("Cookie", CONSENT_COOKIE)
         }
         if (response.status.value !in 200..299) return null
         return selectBestVideoId(response.bodyAsText(), title, artist)
@@ -699,6 +703,7 @@ object YouTubeResolver {
             val response = client.get("$SEARCH_URL_PREFIX$encoded") {
                 headers.append("User-Agent", USER_AGENT)
                 headers.append("Accept-Language", "en-US,en;q=0.9,zh-TW;q=0.8")
+                headers.append("Cookie", CONSENT_COOKIE)
             }
             if (response.status.value !in 200..299) {
                 putCached(artistChannelFailures, key, true, NEGATIVE_CACHE_TTL_MS)

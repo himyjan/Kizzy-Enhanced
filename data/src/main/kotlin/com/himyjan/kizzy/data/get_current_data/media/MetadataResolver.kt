@@ -212,6 +212,9 @@ class MetadataResolver @Inject constructor(
          */
         private val GENERIC_CHANNEL_ICON_MARKERS = listOf(
             "youtube_music_preview", "music.youtube.com/img/",
+            // YouTube's generic desktop/service artwork (yt_1200.png) is not a channel
+            // avatar. It was showing up as the small icon when a real avatar lookup missed.
+            "youtube.com/img/desktop/", "yt_1200",
             "yt3.ggpht.com/desktop_default", "default_avatar", "default-avatar",
             "generic_avatar", "placeholder_avatar",
         )
