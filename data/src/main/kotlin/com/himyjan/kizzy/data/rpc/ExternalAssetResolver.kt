@@ -112,11 +112,17 @@ class ExternalAssetResolver(
     private val maxRateLimitBackoffMs: Long = 60_000L,
     private val failureCacheTtlMs: Long = 45_000L,
     private val positiveCacheTtlMs: Long = 300_000L,
+    private val unauthorizedCooldownMs: Long = 30_000L,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
 
     // Per-applicationId cooldown timestamps (epoch ms) after HTTP 429 responses.
     private val discordBlockedUntilByAppId = ConcurrentHashMap<String, Long>()
+
+    // Per-(appId, token) cooldown after HTTP 401. Keying by the token hash means a
+    // credential refresh naturally gets a fresh circuit, and the short TTL avoids
+    // permanently masking a recovered credential.
+    private val discordUnauthorizedUntilByCredential = ConcurrentHashMap<String, Long>()
 
     // URLs that resolved recently until TTL expires.
     private val resolvedUrls = ConcurrentHashMap<String, PositiveCacheEntry>()
@@ -284,7 +290,11 @@ class ExternalAssetResolver(
         resolvedUrls.clear()
         failedUrls.clear()
         discordBlockedUntilByAppId.clear()
+        discordUnauthorizedUntilByCredential.clear()
     }
+
+    private fun unauthorizedCredentialKey(appId: String, token: String): String =
+        "$appId|${token.hashCode()}"
 
     private data class PositiveCacheEntry(
         val assetKey: String,
@@ -316,6 +326,19 @@ class ExternalAssetResolver(
             val blockedUntil = discordBlockedUntilByAppId[appId] ?: 0L
             if (nowMs() < blockedUntil) {
                 logger.d("ExternalAssetResolver", "Skipping appId=$appId: in 429 cooldown until $blockedUntil")
+                continue
+            }
+
+            // Known-bad credential: skip the guaranteed 401 round-trip and go straight
+            // to the worker/fallback. Token hash in the key means a refreshed token
+            // automatically gets a fresh circuit.
+            val credentialKey = unauthorizedCredentialKey(appId, token)
+            val unauthorizedUntil = discordUnauthorizedUntilByCredential[credentialKey] ?: 0L
+            if (nowMs() < unauthorizedUntil) {
+                logger.d(
+                    "ExternalAssetResolver",
+                    "Skipping appId=$appId: in 401 cooldown until $unauthorizedUntil",
+                )
                 continue
             }
 
@@ -385,6 +408,18 @@ class ExternalAssetResolver(
                         logger.w(
                             "ExternalAssetResolver",
                             "Direct Discord 429 on appId=$applicationId; backing off for ${clampedBackoff}ms",
+                        )
+                        null
+                    }
+
+                    response.status == HttpStatusCode.Unauthorized -> {
+                        val errorBody = runCatching { response.bodyAsText() }.getOrDefault("").take(300)
+                        discordUnauthorizedUntilByCredential[
+                            unauthorizedCredentialKey(applicationId, authHeader.removePrefix("Bearer ").trim())
+                        ] = nowMs() + unauthorizedCooldownMs
+                        logger.w(
+                            "ExternalAssetResolver",
+                            "Direct Discord 401 on appId=$applicationId; skipping registration for ${unauthorizedCooldownMs}ms body='$errorBody'",
                         )
                         null
                     }
