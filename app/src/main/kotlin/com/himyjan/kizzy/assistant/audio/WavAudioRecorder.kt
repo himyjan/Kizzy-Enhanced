@@ -112,8 +112,8 @@ class WavAudioRecorder(
             } finally {
                 runCatching {
                     if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
-                }
-                runCatching { record.release() }
+                }.fold({ }, { })
+                runCatching { record.release() }.fold({ }, { })
             }
             wrapPcm16MonoAsWav(
                 pcmData = pcmBuffer.toByteArray(),
@@ -168,8 +168,8 @@ class WavAudioRecorder(
         isRecording.set(false)
         runCatching {
             if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) audioRecord?.stop()
-        }
-        runCatching { audioRecord?.release() }
+        }.fold({ }, { })
+        runCatching { audioRecord?.release() }.fold({ }, { })
         audioRecord = null
         pendingWavDeferred?.cancel()
         pendingWavDeferred = null
