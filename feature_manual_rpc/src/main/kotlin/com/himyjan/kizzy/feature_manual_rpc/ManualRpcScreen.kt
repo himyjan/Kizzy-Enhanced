@@ -3,6 +3,10 @@ package com.himyjan.kizzy.feature_manual_rpc
 import com.himyjan.kizzy.ui.theme.screenTopAppBarColors
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
@@ -29,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +55,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -61,6 +67,8 @@ import coil3.compose.AsyncImage
 import com.himyjan.kizzy.data.rpc.Constants
 import com.himyjan.kizzy.data.rpc.TemplateKeys
 import com.himyjan.kizzy.data.utils.uriToFile
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.handleGamesImportResult
+import com.himyjan.kizzy.feature_custom_rpc.components.sheet.toGamesJson
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.RPC_INSTANCE_MANUAL
 import com.himyjan.kizzy.preference.displayLabel
@@ -242,6 +250,47 @@ fun ManualRpcScreen(
             val fillToast = stringResource(R.string.manual_overrides_filled)
             val clearToast = stringResource(R.string.manual_overrides_cleared)
             val noPresenceToast = stringResource(R.string.manual_no_presence_for_instance)
+            val gamesExportedToast = stringResource(R.string.console_games_exported)
+            // Configuration-aware resources: callbacks launched later must not read
+            // localized strings through LocalContext.current (stale after a locale change).
+            val resources = LocalResources.current
+
+            var showGamesImportDialog by remember { mutableStateOf(false) }
+            var showGamesExportDialog by remember { mutableStateOf(false) }
+            var gamesForExport by remember { mutableStateOf(state.gamePresets) }
+            LaunchedEffect(state.gamePresets) {
+                gamesForExport = state.gamePresets
+            }
+
+            val gamesImportLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.GetContent()
+            ) { uri ->
+                context.handleGamesImportResult(uri) { imported ->
+                    onEvent(UiEvent.GamesImported(imported))
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.console_games_imported, imported.size),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+
+            val gamesFileName = stringResource(R.string.console_games_file_name)
+            val gamesExportLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                uri?.let {
+                    context.contentResolver.openOutputStream(it, "wt")?.use { out ->
+                        out.write(gamesForExport.toGamesJson().toByteArray())
+                    }
+                    Toast.makeText(
+                        context,
+                        gamesExportedToast,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -255,6 +304,29 @@ fun ManualRpcScreen(
                         text = stringResource(R.string.manual_select_game_preset),
                         style = MaterialTheme.typography.labelLarge,
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { showGamesImportDialog = true }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.console_import_games),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { showGamesExportDialog = true }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.console_export_games),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
                 TextButton(
                     modifier = Modifier.fillMaxWidth(),
@@ -366,6 +438,63 @@ fun ManualRpcScreen(
                             Text(stringResource(android.R.string.cancel))
                         }
                     },
+                )
+            }
+
+            if (showGamesImportDialog) {
+                FrostedAlertDialog(
+                    onDismissRequest = { showGamesImportDialog = false },
+                    confirmButton = {},
+                    title = { Text(text = stringResource(R.string.select_a_games_file)) },
+                    text = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    showGamesImportDialog = false
+                                    gamesImportLauncher.launch("application/json")
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.browse_files))
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showGamesImportDialog = false }) {
+                            Text(text = stringResource(R.string.cancel))
+                        }
+                    }
+                )
+            }
+
+            if (showGamesExportDialog) {
+                FrostedAlertDialog(
+                    onDismissRequest = { showGamesExportDialog = false },
+                    confirmButton = {
+                        OutlinedButton(
+                            onClick = {
+                                showGamesExportDialog = false
+                                gamesExportLauncher.launch(gamesFileName)
+                            }
+                        ) {
+                            Text(text = stringResource(R.string.save))
+                        }
+                    },
+                    title = { Text(text = stringResource(R.string.console_export_games)) },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.console_games_exported_desc, state.gamePresets.size)
+                        )
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showGamesExportDialog = false }) {
+                            Text(text = stringResource(R.string.cancel))
+                        }
+                    }
                 )
             }
 
