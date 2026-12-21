@@ -18,6 +18,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
+import kotlin.text.Charsets.UTF_8
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -165,11 +166,11 @@ object Prefs {
     private fun decodeFromStorage(key: String, value: String): String {
         if (key !in SENSITIVE_KEYS) return value
         val ctx = appContext ?: return value
-        val decrypted = SecurePrefs.decrypt(ctx, value)
-        if (value.isNotEmpty() && decrypted.isEmpty()) {
+        val decrypted = SecurePrefs.decryptToSecretBytes(ctx, value)
+        if (value.isNotEmpty() && decrypted == null) {
             Log.w(TAG, "Sensitive key '$key' could not be decrypted; check SecurePrefs/Keystore logs")
         }
-        return decrypted
+        return decrypted?.use { String(it, UTF_8) } ?: ""
     }
 
     /**
