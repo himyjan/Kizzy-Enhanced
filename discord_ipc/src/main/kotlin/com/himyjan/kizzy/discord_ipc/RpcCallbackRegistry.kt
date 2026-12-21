@@ -15,9 +15,12 @@ internal class RpcCallbackRegistry {
     private val insertionOrder = ArrayDeque<String>()
     private val callbacks = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
 
+    /** Returns a fresh nonce without registering a callback (fire-and-forget frames). */
+    fun newNonce(): String = UUID.randomUUID().toString()
+
     /** Registers [callback] and returns a unique nonce for the outbound RPC frame. */
     fun register(callback: (Result<Unit>) -> Unit): String {
-        val nonce = UUID.randomUUID().toString()
+        val nonce = newNonce()
         synchronized(lock) {
             while (insertionOrder.size >= SocialSdkConsts.NONCE_CACHE_SIZE) {
                 val evicted = insertionOrder.removeFirstOrNull() ?: break

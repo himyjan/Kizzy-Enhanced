@@ -386,10 +386,14 @@ class LocalDiscordRpcClient(
     /**
      * Sends an activity update or clears the active presence when [activity] is `null`.
      *
-     * @return The registered correlation nonce when [callback] is provided, or `null` otherwise.
+     * Every frame gets a unique nonce, even fire-and-forget calls without a callback:
+     * an un-nonced SET_ACTIVITY can collide with pending ACK tracking in the client and
+     * makes Discord reply with nonce=null, which jams correlation of later frames.
+     *
+     * @return The correlation nonce for the outbound RPC frame.
      */
-    fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String? {
-        val nonce = if (callback != null) callbacks.register(callback) else null
+    fun setActivity(activity: Activity?, callback: ((Result<Unit>) -> Unit)? = null): String {
+        val nonce = if (callback != null) callbacks.register(callback) else callbacks.newNonce()
 
         // Discord's local Social SDK binds SET_ACTIVITY to the calling process. A synthetic
         // pid is ACKed but never rendered on the real account — always advertise the actual
@@ -416,13 +420,37 @@ class LocalDiscordRpcClient(
         }
 
         if (!sendFrame(frame)) {
+            val superseded = mutableListOf<String>()
             synchronized(stateLock) {
                 if (!closed && _state.value != RpcConnectionState.DISCONNECTED) {
+                    // Only the newest queued activity is useful. Drop older SET_ACTIVITY
+                    // frames so a burst before READY does not flush several presence
+                    // updates back-to-back and jam ACK correlation on the fresh socket.
+                    if (isSetActivityFrame(frame)) {
+                        val iterator = pendingFrames.iterator()
+                        while (iterator.hasNext()) {
+                            val older = iterator.next()
+                            if (isSetActivityFrame(older)) {
+                                iterator.remove()
+                                frameNonce(older)?.let(superseded::add)
+                            }
+                        }
+                    }
                     if (pendingFrames.size >= SocialSdkConsts.FRAME_QUEUE_CAPACITY) {
-                        pendingFrames.removeFirstOrNull()
+                        pendingFrames.removeFirstOrNull()?.let { evicted ->
+                            frameNonce(evicted)?.let(superseded::add)
+                        }
                     }
                     pendingFrames.addLast(frame)
                 }
+            }
+            // Complete superseded callbacks outside stateLock: a callback must never
+            // resume a continuation while the connection lock is held.
+            superseded.forEach { oldNonce ->
+                callbacks.complete(
+                    oldNonce,
+                    Result.failure(LocalRpcException("Superseded by newer SET_ACTIVITY")),
+                )
             }
         }
         return nonce
@@ -441,8 +469,18 @@ class LocalDiscordRpcClient(
     /** Unregisters a pending acknowledgement callback (e.g., on caller timeout). */
     fun forgetCallback(nonce: String?) = callbacks.forget(nonce)
 
-    /** Clears the currently displayed Discord Rich Presence activity. */
-    fun clearActivity(): String? = setActivity(null)
+    private fun isSetActivityFrame(frame: String): Boolean =
+        frame.contains("\"cmd\":\"${RpcCommand.SET_ACTIVITY.name}\"")
+
+    private fun frameNonce(frame: String): String? =
+        Regex("\"nonce\":\"([^\"]+)\"").find(frame)?.groupValues?.getOrNull(1)
+
+    /**
+     * Clears the currently displayed Discord Rich Presence activity (`data: null`).
+     * The clear frame carries a unique nonce just like any other SET_ACTIVITY, so its
+     * ACK is correlated normally and cannot be mistaken for an un-nonced frame.
+     */
+    fun clearActivity(): String = setActivity(null)
 
     /** Disconnects from Discord and unbinds the RPC service if currently bound or active. */
     fun disconnect() {
