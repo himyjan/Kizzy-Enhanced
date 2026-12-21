@@ -21,6 +21,9 @@ import java.io.File
 interface KizzyRepository {
     suspend fun getImage(url: String): String?
     suspend fun uploadImage(file: File): String?
+
+    /** Drops cached asset keys/failures when the RPC transport or credentials change. */
+    suspend fun clearAssetCache()
     suspend fun getGames(): List<Game>
     suspend fun getUser(userid: String): User
     suspend fun getContributors(): List<Contributor>

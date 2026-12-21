@@ -147,6 +147,17 @@ class MultiRpcManager @Inject constructor(
     private fun bumpSessionGeneration() {
         _sessionGeneration.value++
         _sessionTransport.value = if (isLocalMode()) "local" else "remote"
+        // Asset keys are transport-specific: gateway sessions use native mp:attachments
+        // keys while local IPC uses signed mp:external keys. Reusing a stale key after a
+        // switch makes Discord silently drop the presence even though it ACKs the frame.
+        launch {
+            try {
+                kizzyRepository.clearAssetCache()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
     }
 
     // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.

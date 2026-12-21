@@ -210,6 +210,11 @@ class KizzyRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun clearAssetCache() {
+        assetKeyResolver.clearCache()
+        externalAssetResolver.clearNegativeCache()
+    }
+
     override suspend fun uploadImage(file: File): String? = withContext(Dispatchers.IO) {
         if (!file.exists() || !file.isFile || file.length() <= 0L) return@withContext null
         try {
