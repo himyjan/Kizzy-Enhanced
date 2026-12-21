@@ -23,6 +23,7 @@ import io.ktor.http.isSuccess
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -188,7 +189,9 @@ class ExternalAssetResolver(
 
         inFlight[networkUrl]?.let { return it.await() }
 
-        val worker = ioScope.async {
+        // Start lazily: only the caller that wins putIfAbsent below runs the resolution, so
+        // concurrent callers never issue duplicate endpoint requests before a loser is cancelled.
+        val worker = ioScope.async(start = CoroutineStart.LAZY) {
             try {
                 val isYouTubeMaxRes = networkUrl.contains("i.ytimg.com/vi/", ignoreCase = true) &&
                     networkUrl.endsWith("/maxresdefault.jpg", ignoreCase = true)
@@ -270,9 +273,10 @@ class ExternalAssetResolver(
         }
         val existing = inFlight.putIfAbsent(networkUrl, worker)
         if (existing != null) {
-            worker.cancel()
+            worker.cancel() // Unused lazy worker never started; no network call was made
             return existing.await()
         }
+        worker.start() // Kick off the single winning resolution
         return try { worker.await() } catch (e: CancellationException) { null }
     }
 
