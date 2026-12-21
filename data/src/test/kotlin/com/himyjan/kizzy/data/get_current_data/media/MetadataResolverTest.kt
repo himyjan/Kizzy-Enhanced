@@ -590,6 +590,74 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
+    fun `getChannelAvatarUrl retries cleaned artist name for decorated credits`() = runTest {
+        // Regression: a decorated credit like "-sumica-澄花" (leading dash) must still resolve the
+        // artist's own channel through a cleaned candidate ("澄花") instead of falling through to
+        // a generic host-wide icon. The exact credit is tried first, then progressively cleaner.
+        mockkObject(YouTubeResolver)
+        coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
+        val avatar = "https://yt3.ggpht.com/ytc/sumica-avatar=s176"
+        coEvery { YouTubeResolver.lookupArtistChannel("澄花", any()) } returns YouTubeResolver.ArtistChannel(
+            channelUrl = "https://www.youtube.com/channel/UCsumica123456789012345",
+            avatarUrl = avatar,
+            name = "澄花",
+        )
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_ARTIST to "-sumica-澄花",
+                MediaMetadata.METADATA_KEY_MEDIA_ID to "ciqJRi2qTKU",
+            ),
+        )
+        assertEquals(
+            avatar,
+            resolver.getChannelAvatarUrl(
+                meta,
+                "app.morphe.android.apps.youtube.music",
+                avatarResolver = mockk(relaxed = true),
+            ),
+        )
+    }
+
+    @Test
+    fun `YouTube channel icon never uses generic Music preview artwork`() = runTest {
+        // Regression: a failed channel lookup on Morphe/YouTube used to fall back to the YouTube
+        // Music homepage og:image (youtube_music_preview.png) and stamp the service root as
+        // small_url. Generic product artwork is not a channel avatar and must never be returned.
+        mockkObject(YouTubeResolver)
+        coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookup(any()) } returns null
+        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookupChannelAvatarByChannelUrl(any()) } returns null
+
+        val preview = "https://music.youtube.com/img/youtube_music_preview.png"
+        val engine = MockEngine {
+            respond(
+                content = """<meta property="og:image" content="$preview" />""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+        val client = HttpClient(engine)
+        val testResolver = MetadataResolver(logger = logger, client = client)
+        MetadataResolver.register(testResolver)
+
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "【#歌枠】昼下りの弾き語り",
+                MediaMetadata.METADATA_KEY_ARTIST to "-sumica-澄花",
+                "android.media.metadata.MEDIA_URI" to "https://music.youtube.com/watch?v=ciqJRi2qTKU",
+            ),
+        )
+        val icon = testResolver.getChannelIconUrl(meta, "app.morphe.android.apps.youtube.music")
+        // Best practice: omit the small image rather than force generic product artwork or a
+        // service favicon (which would also stamp https://music.youtube.com/ as small_url).
+        assertNull("Generic YouTube Music preview must not be used as a channel icon: $icon", icon)
+
+        MetadataResolver.unregister(testResolver)
+        client.close()
+    }
+
+    @Test
     fun `CancellationException from artist channel lookup is rethrown`() { // Structured cancellation must never be swallowed
         mockkObject(YouTubeResolver)
         coEvery { YouTubeResolver.lookupArtistChannel("Cancel Artist", any()) } throws CancellationException("cancelled")
