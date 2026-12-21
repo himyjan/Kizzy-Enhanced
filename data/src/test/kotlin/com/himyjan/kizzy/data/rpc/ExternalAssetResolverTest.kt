@@ -443,6 +443,47 @@ class ExternalAssetResolverTest {
     }
 
     @Test
+    fun `worker placeholder asset path is transient and not negative cached`() = runTest {
+        // Regression: the worker can return a placeholder key when its upstream fetch is
+        // rate-limited. That must not be negative-cached for the failure TTL, otherwise
+        // the channel icon stays missing for ~1 minute even though a retry succeeds.
+        val cloudflareCalls = AtomicInteger(0)
+        val goodKey =
+            "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/yt3.ggpht.com/avatar%3Ds0"
+        val client = createTestClient { url, _ ->
+            when {
+                url.contains("discord.com/api/v10/applications/") ->
+                    HttpStatusCode.Unauthorized to """{"message":"401 Unauthorized"}"""
+                url.startsWith("https://worker.example.com/image") -> {
+                    cloudflareCalls.incrementAndGet()
+                    if (cloudflareCalls.get() == 1) {
+                        HttpStatusCode.OK to """{"id":"mp:attachments/9292992/299292/test.png"}"""
+                    } else {
+                        HttpStatusCode.OK to """{"id":"$goodKey"}"""
+                    }
+                }
+                else -> HttpStatusCode.NotFound to ""
+            }
+        }
+
+        val resolver = ExternalAssetResolver(
+            httpClient = client,
+            json = jsonConfig,
+            cloudflareImageEndpoint = "https://worker.example.com/image",
+            failureCacheTtlMs = 45_000L,
+            logger = NoOpLogger,
+        )
+
+        val url = "https://yt3.ggpht.com/avatar=s0"
+        val creds = listOf(credential())
+        assertNull(resolver.resolve(url, creds))
+        // No negative cache entry: the next call retries immediately and succeeds.
+        assertEquals(goodKey, resolver.resolve(url, creds))
+        assertEquals(2, cloudflareCalls.get())
+        client.close()
+    }
+
+    @Test
     fun `discord external asset path is normalized to canonical mp key`() = runTest {
         val sourceUrl = "https://i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"
         val canonicalKey = "mp:external/xqfgHmNN5U7nEr2yUIgC_VZtOVFiTZOx7STYn4zRihw/https/i.ytimg.com/vi/dhEXZGQqsaI/maxresdefault.jpg"

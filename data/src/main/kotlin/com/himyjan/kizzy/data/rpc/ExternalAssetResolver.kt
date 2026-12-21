@@ -519,11 +519,16 @@ class ExternalAssetResolver(
             // rejects placeholder/invalid attachment keys before they enter the cache.
             val normalizedKey = toDiscordAssetKey(parsedPath)
             if (normalizedKey == null) {
+                // The worker occasionally returns a placeholder key (e.g.
+                // mp:attachments/<id>/<id>/test.png) when its upstream fetch is rate-limited.
+                // That is a transient worker hiccup, not a broken image URL: treat it as
+                // transient so it is NOT negative-cached for the full failure TTL (which
+                // suppressed channel icons for ~1 minute before a retry succeeded).
                 logger.w(
                     "ExternalAssetResolver",
-                    "Cloudflare Worker returned invalid asset path='$parsedPath' for url=$imageUrl",
+                    "Cloudflare Worker returned invalid asset path='$parsedPath' for url=$imageUrl (transient, will retry)",
                 )
-                AssetAttempt.Failed
+                AssetAttempt.Transient
             } else {
                 logger.d("ExternalAssetResolver", "Cloudflare Worker resolved key=$normalizedKey for url=$imageUrl")
                 AssetAttempt.Success(normalizedKey)
