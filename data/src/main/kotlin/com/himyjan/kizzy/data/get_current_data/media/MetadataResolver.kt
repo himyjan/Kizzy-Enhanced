@@ -1887,7 +1887,16 @@ class MetadataResolver @Inject constructor(
         }
 
         val video = resolveYouTubeVideo(metadata, extraValues) // Resolve YouTube video metadata
-        val videoId = video?.let { YouTubeResolver.extractVideoId(it.watchUrl) } // Extract video ID from watch URL
+        // Best practice: derive the video ID independently of the Video lookup. YouTubeResolver
+        // negative-caches a transient oEmbed/non-2xx failure for 2 minutes, so a failed Video
+        // lookup would otherwise leave the small-image slot empty for the whole window even
+        // though MediaMetadata already carries a valid video ID. The avatar lookup works
+        // directly from the ID (InnerTube/channel page) and needs no oEmbed metadata.
+        val videoId = video?.let { YouTubeResolver.extractVideoId(it.watchUrl) } // Prefer the resolved watch URL
+            ?: findVideoIdInMetadata(metadata) // Fall back to the ID already present in metadata
+            ?: extraValues.firstNotNullOfOrNull { raw -> // Or a valid ID embedded in a candidate URL
+                YouTubeResolver.extractVideoId(raw)?.takeIf(YouTubeResolver::isValidVideoId)
+            }
 
         if (videoId != null) {
             cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
@@ -1912,7 +1921,7 @@ class MetadataResolver @Inject constructor(
             val avatar = try {
                 avatarResolver.resolveAvatarUrl(
                     videoId = videoId,
-                    fallbackChannelUrl = video.channelUrl,
+                    fallbackChannelUrl = video?.channelUrl,
                 ) // Resolve channel avatar via YouTubeChannelAvatarResolver
             } catch (e: CancellationException) {
                 throw e // Rethrow coroutine cancellation

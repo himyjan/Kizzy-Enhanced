@@ -619,6 +619,41 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
     }
 
     @Test
+    fun `channel avatar resolves from metadata video id when video lookup fails`() = runTest {
+        // Regression: a transient oEmbed/non-2xx failure in YouTubeResolver.lookupById is
+        // negative-cached for 2 minutes. getChannelAvatarUrl must not depend on that Video
+        // lookup: when MediaMetadata already carries a valid video ID, the channel avatar
+        // lookup can proceed directly, so the small image slot is not empty for the whole
+        // cache window (which is what made Morphe's channel icon appear only minutes later).
+        mockkObject(YouTubeResolver)
+        coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookup(any()) } returns null // oEmbed video lookup failed
+        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        every { YouTubeResolver.isValidVideoId("jSZRKgRmF1A") } returns true
+
+        val avatar = "https://yt3.ggpht.com/billboardca-avatar=s0"
+        val avatarResolver = mockk<YouTubeChannelAvatarResolver>(relaxed = true)
+        coEvery { avatarResolver.resolveAvatarUrl("jSZRKgRmF1A", null) } returns avatar
+
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Faouzia Performs “UNETHICAL” Live at Billboard Canada Women in Music 2026",
+                MediaMetadata.METADATA_KEY_ARTIST to "Billboard Canada",
+                MediaMetadata.METADATA_KEY_MEDIA_ID to "jSZRKgRmF1A",
+            ),
+        )
+
+        assertEquals(
+            avatar,
+            resolver.getChannelAvatarUrl(
+                meta,
+                "app.morphe.android.youtube",
+                avatarResolver = avatarResolver,
+            ),
+        )
+    }
+
+    @Test
     fun `YouTube channel icon never uses generic Music preview artwork`() = runTest {
         // Regression: a failed channel lookup on Morphe/YouTube used to fall back to the YouTube
         // Music homepage og:image (youtube_music_preview.png) and stamp the service root as
