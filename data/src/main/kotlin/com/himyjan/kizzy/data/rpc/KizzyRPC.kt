@@ -121,7 +121,17 @@ class KizzyRPC @Inject constructor(
     private val instanceId: String? = null,
 ) {
 
-    private val logTag = if (!instanceId.isNullOrBlank()) "KizzyRPC[$instanceId]" else "KizzyRPC"
+    // Named after the active transport so the in-app Logs page shows
+    // LocalDiscordAppRPC[manual_rpc] / GatewayRPC[...] / OAuth2RPC[...] instead of a
+    // generic KizzyRPC tag. A getter keeps it correct after a transport switch.
+    private val logTag: String
+        get() {
+            if (instanceId.isNullOrBlank()) return "KizzyRPC"
+            val method = runCatching {
+                Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2]
+            }.getOrDefault(Prefs.RPC_CONNECTION_METHOD_OAUTH2)
+            return socketLogTag(instanceId, method)
+        }
 
     private val rpcScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val presenceSendMutex = Mutex()
