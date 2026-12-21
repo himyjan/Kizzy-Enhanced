@@ -9,8 +9,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.himyjan.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.himyjan.kizzy.data.rpc.ActivityTypeResolver
+import com.himyjan.kizzy.data.rpc.ConsoleGameCatalog
 import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.data.utils.getInstalledApps
+import com.himyjan.kizzy.domain.model.Game
 import com.himyjan.kizzy.domain.model.Resource
 import com.himyjan.kizzy.domain.model.rpc.RpcConfig
 import com.himyjan.kizzy.domain.use_case.get_games.GetGamesUseCase
@@ -807,6 +809,11 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 _uiState.update {
                     it.copy(gamePresets = event.games, gamePresetsLoading = event.loading)
                 }
+            }
+
+            is UiEvent.GamesImported -> {
+                ConsoleGameCatalog.update(event.games)
+                _uiState.update { it.copy(gamePresets = event.games) }
             }
 
             is UiEvent.ApplyGamePreset -> {

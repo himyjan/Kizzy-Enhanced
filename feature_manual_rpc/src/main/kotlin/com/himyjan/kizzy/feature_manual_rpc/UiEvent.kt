@@ -117,6 +117,7 @@ sealed interface UiEvent {
     // helper, so they never touch a sibling clone's preferences.
     data object TriggerGamePresetDialog : UiEvent
     data class GamesLoaded(val games: List<Game>, val loading: Boolean = false) : UiEvent
+    data class GamesImported(val games: List<Game>) : UiEvent
     data class ApplyGamePreset(val game: Game) : UiEvent
     data class ApplyCurrentPresenceToOverrides(val config: RpcConfig) : UiEvent
     data object ClearAllOverrides : UiEvent
