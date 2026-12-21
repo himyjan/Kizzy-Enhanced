@@ -104,6 +104,10 @@ object YouTubeResolver {
     private const val MAX_CACHE_ENTRIES = 256
     private const val AVATAR_CACHE_TTL_MS = 10L * 60L * 1_000L
     private const val NEGATIVE_CACHE_TTL_MS = 2L * 60L * 1_000L
+    // A 200 response whose HTML did not match (bot-check page, A/B layout change) is a
+    // transient parse miss, not a dead endpoint. Keep the retry window short so channel
+    // icons and channel URLs recover in seconds instead of after the long failure backoff.
+    private const val PARSE_MISS_CACHE_TTL_MS = 15L * 1_000L
     private const val POSITIVE_CACHE_TTL_MS = 30L * 60L * 1_000L
 
     private val VIDEO_ID_LENGTH_RANGE: IntRange = MIN_VIDEO_ID_LENGTH..MAX_VIDEO_ID_LENGTH
@@ -529,7 +533,9 @@ object YouTubeResolver {
             if (video != null) {
                 putCached(videoCache, key, video, POSITIVE_CACHE_TTL_MS)
             } else {
-                putCached(failedLookups, key, true, NEGATIVE_CACHE_TTL_MS)
+                // Search returned 200 but no usable match: retry soon instead of pinning
+                // the failure for the full backoff window.
+                putCached(failedLookups, key, true, PARSE_MISS_CACHE_TTL_MS)
             }
             video
         } catch (e: CancellationException) {
@@ -702,7 +708,9 @@ object YouTubeResolver {
             if (result != null) {
                 putCached(artistChannelCache, key, result, POSITIVE_CACHE_TTL_MS)
             } else {
-                putCached(artistChannelFailures, key, true, NEGATIVE_CACHE_TTL_MS)
+                // 200 with no matching channel card is usually a transient HTML/consent
+                // variation, not a dead artist. Retry quickly on the next presence ticks.
+                putCached(artistChannelFailures, key, true, PARSE_MISS_CACHE_TTL_MS)
             }
             result
         } catch (e: CancellationException) {
@@ -845,7 +853,9 @@ object YouTubeResolver {
             if (matched != null) {
                 putCached(channelAvatarCache, cleanUrl, matched, AVATAR_CACHE_TTL_MS)
             } else {
-                putCached(channelAvatarFailures, cleanUrl, true, NEGATIVE_CACHE_TTL_MS)
+                // Page loaded but no avatar pattern matched; retry soon rather than waiting
+                // the full failure window (the schema/consent page may change at any time).
+                putCached(channelAvatarFailures, cleanUrl, true, PARSE_MISS_CACHE_TTL_MS)
                 Log.d(LogTags.YOUTUBE, "lookupChannelAvatarByChannelUrl $cleanUrl: no pattern matched")
             }
             matched
