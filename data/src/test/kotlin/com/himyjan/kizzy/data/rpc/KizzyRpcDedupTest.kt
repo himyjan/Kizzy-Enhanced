@@ -106,6 +106,28 @@ class KizzyRpcDedupTest {
     }
 
     @Test
+    fun `real small image arriving after null changes hash and triggers update`() = runBlocking {
+        val socket = FakeSocket()
+        val rpc = newRpc(socket)
+        val withoutSmall = commonRpc()
+
+        rpc.updateRPC(withoutSmall, enableTimestamps = false)
+        val realKey =
+            "mp:external/Q3HdmhrvNplsonGUwqf0vUV4KVciTzviBQyThorPMG4/https/yt3.ggpht.com/avatar%3Ds0"
+        val withSmall = withoutSmall.copy(
+            smallImage = RpcImage.ExternalImage(realKey),
+        )
+        rpc.updateRPC(withSmall, enableTimestamps = false)
+
+        // First frame (small=null) + follow-up once the real channel icon resolves.
+        assertEquals(2, socket.sends.size)
+        assertEquals(
+            realKey,
+            socket.sends.last().activities?.firstOrNull()?.assets?.smallImage,
+        )
+    }
+
+    @Test
     fun `clear followed by identical content sends again`() = runBlocking {
         val socket = FakeSocket()
         val rpc = newRpc(socket)
