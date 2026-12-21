@@ -201,6 +201,20 @@ class MetadataResolver @Inject constructor(
             "c", "u",
         ) // Path segments that identify an artist/creator/channel profile page
 
+        /**
+         * Generic product artwork that hosts expose as their homepage `og:image` or artwork URI.
+         * These are NOT artist/channel avatars. Treating them as one is what made Morphe/YouTube
+         * presence show `youtube_music_preview.png` as the small image (and stamp the service root
+         * as small_url) after a real channel lookup missed. Best practice: reject known placeholders
+         * at the extraction boundary so a miss degrades to "no small image" or a cached artist
+         * avatar instead of a misleading generic icon. Substrings are matched case-insensitively.
+         */
+        private val GENERIC_CHANNEL_ICON_MARKERS = listOf(
+            "youtube_music_preview", "music.youtube.com/img/",
+            "yt3.ggpht.com/desktop_default", "default_avatar", "default-avatar",
+            "generic_avatar", "placeholder_avatar",
+        )
+
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
                     "Chrome/124.0.0.0 Safari/537.36" // Desktop User-Agent used for HTML metadata/avatar lookups
@@ -1642,13 +1656,16 @@ class MetadataResolver @Inject constructor(
         // an artist avatar), prefer the credited artist's own YouTube channel avatar first.
         // Also prefer it when the profile URL is already that same YouTube channel.
         if (profileUrl == null || !looksLikeArtistProfileUrl(profileUrl) || YouTubeResolver.extractChannelUrl(profileUrl) != null) {
-            resolveArtistChannel(artist)?.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+            resolveArtistChannel(artist)?.avatarUrl
+                ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
         }
 
         if (profileUrl != null && profileUrl.isUsableDirectUrl()) {
             val cacheKey = profileUrl.lowercase() // Normalized profile URL cache key
-            if (isNegativeCached(channelIconCache, cacheKey)) null else cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let {
-                if (it.isUsableDirectUrl()) return it // Return cached icon URL if valid
+            if (!isNegativeCached(channelIconCache, cacheKey)) {
+                cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let {
+                    if (it.isUsableDirectUrl() && !isGenericChannelIcon(it)) return it // Return cached icon URL if valid
+                }
             }
 
             val fromProfile = try {
@@ -1683,7 +1700,7 @@ class MetadataResolver @Inject constructor(
             val hostNegCached = isNegativeCached(channelIconCache, hostCacheKey)
             if (!hostNegCached) {
                 cacheGet(channelIconCache, hostCacheKey, AVATAR_CACHE_TTL_MS)?.let {
-                    if (it.isUsableDirectUrl()) return it // Return cached host icon when available
+                    if (it.isUsableDirectUrl() && !isGenericChannelIcon(it)) return it // Return cached host icon when available
                 }
             }
             val fromHostRoot = if (hostNegCached) null else try {
@@ -1709,10 +1726,18 @@ class MetadataResolver @Inject constructor(
         // Universal artist fallback: any host can use the credited artist's own YouTube
         // channel avatar, giving every supported host a real artist/channel icon when the
         // host itself does not expose one.
-        resolveArtistChannel(artist)?.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+        resolveArtistChannel(artist)?.avatarUrl
+            ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
         // Last-resort guarantee: every supported host resolves to a direct service icon so
         // the small channel icon slot is never empty when the channel icon is enabled.
-        hostHint?.let(::serviceIconUrl)?.let { return it }
+        // Best practice exception: for a real YouTube/YouTube Music app session, a generic
+        // service favicon is not a channel avatar. After every real lookup has missed, omit the
+        // icon rather than force a placeholder — otherwise the small-image slot shows a generic
+        // icon and MediaClickLinks stamps the service root (https://music.youtube.com/) as
+        // small_url. Browser/other sessions with a YouTube URL still keep the service fallback.
+        if (hostHint != null && !MediaServiceResolver.isYouTube(packageName)) {
+            serviceIconUrl(hostHint)?.let { return it }
+        }
         return null // No channel icon found
     }
 
@@ -1816,11 +1841,21 @@ class MetadataResolver @Inject constructor(
                 else -> null // Reject relative paths without leading slash
             } ?: continue
 
+            // A host homepage's og:image is often generic product artwork (e.g. YouTube Music's
+            // youtube_music_preview.png), not the artist's avatar. Reject it so a failed channel
+            // lookup never clobbers the small-image slot with a meaningless placeholder.
+            if (isGenericChannelIcon(resolved)) continue
             if (resolved.isUsableDirectUrl()) {
                 return resolved // Return first usable resolved icon URL
             }
         }
         return null // No usable channel icon URL found
+    }
+
+    /** True when [url] is a known generic/placeholder asset rather than a real channel avatar. */
+    private fun isGenericChannelIcon(url: String): Boolean {
+        val lower = url.lowercase()
+        return GENERIC_CHANNEL_ICON_MARKERS.any { lower.contains(it) }
     }
 
     suspend fun getChannelAvatarUrl(
@@ -1840,9 +1875,10 @@ class MetadataResolver @Inject constructor(
         // whose avatar is unrelated to the actual artist.
         val artistChannel = resolveArtistChannel(artist)
         if (artistChannel != null) {
-            artistChannel.avatarUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+            artistChannel.avatarUrl
+                ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
             YouTubeResolver.lookupChannelAvatarByChannelUrl(artistChannel.channelUrl)
-                ?.takeIf { it.isUsableDirectUrl() }?.let { return it }
+                ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
         }
 
         val video = resolveYouTubeVideo(metadata, extraValues) // Resolve YouTube video metadata
@@ -1850,8 +1886,14 @@ class MetadataResolver @Inject constructor(
 
         if (videoId != null) {
             cacheGet(youtubeChannelAvatarCache, videoId)?.let { cached ->
-                logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached") // Log cache hit
-                return cached // Return cached channel avatar
+                if (isGenericChannelIcon(cached)) {
+                    // A previously cached generic placeholder (e.g. youtube_music_preview.png)
+                    // is not a real avatar; ignore it so this lookup can still resolve a channel.
+                    logger.v("MediaImage", "Ignoring generic cached channel icon for $videoId -> $cached")
+                } else {
+                    logger.v("MediaImage", "Channel avatar cache hit for $videoId -> $cached") // Log cache hit
+                    return cached // Return cached channel avatar
+                }
             }
 
             // Don't hammer YouTube endpoints during a DNS/network outage. The cached
@@ -1874,6 +1916,10 @@ class MetadataResolver @Inject constructor(
                 null // Return null on failure
             }
 
+            if (avatar != null && isGenericChannelIcon(avatar)) {
+                logger.v("MediaImage", "Ignoring generic channel placeholder for $videoId -> $avatar")
+                return null // Do not clobber the small-image slot with a generic placeholder
+            }
             if (avatar != null) {
                 cachePut(youtubeChannelAvatarCache, videoId, avatar) // Cache resolved avatar
             }
@@ -1885,7 +1931,7 @@ class MetadataResolver @Inject constructor(
             ?: safeGetString(metadata, METADATA_KEY_MEDIA_URI) // Fallback channel URL candidate
         if (channelUrl?.takeIf { it.isNotBlank() && it.isUsableDirectUrl() } != null) {
             val channelAvatar = YouTubeResolver.lookupChannelAvatarByChannelUrl(channelUrl) // Look up avatar directly by channel URL
-            if (channelAvatar != null) {
+            if (channelAvatar != null && !isGenericChannelIcon(channelAvatar)) {
                 logger.v("MediaImage", "Channel avatar from channel URL $channelUrl -> $channelAvatar") // Log channel URL lookup
                 return channelAvatar // Return channel avatar
             }
@@ -2273,15 +2319,51 @@ class MetadataResolver @Inject constructor(
      * their existing uploader-channel fallback. Cancellation always propagates.
      */
     private suspend fun resolveArtistChannel(artist: String): YouTubeResolver.ArtistChannel? {
-        val name = artist.trim().takeIf { it.isNotEmpty() && !it.equals("unknown", ignoreCase = true) }
-            ?: return null
-        return try {
-            YouTubeResolver.lookupArtistChannel(name, client)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+        val candidates = artistLookupCandidates(artist)
+        if (candidates.isEmpty()) return null
+        // Best practice: try the exact credit first, then progressively cleaner variants.
+        // Session artist strings often carry decoration (leading/trailing dashes such as
+        // "-sumica-澄花", or "A / B" collaboration suffixes) that suppress exact-match channel
+        // lookups. A broader retry lets the credited artist's real channel be found instead of
+        // falling through to a generic host-wide icon. lookupArtistChannel negative-caches each
+        // failed name, so retrying a handful of variants is cheap.
+        for (name in candidates) {
+            val channel = try {
+                YouTubeResolver.lookupArtistChannel(name, client)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (channel != null) return channel
         }
+        return null
+    }
+
+    /**
+     * Builds progressively broader artist-name candidates for channel lookup, preserving the
+     * exact credit first. Splits collaboration credits ("澄花 / ぷろぶる") and strips decorative
+     * leading/trailing dashes ("-sumica-澄花" -> "sumica-澄花" -> "澄花").
+     */
+    private fun artistLookupCandidates(artist: String): List<String> {
+        val trimmed = artist.trim()
+        if (trimmed.isEmpty() || trimmed.equals("unknown", ignoreCase = true)) return emptyList()
+        val result = LinkedHashSet<String>()
+        result.add(trimmed)
+
+        // Collaboration credit: keep each named artist, primary first.
+        val separator = ARTIST_SEPARATORS.firstOrNull { trimmed.contains(it, ignoreCase = true) }
+        if (separator != null) {
+            trimmed.split(separator).map { it.trim() }.filter { it.isNotEmpty() }.forEach(result::add)
+        }
+
+        // Decorative dashes/brackets around a handle: strip edges, then split inner tokens.
+        val unadorned = trimmed.trim('-', ' ', '　', '[', ']', '(', ')')
+        if (unadorned.isNotEmpty() && unadorned != trimmed) result.add(unadorned)
+        unadorned.split(Regex("[\\s/／、,;\\-]+")).map { it.trim() }.filter { it.length >= 2 }
+            .forEach(result::add)
+
+        return result.toList()
     }
 
     /**
