@@ -1482,8 +1482,10 @@ class MetadataResolver @Inject constructor(
         title: String = "",
     ): String? {
         val cleaned = html.replace("\\/", "/").replace("&amp;", "&") // Unescape slashes and entities
-        val artistTokens = Regex("[a-z0-9]+").findAll(artist.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet() // Artist tokens for scoring
-        val titleTokens = Regex("[a-z0-9]+").findAll(title.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet() // Title tokens for scoring
+        fun normalized(value: String): String = value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        val artistNorm = normalized(artist)
+        val titleNorm = normalized(title)
+        val titleTokens = Regex("[\\p{L}\\p{N}]+").findAll(title.lowercase()).map { it.value }.filter { it.length >= 2 }.toSet() // Title tokens for scoring
         // StreetVoice search results use relative URLs such as /goodband/songs/377696/ inside
         // <a href="...">…</a>, so match both relative and absolute forms and score the anchor
         // text (the song title) against the requested title/artist.
@@ -1505,14 +1507,31 @@ class MetadataResolver @Inject constructor(
             val songSlug = segments[2] // Song id/slug
             if (channelId.lowercase() in NON_PROFILE_SECTION_SLUGS || songSlug.lowercase() in NON_MEDIA_SUBPAGE_SLUGS) continue // Skip reserved slugs
             val canonical = "https://streetvoice.com/$channelId/songs/$songSlug" // Canonical StreetVoice song URL
-            val anchorText = match.groupValues[2].replace(Regex("<[^>]+>"), " ").lowercase() // Song title from anchor body
-            var score = 0 // Score candidate against artist and title tokens
-            if (artistTokens.any { token -> channelId.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Artist match bonus
-            if (titleTokens.any { token -> songSlug.lowercase().contains(token) || anchorText.contains(token) }) score += 2 // Title match bonus
+            val anchorRaw = match.groupValues[2]
+            // StreetVoice song links often contain only an <img alt="song title">; keep
+            // the alt text before stripping tags or the title match would be empty.
+            val altText = Regex("""alt=["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+                .findAll(anchorRaw).map { it.groupValues[1] }.joinToString(" ")
+            val anchorNorm = normalized("$altText ${anchorRaw.replace(Regex("<[^>]+>"), " ")}")
+            // Accept a candidate only when the full requested title is present in the
+            // anchor, or every title token matches AND the uploader channel matches the
+            // credited artist. A single shared token ("wonderland") used to make an
+            // unrelated song win, giving the wrong song URL and wrong channel avatar.
+            val titleExact = titleNorm.isNotEmpty() && anchorNorm.contains(titleNorm)
+            val titleAllTokens = titleTokens.isNotEmpty() && titleTokens.all(anchorNorm::contains)
+            val channelNorm = normalized(channelId)
+            val artistMatch = when {
+                artistNorm.isEmpty() -> 0
+                channelNorm == artistNorm -> 6
+                artistNorm.length >= 3 && channelNorm.contains(artistNorm) -> 4
+                else -> 0
+            }
+            if (!titleExact && !(titleAllTokens && artistMatch > 0)) continue
+            val score = (if (titleExact) 4 else 2) + artistMatch
             val prev = ranked[canonical] // Existing score if seen before
             if (prev == null || score > prev) ranked[canonical] = score // Retain highest score for URL
         }
-        return ranked.entries.filter { it.value > 0 }.maxByOrNull { it.value }?.key // Return top-scored StreetVoice song URL
+        return ranked.entries.maxByOrNull { it.value }?.key // Return top-scored StreetVoice song URL
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {

@@ -935,4 +935,61 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         )
         assertEquals(channelUrl, links.smallUrl)
     }
+
+    @Test
+    fun `StreetVoice search rejects a title-only match from a different artist`() = runTest {
+        // Regression: "wonderland demo" by Kenny used to resolve to a different
+        // uploader's "Wonderland" song because a single shared title token scored
+        // high enough. A weak match must not produce a wrong song/artist link.
+        val wrong = "/annechang1204/songs/8851/"
+        val html = """<a href="$wrong">Wonderland</a>"""
+        val engine = MockEngine {
+            respond(
+                content = html,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+        val testResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine)))
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "wonderland demo",
+                MediaMetadata.METADATA_KEY_ARTIST to "Kenny",
+            ),
+        )
+        assertNull(
+            "A title-only token match from another artist must not be used: ${
+                testResolver.getDirectMediaUrl(meta, "com.streetvoice.streetvoice")
+            }",
+            testResolver.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
+        )
+    }
+
+    @Test
+    fun `StreetVoice search prefers the exact title and matching artist channel`() = runTest {
+        val wrong = "/annechang1204/songs/8851/"
+        val right = "/Ken_ny_lin/songs/892584/"
+        val html = """
+            <a href="$wrong">Wonderland</a>
+            <a href="$right">wonderland demo</a>
+        """.trimIndent()
+        val engine = MockEngine {
+            respond(
+                content = html,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+        val testResolver = MetadataResolver(logger = logger, client = trackClient(HttpClient(engine)))
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "wonderland demo",
+                MediaMetadata.METADATA_KEY_ARTIST to "Kenny",
+            ),
+        )
+        assertEquals(
+            "https://streetvoice.com/Ken_ny_lin/songs/892584",
+            testResolver.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
+        )
+    }
 }
