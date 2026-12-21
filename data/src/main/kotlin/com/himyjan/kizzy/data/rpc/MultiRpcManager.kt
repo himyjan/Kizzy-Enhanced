@@ -150,12 +150,28 @@ class MultiRpcManager @Inject constructor(
         // Asset keys are transport-specific: gateway sessions use native mp:attachments
         // keys while local IPC uses signed mp:external keys. Reusing a stale key after a
         // switch makes Discord silently drop the presence even though it ACKs the frame.
+        val sessions = synchronized(lock) {
+            buildList {
+                groups.values.forEach { group -> addAll(group.instances.values) }
+                customSessions.values.forEach { add(it.rpc) }
+            }.distinct()
+        }
         launch {
             try {
                 kizzyRepository.clearAssetCache()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
+            }
+            // A new transport must not inherit the previous session's content hash,
+            // otherwise the first frame is skipped as "content unchanged" forever.
+            sessions.forEach { session ->
+                try {
+                    session.resetPresenceDedup()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
             }
         }
     }

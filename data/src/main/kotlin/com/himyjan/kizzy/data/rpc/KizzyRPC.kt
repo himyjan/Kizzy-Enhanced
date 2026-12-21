@@ -170,6 +170,7 @@ class KizzyRPC @Inject constructor(
     @Volatile private var lastResolvedLargeImage: String? = null
     @Volatile private var lastResolvedSmallImage: String? = null
     @Volatile private var lastSuccessfulSendTimeMs: Long = 0L
+    @Volatile private var lastKnownConnected: Boolean = false
 
     private var lastPresenceTimeMs: Long = 0L
     private var lastPresenceHash: Int = -1
@@ -180,10 +181,38 @@ class KizzyRPC @Inject constructor(
 
     init {
         discordWebSocket.onPresenceDropped = {
+            lastKnownConnected = false
             rpcScope.launch {
                 launchReapplyPresence()
             }
         }
+    }
+
+    /**
+     * Forces the next update to be sent even when its content hash is unchanged.
+     *
+     * Without this, a reconnect / READY / transport rebuild keeps the previous
+     * session's hash and skips the first frame forever ("content unchanged"), so
+     * Discord never gets a presence to display. Also called after a confirmed
+     * clear (see [clearPresence]) and when the keepalive window expires.
+     */
+    suspend fun resetPresenceDedup() {
+        presenceSendMutex.withLock {
+            lastPresenceHash = -1
+            lastPresenceTimeMs = 0L
+            lastReapplyTimeMs = 0L
+            lastPresenceStartOffset = null
+            lastPresenceEndOffset = null
+            inFlightUpdateByHash.clear()
+            logger.d(logTag, "Presence dedup reset; next update will be sent")
+        }
+    }
+
+    /** Detects a fresh READY/connection and clears stale dedup state exactly once. */
+    private suspend fun noteConnectionTransition() {
+        val connected = discordWebSocket.isWebSocketConnected()
+        if (connected && !lastKnownConnected) resetPresenceDedup()
+        lastKnownConnected = connected
     }
 
     private fun resolveApplicationId(): String =
@@ -617,6 +646,7 @@ class KizzyRPC @Inject constructor(
     }
 
     suspend fun ensureConnected(timeoutMs: Long = 10_000L): Boolean {
+        noteConnectionTransition()
         if (discordWebSocket.isWebSocketConnected()) {
             isConnected = true
             connectionFailures = 0
@@ -639,6 +669,7 @@ class KizzyRPC @Inject constructor(
     }
 
     private suspend fun connectAndSend(targetPresence: Presence, forceRefresh: Boolean = false): Boolean {
+        noteConnectionTransition()
         refreshFromPrefs()
 
         if (!isUserTokenValid()) {
@@ -696,6 +727,7 @@ class KizzyRPC @Inject constructor(
         priority: Int = RPC_PRIORITY_DEFAULT,
         rememberLastPresence: Boolean = true,
     ): Boolean {
+        noteConnectionTransition()
         val resolvedStartOffset: Duration? = if (enableTimestamps == true) {
             (commonRpc.startOffset ?: Duration.ZERO).coerceAtLeast(Duration.ZERO)
         } else {
@@ -824,15 +856,21 @@ class KizzyRPC @Inject constructor(
                 val contentChanged = hash != lastPresenceHash
                 val timelineJumped = isTimelineJump(resolvedStartOffset, resolvedEndOffset)
                 val isFirstRun = lastPresenceTimeMs == 0L
+                // Content dedup is only valid inside the keepalive window. Beyond it, a
+                // same-song tick must re-send so a presence lost to background cleanup,
+                // account switching or IPC state desync can be re-established.
+                val withinKeepalive = !isFirstRun &&
+                    System.currentTimeMillis() - lastPresenceTimeMs < PRESENCE_KEEPALIVE_MAX_MS
                 // Reuse prior timestamps when content and timeline stay within tolerance.
-                val canReuseTimestamps = !forceRefresh && !isFirstRun && !contentChanged && !timelineJumped
+                val canReuseTimestamps = !forceRefresh && !isFirstRun && !contentChanged &&
+                    !timelineJumped && withinKeepalive
                 val cachedTimestamps = if (canReuseTimestamps) {
                     lastPresence?.activities?.firstOrNull()?.timestamps
                 } else {
                     null
                 }
 
-                if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped) {
+                if (!forceRefresh && !isFirstRun && !contentChanged && !timelineJumped && withinKeepalive) {
                     logger.d(logTag, "Skipping presence update (content unchanged) hash=$hash")
                     return@withLock null
                 }
@@ -1037,6 +1075,9 @@ class KizzyRPC @Inject constructor(
     private companion object {
         private const val DEFAULT_PLATFORM = "android"
         private const val PRESENCE_MIN_INTERVAL_MS = 4_000L
+        // Upper bound for content dedup: same content may be skipped only within this
+        // window; after it, one keepalive presence re-send is allowed.
+        private const val PRESENCE_KEEPALIVE_MAX_MS = 90_000L
         private const val POST_CONNECT_DELAY_MS = 2_000L
         private const val TIMELINE_JUMP_TOLERANCE_MS = 3_000L
         private const val REAPPLY_COOLDOWN_MS = 30_000L
