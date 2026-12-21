@@ -3,6 +3,7 @@ package com.himyjan.kizzy.data.work
 import android.content.Context
 import android.os.Build
 import androidx.work.Constraints
+import com.himyjan.kizzy.domain.idle.FullIdleWorkNames
 import com.himyjan.kizzy.preference.Prefs
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -21,15 +22,24 @@ import java.util.concurrent.TimeUnit
  */
 object WorkManagerHelper {
 
-    private const val WORK_RPC_SYNC = "kizzy_work_rpc_sync"
-    private const val WORK_LOG_CLEANUP = "kizzy_work_log_cleanup"
-    private const val WORK_APP_DETECTION = "kizzy_work_app_detection"
+    private const val WORK_RPC_SYNC = FullIdleWorkNames.RPC_SYNC
+    private const val WORK_LOG_CLEANUP = FullIdleWorkNames.LOG_CLEANUP
+    private const val WORK_APP_DETECTION = FullIdleWorkNames.APP_DETECTION
     private const val WORK_RPC_RECOVERY = "kizzy_work_rpc_recovery"
     private const val WORK_HIDE_RPC_ON_PAUSE = "kizzy_work_hide_rpc_on_pause"
     private const val WORK_CLONE_RPC = "kizzy_work_clone_rpc"
 
     // AndroidX WorkManager enforces a minimum interval of 15 minutes for periodic work.
     private const val MIN_PERIODIC_MINUTES = 15L
+
+    /** Re-enqueues a paused recurring job with its original cadence and constraints. */
+    fun restoreRecurringWork(context: Context, workName: String) {
+        when (workName) {
+            WORK_RPC_SYNC -> scheduleRpcSync(context)
+            WORK_LOG_CLEANUP -> scheduleDailyCleanup(context)
+            WORK_APP_DETECTION -> scheduleAppDetection(context)
+        }
+    }
 
     /**
      * Constraints for periodic background work that fetches remote metadata.

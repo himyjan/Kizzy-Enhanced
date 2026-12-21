@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.data)
     implementation(projects.featureRpcBase)
     implementation(projects.featureSettings)
     implementation(projects.common.navigation)
@@ -46,4 +47,6 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.work.runtime.ktx)
     implementation(libs.datastore.preferences)
+
+    testImplementation(libs.junit)
 }

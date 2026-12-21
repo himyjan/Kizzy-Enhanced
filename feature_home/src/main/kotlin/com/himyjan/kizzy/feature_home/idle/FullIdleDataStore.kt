@@ -90,26 +90,9 @@ class DataStoreFullIdlePreferences @Inject constructor(
         dataStore.edit { it[Keys.SNAPSHOT_MASK] = mask }
     }
 
-    private fun encodeSnapshot(snapshot: FullIdleSnapshot): Int {
-        var mask = 0
-        if (snapshot.appDetectionRunning) mask = mask or BIT_APP_DETECTION
-        if (snapshot.manualRpcRunning) mask = mask or BIT_MANUAL_RPC
-        if (snapshot.mediaRpcRunning) mask = mask or BIT_MEDIA_RPC
-        if (snapshot.widgetSyncWasActive) mask = mask or BIT_WIDGET_SYNC
-        return mask
-    }
+    private fun encodeSnapshot(snapshot: FullIdleSnapshot): Int =
+        FullIdleSnapshotCodec.encode(snapshot)
 
-    private fun decodeSnapshot(mask: Int): FullIdleSnapshot = FullIdleSnapshot(
-        appDetectionRunning = mask and BIT_APP_DETECTION != 0,
-        manualRpcRunning = mask and BIT_MANUAL_RPC != 0,
-        mediaRpcRunning = mask and BIT_MEDIA_RPC != 0,
-        widgetSyncWasActive = mask and BIT_WIDGET_SYNC != 0,
-    )
-
-    private companion object {
-        const val BIT_APP_DETECTION = 1 shl 0
-        const val BIT_MANUAL_RPC = 1 shl 1
-        const val BIT_MEDIA_RPC = 1 shl 2
-        const val BIT_WIDGET_SYNC = 1 shl 3
-    }
+    private fun decodeSnapshot(mask: Int): FullIdleSnapshot =
+        FullIdleSnapshotCodec.decode(mask)
 }
