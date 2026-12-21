@@ -132,6 +132,7 @@ private val completions = listOf(
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun ManualRpcScreen(
     onBackPressed: () -> Unit,

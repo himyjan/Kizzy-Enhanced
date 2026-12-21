@@ -176,6 +176,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * navigation drawer controls, and OTA update dialogs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun Home(
     state: HomeScreenState,

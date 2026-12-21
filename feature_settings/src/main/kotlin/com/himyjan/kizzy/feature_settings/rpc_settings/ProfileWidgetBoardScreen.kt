@@ -517,6 +517,7 @@ private fun StatusBadge(status: WidgetStatusUi?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("DEPRECATION")
 private fun WidgetConfigEditorDialog(
     config: WidgetConfig,
     isNew: Boolean,
