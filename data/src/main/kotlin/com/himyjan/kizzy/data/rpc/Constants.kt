@@ -50,13 +50,17 @@ object Constants {
     // Full set of `discordpp::ActivityTypes` IDs, including non-card profile/voice types (4, 6).
     val KNOWN_ACTIVITY_TYPES: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6)
 
-    val ACTIVITY_STATUS: SparseArray<String> = sparseArrayOf(
-        R.string.status_online to "online",
-        R.string.status_idle to "idle",
-        R.string.status_dnd to "dnd",
-        R.string.status_offline to "offline",
-        R.string.status_invisible_offline to "invisible",
-    )
+    // Lazy so JVM unit tests can read the pure-Kotlin constants (KNOWN_ACTIVITY_TYPES,
+    // ACTIVITY_PLATFORMS, ...) without initializing Android's SparseArray.
+    val ACTIVITY_STATUS: SparseArray<String> by lazy {
+        sparseArrayOf(
+            R.string.status_online to "online",
+            R.string.status_idle to "idle",
+            R.string.status_dnd to "dnd",
+            R.string.status_offline to "offline",
+            R.string.status_invisible_offline to "invisible",
+        )
+    }
 
     val ACTIVITY_PLATFORMS: Map<String, String> = mapOf(
         "Android" to "android",
