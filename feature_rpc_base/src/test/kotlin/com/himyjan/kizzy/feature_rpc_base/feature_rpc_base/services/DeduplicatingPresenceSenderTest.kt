@@ -35,6 +35,9 @@ private class FakePresenceSender : PresenceSender(
     override fun stop() {}
 }
 
+// Legacy unit tests kept for backward-compatibility coverage of the deprecated
+// DeduplicatingPresenceSender, which is unwired in production (KizzyRPC owns dedup).
+@Suppress("DEPRECATION")
 class DeduplicatingPresenceSenderTest {
 
     @Test
