@@ -223,6 +223,7 @@ class ScrobblerService : Service() {
         )
     }
 
+    @Suppress("DEPRECATION")
     private fun startAsForeground() {
         val restartIntent = Intent(this, ScrobblerService::class.java)
         val restartPending = PendingIntent.getService(
