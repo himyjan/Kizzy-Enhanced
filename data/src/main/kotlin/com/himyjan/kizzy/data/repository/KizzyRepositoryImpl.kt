@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
 private val UPDATE_CHECK_COOLDOWN = 1.hours
@@ -64,8 +65,43 @@ class KizzyRepositoryImpl @Inject constructor(
         maxCacheEntries = 128,
         uploadTimeoutMs = 5_000L,
         uploadToWorker = { url -> resolveExternalAssetKey(url) },
-        resolveExternalKey = { url -> resolveExternalAssetKey(url) },
+        resolveExternalKey = { url -> resolvePresenceAssetKey(url) },
     )
+
+    /**
+     * Resolves a remote image URL into an asset key Discord will actually render.
+     *
+     * Local Discord IPC accepts the signed `mp:external/...` key returned by the
+     * `/image` worker, but the OAuth2/Gateway client renders that synthetic key as
+     * '?' (both large and small images). All 40 supported hosts expose artwork as
+     * remote URLs, so for gateway sessions hand the URL to `/upload`: the worker
+     * downloads and uploads it server-side and returns a native `mp:attachments/...`
+     * key. No local bitmap is decoded or uploaded — the CDN URL is fetched and
+     * forwarded to the worker. Results are cached per URL by [assetKeyResolver],
+     * so the conversion happens at most once per URL, not on every presence tick.
+     */
+    private suspend fun resolvePresenceAssetKey(url: String): String? {
+        val isRemote = url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("https://", ignoreCase = true)
+        val isLocalTransport =
+            Prefs[Prefs.RPC_CONNECTION_METHOD, Prefs.RPC_CONNECTION_METHOD_OAUTH2] ==
+                Prefs.RPC_CONNECTION_METHOD_LOCAL
+        // All 40 supported media hosts expose artwork as remote URLs, so the gateway
+        // conversion applies to every remote image, not just YouTube's CDN.
+        if (!isRemote || isLocalTransport) return resolveExternalAssetKey(url)
+
+        val nativeKey = withTimeoutOrNull(5_000L) {
+            runCatching { api.uploadImageUrl(url).getOrNull()?.toAttachmentAsset() }
+                .getOrNull()
+        }?.trim()?.takeIf {
+            // Only a genuine native attachment key fixes gateway rendering. A bare id
+            // normalizes to mp:external/..., which the gateway still renders as '?'.
+            it.startsWith("mp:attachments/", ignoreCase = true)
+        }
+        // CancellationException must propagate; other failures fall back to the signed
+        // mp:external key so a slow upload worker never drops the image entirely.
+        return nativeKey ?: resolveExternalAssetKey(url)
+    }
 
     private val gamesCacheMutex = Mutex()
 
