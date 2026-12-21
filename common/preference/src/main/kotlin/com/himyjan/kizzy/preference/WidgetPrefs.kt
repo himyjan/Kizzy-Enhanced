@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import kotlin.text.Charsets.UTF_8
 
 /**
  * Encrypted storage for [WidgetConfig] bot tokens.
@@ -259,11 +260,12 @@ object WidgetPrefs {
         val serialized = Prefs[Prefs.WIDGET_CONFIGS, ""]
         if (serialized.isBlank()) return emptyList()
 
-        val decrypted = SecurePrefs.decrypt(context, serialized)
-        if (decrypted.isBlank()) return emptyList()
+        val decrypted = SecurePrefs.decryptToSecretBytes(context, serialized)
+        val decryptedStr = decrypted?.use { String(it, UTF_8) }
+        if (decryptedStr.isNullOrBlank()) return emptyList()
 
         return try {
-            json.decodeFromString<List<WidgetConfig>>(decrypted).map { config ->
+            json.decodeFromString<List<WidgetConfig>>(decryptedStr).map { config ->
                 val id = config.widgetId.ifBlank { config.appId + ":" + config.userId }
                 val storedToken = WidgetTokenStore.get(context, id)
                 if (storedToken != null) {

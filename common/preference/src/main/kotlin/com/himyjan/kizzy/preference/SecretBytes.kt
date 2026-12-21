@@ -124,8 +124,7 @@ class SecretBytes private constructor(
          */
         fun fromSecurePrefs(context: Context, stored: String): SecretBytes? {
             if (stored.isEmpty()) return null
-            val decrypted = SecurePrefs.decrypt(context, stored)
-            return if (decrypted.isEmpty()) null else from(decrypted.toByteArray(UTF_8))
+            return SecurePrefs.decryptToSecretBytes(context, stored)?.use { SecretBytes.from(it) }
         }
     }
 }
