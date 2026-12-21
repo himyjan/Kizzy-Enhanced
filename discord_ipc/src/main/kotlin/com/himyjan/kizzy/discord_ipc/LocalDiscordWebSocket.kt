@@ -58,6 +58,10 @@ class LocalDiscordWebSocket(
     @Volatile
     private var latestActivity: Activity? = null
 
+    /** Monotonic send sequence so a queued boost is dropped once a newer update exists. */
+    @Volatile
+    private var activitySequence = 0
+
     private val handler = object : RpcEventHandler() {
         override fun onDisconnected(code: Int, reason: String?) {
             firstActivityPushed = false
@@ -85,6 +89,7 @@ class LocalDiscordWebSocket(
     override suspend fun sendActivity(presence: Presence): Boolean {
         if (!isWebSocketConnected()) return false
         val activity = presence.activities?.firstOrNull()?.let(::mapActivity)
+        val sendSequence = ++activitySequence
         val sent = sendMutex.withLock {
             var nonce: String? = null
             try {
@@ -122,9 +127,12 @@ class LocalDiscordWebSocket(
             scope.launch {
                 try {
                     delay(FIRST_ACTIVITY_BOOST_DELAY_MS)
+                    // A newer presence arrived while this boost was waiting: that update
+                    // already carries the latest activity, so drop the stale duplicate
+                    // instead of stacking a third SET_ACTIVITY behind it.
                     val boosted = latestActivity
-                    if (boosted != null && isWebSocketConnected()) {
-                        client.setActivity(boosted)
+                    if (sendSequence == activitySequence && boosted != null && isWebSocketConnected()) {
+                        client.setActivity(boosted) // always carries a unique nonce
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -136,7 +144,10 @@ class LocalDiscordWebSocket(
 
     companion object {
         private const val TAG = "LocalDiscordWebSocket"
-        private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 2_000L
+        // Discord's local RPC can take >2s to ACK right after READY / a transport rebuild.
+        // Keep the ACK window above that observed latency so a successful frame is not
+        // misreported as "socket not ready" and re-queued behind newer updates.
+        private const val SET_ACTIVITY_ACK_TIMEOUT_MS = 5_000L
         // Must land outside the 500ms force-update burst window so a same-song refresh cannot
         // race the one-shot echo. The boost is one-shot per session (firstActivityPushed), so
         // 14.5s same-song keepalives never re-arm it.
