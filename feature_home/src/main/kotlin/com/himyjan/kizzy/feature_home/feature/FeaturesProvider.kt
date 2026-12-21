@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.himyjan.kizzy.feature_rpc_base.RpcManager
 import com.himyjan.kizzy.feature_rpc_base.RpcManager.RpcType
@@ -127,6 +128,8 @@ fun homeFeaturesProvider(
     onReorder: (List<RpcInstance>) -> Unit = {},
 ): List<HomeFeature> {
     val context: Context = LocalContext.current
+    // Configuration-aware resource lookup: labels must follow locale changes.
+    val resources = LocalResources.current
     val rpcManager = remember(context) { RpcManager.getInstance(context) }
     val scope = rememberCoroutineScope()
 
@@ -235,7 +238,7 @@ fun homeFeaturesProvider(
             // Per-instance media-data toggle on Manual RPC cards only.
             showSecondarySwitch = isManual,
             isSecondaryChecked = mediaDataEnabled,
-            secondaryLabel = if (isManual) "Media data" else "",
+            secondaryLabel = if (isManual) resources.getString(R.string.home_manual_rpc_media_data) else "",
             onSecondaryCheckedChange = { newEnabled ->
                 if (isManual) {
                     Prefs[Prefs.scopedKey(Prefs.MANUAL_RPC_USE_MEDIA_RPC, instance.id)] = newEnabled
