@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -323,7 +324,10 @@ class MetadataResolver @Inject constructor(
         }
 
         inFlight[key]?.let { return it.await() } // Join existing in-flight lookup if present
-        val worker = lookupScope.async {
+        // Start the worker lazily so only the caller that wins putIfAbsent runs the loader.
+        // An eagerly started worker can hit the network before a losing caller cancels it,
+        // which lets duplicate requests through under concurrent load (single-flight race).
+        val worker = lookupScope.async(start = CoroutineStart.LAZY) {
             try {
                 val result = loader()?.takeIf { it.isUsableDirectUrl() } // Execute loader and validate resulting URL
                 cache[key] = CachedStringEntry(result, System.currentTimeMillis()) // Cache positive or negative result
@@ -339,9 +343,10 @@ class MetadataResolver @Inject constructor(
         }
         val raced = inFlight.putIfAbsent(key, worker) // Atomically register worker for concurrent callers
         if (raced != null) {
-            worker.cancel() // Cancel duplicate worker if another coroutine won the race
+            worker.cancel() // Cancel the unused lazy worker; it never started, so no loader ran
             return raced.await() // Await winning worker's result
         }
+        worker.start() // Kick off the single winning lookup
         return worker.await() // Await this worker's result
     }
 
