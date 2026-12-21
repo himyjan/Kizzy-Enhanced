@@ -30,10 +30,14 @@ class FullIdleViewModel @Inject constructor(
 
     private val showConfirmDialog = MutableStateFlow(false)
     private val activeServices = MutableStateFlow<Set<RpcServiceKind>>(emptySet())
+    private val activeWorkNames = MutableStateFlow<Set<String>>(emptySet())
 
     init {
         controller.observeActiveRpcServices()
             .onEach { activeServices.value = it }
+            .launchIn(viewModelScope)
+        controller.observeActiveWorkNames()
+            .onEach { activeWorkNames.value = it }
             .launchIn(viewModelScope)
     }
 
@@ -45,7 +49,7 @@ class FullIdleViewModel @Inject constructor(
             idle to snapshot
         },
         combine(
-            controller.observeActiveRpcServices(),
+            activeServices,
             controller.observeActiveWorkCount(),
             controller.observeActiveDownloads(),
             showConfirmDialog,
@@ -97,10 +101,9 @@ class FullIdleViewModel @Inject constructor(
         viewModelScope.launch {
             val snapshot = preferences.lastSnapshot.value
             preferences.setFullIdle(false)
-            controller.exitFullIdle(snapshot) {
-                // No recurring WorkManager sync jobs exist yet; widget loops are restored
-                // from the snapshot via the global master flag in the controller.
-            }
+            // The controller owns restoring both services and the recurring jobs that were
+            // paused, so the status counts reflect the real state again on this tick.
+            controller.exitFullIdle(snapshot)
             _effects.tryEmit(FullIdleEffect.ShowMessage("Background activity restored"))
         }
     }
@@ -110,11 +113,13 @@ class FullIdleViewModel @Inject constructor(
     private fun applyEnterFullIdle(hardCancelAllWork: Boolean) {
         viewModelScope.launch {
             val running = activeServices.value
+            val pausedWork = activeWorkNames.value
             val snapshot = FullIdleSnapshot(
                 appDetectionRunning = RpcServiceKind.APP_DETECTION in running,
                 manualRpcRunning = RpcServiceKind.MANUAL in running,
                 mediaRpcRunning = RpcServiceKind.MEDIA in running,
-                widgetSyncWasActive = uiState.value.queuedWorkCount > 0,
+                widgetSyncWasActive = pausedWork.isNotEmpty(),
+                activeWorkNames = pausedWork,
             )
             // Persist the snapshot first: a crash mid-toggle must never leave the app
             // paused with an empty restore mask.

@@ -5,7 +5,9 @@ import android.content.Intent
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
+import com.himyjan.kizzy.data.work.WorkManagerHelper
 import com.himyjan.kizzy.domain.idle.FullIdleSnapshot
+import com.himyjan.kizzy.domain.idle.FullIdleWorkNames
 import com.himyjan.kizzy.domain.idle.RpcServiceKind
 import com.himyjan.kizzy.feature_rpc_base.AppUtils
 import com.himyjan.kizzy.feature_rpc_base.services.AppDetectionRpcService
@@ -32,7 +34,9 @@ class IdleBackgroundController @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val workManager: WorkManager = WorkManager.getInstance(context)
-    private val managedTags = listOf("rpc_sync", "widget_sync", "assistant_catalog_sync")
+    // Use the real unique work names (also WorkManager tags). Hard-coded short tags used to
+    // match nothing, so Full Idle never actually paused the recurring jobs it claimed to.
+    private val managedWorkNames = FullIdleWorkNames.managed
 
     private val activeWorkQuery = WorkQuery.Builder
         .fromStates(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
@@ -43,6 +47,17 @@ class IdleBackgroundController @Inject constructor(
     /** Live count of ENQUEUED/RUNNING work across all tags (no tag changes required). */
     fun observeActiveWorkCount(): Flow<Int> =
         activeWorkFlow().map { it.size }
+
+    /**
+     * The managed recurring jobs that are actually enqueued/running right now. Used to
+     * snapshot exactly what Full Idle paused so exit restores the same set instead of
+     * leaving the status count permanently at zero.
+     */
+    fun observeActiveWorkNames(): Flow<Set<String>> =
+        activeWorkFlow().map { infos ->
+            val tags = infos.flatMap { it.tags }.toSet()
+            tags.intersect(managedWorkNames.toSet())
+        }
 
     /**
      * True while a model download job is enqueued/running. One-shot installs are never
@@ -85,18 +100,27 @@ class IdleBackgroundController @Inject constructor(
         if (hardCancelAllWork) {
             workManager.cancelAllWork()
         } else {
-            managedTags.forEach { tag -> workManager.cancelAllWorkByTag(tag) }
+            // One-shot jobs (recovery/hide/clone/model install) are left alone; only the
+            // recurring sync/cleanup jobs are paused and restored on exit.
+            managedWorkNames.forEach { name -> workManager.cancelAllWorkByTag(name) }
         }
+        AppUtils.invalidateRunningServicesCache()
     }
 
-    fun exitFullIdle(snapshot: FullIdleSnapshot, enqueueRecurringSync: () -> Unit) {
+    fun exitFullIdle(snapshot: FullIdleSnapshot) {
         if (snapshot.appDetectionRunning) start(AppDetectionRpcService::class.java)
         if (snapshot.manualRpcRunning) start(ManualRpcService::class.java)
         if (snapshot.mediaRpcRunning) start(MediaRpcService::class.java)
+        AppUtils.invalidateRunningServicesCache()
+
+        // Restore exactly the recurring jobs that were active before Full Idle, using the
+        // original cadence/constraints. This makes the status count reflect reality again.
+        snapshot.activeWorkNames.forEach { name ->
+            WorkManagerHelper.restoreRecurringWork(context, name)
+        }
 
         // Restore only the widget loop that was actually active before Full Idle.
         Prefs[Prefs.ENABLE_PROFILE_WIDGETS] = snapshot.widgetSyncWasActive
-        if (snapshot.widgetSyncWasActive) enqueueRecurringSync()
     }
 
     private fun start(serviceClass: Class<out android.app.Service>) {
