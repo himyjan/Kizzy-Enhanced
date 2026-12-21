@@ -701,12 +701,13 @@ class ManualRpcService : Service(), RpcTargetHost {
         super.onCreate()
         AppUtils.registerRpcService(this)
         PauseRpcHostRegistry.register(this)
-        // Rebind the cached session whenever MultiRpcManager creates a fresh transport
-        // (e.g. after switching from OAuth2/Gateway to local Discord IPC). Otherwise the
-        // service keeps sending presence to a socket that was closed during the switch.
+        // Rebind only when the transport actually changes (e.g. OAuth2/Gateway -> local IPC).
+        // Reacting to every session-generation bump tore down and rebuilt manual_rpc twice
+        // for a single local session, stacking SET_ACTIVITY frames and tripping the ACK
+        // timeout mid-playback. StateFlow conflates repeated equal transport values.
         serviceScope.launch {
-            multiRpc.sessionGeneration.collect { generation ->
-                if (generation == 0) return@collect
+            multiRpc.sessionTransport.collect { transport ->
+                if (transport.isBlank()) return@collect
                 rebindSession()
             }
         }

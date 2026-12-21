@@ -135,8 +135,18 @@ class MultiRpcManager @Inject constructor(
     // closed socket, which makes RPC silently disappear with no new KizzyRPC log lines.
     private val _sessionGeneration = MutableStateFlow(0)
     val sessionGeneration: StateFlow<Int> = _sessionGeneration.asStateFlow()
+
+    /**
+     * Transport of the most recently built session ("local" / "remote"). StateFlow
+     * conflates repeated equal values, so services can react to a *transport change*
+     * instead of rebinding on every generation bump from duplicate session requests.
+     */
+    private val _sessionTransport = MutableStateFlow("")
+    val sessionTransport: StateFlow<String> = _sessionTransport.asStateFlow()
+
     private fun bumpSessionGeneration() {
         _sessionGeneration.value++
+        _sessionTransport.value = if (isLocalMode()) "local" else "remote"
     }
 
     // Tracks in-flight socket connection jobs per instanceId so duplicate connects do not stack.
