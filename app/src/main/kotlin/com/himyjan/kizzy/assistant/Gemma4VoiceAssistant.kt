@@ -113,7 +113,7 @@ class Gemma4VoiceAssistant(
             Content.AudioBytes(audioBytes),
             Content.Text(instruction),
         )
-        activeConversation.sendMessageAsync(messageContents).collect { chunk ->
+        activeConversation.sendMessageStream(messageContents).collect { chunk ->
             emit(chunk.toString())
         }
     }.flowOn(modelDispatcher)
@@ -125,7 +125,7 @@ class Gemma4VoiceAssistant(
         val activeConversation = checkNotNull(conversation) {
             "Conversation is not initialized. Call initialize(modelFile) first."
         }
-        activeConversation.sendMessageAsync(prompt).collect { chunk ->
+        activeConversation.sendMessageStream(prompt).collect { chunk ->
             emit(chunk.toString())
         }
     }.flowOn(modelDispatcher)

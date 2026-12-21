@@ -172,7 +172,7 @@ class LiteRtEngineManager @Inject constructor(
         }
 
         try {
-            turnConversation.sendMessageAsync(
+            turnConversation.sendMessageStream(
                 Contents.of(Content.Text(prompt)),
             ).collect { chunk ->
                 emit(chunk.toString())
@@ -203,13 +203,13 @@ class LiteRtEngineManager @Inject constructor(
         currentEngine = null
         activeModelId = null
         activeModelPath = null
-        if (engine != null) { kotlin.runCatching { engine.close() } }
+        if (engine != null) { kotlin.runCatching { engine.close() }.fold({ }, { }) }
     }
 
     private fun closeSessionConversationLocked() {
         val convo = sessionConversation
         sessionConversation = null
-        if (convo != null) { kotlin.runCatching { convo.close() } }
+        if (convo != null) { kotlin.runCatching { convo.close() }.fold({ }, { }) }
     }
 
     companion object {
