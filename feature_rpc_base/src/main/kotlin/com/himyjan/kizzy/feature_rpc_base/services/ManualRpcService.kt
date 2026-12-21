@@ -1168,7 +1168,9 @@ class ManualRpcService : Service(), RpcTargetHost {
         // this flag with Prefs.scopedKey(instanceId); a focus-only read makes the
         // channel icon appear only after another icon toggle happens to re-sync focus.
         val showChannelIcon = manualPref(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON, false, instanceId) && !hideCoverArt;
-        val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, true, instanceId);
+        // Default matches the Manual RPC UI (false): a user who never touched the toggle
+        // must not silently get a playback icon that outranks an enabled channel icon.
+        val showPlaybackState = manualPref(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE, false, instanceId);
         val resolvedCoverArt = richMediaInfo.coverArt ?: rawMediaMetadata?.let {
             metadataResolver.getCoverArtUrl(
                 it,
@@ -1190,9 +1192,11 @@ class ManualRpcService : Service(), RpcTargetHost {
 
         val activeSmallMode = when {
             smallImageOverride != null -> "override"
+            // An explicitly enabled channel icon wins over the other small-image modes;
+            // the UI toggles are mutually exclusive, but persisted prefs may predate that.
+            showChannelIcon -> "channel"
             showAppIcon -> "app_icon"
             showPlaybackState -> "playback"
-            showChannelIcon -> "channel"
             else -> "none"
         }
         Log.d("ManualRpcService", "instanceId=$instanceId activeSmallMode=$activeSmallMode smallImageOverride=$smallImageOverride showChannelIcon=$showChannelIcon")

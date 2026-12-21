@@ -530,11 +530,13 @@ class ManualRpcViewmodel @AssistedInject constructor(
                 // fallback there (or the small thumbnail), so it must not disable it.
                 if (event.enabled) {
                     Prefs[key(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE)] = false
+                    Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON)] = false
                 }
                 _uiState.update {
                     it.copy(
                         showAppIcon = event.enabled,
                         showPlaybackState = if (event.enabled) false else it.showPlaybackState,
+                        showChannelIcon = if (event.enabled) false else it.showChannelIcon,
                     )
                 }
                 restartServiceIfRunning()
@@ -554,11 +556,15 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleShowPlaybackState -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE)] = event.enabled
-                if (event.enabled) Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                if (event.enabled) {
+                    Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                    Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON)] = false
+                }
                 _uiState.update {
                     it.copy(
                         showPlaybackState = event.enabled,
                         showAppIcon = if (event.enabled) false else it.showAppIcon,
+                        showChannelIcon = if (event.enabled) false else it.showChannelIcon,
                     )
                 }
                 restartServiceIfRunning()
@@ -668,9 +674,18 @@ class ManualRpcViewmodel @AssistedInject constructor(
 
             is UiEvent.ToggleShowChannelIcon -> {
                 Prefs[key(Prefs.MANUAL_RPC_SHOW_CHANNEL_ICON)] = event.enabled
-                if (event.enabled) Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                // The small-image slot is mutually exclusive: a still-enabled app/playback
+                // icon would win the service's priority and the channel icon would never show.
+                if (event.enabled) {
+                    Prefs[key(Prefs.MANUAL_RPC_SHOW_APP_ICON)] = false
+                    Prefs[key(Prefs.MANUAL_RPC_SHOW_PLAYBACK_STATE)] = false
+                }
                 _uiState.update {
-                    it.copy(showChannelIcon = event.enabled, showAppIcon = if (event.enabled) false else it.showAppIcon)
+                    it.copy(
+                        showChannelIcon = event.enabled,
+                        showAppIcon = if (event.enabled) false else it.showAppIcon,
+                        showPlaybackState = if (event.enabled) false else it.showPlaybackState,
+                    )
                 }
                 restartServiceIfRunning()
             }
