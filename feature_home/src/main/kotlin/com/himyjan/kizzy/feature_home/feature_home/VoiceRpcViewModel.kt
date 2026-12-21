@@ -582,9 +582,7 @@ class VoiceRpcViewModel @Inject constructor(
                 lastReply = result.spokenOrDisplayReply,
             )
         }
-        runCatching {
-            diagnosticLogStore.record("Assistant", "Action ${action::class.simpleName}: ${result.spokenOrDisplayReply}")
-        }
+        diagnosticLogStore.record("Assistant", "Action ${action::class.simpleName}: ${result.spokenOrDisplayReply}")
         return true
     }
 

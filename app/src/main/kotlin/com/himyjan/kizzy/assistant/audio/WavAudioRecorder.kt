@@ -145,10 +145,8 @@ class WavAudioRecorder(
 
         return withContext(Dispatchers.IO) {
             try {
-                runCatching {
-                    if (currentRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                        currentRecord.stop()
-                    }
+                if (currentRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    currentRecord.stop()
                 }
                 wavDeferred.await()
             } catch (_: Throwable) {
@@ -166,10 +164,8 @@ class WavAudioRecorder(
     /** Cancels an in-flight recording immediately and releases all native handles. */
     fun cancelRecording() {
         isRecording.set(false)
-        runCatching {
-            if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) audioRecord?.stop()
-        }.fold({ }, { })
-        runCatching { audioRecord?.release() }.fold({ }, { })
+        if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) audioRecord?.stop()
+        audioRecord?.release()
         audioRecord = null
         pendingWavDeferred?.cancel()
         pendingWavDeferred = null
