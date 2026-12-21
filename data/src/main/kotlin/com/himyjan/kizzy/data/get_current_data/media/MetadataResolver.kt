@@ -1991,7 +1991,8 @@ class MetadataResolver @Inject constructor(
             ?: scanAllMetadataForUrl(metadata)?.takeIf { it.contains("streetvoice.com", ignoreCase = true) && it.isUsableDirectUrl() }
             ?: lookupStreetVoiceTrackUrlByMetadata(metadata) // Resolve StreetVoice URL from metadata or search
 
-        val channelId = extractStreetVoiceChannelId(sourceUrl) // Extract creator/channel slug
+        val channelId = extractStreetVoiceChannelId(sourceUrl)
+            ?: streetVoiceChannelFromArtwork(metadata) // Real uploader from cover-art path when the song URL is missing/wrong
         if (channelId != null) {
             lookupStreetVoiceAvatar(channelId)?.let { return it } // Fetch and cache avatar from creator profile page
         }
@@ -2002,6 +2003,75 @@ class MetadataResolver @Inject constructor(
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim() // Build search query
         logger.v("MediaImage", "StreetVoice search avatar fallback for '$query'") // Log search fallback
         return lookupStreetVoiceAvatarByQuery(query) // Search StreetVoice for avatar
+    }
+
+    /**
+     * StreetVoice cover-art URLs carry the uploader's channel slug in the path, e.g.
+     * `akstatic.streetvoice.com/song_covers/Ke/n_/Ken_ny_lin/<file>.jpg`. When the
+     * session exposes no song URL (or search cannot find the exact song), that slug is
+     * the most reliable source of the real artist identity — unlike a loosely matched
+     * search result from a different uploader.
+     */
+    /**
+     * Derives a creator profile URL from the cover-art CDN path for any supported host.
+     *
+     * Search-derived URLs can point at a different uploader when the exact track is not
+     * in the result set (StreetVoice's search mixes artist cards and songs from many
+     * creators). Artwork URLs frequently embed the real uploader slug — e.g.
+     * `akstatic.streetvoice.com/song_covers/Ke/n_/Ken_ny_lin/<file>.jpg` — which is a
+     * more reliable source for the artist link and its channel icon. Returns null when
+     * no path segment matches the credited artist, so no guessed profile is produced.
+     */
+    private fun artistProfileUrlFromArtwork(
+        metadata: MediaMetadata,
+        packageName: String?,
+        artist: String?,
+    ): String? {
+        val artUrl = getCoverArtUrl(metadata, packageName)
+            ?: findPublicArtworkUrlInMetadata(metadata)
+            ?: return null
+        val uri = parseSafeUri(artUrl) ?: return null
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        val segments = pathSegments(uri).filter { it.isNotBlank() }
+        if (segments.isEmpty()) return null
+        fun compact(value: String): String = value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        val artistNorm = artist?.let(::compact).orEmpty()
+
+        val slug = if (host.endsWith("bandcamp.com") && host != "bandcamp.com") {
+            host.substringBefore(".bandcamp.com")
+        } else {
+            segments.firstOrNull { segment ->
+                val n = compact(segment)
+                n.length >= 2 && (
+                    artistNorm.isEmpty() ||
+                        n == artistNorm ||
+                        (artistNorm.length >= 3 && n.contains(artistNorm)) ||
+                        (n.length >= 3 && artistNorm.contains(n))
+                    )
+            }
+        } ?: return null
+
+        val base = when {
+            host.contains("streetvoice") -> "https://streetvoice.com/"
+            host.contains("soundcloud") || host.contains("sndcdn") -> "https://soundcloud.com/"
+            host.contains("bandcamp") -> "https://$host"
+            else -> "https://$host/"
+        }
+        val profile = if (base.endsWith("/")) "$base$slug" else "$base/$slug"
+        return profile.takeIf { it.isUsableDirectUrl() }
+    }
+
+    private fun streetVoiceChannelFromArtwork(metadata: MediaMetadata): String? {
+        val artUrl = getCoverArtUrl(metadata, null)
+            ?: findPublicArtworkUrlInMetadata(metadata)
+            ?: return null
+        if (!artUrl.contains("akstatic.streetvoice.com/song_covers/", ignoreCase = true)) return null
+        val segments = parseSafeUri(artUrl)?.path?.split('/')?.filter { it.isNotEmpty() }
+            ?: return null
+        // Last path segment is the file name; the one before it is the channel slug.
+        val channel = segments.getOrNull(segments.size - 2)?.takeIf { it.isNotBlank() }
+            ?: return null
+        return channel.takeIf { it.lowercase() !in NON_PROFILE_SECTION_SLUGS }
     }
 
     private fun extractStreetVoiceChannelId(url: String?): String? {
@@ -2496,6 +2566,9 @@ class MetadataResolver @Inject constructor(
 
             "streetvoice" in pkg || sourceUrl?.contains("streetvoice.com", ignoreCase = true) == true ->
                 streetVoiceArtistUrl(sourceUrl) // Extract StreetVoice creator URL
+                    ?: streetVoiceChannelFromArtwork(metadata)?.let { channel ->
+                        "https://streetvoice.com/$channel" // Cover-art path names the real uploader
+                    }
                     ?: lookupStreetVoiceTrackUrlByMetadata(metadata)?.let { foundTrackUrl ->
                         streetVoiceArtistUrl(foundTrackUrl) // Fallback to creator slug from searched track URL
                     } // Search-page SOURCE_URL has no creator slug; use the resolved track URL
@@ -2520,6 +2593,10 @@ class MetadataResolver @Inject constructor(
         if (!isMultiArtist) {
             resolveArtistChannel(artist)?.channelUrl?.takeIf { it.isUsableDirectUrl() }?.let { return it }
         }
+        // All hosts: when source/search URLs expose no artist page, the artwork CDN
+        // path often embeds the real uploader slug. This avoids the wrong-artist link
+        // and mismatched small icon that weak search matches can produce.
+        artistProfileUrlFromArtwork(metadata, packageName, artist)?.let { return it }
         if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl // Return valid artist URL
 
         if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
