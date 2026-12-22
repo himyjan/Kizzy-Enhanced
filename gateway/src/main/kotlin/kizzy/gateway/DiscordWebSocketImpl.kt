@@ -16,7 +16,9 @@ import io.ktor.websocket.close
 import io.ktor.websocket.readReason
 import io.ktor.websocket.readText
 import kizzy.gateway.entities.Heartbeat
+import kizzy.gateway.entities.Identify
 import kizzy.gateway.entities.Identify.Companion.toIdentifyPayload
+import kizzy.gateway.entities.Identify.Companion.toMinimalIdentifyPayload
 import kizzy.gateway.entities.OutgoingPayload
 import kizzy.gateway.entities.Payload
 import kizzy.gateway.entities.PayloadData
@@ -70,9 +72,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * heartbeats, session resume, and reconnection with exponential backoff.
  *
  * Best practices implemented here:
- *   1. Single source of truth for identity: [ClientIdentityProfile] is shared
+ *   1. Single source of truth for identity: [effectiveIdentifyProfile] is shared
  *      across User-Agent header, X-Super-Properties header, and IDENTIFY payload.
- *      No synthetic flags or library version leaks.
+ *      Raw account tokens are normalized to a coherent web profile; OAuth2 Bearer
+ *      tokens keep the caller-supplied profile. No synthetic flags or library leaks.
  *   2. Gate sends on readiness: [sendActivity] waits for socket connection
  *      (with timeout) before sending PRESENCE_UPDATE; drops updates if not
  *      connected within [CONNECT_WAIT_TIMEOUT_MS].
@@ -149,14 +152,49 @@ open class DiscordWebSocketImpl(
         /** Sanitizes a token for the terminal-rejection check. */
         internal fun sanitizeToken(raw: String?): String? = GatewayAuthGate.sanitizeToken(raw)
 
+        /**
+         * Fingerprints already reported via [RpcEvent.LOGIN_REJECTED]. Upper layers poll
+         * `connect()` on every media tick; reporting once per rejected credential prevents
+         * the terminal 4004 state from repeatedly spamming logs / quarantine callbacks.
+         */
+        private val reportedRejectedTokenFingerprints = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
         /** Clears the terminal-auth latch when the user switches connection method. */
         fun clearAuthLatchForMethodSwitch() {
             authGate.onConnectionMethodChanged()
+            reportedRejectedTokenFingerprints.clear()
         }
 
         private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
         private const val DEFAULT_CLIENT_VERSION = "16.3.8"
         private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
+
+        // Coherent web-client build for raw user/self-bot account tokens. It is kept for
+        // consistency validation only: account-token IDENTIFY and X-Super-Properties emit
+        // upstream Kizzy's minimal `{os, browser, device}` block (no version/build spoofing).
+        private const val ACCOUNT_WEB_CLIENT_BUILD_NUMBER = 354120
+
+        /**
+         * Canonical client identity for raw user/self-bot account tokens obtained from
+         * WebView / pasted account-token login.
+         *
+         * Upstream Kizzy sends only `{os, browser, device}` for account tokens and does
+         * not get 4004. Kizzy-Enhanced's Platform Spoofer previously sent a fabricated
+         * hybrid ("Discord Android" + desktop/iOS `16.3.8` / `16388`), which Discord's
+         * gateway anti-abuse rejects with 4004 Authentication failed. Normalizing to
+         * this coherent web profile (and emitting minimal properties with no library
+         * name or version/build leak) fixes that while leaving OAuth2 Bearer and local
+         * Discord IPC completely untouched.
+         */
+        internal val ACCOUNT_TOKEN_IDENTITY_PROFILE = ClientIdentityProfile(
+            os = "Windows",
+            operatingSystem = "windows",
+            systemVersion = "10.0.22631",
+            browser = "Discord Web",
+            device = "Windows",
+            clientVersion = "",
+            clientBuildNumber = ACCOUNT_WEB_CLIENT_BUILD_NUMBER,
+        )
 
         private const val HANDSHAKE_TIMEOUT_MS = 30_000L
         private const val STUCK_CONNECT_MS = 45_000L
@@ -174,24 +212,48 @@ open class DiscordWebSocketImpl(
         private const val PRESENCE_DROP_REAPPLY_COOLDOWN_MS = 2_000L
 
         private val NON_RESUMABLE_CLOSE_CODES = setOf(4004, 4010, 4011, 4012, 4013, 4014)
-        private const val IDENTIFY_MIN_GAP_MS = 1_800L
-        private const val IDENTIFY_JITTER_MAX_MS = 600L
+        /**
+         * Discord allows only `max_concurrency` IDENTIFYs per 5-second window (typically 1 for
+         * user/self-bot account tokens). Pacing multiple self-bot RPC sessions faster than that
+         * triggers OP 9 Invalid Session -> re-IDENTIFY storms and 4004 Authentication failed.
+         * OAuth2 Bearer sessions keep the original cadence so their startup is unchanged.
+         */
+        internal const val ACCOUNT_IDENTIFY_MIN_GAP_MS = 5_000L
+        private const val ACCOUNT_IDENTIFY_JITTER_MIN_MS = 250L
+        private const val ACCOUNT_IDENTIFY_JITTER_MAX_MS = 1_000L
+        internal const val OAUTH2_IDENTIFY_MIN_GAP_MS = 1_800L
+        private const val OAUTH2_IDENTIFY_JITTER_MAX_MS = 600L
 
+        /**
+         * Process-wide IDENTIFY rate limiter shared by all gateway sockets.
+         *
+         * Uses a monotonic clock (`System.nanoTime`) so wall-clock adjustments cannot shorten
+         * or inflate the cooldown, and holds [mutex] across the wait so concurrent sessions
+         * are serialized through one bucket rather than all sleeping in parallel.
+         */
         private object IdentifyGate {
             private val mutex = Mutex()
-            private var lastIdentifyAtMs: Long = 0L
+            private var lastIdentifyAtNanos: Long = 0L
 
-            suspend fun pace(onBeforeDelay: () -> Unit = {}) {
+            suspend fun pace(isAccountToken: Boolean, onBeforeDelay: () -> Unit = {}) {
+                val minGapMs = if (isAccountToken) ACCOUNT_IDENTIFY_MIN_GAP_MS else OAUTH2_IDENTIFY_MIN_GAP_MS
+                val jitterMs = if (isAccountToken) {
+                    // Account tokens need a strictly >5s gap (plus jitter) to stay outside the
+                    // 5-second session-start bucket even with network/scheduling variance.
+                    Random.nextLong(ACCOUNT_IDENTIFY_JITTER_MIN_MS, ACCOUNT_IDENTIFY_JITTER_MAX_MS + 1)
+                } else {
+                    Random.nextLong(0L, OAUTH2_IDENTIFY_JITTER_MAX_MS + 1)
+                }
                 mutex.lock()
                 try {
-                    val now = System.currentTimeMillis()
-                    val earliestNext = lastIdentifyAtMs + IDENTIFY_MIN_GAP_MS + Random.nextLong(0L, IDENTIFY_JITTER_MAX_MS + 1)
-                    val waitMs = (earliestNext - now).coerceAtLeast(0L)
+                    val now = System.nanoTime()
+                    val earliestNext = lastIdentifyAtNanos + (minGapMs + jitterMs) * 1_000_000L
+                    val waitMs = ((earliestNext - now).coerceAtLeast(0L)) / 1_000_000L
                     if (waitMs > 0L) {
                         onBeforeDelay()
                         delay(waitMs)
                     }
-                    lastIdentifyAtMs = System.currentTimeMillis()
+                    lastIdentifyAtNanos = System.nanoTime()
                 } finally {
                     mutex.unlock()
                 }
@@ -312,15 +374,42 @@ open class DiscordWebSocketImpl(
     val gatewayEvents: SharedFlow<Payload> = _gatewayEvents.asSharedFlow()
 
     /**
-     * Builds base64-encoded X-Super-Properties from [identifyProfile].
-     * Uses ClientIdentityProfile.encodeSuperPropertiesBase64 (no
-     * ExperimentalEncodingApi needed — pure kotlin.io.encoding.Base64).
+     * Returns the single profile that drives all three outbound identity representations
+     * (User-Agent, X-Super-Properties, IDENTIFY properties) for this socket.
+     *
+     * Raw account tokens use [ACCOUNT_TOKEN_IDENTITY_PROFILE] with minimal properties;
+     * OAuth2 Bearer/Bot tokens keep the caller-supplied [identifyProfile] unchanged.
      */
-    private fun buildSuperPropertiesBase64(): String =
-        identifyProfile.encodeSuperPropertiesBase64(json)
+    internal fun effectiveIdentifyProfile(): ClientIdentityProfile =
+        effectiveIdentifyProfileFor(token)
 
-    private fun buildUserAgent(): String =
-        identifyProfile.buildUserAgent()
+    private fun effectiveIdentifyProfileFor(rawToken: String?): ClientIdentityProfile {
+        val sanitized = GatewayAuthGate.sanitizeToken(rawToken)
+        val shape = if (sanitized == null) IdentifyTokenShape.RAW_OTHER else identifyTokenShape(sanitized)
+        return if (shape.hasAuthPrefix) identifyProfile else ACCOUNT_TOKEN_IDENTITY_PROFILE
+    }
+
+    private fun isAccountTokenFor(rawToken: String?): Boolean =
+        !identifyTokenShape(GatewayAuthGate.sanitizeToken(rawToken).orEmpty()).hasAuthPrefix
+
+    /**
+     * Builds base64-encoded X-Super-Properties from [effectiveIdentifyProfile].
+     * Account tokens use upstream Kizzy's minimal `{os, browser, device}` block so the
+     * header never contradicts the minimal IDENTIFY properties.
+     */
+    private fun buildSuperPropertiesBase64(): String {
+        val profile = effectiveIdentifyProfile()
+        return if (isAccountTokenFor(token)) {
+            profile.encodeMinimalSuperPropertiesBase64(json)
+        } else {
+            profile.encodeSuperPropertiesBase64(json)
+        }
+    }
+
+    private fun buildUserAgent(): String {
+        val profile = effectiveIdentifyProfile()
+        return if (isAccountTokenFor(token)) profile.buildMinimalUserAgent() else profile.buildUserAgent()
+    }
 
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
@@ -330,10 +419,24 @@ open class DiscordWebSocketImpl(
         // Refuse to open a socket with a credential Discord already rejected (4004/4014).
         // Only a genuinely different saved token clears this latch.
         if (!authGate.canOpenSocket(token)) {
-            val present = sanitizeToken(token) != null
-            logger.w(logTag, "Connect skipped: token unusable or rejected " +
-                "(tokenPresent=$present, state=${authGate.currentState()})")
-            emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            val sanitized = sanitizeToken(token)
+            val present = sanitized != null
+            val state = authGate.currentState()
+            if (present &&
+                (state is GatewaySessionState.NeedsReauth || state is GatewaySessionState.ConfigError) &&
+                reportedRejectedTokenFingerprints.add(GatewayAuthGate.fingerprintOf(sanitized))
+            ) {
+                // First time this credential is reported after rejection: emit the user-facing
+                // login-required signal once, then stop re-emitting on every media tick / retry.
+                logger.w(logTag, "Connect skipped: token unusable or rejected " +
+                    "(tokenPresent=$present, state=$state)")
+                emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            } else {
+                // Latched credential already reported — only debug-log so media ticks don't
+                // repeatedly print LOGIN_REJECTED / spam MultiRpcManager quarantine callbacks.
+                logger.d(logTag, "Connect skipped: token rejected and already reported " +
+                    "(tokenPresent=$present, state=$state)")
+            }
             return
         }
         authGate.onConnecting()
@@ -373,18 +476,24 @@ open class DiscordWebSocketImpl(
     private fun startConnectionLocked() {
         val gen = ++generation
         connectStartedAtNanos = System.nanoTime()
-        val superProps = buildSuperPropertiesBase64()
-        val userAgent = buildUserAgent()
+        // Raw user/self-bot account tokens use upstream Kizzy's bare WebSocket handshake
+        // (no synthetic X-Super-Properties / User-Agent), while OAuth2 Bearer keeps the
+        // coherent profile headers that its presence flow requires.
+        val isAccountToken = isAccountTokenFor(token)
+        val superProps = if (isAccountToken) null else buildSuperPropertiesBase64()
+        val userAgent = if (isAccountToken) null else buildUserAgent()
 
         connectionJob = launch {
             try {
                 val wsUrl = resumeGatewayUrl ?: GATEWAY_URL
-                logger.i(logTag, "Opening gateway connection: $wsUrl")
+                logger.i(logTag, "Opening gateway connection: $wsUrl (accountToken=$isAccountToken)")
                 val session = withTimeout(HANDSHAKE_TIMEOUT_MS) {
                     client.webSocketSession(wsUrl) {
-                        headers {
-                            append("X-Super-Properties", superProps)
-                            append(HttpHeaders.UserAgent, userAgent)
+                        if (superProps != null) {
+                            headers {
+                                append("X-Super-Properties", superProps)
+                                append(HttpHeaders.UserAgent, userAgent!!)
+                            }
                         }
                     }
                 }
@@ -665,38 +774,116 @@ open class DiscordWebSocketImpl(
         }
     }
 
-    private suspend fun sendIdentify() {
-        val issue = identifyProfile.consistencyCheck()
+    /**
+     * Redacted token-shape classification for diagnostics and rate-limit selection.
+     * Never expose the raw token in logs — only its shape and length.
+     */
+    private enum class IdentifyTokenShape(val hasAuthPrefix: Boolean) {
+        BEARER(true),
+        BOT(true),
+        RAW_ACCOUNT(false),
+        RAW_OTHER(false),
+    }
+
+    private fun identifyTokenShape(cleanToken: String): IdentifyTokenShape = when {
+        cleanToken.startsWith("Bearer ", ignoreCase = true) -> IdentifyTokenShape.BEARER
+        cleanToken.startsWith("Bot ", ignoreCase = true) -> IdentifyTokenShape.BOT
+        cleanToken.count { it == '.' } >= 2 -> IdentifyTokenShape.RAW_ACCOUNT
+        else -> IdentifyTokenShape.RAW_OTHER
+    }
+
+    /**
+     * Sends OP 2 IDENTIFY after verifying identity consistency, sanitizing the credential,
+     * and passing the shared process-wide IDENTIFY rate limiter.
+     *
+     * Refusing to send an empty/invalid token is critical: Discord answers with 4004
+     * Authentication failed, which latches the credential in [GatewayAuthGate] and blocks
+     * every other RPC session sharing that token (including healthy Gateway logins).
+     */
+    internal suspend fun sendIdentify() {
+        // Strip surrounding quotes and whitespace before IDENTIFY. Keep a "Bearer " prefix
+        // when present: OAuth2 RPC sessions authenticate with a Bearer token on the gateway.
+        val cleanToken = GatewayAuthGate.sanitizeToken(token)
+        if (cleanToken == null) {
+            // A blank credential is a missing configuration (ERROR); a non-blank value that
+            // sanitizes to empty is a malformed stored token (LOGIN_REJECTED). Avoid emitting
+            // LOGIN_REJECTED for blank tokens so healthy OAuth2 credentials are not quarantined.
+            val malformed = token.isNotBlank()
+            logger.w(logTag, "Refusing $IDENTIFY without a usable token (malformed=$malformed)")
+            emitEvent(
+                event = if (malformed) RpcEvent.LOGIN_REJECTED else RpcEvent.ERROR,
+                message = "Authentication required. Please log in again.",
+            )
+            return
+        }
+        val tokenShape = identifyTokenShape(cleanToken)
+        // Raw legacy tokens without Bearer/Bot/auth prefix and without 2+ dot segments are
+        // malformed account credentials: refuse them locally instead of sending an incomplete
+        // IDENTIFY that Discord would reject with 4004 and latch.
+        if (tokenShape == IdentifyTokenShape.RAW_OTHER) {
+            logger.w(logTag, "Refusing $IDENTIFY: legacy/malformed account token (RAW_OTHER)")
+            emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            return
+        }
+        val profile = effectiveIdentifyProfile()
+        val issue = profile.consistencyCheck()
         if (issue != null) {
             logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
             emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
             return
         }
-        IdentifyGate.pace {
+        IdentifyGate.pace(isAccountToken = !tokenShape.hasAuthPrefix) {
             logger.d(logTag, "Pacing $IDENTIFY across active gateway sessions")
         }
-        // Redacted token-shape diagnostic: never log the token itself, only whether it carries
-        // an auth prefix and its length. Helps distinguish a bad credential from a bad format
-        // (e.g. "Bearer " incorrectly prefixed on the IDENTIFY token field).
-        val tokenShape = when {
-            token.startsWith("Bearer ", ignoreCase = true) -> "Bearer"
-            token.startsWith("Bot ", ignoreCase = true) -> "Bot"
-            token.count { it == '.' } >= 2 -> "raw-account"
-            else -> "raw-other"
-        }
-        // Strip accidental Bearer/Bot prefixes, quotes, and whitespace right before IDENTIFY.
-        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
-        logger.i(logTag, "Sending $IDENTIFY (tokenPresent=${cleanToken.isNotBlank()} " +
-            "tokenLength=${cleanToken.length} tokenShape=$tokenShape)")
+        logger.i(logTag, "Sending $IDENTIFY (tokenPresent=true " +
+            "tokenLength=${cleanToken.length} tokenShape=$tokenShape browser=${profile.browser})")
         send(
             op = IDENTIFY,
-            d = cleanToken.toIdentifyPayload(identifyProfile.toIdentifyProperties())
+            d = buildIdentifyPayload(cleanToken, tokenShape, profile)
         )
     }
 
+    /**
+     * Builds the OP 2 IDENTIFY payload, routing by [IdentifyTokenShape]:
+     * - raw user/self-bot account tokens: minimal `{os, browser, device}` properties
+     *   matching upstream Kizzy (no version/build spoofing, no library leak);
+     * - OAuth2 Bearer / Bot tokens: caller-supplied extended [IdentifyClientProperties].
+     */
+    private fun buildIdentifyPayload(
+        cleanToken: String,
+        tokenShape: IdentifyTokenShape,
+        profile: ClientIdentityProfile,
+    ): Identify = if (tokenShape.hasAuthPrefix) {
+        cleanToken.toIdentifyPayload(profile.toIdentifyProperties(), json)
+    } else {
+        cleanToken.toMinimalIdentifyPayload(profile.toMinimalIdentifyProperties(), json)
+    }
+
+    /** Deterministic hook for unit tests asserting the serialized IDENTIFY properties. */
+    internal fun buildIdentifyPayloadForTest(
+        token: String,
+        profile: ClientIdentityProfile = effectiveIdentifyProfileFor(token),
+    ): Identify {
+        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: error("Blank token")
+        val shape = identifyTokenShape(cleanToken)
+        val effective = if (shape.hasAuthPrefix) profile else ACCOUNT_TOKEN_IDENTITY_PROFILE
+        require(effective.consistencyCheck() == null) { "Inconsistent profile: ${effective.consistencyCheck()}" }
+        return buildIdentifyPayload(cleanToken, shape, effective)
+    }
+
+    /**
+     * Sends OP 6 RESUME with the same token hygiene as [sendIdentify]. A missing token
+     * cannot be resumed, so clear the resume cursor and surface the auth error instead of
+     * sending an empty token that would trigger 4004 and poison the shared auth gate.
+     */
     private suspend fun sendResume() {
-        // Keep RESUME token hygiene aligned with IDENTIFY so 4004 cannot recur on resume.
-        val cleanToken = GatewayAuthGate.sanitizeToken(token) ?: token.trim()
+        val cleanToken = GatewayAuthGate.sanitizeToken(token)
+        if (cleanToken == null) {
+            logger.w(logTag, "Refusing $RESUME without a token")
+            resetSessionState()
+            emitEvent(RpcEvent.LOGIN_REJECTED, "Authentication required. Please log in again.")
+            return
+        }
         logger.i(logTag, "Sending $RESUME")
         send(
             op = RESUME,
@@ -774,13 +961,29 @@ open class DiscordWebSocketImpl(
         reconnectScheduled = false
     }
 
-    private fun resetSessionState() {
+    /**
+     * Clears only the resumable session cursor (`session_id`, `resume_gateway_url`, `seq`).
+     *
+     * The credential is identity state, not session state: OP 9 Invalid Session and
+     * reconnectable closes call this before re-IDENTIFY / RESUME. Clearing `token` here
+     * caused an empty-token IDENTIFY -> 4004 Authentication failed, which latched the
+     * real credential in the shared [GatewayAuthGate] and blocked all self-bot RPC sessions.
+     */
+    internal fun resetSessionState() {
         sessionId = null
         resumeGatewayUrl = null
         sequence = 0
-        // Release the plaintext token reference on disconnect so it can be GC'd.
-        // String is immutable so contents cannot be wiped in place; nulling the reference
-        // is the best available cleanup without a mutable wrapper.
+    }
+
+    /** Exposes the current credential for deterministic JVM unit tests only. */
+    internal val currentTokenForTest: String get() = token
+
+    /**
+     * Releases the plaintext token reference on permanent teardown ([close]).
+     * Strings are immutable, so zero a defensive copy before dropping the reference.
+     */
+    private fun clearTokenForTeardown() {
+        zeroOldToken(token)
         token = ""
     }
 
@@ -841,6 +1044,7 @@ open class DiscordWebSocketImpl(
             try {
                 connectionMutex.withLock {
                     stopConnectionInternally()
+                    clearTokenForTeardown()
                 }
                 client.close()
                 logger.i(logTag, "Connection to gateway closed")
