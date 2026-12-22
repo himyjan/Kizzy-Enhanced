@@ -39,8 +39,9 @@ private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 class KoitoScrobbleClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val json: Json,
-    private val userAgent: String = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION",
 ) {
+
+    private val userAgent = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION"
 
     /**
      * Normalizes a Koito base URL by stripping trailing slashes and ensuring no duplicate
@@ -128,7 +129,7 @@ class KoitoScrobbleClient @Inject constructor(
 
         val call = okHttpClient.newCall(request)
         val response = call.execute()
-        return try {
+        return@withContext try {
             response.use { resp ->
                 when (resp.code) {
                     200 -> SubmitKoitoResult.Success
@@ -210,7 +211,7 @@ class KoitoScrobbleClient @Inject constructor(
 
         val call = okHttpClient.newCall(request)
         val response = call.execute()
-        return try {
+        return@withContext try {
             response.use { resp ->
                 when (resp.code) {
                     200 -> SubmitKoitoResult.Success

@@ -44,8 +44,9 @@ private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 class TealScrobbleClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val json: Json,
-    private val userAgent: String = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION",
 ) {
+
+    private val userAgent = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION"
 
     /**
      * Helper to safely extract string content from a JsonElement?.

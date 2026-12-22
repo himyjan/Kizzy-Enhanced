@@ -552,7 +552,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitKoitoResult.Error -> {
                                 logger.e(TAG_KOITO, "Koito now-playing failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -580,6 +579,7 @@ class ScrobblerController @Inject constructor(
                     rockskyMissingConfigLogged = true
                 }
                 rockskyNowPlayingIdentity = null
+                null
             }
             if (rockskySession != null) {
                 rockskyMissingConfigLogged = false
@@ -612,7 +612,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitRockskyResult.Error -> {
                                 logger.e(TAG_ROCKSKY, "Rocksky now-playing failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -673,7 +672,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitMalojaResult.Error -> {
                                 logger.e(TAG_MALOJA, "Maloja now-playing failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -701,6 +699,7 @@ class ScrobblerController @Inject constructor(
                     pleromaMissingConfigLogged = true
                 }
                 pleromaNowPlayingIdentity = null
+                null
             }
             if (pleromaClient != null) {
                 pleromaMissingConfigLogged = false
@@ -737,7 +736,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitPleromaResult.Error -> {
                                 logger.e(TAG_PLEROMA, "Pleroma now-playing failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -1064,7 +1062,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitRockskyResult.Error -> {
                                 logger.e(TAG_ROCKSKY, "Rocksky scrobble failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -1092,6 +1089,7 @@ class ScrobblerController @Inject constructor(
                     malojaMissingConfigLogged = true
                 }
                 malojaScrobbledIdentity = null
+                null
             }
             if (malojaClient != null) {
                 malojaMissingConfigLogged = false
@@ -1124,7 +1122,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitMalojaResult.Error -> {
                                 logger.e(TAG_MALOJA, "Maloja scrobble failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -1152,6 +1149,7 @@ class ScrobblerController @Inject constructor(
                     pleromaMissingConfigLogged = true
                 }
                 pleromaScrobbledIdentity = null
+                null
             }
             if (pleromaClient != null) {
                 pleromaMissingConfigLogged = false
@@ -1188,7 +1186,6 @@ class ScrobblerController @Inject constructor(
                             is SubmitPleromaResult.Error -> {
                                 logger.e(TAG_PLEROMA, "Pleroma scrobble failed: ${result.message}")
                             }
-                            else -> {}
                         }
                     } catch (e: CancellationException) {
                         throw e

@@ -1,6 +1,7 @@
 package com.himyjan.kizzy.feature_rpc_base.services.rocksky
 
 import com.himyjan.kizzy.feature_rpc_base.services.teal.TealApiClient
+import com.himyjan.kizzy.feature_rpc_base.services.teal.TealScrobbleClient
 import com.himyjan.kizzy.feature_rpc_base.services.teal.TealSession
 import com.himyjan.kizzy.feature_rpc_base.services.teal.buildTealPlayRecord
 import com.himyjan.kizzy.feature_rpc_base.services.teal.tealRecordKey
@@ -11,7 +12,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -45,11 +49,11 @@ internal const val ROCKSKY_SCRABBLE = "app.rocksky.scrobble"
 @Singleton
 class RockskyScrobbleClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
+    private val tealScrobbleClient: TealScrobbleClient,
     private val json: Json,
-    private val userAgent: String = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION",
 ) {
 
-    private val apiClient = TealApiClient(okHttpClient, json)
+    private val userAgent = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION"
 
     /**
      * Submits a scrobble to Rocksky's PDS.
@@ -88,7 +92,7 @@ class RockskyScrobbleClient @Inject constructor(
         }
 
         // Rocksky uses a simple timestamp-based record key
-        val rkey = "$timestampMs-${cleanArtist.take(10).replaceWhitespace()}-${cleanTrack.take(10).replaceWhitespace()}"
+        val rkey = "$timestampMs-${cleanArtist.take(10).filter { !it.isWhitespace() }}-${cleanTrack.take(10).filter { !it.isWhitespace() }}"
         val record = buildRockskyScrobbleRecord(
             artist = cleanArtist,
             track = cleanTrack,
@@ -152,7 +156,7 @@ class RockskyScrobbleClient @Inject constructor(
 
     /** Resolves a handle → DID + PDS URL (delegates to TealApiClient). */
     suspend fun resolveHandle(handle: String): TealApiClient.ResolvedIdentity =
-        apiClient.resolveHandle(handle)
+        tealScrobbleClient.resolveHandle(handle)
 
     /** Creates a session via `com.atproto.server.createSession`. */
     suspend fun createSession(
@@ -160,11 +164,11 @@ class RockskyScrobbleClient @Inject constructor(
         did: String,
         appPassword: String,
     ): TealSession =
-        apiClient.createSession(pdsUrl, did, appPassword)
+        tealScrobbleClient.createSession(pdsUrl, did, appPassword)
 
     /** Refreshes an expired session via `com.atproto.server.refreshSession`. */
     suspend fun refreshSession(session: TealSession): TealSession =
-        apiClient.refreshSession(session)
+        tealScrobbleClient.refreshSession(session)
 
     /**
      * Builds an `app.rocksky.scrobble` JSON object.
@@ -182,37 +186,32 @@ class RockskyScrobbleClient @Inject constructor(
         externalUrl: String?,
         isrc: String?,
         mbid: String?,
-    ): JsonObject = buildJsonObject {
-        put("$type", ROCKSKY_SCRABBLE)
-        put("title", track)
-        putJsonArray("artists") {
-            if (artist.isNotBlank()) {
-                add(buildJsonObject {
-                    put("name", artist)
-                })
-            }
+    ): JsonObject {
+        val artistsArray = if (artist.isNotBlank()) {
+            JsonArray(listOf(JsonObject(mapOf("name" to JsonPrimitive(artist)))))
+        } else {
+            JsonArray(emptyList())
         }
-        if (album.isNotBlank()) put("album", album)
-        if (durationMs != null && durationMs > 0) put("duration", durationMs)
-        if (isrc.isNotBlank()) put("isrc", isrc)
-        if (mbid.isNotBlank()) put("mbid", mbid)
-        if (externalUrl.isNotBlank()) put("externalUrl", externalUrl)
-        put("createdAt", kotlin.time.Instant.fromEpochMilliseconds(timestampMs).toString())
-        put("submissionClientAgent", submissionClientAgent)
+        val map = mutableMapOf<String, JsonElement>(
+            "\$type" to JsonPrimitive(ROCKSKY_SCRABBLE),
+            "title" to JsonPrimitive(track),
+            "artists" to artistsArray,
+            "createdAt" to JsonPrimitive(kotlin.time.Instant.fromEpochMilliseconds(timestampMs).toString()),
+            "submissionClientAgent" to JsonPrimitive(submissionClientAgent),
+        )
+        if (album != null && album.isNotBlank()) map["album"] = JsonPrimitive(album)
+        if (durationMs != null && durationMs > 0) map["duration"] = JsonPrimitive(durationMs)
+        if (isrc != null && isrc.isNotBlank()) map["isrc"] = JsonPrimitive(isrc)
+        if (mbid != null && mbid.isNotBlank()) map["mbid"] = JsonPrimitive(mbid)
+        if (externalUrl != null && externalUrl.isNotBlank()) map["externalUrl"] = JsonPrimitive(externalUrl)
+        return JsonObject(map)
     }
 }
 
 /** Result of submitting a scrobble to Rocksky. */
 sealed interface SubmitRockskyResult {
-    /** The scrobble was accepted by Rocksky's PDS. */
     object Success : SubmitRockskyResult
-
-    /** The request was rate-limited. [retryAfterSeconds] is the suggested wait in seconds. */
     data class RateLimited(val retryAfterSeconds: Long?) : SubmitRockskyResult
-
-    /** The session token is expired or invalid. */
     data class SessionExpired(val message: String) : SubmitRockskyResult
-
-    /** An unexpected error occurred. */
     data class Error(val code: Int?, val message: String) : SubmitRockskyResult
 }

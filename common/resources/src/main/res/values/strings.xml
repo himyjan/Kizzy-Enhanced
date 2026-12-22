@@ -787,6 +787,73 @@
     <string name="listenbrainz_enter_token_first">Enter your ListenBrainz user token first</string>
     <string name="listenbrainz_token_saved">ListenBrainz token saved</string>
 
+    <!-- Teal.fm (AT Protocol) integration -->
+    <string name="tealfm_settings_title" translatable="false">teal.fm Scrobbling</string>
+    <string name="tealfm_enabled">Enable teal.fm</string>
+    <string name="tealfm_handle">Handle</string>
+    <string name="tealfm_handle_desc">Your AT Protocol handle (e.g. alice.bsky.social)</string>
+    <string name="tealfm_app_password">App Password</string>
+    <string name="tealfm_app_password_desc">Generate an App Password in your AT Protocol account settings</string>
+    <string name="tealfm_did">DID</string>
+    <string name="tealfm_pds_url">PDS URL</string>
+    <string name="tealfm_session_token">Session Token</string>
+    <string name="tealfm_authenticated">Authenticated</string>
+    <string name="tealfm_not_authenticated">Not authenticated</string>
+    <string name="tealfm_login">Log in to teal.fm</string>
+    <string name="tealfm_logout">Log out</string>
+    <string name="tealfm_enter_credentials">Enter handle and app password first</string>
+    <string name="tealfm_login_failed">teal.fm login failed</string>
+    <string name="tealfm_logged_in">Logged in to teal.fm</string>
+
+    <!-- Koito (ListenBrainz-compatible) integration -->
+    <string name="koito_settings_title" translatable="false">Koito Scrobbling</string>
+    <string name="koito_enabled">Enable Koito</string>
+    <string name="koito_base_url">Base URL</string>
+    <string name="koito_base_url_desc">Your Koito instance URL (e.g. https://koito.example.com)</string>
+    <string name="koito_api_key">API Key</string>
+    <string name="koito_api_key_desc">Generate an API key in Koito Web UI → Settings → API Keys</string>
+    <string name="koito_authenticated">Authenticated</string>
+    <string name="koito_not_authenticated">Not authenticated</string>
+
+    <!-- Rocksky (AT Protocol / Lexicon) integration -->
+    <string name="rocksky_settings_title" translatable="false">Rocksky Scrobbling</string>
+    <string name="rocksky_enabled">Enable Rocksky</string>
+    <string name="rocksky_handle">Handle</string>
+    <string name="rocksky_handle_desc">Your AT Protocol handle (e.g. alice.bsky.social)</string>
+    <string name="rocksky_app_password">App Password</string>
+    <string name="rocksky_app_password_desc">Generate an App Password in your AT Protocol account settings</string>
+    <string name="rocksky_did">DID</string>
+    <string name="rocksky_pds_url">PDS URL</string>
+    <string name="rocksky_session_token">Session Token</string>
+    <string name="rocksky_authenticated">Authenticated</string>
+    <string name="rocksky_not_authenticated">Not authenticated</string>
+    <string name="rocksky_login">Log in to Rocksky</string>
+    <string name="rocksky_logout">Log out</string>
+    <string name="rocksky_enter_credentials">Enter handle and app password first</string>
+    <string name="rocksky_login_failed">Rocksky login failed</string>
+    <string name="rocksky_logged_in">Logged in to Rocksky</string>
+
+    <!-- Maloja (self-hosted) integration -->
+    <string name="maloja_settings_title" translatable="false">Maloja Scrobbling</string>
+    <string name="maloja_enabled">Enable Maloja</string>
+    <string name="maloja_base_url">Base URL</string>
+    <string name="maloja_base_url_desc">Your Maloja instance URL (e.g. https://maloja.example.com)</string>
+    <string name="maloja_api_key">API Key</string>
+    <string name="maloja_api_key_desc">Generate an API key in Maloja Web UI</string>
+    <string name="maloja_authenticated">Authenticated</string>
+    <string name="maloja_not_authenticated">Not authenticated</string>
+
+    <!-- Pleroma (federated, experimental) integration -->
+    <string name="pleroma_settings_title" translatable="false">Pleroma Scrobbling</string>
+    <string name="pleroma_enabled">Enable Pleroma</string>
+    <string name="pleroma_base_url">Instance URL</string>
+    <string name="pleroma_base_url_desc">Your Pleroma instance URL (e.g. https://pleroma.social)</string>
+    <string name="pleroma_oauth_token">OAuth Token</string>
+    <string name="pleroma_oauth_token_desc">OAuth bearer token from your Pleroma account</string>
+    <string name="pleroma_experimental">Experimental / deprecated endpoint</string>
+    <string name="pleroma_authenticated">Authenticated</string>
+    <string name="pleroma_not_authenticated">Not authenticated</string>
+
     <!-- Shared scrobbling display labels -->
     <string name="scrobble_show_party_current">Show Party Current Size</string>
 

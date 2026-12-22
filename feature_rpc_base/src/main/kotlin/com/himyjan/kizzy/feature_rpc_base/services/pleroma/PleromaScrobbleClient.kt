@@ -37,8 +37,9 @@ private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 class PleromaScrobbleClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val json: Json,
-    private val userAgent: String = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION",
 ) {
+
+    private val userAgent = "$SUBMISSION_CLIENT_AGENT/$SUBMISSION_CLIENT_VERSION"
 
     /**
      * Normalizes a Pleroma base URL by stripping trailing slashes.
@@ -110,7 +111,7 @@ class PleromaScrobbleClient @Inject constructor(
 
         val call = okHttpClient.newCall(request)
         val response = call.execute()
-        return try {
+        return@withContext try {
             response.use { resp ->
                 when (resp.code) {
                     200, 201, 204 -> SubmitPleromaResult.Success

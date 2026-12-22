@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.himyjan.kizzy.ui.components.rememberPhotoPickerWithCamera
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Checkbox
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
@@ -241,6 +244,46 @@ fun RpcSettings(
     var listenbrainzShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]) }
     var listenbrainzShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]) }
     var listenbrainzShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]) }
+
+    // Teal.fm (AT Protocol) state
+    var showTealFmDialog by remember { mutableStateOf(false) }
+    var tealfmHandle by remember { mutableStateOf(Prefs[Prefs.TEALFM_HANDLE, ""]) }
+    var tealfmAppPassword by remember { mutableStateOf(Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]) }
+    var tealfmEnabled by remember { mutableStateOf(Prefs[Prefs.TEALFM_ENABLED, false]) }
+    var tealfmAuthenticated by remember { mutableStateOf(Prefs[Prefs.TEALFM_DID, ""].isNotBlank() && Prefs[Prefs.TEALFM_SESSION_TOKEN, ""].isNotBlank()) }
+
+    // Koito state
+    var showKoitoDialog by remember { mutableStateOf(false) }
+    var koitoBaseUrl by remember { mutableStateOf(Prefs[Prefs.KOITO_BASE_URL, ""]) }
+    var koitoApiKey by remember { mutableStateOf(Prefs[Prefs.KOITO_API_KEY, ""]) }
+    var koitoEnabled by remember { mutableStateOf(Prefs[Prefs.KOITO_ENABLED, false]) }
+
+    // Rocksky state
+    var showRockskyDialog by remember { mutableStateOf(false) }
+    var rockskyHandle by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_HANDLE, ""]) }
+    var rockskyAppPassword by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]) }
+    var rockskyEnabled by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_ENABLED, false]) }
+    var rockskyAuthenticated by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_DID, ""].isNotBlank() && Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""].isNotBlank()) }
+
+    // Maloja state
+    var showMalojaDialog by remember { mutableStateOf(false) }
+    var malojaBaseUrl by remember { mutableStateOf(Prefs[Prefs.MALOJA_BASE_URL, ""]) }
+    var malojaApiKey by remember { mutableStateOf(Prefs[Prefs.MALOJA_API_KEY, ""]) }
+    var malojaEnabled by remember { mutableStateOf(Prefs[Prefs.MALOJA_ENABLED, false]) }
+
+    // Pleroma state
+    var showPleromaDialog by remember { mutableStateOf(false) }
+    var pleromaBaseUrl by remember { mutableStateOf(Prefs[Prefs.PLEROMA_BASE_URL, ""]) }
+    var pleromaOAuthToken by remember { mutableStateOf(Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]) }
+    var pleromaEnabled by remember { mutableStateOf(Prefs[Prefs.PLEROMA_ENABLED, false]) }
+    var pleromaAuthenticated by remember { mutableStateOf(Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""].isNotBlank()) }
+
+    val scrobblerClientsEntryPoint = EntryPointAccessors.fromApplication(
+        context.applicationContext,
+        ScrobblerClientsEntryPoint::class.java,
+    )
+    val tealScrobbleClient = scrobblerClientsEntryPoint.tealScrobbleClient()
+    val rockskyScrobbleClient = scrobblerClientsEntryPoint.rockskyScrobbleClient()
 
     val listenBrainzViewModel = hiltViewModel<ListenBrainzViewModel>()
     val oauthNoActivityErrorText = stringResource(R.string.oauth_no_activity_error)
@@ -842,6 +885,121 @@ fun RpcSettings(
                     listenbrainzShowPartyCurrent = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]
                     listenbrainzShowPartyMax = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]
                     showListenBrainzDialog = true
+                }
+            }
+            item(key = "tealfm_settings") {
+                val tealfmToken = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]
+                val tealfmAuthStatus = if (tealfmToken.isNotBlank()) {
+                    stringResource(id = R.string.tealfm_authenticated)
+                } else {
+                    stringResource(id = R.string.tealfm_not_authenticated)
+                }
+                val tealfmStatus = if (tealfmEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $tealfmAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
+                SettingItem(
+                    title = stringResource(id = R.string.tealfm_settings_title),
+                    description = stringResource(id = R.string.tealfm_enabled) + "  •  $tealfmStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    tealfmHandle = Prefs[Prefs.TEALFM_HANDLE, ""]
+                    tealfmAppPassword = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]
+                    tealfmEnabled = Prefs[Prefs.TEALFM_ENABLED, false]
+                    showTealFmDialog = true
+                }
+            }
+            item(key = "koito_settings") {
+                val koitoApiKeyVal = Prefs[Prefs.KOITO_API_KEY, ""]
+                val koitoAuthStatus = if (koitoApiKeyVal.isNotBlank()) {
+                    stringResource(id = R.string.koito_authenticated)
+                } else {
+                    stringResource(id = R.string.koito_not_authenticated)
+                }
+                val koitoStatus = if (koitoEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $koitoAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
+                SettingItem(
+                    title = stringResource(id = R.string.koito_settings_title),
+                    description = stringResource(id = R.string.koito_enabled) + "  •  $koitoStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    koitoBaseUrl = Prefs[Prefs.KOITO_BASE_URL, ""]
+                    koitoApiKey = Prefs[Prefs.KOITO_API_KEY, ""]
+                    koitoEnabled = Prefs[Prefs.KOITO_ENABLED, false]
+                    showKoitoDialog = true
+                }
+            }
+            item(key = "rocksky_settings") {
+                val rockskyToken = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]
+                val rockskyAuthStatus = if (rockskyToken.isNotBlank()) {
+                    stringResource(id = R.string.rocksky_authenticated)
+                } else {
+                    stringResource(id = R.string.rocksky_not_authenticated)
+                }
+                val rockskyStatus = if (rockskyEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $rockskyAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
+                SettingItem(
+                    title = stringResource(id = R.string.rocksky_settings_title),
+                    description = stringResource(id = R.string.rocksky_enabled) + "  •  $rockskyStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    rockskyHandle = Prefs[Prefs.ROCKSKY_HANDLE, ""]
+                    rockskyAppPassword = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]
+                    rockskyEnabled = Prefs[Prefs.ROCKSKY_ENABLED, false]
+                    showRockskyDialog = true
+                }
+            }
+            item(key = "maloja_settings") {
+                val malojaApiKeyVal = Prefs[Prefs.MALOJA_API_KEY, ""]
+                val malojaAuthStatus = if (malojaApiKeyVal.isNotBlank()) {
+                    stringResource(id = R.string.maloja_authenticated)
+                } else {
+                    stringResource(id = R.string.maloja_not_authenticated)
+                }
+                val malojaStatus = if (malojaEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $malojaAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
+                SettingItem(
+                    title = stringResource(id = R.string.maloja_settings_title),
+                    description = stringResource(id = R.string.maloja_enabled) + "  •  $malojaStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    malojaBaseUrl = Prefs[Prefs.MALOJA_BASE_URL, ""]
+                    malojaApiKey = Prefs[Prefs.MALOJA_API_KEY, ""]
+                    malojaEnabled = Prefs[Prefs.MALOJA_ENABLED, false]
+                    showMalojaDialog = true
+                }
+            }
+            item(key = "pleroma_settings") {
+                val pleromaToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]
+                val pleromaAuthStatus = if (pleromaToken.isNotBlank()) {
+                    stringResource(id = R.string.pleroma_authenticated)
+                } else {
+                    stringResource(id = R.string.pleroma_not_authenticated)
+                }
+                val pleromaStatus = if (pleromaEnabled) {
+                    "${stringResource(id = R.string.status_enabled)}  •  $pleromaAuthStatus"
+                } else {
+                    stringResource(id = R.string.status_disabled)
+                }
+                SettingItem(
+                    title = stringResource(id = R.string.pleroma_settings_title),
+                    description = stringResource(id = R.string.pleroma_enabled) + "  •  $pleromaStatus",
+                    icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
+                ) {
+                    pleromaBaseUrl = Prefs[Prefs.PLEROMA_BASE_URL, ""]
+                    pleromaOAuthToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]
+                    pleromaEnabled = Prefs[Prefs.PLEROMA_ENABLED, false]
+                    showPleromaDialog = true
                 }
             }
         }
@@ -1983,5 +2141,504 @@ Toast.makeText(
                 },
             )
         }
+    }
+
+    // ── Teal.fm settings dialog ──────────────────────────────────────────
+    if (showTealFmDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showTealFmDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Prefs[Prefs.TEALFM_HANDLE] = tealfmHandle
+                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = tealfmAppPassword
+                    Prefs[Prefs.TEALFM_ENABLED] = tealfmEnabled
+                    ScrobblerService.startIfEnabled(context)
+                    showTealFmDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            title = { Text(stringResource(R.string.tealfm_settings_title)) },
+            text = {
+                Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PreferenceSwitch(
+                        title = stringResource(id = R.string.tealfm_enabled),
+                        isChecked = tealfmEnabled,
+                    ) {
+                        tealfmEnabled = !tealfmEnabled
+                    }
+
+                    ScrobblerTextField(
+                        value = tealfmHandle,
+                        onValueChange = { tealfmHandle = it },
+                        label = stringResource(R.string.tealfm_handle),
+                        placeholder = "alice.bsky.social",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    ScrobblerTextField(
+                        value = tealfmAppPassword,
+                        onValueChange = { tealfmAppPassword = it },
+                        label = stringResource(R.string.tealfm_app_password),
+                        placeholder = "••••••••",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = true,
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        val tealfmToken = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]
+                        val isAuthenticated = tealfmToken.isNotBlank()
+                        Text(
+                            text = stringResource(
+                                if (isAuthenticated) R.string.tealfm_authenticated else R.string.tealfm_not_authenticated,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuthenticated) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                        if (isAuthenticated) {
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
+                                        Prefs[Prefs.TEALFM_HANDLE] = ""
+                                        tealfmAppPassword = ""
+                                        tealfmHandle = ""
+                                        tealfmAuthenticated = false
+                                    }
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.tealfm_logout))
+                            }
+                        } else {
+                            TextButton(
+                                onClick = {
+                                    if (tealfmHandle.isBlank() || tealfmAppPassword.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.tealfm_enter_credentials),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        scope.launch {
+                                            val loginFailedText = context.getString(R.string.tealfm_login_failed)
+                                            try {
+                                                val resolved = tealScrobbleClient.resolveHandle(tealfmHandle)
+                                                val session = tealScrobbleClient.createSession(
+                                                    pdsUrl = resolved.pdsUrl,
+                                                    did = resolved.did,
+                                                    appPassword = tealfmAppPassword,
+                                                )
+                                                Prefs[Prefs.TEALFM_HANDLE] = resolved.handle
+                                                Prefs[Prefs.TEALFM_DID] = resolved.did
+                                                Prefs[Prefs.TEALFM_PDS_URL] = resolved.pdsUrl
+                                                Prefs[Prefs.TEALFM_SESSION_TOKEN] = session.accessJwt
+                                                Prefs[Prefs.TEALFM_ENABLED] = true
+                                                tealfmHandle = resolved.handle
+                                                tealfmAppPassword = ""
+                                                tealfmEnabled = true
+                                                tealfmAuthenticated = true
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.tealfm_logged_in),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            } catch (e: Exception) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "$loginFailedText: ${e.message}",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            }
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.tealfm_login))
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.tealfm_app_password_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+            },
+        )
+    }
+
+    // ── Koito settings dialog ────────────────────────────────────────────
+    if (showKoitoDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showKoitoDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl
+                    Prefs[Prefs.KOITO_API_KEY] = koitoApiKey
+                    Prefs[Prefs.KOITO_ENABLED] = koitoEnabled
+                    ScrobblerService.startIfEnabled(context)
+                    showKoitoDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            title = { Text(stringResource(R.string.koito_settings_title)) },
+            text = {
+                Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PreferenceSwitch(
+                        title = stringResource(id = R.string.koito_enabled),
+                        isChecked = koitoEnabled,
+                    ) {
+                        koitoEnabled = !koitoEnabled
+                    }
+
+                    ScrobblerTextField(
+                        value = koitoBaseUrl,
+                        onValueChange = { koitoBaseUrl = it },
+                        label = stringResource(R.string.koito_base_url),
+                        placeholder = "https://koito.example.com",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    ScrobblerTextField(
+                        value = koitoApiKey,
+                        onValueChange = { koitoApiKey = it },
+                        label = stringResource(R.string.koito_api_key),
+                        placeholder = "••••••••",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        val koitoKey = Prefs[Prefs.KOITO_API_KEY, ""]
+                        val isAuthenticated = koitoKey.isNotBlank()
+                        Text(
+                            text = stringResource(
+                                if (isAuthenticated) R.string.koito_authenticated else R.string.koito_not_authenticated,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuthenticated) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                        if (!isAuthenticated) {
+                            Text(
+                                text = stringResource(R.string.koito_api_key_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    // ── Rocksky settings dialog ──────────────────────────────────────────
+    if (showRockskyDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showRockskyDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Prefs[Prefs.ROCKSKY_HANDLE] = rockskyHandle
+                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = rockskyAppPassword
+                    Prefs[Prefs.ROCKSKY_ENABLED] = rockskyEnabled
+                    ScrobblerService.startIfEnabled(context)
+                    showRockskyDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            title = { Text(stringResource(R.string.rocksky_settings_title)) },
+            text = {
+                Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PreferenceSwitch(
+                        title = stringResource(id = R.string.rocksky_enabled),
+                        isChecked = rockskyEnabled,
+                    ) {
+                        rockskyEnabled = !rockskyEnabled
+                    }
+
+                    ScrobblerTextField(
+                        value = rockskyHandle,
+                        onValueChange = { rockskyHandle = it },
+                        label = stringResource(R.string.rocksky_handle),
+                        placeholder = "alice.bsky.social",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    ScrobblerTextField(
+                        value = rockskyAppPassword,
+                        onValueChange = { rockskyAppPassword = it },
+                        label = stringResource(R.string.rocksky_app_password),
+                        placeholder = "••••••••",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = true,
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        val rockskyToken = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]
+                        val isAuthenticated = rockskyToken.isNotBlank()
+                        Text(
+                            text = stringResource(
+                                if (isAuthenticated) R.string.rocksky_authenticated else R.string.rocksky_not_authenticated,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuthenticated) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                        if (isAuthenticated) {
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
+                                        Prefs[Prefs.ROCKSKY_HANDLE] = ""
+                                        rockskyAppPassword = ""
+                                        rockskyHandle = ""
+                                        rockskyAuthenticated = false
+                                    }
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.rocksky_logout))
+                            }
+                        } else {
+                            TextButton(
+                                onClick = {
+                                    if (rockskyHandle.isBlank() || rockskyAppPassword.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.rocksky_enter_credentials),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        scope.launch {
+                                            val loginFailedText = context.getString(R.string.rocksky_login_failed)
+                                            try {
+                                                val resolved = rockskyScrobbleClient.resolveHandle(rockskyHandle)
+                                                val session = rockskyScrobbleClient.createSession(
+                                                    pdsUrl = resolved.pdsUrl,
+                                                    did = resolved.did,
+                                                    appPassword = rockskyAppPassword,
+                                                )
+                                                Prefs[Prefs.ROCKSKY_HANDLE] = resolved.handle
+                                                Prefs[Prefs.ROCKSKY_DID] = resolved.did
+                                                Prefs[Prefs.ROCKSKY_PDS_URL] = resolved.pdsUrl
+                                                Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = session.accessJwt
+                                                Prefs[Prefs.ROCKSKY_ENABLED] = true
+                                                rockskyHandle = resolved.handle
+                                                rockskyAppPassword = ""
+                                                rockskyEnabled = true
+                                                rockskyAuthenticated = true
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.rocksky_logged_in),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            } catch (e: Exception) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "$loginFailedText: ${e.message}",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            }
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.rocksky_login))
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.rocksky_app_password_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+            },
+        )
+    }
+
+    // ── Maloja settings dialog ───────────────────────────────────────────
+    if (showMalojaDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showMalojaDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl
+                    Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey
+                    Prefs[Prefs.MALOJA_ENABLED] = malojaEnabled
+                    ScrobblerService.startIfEnabled(context)
+                    showMalojaDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            title = { Text(stringResource(R.string.maloja_settings_title)) },
+            text = {
+                Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PreferenceSwitch(
+                        title = stringResource(id = R.string.maloja_enabled),
+                        isChecked = malojaEnabled,
+                    ) {
+                        malojaEnabled = !malojaEnabled
+                    }
+
+                    ScrobblerTextField(
+                        value = malojaBaseUrl,
+                        onValueChange = { malojaBaseUrl = it },
+                        label = stringResource(R.string.maloja_base_url),
+                        placeholder = "https://maloja.example.com",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    ScrobblerTextField(
+                        value = malojaApiKey,
+                        onValueChange = { malojaApiKey = it },
+                        label = stringResource(R.string.maloja_api_key),
+                        placeholder = "••••••••",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        val malojaKey = Prefs[Prefs.MALOJA_API_KEY, ""]
+                        val isAuthenticated = malojaKey.isNotBlank()
+                        Text(
+                            text = stringResource(
+                                if (isAuthenticated) R.string.maloja_authenticated else R.string.maloja_not_authenticated,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuthenticated) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                        if (!isAuthenticated) {
+                            Text(
+                                text = stringResource(R.string.maloja_api_key_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    // ── Pleroma settings dialog ──────────────────────────────────────────
+    if (showPleromaDialog) {
+        FrostedAlertDialog(
+            onDismissRequest = { showPleromaDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl
+                    Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken
+                    Prefs[Prefs.PLEROMA_ENABLED] = pleromaEnabled
+                    ScrobblerService.startIfEnabled(context)
+                    showPleromaDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            title = { Text(stringResource(R.string.pleroma_settings_title)) },
+            text = {
+                Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PreferenceSwitch(
+                        title = stringResource(id = R.string.pleroma_enabled),
+                        isChecked = pleromaEnabled,
+                    ) {
+                        pleromaEnabled = !pleromaEnabled
+                    }
+
+                    Text(
+                        text = stringResource(R.string.pleroma_experimental),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+
+                    ScrobblerTextField(
+                        value = pleromaBaseUrl,
+                        onValueChange = { pleromaBaseUrl = it },
+                        label = stringResource(R.string.pleroma_base_url),
+                        placeholder = "https://pleroma.social",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    ScrobblerTextField(
+                        value = pleromaOAuthToken,
+                        onValueChange = { pleromaOAuthToken = it },
+                        label = stringResource(R.string.pleroma_oauth_token),
+                        placeholder = "••••••••",
+                        modifier = Modifier.fillMaxWidth(),
+                        isPassword = false,
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        val pleromaToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]
+                        val isAuthenticated = pleromaToken.isNotBlank()
+                        Text(
+                            text = stringResource(
+                                if (isAuthenticated) R.string.pleroma_authenticated else R.string.pleroma_not_authenticated,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuthenticated) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
