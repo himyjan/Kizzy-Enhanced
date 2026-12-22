@@ -3,6 +3,7 @@ package kizzy.gateway.test
 import com.himyjan.kizzy.domain.interfaces.NoOpLogger
 import kizzy.gateway.DiscordWebSocketImpl
 import kizzy.gateway.ConnectionState
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,5 +54,30 @@ class DiscordWebSocketTeardownTest {
         gw.refreshIdentifyProperties("token-2", profile)
         gw.refreshIdentifyProperties("token-3", profile)
         assertEquals(ConnectionState.Disconnected, gw.connectionState.value)
+    }
+
+    /** OP 9 Invalid Session must not wipe the token needed by the subsequent re-IDENTIFY. */
+    @Test
+    fun `resetSessionState preserves credential for re-identify after invalid session`() {
+        val gw = gateway()
+        gw.resetSessionState()
+        assertEquals("token", gw.currentTokenForTest)
+    }
+
+    /** A malformed stored token must fail locally instead of sending "" and getting 4004. */
+    @Test
+    fun `sendIdentify without a token emits login rejected instead of sending an empty token`() = runBlocking {
+        val gw = DiscordWebSocketImpl("  \"\"  ", NoOpLogger)
+        var rejected = false
+        gw.onLoginRejected = { rejected = true }
+        gw.sendIdentify()
+        assertTrue("Blank IDENTIFY token must emit LOGIN_REJECTED", rejected)
+    }
+
+    /** Self-bot account tokens need Discord's 5s IDENTIFY window; OAuth2 cadence is unchanged. */
+    @Test
+    fun `account token identify respects the five second concurrency window`() {
+        assertTrue(DiscordWebSocketImpl.ACCOUNT_IDENTIFY_MIN_GAP_MS >= 5_000L)
+        assertEquals(1_800L, DiscordWebSocketImpl.OAUTH2_IDENTIFY_MIN_GAP_MS)
     }
 }

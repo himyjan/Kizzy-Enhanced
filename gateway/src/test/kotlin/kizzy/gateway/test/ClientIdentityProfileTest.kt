@@ -4,6 +4,7 @@ import kizzy.gateway.ClientIdentityProfile
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -142,5 +143,35 @@ class ClientIdentityProfileTest {
         val desktopEncoded = desktopProfile.encodeSuperPropertiesBase64(json)
 
         assertNotEquals(androidEncoded, desktopEncoded)
+    }
+
+    @Test
+    fun `consistencyCheck rejects Android with desktop version or low build`() {
+        val hybrid = ClientIdentityProfile.androidDefault(
+            clientVersion = "16.3.8",
+            clientBuildNumber = 16388,
+            deviceModel = "Pixel 9",
+        )
+        assertTrue(hybrid.consistencyCheck()!!.contains("mobile client version/build"))
+    }
+
+    @Test
+    fun `consistencyCheck accepts coherent Android Web and Desktop profiles`() {
+        val android = ClientIdentityProfile.androidDefault(
+            clientVersion = "250.16 (4538)",
+            clientBuildNumber = 253810,
+            deviceModel = "Pixel 9",
+        )
+        val web = ClientIdentityProfile.webDefault(
+            clientVersion = "",
+            clientBuildNumber = 354120,
+        ).copy(browser = "Discord Web", device = "Windows")
+        val desktop = ClientIdentityProfile.desktopDefault(
+            clientVersion = "1.0.9175",
+            clientBuildNumber = 354120,
+        )
+        assertNull(android.consistencyCheck())
+        assertNull(web.consistencyCheck())
+        assertNull(desktop.consistencyCheck())
     }
 }
