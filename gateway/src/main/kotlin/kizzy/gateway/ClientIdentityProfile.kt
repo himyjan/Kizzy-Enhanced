@@ -55,11 +55,32 @@ data class ClientIdentityProfile(
         operatingSystem = operatingSystem,
     )
 
-    /** Builds the base64-encoded X-Super-Properties header value. */
+    /**
+     * Builds the minimal `{os, browser, device}` properties block used by upstream Kizzy
+     * for raw user/self-bot account tokens. No fabricated `client_version` /
+     * `client_build_number` spoofing fields are emitted.
+     */
+    fun toMinimalIdentifyProperties(): MinimalIdentifyProperties = MinimalIdentifyProperties(
+        os = os,
+        browser = browser,
+        device = device,
+    )
+
+    /** Builds the base64-encoded X-Super-Properties header value (extended profile). */
     fun encodeSuperPropertiesBase64(json: Json): String {
         val payload = json.encodeToString(toIdentifyProperties())
         return java.util.Base64.getEncoder().encodeToString(payload.toByteArray(StandardCharsets.UTF_8))
     }
+
+    /** Builds the base64-encoded X-Super-Properties header value (minimal profile). */
+    fun encodeMinimalSuperPropertiesBase64(json: Json): String {
+        val payload = json.encodeToString(toMinimalIdentifyProperties())
+        return java.util.Base64.getEncoder().encodeToString(payload.toByteArray(StandardCharsets.UTF_8))
+    }
+
+    /** Builds a minimal User-Agent without version/build spoofing fields. */
+    fun buildMinimalUserAgent(): String =
+        "Mozilla/5.0 ($os; $operatingSystem $systemVersion) $browser"
 
     /**
      * Validates internal consistency of this profile so mismatched platform/OS/
@@ -87,6 +108,30 @@ data class ClientIdentityProfile(
         }
         if (osLower == "windows" && opSysLower != "windows") {
             return "os='Windows' but operatingSystem='$operatingSystem' is not 'windows'"
+        }
+
+        // Discord Android uses mobile client versions ("250.16 (4538)") and modern build
+        // numbers (>= 100_000). Pairing it with a desktop-style SemVer ("16.3.8") and a
+        // low desktop/iOS build (16388) is a fabricated hybrid that Discord's gateway
+        // anti-abuse rejects with 4004 Authentication failed.
+        val desktopSemVer = Regex("\\d+\\.\\d+\\.\\d+")
+        if (browserLower.contains("android") &&
+            (desktopSemVer.matches(clientVersion) || clientBuildNumber < 100_000)
+        ) {
+            return "Android browser '$browser' requires a mobile client version/build, " +
+                "got version='$clientVersion' build=$clientBuildNumber"
+        }
+        // Discord Web identifies with browser_version + client_build_number, not a desktop
+        // client_version string.
+        if (browserLower.contains("discord web") && clientVersion.isNotBlank()) {
+            return "Discord Web must omit client_version (got '$clientVersion')"
+        }
+        // Discord Client (desktop) uses "1.0.x" versions with modern desktop build numbers.
+        if (browserLower.contains("discord client") &&
+            (!clientVersion.startsWith("1.0.") || clientBuildNumber < 100_000)
+        ) {
+            return "Discord Client requires a desktop version/build, " +
+                "got version='$clientVersion' build=$clientBuildNumber"
         }
         return null
     }
@@ -160,4 +205,17 @@ data class IdentifyClientProperties(
     @SerialName("client_build_number") val clientBuildNumber: Int,
     @SerialName("client_version") val clientVersion: String,
     @SerialName("operating_system") val operatingSystem: String,
+)
+
+/**
+ * Minimal gateway IDENTIFY / X-Super-Properties block for raw user/self-bot account tokens,
+ * matching upstream Kizzy. Only `os`, `browser`, and `device` are sent — no spoofed
+ * `client_version` or `client_build_number` that could be flagged by Discord's gateway
+ * anti-abuse checks.
+ */
+@Serializable
+data class MinimalIdentifyProperties(
+    val os: String,
+    val browser: String,
+    val device: String,
 )
