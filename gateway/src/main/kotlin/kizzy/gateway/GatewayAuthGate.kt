@@ -55,6 +55,20 @@ class GatewayAuthGate(
     fun currentState(): GatewaySessionState = state
 
     /**
+     * True when the gate is latched in a terminal auth/config failure for the exact
+     * credential [rawToken]. Read-only: unlike [canOpenSocket], this never mutates state
+     * or clears a latch, so upper layers can safely short-circuit repeated presence work.
+     */
+    fun isTokenRejected(rawToken: String?): Boolean {
+        val current = state
+        if (current !is GatewaySessionState.NeedsReauth && current !is GatewaySessionState.ConfigError) {
+            return false
+        }
+        val sanitized = sanitizeToken(rawToken) ?: return false
+        return fingerprintOf(sanitized) == lastRejectedTokenFingerprint
+    }
+
+    /**
      * Returns true when a usable token is in hand and it is not the specific credential Discord
      * rejected. The latch is keyed by token fingerprint, so switching methods/credentials (e.g.
      * Gateway → OAuth2 with a different token) is allowed to proceed — only the rejected token
