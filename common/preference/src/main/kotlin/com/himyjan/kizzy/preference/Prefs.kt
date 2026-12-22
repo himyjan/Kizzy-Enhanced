@@ -138,6 +138,20 @@ object Prefs {
         LIBREFM_PASSWORD,
         LIBREFM_SESSION_KEY,
         LISTENBRAINZ_USER_TOKEN,
+        TEALFM_HANDLE,
+        TEALFM_DID,
+        TEALFM_PDS_URL,
+        TEALFM_SESSION_TOKEN,
+        KOITO_BASE_URL,
+        KOITO_API_KEY,
+        ROCKSKY_HANDLE,
+        ROCKSKY_DID,
+        ROCKSKY_PDS_URL,
+        ROCKSKY_SESSION_TOKEN,
+        MALOJA_BASE_URL,
+        MALOJA_API_KEY,
+        PLEROMA_BASE_URL,
+        PLEROMA_OAUTH_TOKEN,
         WIDGET_CONFIGS,
     )
 
@@ -653,6 +667,35 @@ object Prefs {
     const val LIBREFM_ENABLED = "librefm_enabled"
     const val LISTENBRAINZ_USER_TOKEN = "listenbrainz_user_token"
     const val LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
+
+    /** teal.fm (AT Protocol) credentials. Stored encrypted at rest via SecurePrefs. */
+    const val TEALFM_HANDLE = "tealfm_handle"
+    const val TEALFM_DID = "tealfm_did"
+    const val TEALFM_PDS_URL = "tealfm_pds_url"
+    const val TEALFM_SESSION_TOKEN = "tealfm_session_token"
+    const val TEALFM_ENABLED = "tealfm_enabled"
+
+    /** Koito (ListenBrainz-compatible self-hosted) */
+    const val KOITO_BASE_URL = "koito_base_url"
+    const val KOITO_API_KEY = "koito_api_key"
+    const val KOITO_ENABLED = "koito_enabled"
+
+    /** Rocksky (AT Protocol / Lexicon) */
+    const val ROCKSKY_HANDLE = "rocksky_handle"
+    const val ROCKSKY_DID = "rocksky_did"
+    const val ROCKSKY_PDS_URL = "rocksky_pds_url"
+    const val ROCKSKY_SESSION_TOKEN = "rocksky_session_token"
+    const val ROCKSKY_ENABLED = "rocksky_enabled"
+
+    /** Maloja (self-hosted, native / ListenBrainz compatible) */
+    const val MALOJA_BASE_URL = "maloja_base_url"
+    const val MALOJA_API_KEY = "maloja_api_key"
+    const val MALOJA_ENABLED = "maloja_enabled"
+
+    /** Pleroma (federated, experimental/deprecated) */
+    const val PLEROMA_BASE_URL = "pleroma_base_url"
+    const val PLEROMA_OAUTH_TOKEN = "pleroma_oauth_token"
+    const val PLEROMA_ENABLED = "pleroma_enabled"
 
     /** Widget bot token configurations — encrypted at rest via SecurePrefs. */
     const val WIDGET_CONFIGS = "widget_configs"
