@@ -790,10 +790,10 @@
     <!-- Teal.fm (AT Protocol) integration -->
     <string name="tealfm_settings_title" translatable="false">teal.fm Scrobbling</string>
     <string name="tealfm_enabled">Enable teal.fm</string>
-    <string name="tealfm_handle">Handle</string>
-    <string name="tealfm_handle_desc">Your AT Protocol handle (e.g. alice.bsky.social)</string>
-    <string name="tealfm_app_password">App Password</string>
-    <string name="tealfm_app_password_desc">Generate an App Password in your AT Protocol account settings</string>
+    <string name="tealfm_handle">teal.fm Handle</string>
+    <string name="tealfm_handle_desc">Your teal.fm handle (e.g. alice.bsky.social)</string>
+    <string name="tealfm_app_password">teal.fm Password</string>
+    <string name="tealfm_app_password_desc">Generate an app password in your AT Protocol account settings for teal.fm</string>
     <string name="tealfm_did">DID</string>
     <string name="tealfm_pds_url">PDS URL</string>
     <string name="tealfm_session_token">Session Token</string>
@@ -818,10 +818,10 @@
     <!-- Rocksky (AT Protocol / Lexicon) integration -->
     <string name="rocksky_settings_title" translatable="false">Rocksky Scrobbling</string>
     <string name="rocksky_enabled">Enable Rocksky</string>
-    <string name="rocksky_handle">Handle</string>
-    <string name="rocksky_handle_desc">Your AT Protocol handle (e.g. alice.bsky.social)</string>
-    <string name="rocksky_app_password">App Password</string>
-    <string name="rocksky_app_password_desc">Generate an App Password in your AT Protocol account settings</string>
+    <string name="rocksky_handle">Rocksky Handle</string>
+    <string name="rocksky_handle_desc">Your Rocksky handle (e.g. alice.bsky.social)</string>
+    <string name="rocksky_app_password">Rocksky Password</string>
+    <string name="rocksky_app_password_desc">Generate an app password in your AT Protocol account settings for Rocksky</string>
     <string name="rocksky_did">DID</string>
     <string name="rocksky_pds_url">PDS URL</string>
     <string name="rocksky_session_token">Session Token</string>

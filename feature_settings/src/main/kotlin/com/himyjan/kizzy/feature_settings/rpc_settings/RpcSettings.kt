@@ -2208,13 +2208,17 @@ Toast.makeText(
                         if (isAuthenticated) {
                             TextButton(
                                 onClick = {
-                                    scope.launch {
-                                        Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
-                                        Prefs[Prefs.TEALFM_HANDLE] = ""
-                                        tealfmAppPassword = ""
-                                        tealfmHandle = ""
-                                        tealfmAuthenticated = false
-                                    }
+                                    // Clear all AT Protocol session state and disable the provider
+                                    // so ScrobblerController stops dispatching until re-login.
+                                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.TEALFM_HANDLE] = ""
+                                    Prefs[Prefs.TEALFM_DID] = ""
+                                    Prefs[Prefs.TEALFM_PDS_URL] = ""
+                                    Prefs[Prefs.TEALFM_ENABLED] = false
+                                    tealfmAppPassword = ""
+                                    tealfmHandle = ""
+                                    tealfmEnabled = false
+                                    tealfmAuthenticated = false
                                 },
                             ) {
                                 Text(text = stringResource(R.string.tealfm_logout))
@@ -2341,6 +2345,20 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
+                        if (isAuthenticated) {
+                            TextButton(
+                                onClick = {
+                                    // Remove the encrypted API key and disable Koito so the
+                                    // scrobbler stops sending requests to this instance.
+                                    Prefs[Prefs.KOITO_API_KEY] = ""
+                                    Prefs[Prefs.KOITO_ENABLED] = false
+                                    koitoApiKey = ""
+                                    koitoEnabled = false
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.logout))
+                            }
+                        }
                         if (!isAuthenticated) {
                             Text(
                                 text = stringResource(R.string.koito_api_key_desc),
@@ -2420,13 +2438,17 @@ Toast.makeText(
                         if (isAuthenticated) {
                             TextButton(
                                 onClick = {
-                                    scope.launch {
-                                        Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
-                                        Prefs[Prefs.ROCKSKY_HANDLE] = ""
-                                        rockskyAppPassword = ""
-                                        rockskyHandle = ""
-                                        rockskyAuthenticated = false
-                                    }
+                                    // Clear all AT Protocol session state and disable the provider
+                                    // so ScrobblerController stops dispatching until re-login.
+                                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.ROCKSKY_HANDLE] = ""
+                                    Prefs[Prefs.ROCKSKY_DID] = ""
+                                    Prefs[Prefs.ROCKSKY_PDS_URL] = ""
+                                    Prefs[Prefs.ROCKSKY_ENABLED] = false
+                                    rockskyAppPassword = ""
+                                    rockskyHandle = ""
+                                    rockskyEnabled = false
+                                    rockskyAuthenticated = false
                                 },
                             ) {
                                 Text(text = stringResource(R.string.rocksky_logout))
@@ -2553,6 +2575,20 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
+                        if (isAuthenticated) {
+                            TextButton(
+                                onClick = {
+                                    // Remove the encrypted API key and disable Maloja so the
+                                    // scrobbler stops sending requests to this instance.
+                                    Prefs[Prefs.MALOJA_API_KEY] = ""
+                                    Prefs[Prefs.MALOJA_ENABLED] = false
+                                    malojaApiKey = ""
+                                    malojaEnabled = false
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.logout))
+                            }
+                        }
                         if (!isAuthenticated) {
                             Text(
                                 text = stringResource(R.string.maloja_api_key_desc),
@@ -2636,6 +2672,21 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
+                        if (isAuthenticated) {
+                            TextButton(
+                                onClick = {
+                                    // Remove the encrypted OAuth token and disable Pleroma so
+                                    // the scrobbler stops sending requests to this instance.
+                                    Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = ""
+                                    Prefs[Prefs.PLEROMA_ENABLED] = false
+                                    pleromaOAuthToken = ""
+                                    pleromaEnabled = false
+                                    pleromaAuthenticated = false
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.logout))
+                            }
+                        }
                     }
                 }
             },
