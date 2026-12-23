@@ -207,7 +207,15 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
         val artistUrl = rawArtistUrl?.trim()?.takeIf { it.isNotEmpty() }
             ?: resolvedYouTubeVideo?.channelUrl?.trim()?.takeIf { it.isNotEmpty() }
+        // YouTube Music does not publish the video id in MediaMetadata; the active queue
+        // item's mediaId is the exact track, which avoids wrong title-search matches.
+        val queueVideoId = if (MediaServiceResolver.isYouTube(pkg)) {
+            youTubeVideoIdFromQueue(controller, title)
+        } else {
+            null
+        }
         val resolvedVideoId = resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
+            ?: queueVideoId
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
         val coverArt: RpcImage? = resolveCoverArt(
@@ -232,6 +240,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val mediaUrlForExtras = metadataResolver.getTrackUrl(metadata, pkg)
             ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: resolvedYouTubeVideo?.watchUrl
+            ?: queueVideoId?.let { "https://youtu.be/$it" }
             ?: metadataResolver.getMediaUrl(metadata, pkg) // Resolve media URL early for browser/host channel icon lookup
         val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg) // Resolve album URL for channel/source fallback
 
@@ -487,4 +496,18 @@ class MediaSessionPayloadBuilder @Inject constructor(
         )
         return null
     }
+}
+/**
+ * Returns the YouTube video id of the queue item matching [title] (falling back to the
+ * first queue item). YouTube Music exposes the exact track id here even though
+ * MediaMetadata omits it, preventing wrong title-search matches for the direct link.
+ */
+private fun youTubeVideoIdFromQueue(controller: MediaController, title: String): String? {
+    val queue = runCatching { controller.queue }.getOrNull() ?: return null
+    if (queue.isEmpty()) return null
+    val match = queue.firstOrNull { it.description.title?.toString()?.trim() == title }
+        ?: queue.firstOrNull { it.description.title != null }
+    val mediaId = match?.description?.mediaId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return YouTubeResolver.extractVideoId(mediaId)
+        ?: mediaId.takeIf(YouTubeResolver::isValidBareVideoId)
 }
