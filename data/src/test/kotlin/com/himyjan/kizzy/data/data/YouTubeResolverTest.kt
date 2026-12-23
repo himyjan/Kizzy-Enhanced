@@ -96,6 +96,17 @@ class YouTubeResolverTest {
     }
 
     @Test
+    fun `innertube album track wins when an earlier block is a different artist`() {
+        // Shape of music.youtube.com/youtubei/v1/search results: an unrelated "Liar" first,
+        // the playing album track (ATV) further down.
+        val json = """
+            {"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"YBi1e1751iE"},"musicVideoType":"MUSIC_VIDEO_TYPE_ATV","title":{"runs":[{"text":"Liar"}]},"owner":{"runs":[{"text":"Second Horizon"}]}}}
+            {"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"b6dD0w7sZZM"},"musicVideoType":"MUSIC_VIDEO_TYPE_ATV","title":{"runs":[{"text":"Liar"}]},"owner":{"runs":[{"text":"Sezko"}]}}}
+        """.trimIndent()
+        assertEquals("b6dD0w7sZZM", YouTubeResolver.selectBestMusicVideoId(json, "Liar", "Sezko"))
+    }
+
+    @Test
     fun `youtube music search prefers the official album track upload`() {
         // YT Music search markup (quotes decoded from \x22) lists an MV before the album
         // track; MUSIC_VIDEO_TYPE_ATV identifies the track YT Music actually plays.

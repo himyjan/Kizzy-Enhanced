@@ -1602,10 +1602,18 @@ class ManualRpcService : Service(), RpcTargetHost {
             return
         }
 
-        val mediaUrl = rawMediaMetadata?.let {
-            metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
-                ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
-        } ?: richMediaInfo?.mediaUrl
+        // The media-RPC payload builder already resolved the exact YouTube track (including
+        // the authoritative active queue item id), so prefer it over a fresh title search
+        // that can match a different song with the same title.
+        val payloadMediaUrl = richMediaInfo?.mediaUrl?.takeIf { isDirectUrl(it) }
+        val mediaUrl = if (MediaServiceResolver.isYouTube(richMediaInfo?.packageName) && payloadMediaUrl != null) {
+            payloadMediaUrl
+        } else {
+            rawMediaMetadata?.let {
+                metadataResolver.getDirectMediaUrl(it, richMediaInfo?.packageName)
+                    ?: metadataResolver.getMediaUrl(it, richMediaInfo?.packageName)
+            } ?: payloadMediaUrl
+        }
         val songLink = YouTubeResolver.primaryMediaUrl(
             mediaUrl,
             null,

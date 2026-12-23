@@ -18,7 +18,11 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -84,6 +88,7 @@ object YouTubeResolver {
     )
 
     private const val OEMBED_URL = "https://www.youtube.com/oembed"
+    private const val YT_MUSIC_INNERTUBE_SEARCH = "https://music.youtube.com/youtubei/v1/search"
     private const val SEARCH_URL_PREFIX = "https://www.youtube.com/results?search_query="
     private const val WATCH_URL_PREFIX = "https://www.youtube.com/watch?v="
     private const val SHORT_URL_PREFIX = "https://youtu.be/"
@@ -577,6 +582,12 @@ object YouTubeResolver {
         val encoded = withContext(Dispatchers.IO) {
             URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         }
+        // YT Music's InnerTube search API is the authoritative source and returns the exact
+        // playing track as the first result (public HTML search often omits it entirely,
+        // e.g. "Liar" b6dD0w7sZZM, or lists unrelated songs with the same title).
+        if (preferYouTubeMusic) {
+            searchYouTubeMusicInnerTube(query, title, artist)?.let { return it }
+        }
         // YouTube Music search returns the album/track upload. Regular youtube.com search
         // often surfaces live versions, MVs, or re-uploads first (e.g. "Signal" picked a
         // different video than YT Music's F58QUS4pMSg), so YT Music sessions search YTM.
@@ -606,6 +617,47 @@ object YouTubeResolver {
         if (!html.contains("\\x")) return html
         return Regex("""\\x([0-9A-Fa-f]{2})""").replace(html) { match ->
             match.groupValues[1].toInt(16).toChar().toString()
+        }
+    }
+
+    /**
+     * Searches YouTube Music via its public InnerTube `WEB_REMIX` endpoint, which returns
+     * the exact track as the first result even when the HTML search page does not.
+     */
+    private suspend fun searchYouTubeMusicInnerTube(
+        query: String,
+        title: String,
+        artist: String,
+    ): String? {
+        return try {
+            val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20241201.01.00","hl":"en","gl":"US"}},"query":"${query.escapeJson()}"}"""
+            val response = client.post("$YT_MUSIC_INNERTUBE_SEARCH?prettyPrint=false") {
+                contentType(ContentType.Application.Json)
+                headers.append("User-Agent", USER_AGENT)
+                headers.append("Accept-Language", "en-US,en;q=0.9")
+                setBody(body)
+            }
+            if (response.status.value !in 200..299) return null
+            val html = decodeYouTubeHexEscapes(response.bodyAsText())
+            selectBestMusicVideoId(html, title, artist)
+                ?: VIDEO_ID_PATTERN.find(html)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun String.escapeJson(): String = buildString(length + 8) {
+        for (ch in this@escapeJson) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
         }
     }
 

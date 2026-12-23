@@ -214,8 +214,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
         } else {
             null
         }
-        val resolvedVideoId = resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
-            ?: queueVideoId
+        val resolvedVideoId = queueVideoId
+            ?: resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
         val coverArt: RpcImage? = resolveCoverArt(
@@ -237,10 +237,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val showAppIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_APP_ICON, instanceId), false]
         val showPlaybackIconSmall = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, instanceId), false]
 
-        val mediaUrlForExtras = metadataResolver.getTrackUrl(metadata, pkg)
+        // The active YT Music queue item is authoritative; title search can match a
+        // different song ("Liar" by another artist) even when an exact track is playing.
+        val mediaUrlForExtras = queueVideoId?.let { "https://youtu.be/$it" }
+            ?: metadataResolver.getTrackUrl(metadata, pkg)
             ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: resolvedYouTubeVideo?.watchUrl
-            ?: queueVideoId?.let { "https://youtu.be/$it" }
             ?: metadataResolver.getMediaUrl(metadata, pkg) // Resolve media URL early for browser/host channel icon lookup
         val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg) // Resolve album URL for channel/source fallback
 
