@@ -189,6 +189,17 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
+        if (MediaServiceResolver.isYouTube(pkg)) {
+            // Diagnostic: YouTube Music omits the video id from standard fields; dump the
+            // actual metadata keys once per track so the exact id source can be identified.
+            val keys = runCatching { metadata.keySet() }.getOrDefault(emptySet())
+            android.util.Log.d(
+                "YTQueue",
+                "metadata keys=$keys values=" + keys.joinToString("; ") { key ->
+                    "$key=" + runCatching { metadata.getString(key) }.getOrNull()
+                },
+            )
+        }
         // Resolve artist URL first so it can assist YouTube / channel lookups.
         val rawArtistUrl = metadataResolver.getArtistUrl(metadata, pkg)
 
@@ -507,6 +518,12 @@ class MediaSessionPayloadBuilder @Inject constructor(
 private fun youTubeVideoIdFromQueue(controller: MediaController, title: String): String? {
     val queue = runCatching { controller.queue }.getOrNull() ?: return null
     if (queue.isEmpty()) return null
+    queue.take(3).forEach { item ->
+        android.util.Log.d(
+            "YTQueue",
+            "title=${item.description.title} mediaId=${item.description.mediaId} mediaUri=${item.description.mediaUri}",
+        )
+    }
     val match = queue.firstOrNull { it.description.title?.toString()?.trim() == title }
         ?: queue.firstOrNull { it.description.title != null }
     val mediaId = match?.description?.mediaId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
