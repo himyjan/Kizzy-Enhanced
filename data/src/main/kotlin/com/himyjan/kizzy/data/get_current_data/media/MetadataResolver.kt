@@ -30,6 +30,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -1820,6 +1821,31 @@ class MetadataResolver @Inject constructor(
     }
 
     private val youTubePlaylistCache = ConcurrentHashMap<String, Pair<Long, String>>()
+
+    /**
+     * Warms the album cache without blocking the presence hot path. Called when a bounded
+     * lookup times out, so the next presence tick gets exact album/track links.
+     */
+    fun warmYouTubeAlbum(artist: String?, album: String) {
+        val cleanAlbum = album.trim()
+        if (cleanAlbum.isEmpty()) return
+        val key = "${artist.orEmpty().lowercase()}|${cleanAlbum.lowercase()}"
+        if (youTubeAlbumCache.containsKey(key)) return
+        lookupScope.launch {
+            runCatching { resolveYouTubeAlbum(artist, cleanAlbum) }
+        }
+    }
+
+    /** Warms the playlist cache without blocking the presence hot path. */
+    fun warmYouTubePlaylist(artist: String?, playlistName: String) {
+        val cleanName = playlistName.trim()
+        if (cleanName.isEmpty()) return
+        val key = "${artist.orEmpty().lowercase()}|${cleanName.lowercase()}"
+        if (youTubePlaylistCache.containsKey(key)) return
+        lookupScope.launch {
+            runCatching { resolveYouTubePlaylistUrl(artist, cleanName) }
+        }
+    }
 
     /** Resolves a YT Music playlist link by name (cached). */
     suspend fun resolveYouTubePlaylistUrl(artist: String?, playlistName: String): String? {

@@ -22,7 +22,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Builds [ResolvedSession] payloads ([CommonRpc] and [RichMediaMetadata]) from active
@@ -193,24 +196,41 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Resolve the album playlist + per-track ids from YT Music's own browse response.
         val isYouTubeMusicPkg = MediaServiceResolver.isYouTube(pkg) &&
             (pkg.lowercase().contains("music") || pkg.lowercase().contains("ymusic"))
-        val ytmAlbum = if (isYouTubeMusicPkg && !album.isNullOrBlank()) {
-            metadataResolver.resolveYouTubeAlbum(author, album)
-        } else {
-            null
+        // Run the two independent network lookups concurrently and cap each so a slow
+        // album/artist call cannot delay the song-change presence update.
+        val (rawArtistUrl, ytmAlbum) = coroutineScope {
+            val artistDeferred = async {
+                withTimeoutOrNull(1_500L) {
+                    metadataResolver.getArtistUrl(metadata, pkg)
+                }
+            }
+            val albumDeferred = async {
+                if (isYouTubeMusicPkg && !album.isNullOrBlank()) {
+                    val resolved = withTimeoutOrNull(1_500L) {
+                        metadataResolver.resolveYouTubeAlbum(author, album)
+                    }
+                    // Timeout on a cold cache: warm it so the next presence tick is exact
+                    // without ever delaying this song-change update.
+                    if (resolved == null) metadataResolver.warmYouTubeAlbum(author, album)
+                    resolved
+                } else {
+                    null
+                }
+            }
+            artistDeferred.await() to albumDeferred.await()
         }
-        // Resolve artist URL first so it can assist YouTube / channel lookups.
-        val rawArtistUrl = metadataResolver.getArtistUrl(metadata, pkg)
 
         // Resolve YouTube video metadata once per session build so watch URL, ID, and thumbnail are shared.
         // Allow browser sessions (such as Edge) to resolve YouTube video metadata for cover art.
         val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg) || MediaServiceResolver.isBrowser(pkg)) {
-            metadataResolver.resolveYouTubeVideo(
-                metadata,
-                listOfNotNull(rawArtistUrl),
-                // YouTube Music apps must search YouTube Music so the album/track upload wins.
-                preferYouTubeMusic = MediaServiceResolver.isYouTube(pkg) &&
-                    (pkg.lowercase().contains("music") || pkg.lowercase().contains("ymusic")),
-            )
+            withTimeoutOrNull(2_000L) {
+                metadataResolver.resolveYouTubeVideo(
+                    metadata,
+                    listOfNotNull(rawArtistUrl),
+                    // YouTube Music apps must search YouTube Music so the album/track upload wins.
+                    preferYouTubeMusic = isYouTubeMusicPkg,
+                )
+            }
         } else {
             null
         }
@@ -229,14 +249,6 @@ class MediaSessionPayloadBuilder @Inject constructor(
             ?: resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
-        val coverArt: RpcImage? = resolveCoverArt(
-            showCoverArt = showCoverArt,
-            metadata = metadata,
-            pkg = pkg,
-            title = title,
-            resolvedYouTubeVideoId = resolvedVideoId,
-            resolvedYouTubeVideo = resolvedYouTubeVideo,
-        )
 
         // Use one default for both scoped and unscoped reads; the UI shows this toggle
         // as OFF by default, so a TRUE fallback here silently disagreed with the switch.
@@ -260,14 +272,34 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg)
             ?: ytmAlbum?.playlistUrl
 
-        val channelAvatarUrl = if (showChannelIcon) {
-            metadataResolver.getChannelIconUrl(
-                metadata = metadata,
-                packageName = pkg,
-                extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl, mediaUrlForExtras, albumUrlForExtras), // Include media/album URLs for browser & 38-host sessions
-            )
-        } else {
-            null
+        // Cover art and channel avatar are independent network lookups. Run them in
+        // parallel and bound the avatar lookup so a slow YouTube/channel request can
+        // never add a multi-second delay to a song change (previously up to ~20s).
+        val (coverArt, channelAvatarUrl) = coroutineScope {
+            val coverDeferred = async {
+                resolveCoverArt(
+                    showCoverArt = showCoverArt,
+                    metadata = metadata,
+                    pkg = pkg,
+                    title = title,
+                    resolvedYouTubeVideoId = resolvedVideoId,
+                    resolvedYouTubeVideo = resolvedYouTubeVideo,
+                )
+            }
+            val channelAvatarDeferred = async {
+                if (showChannelIcon) {
+                    withTimeoutOrNull(1_500L) {
+                        metadataResolver.getChannelIconUrl(
+                            metadata = metadata,
+                            packageName = pkg,
+                            extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl, mediaUrlForExtras, albumUrlForExtras), // Include media/album URLs for browser & 38-host sessions
+                        )
+                    }
+                } else {
+                    null
+                }
+            }
+            coverDeferred.await() to channelAvatarDeferred.await()
         }
 
         // Prioritize remote channel avatar > app icon > playback state icon.
@@ -290,7 +322,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
         val playlistName = metadataResolver.getPlaylistName(metadata)
         val ytmPlaylistUrl = if (isYouTubeMusicPkg && !playlistName.isNullOrBlank()) {
-            metadataResolver.resolveYouTubePlaylistUrl(author, playlistName)
+            val resolved = withTimeoutOrNull(1_500L) {
+                metadataResolver.resolveYouTubePlaylistUrl(author, playlistName)
+            }
+            if (resolved == null) metadataResolver.warmYouTubePlaylist(author, playlistName)
+            resolved
         } else {
             null
         }
