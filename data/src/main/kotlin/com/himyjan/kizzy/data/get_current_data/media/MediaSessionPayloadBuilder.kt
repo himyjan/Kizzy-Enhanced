@@ -195,7 +195,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // Resolve YouTube video metadata once per session build so watch URL, ID, and thumbnail are shared.
         // Allow browser sessions (such as Edge) to resolve YouTube video metadata for cover art.
         val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg) || MediaServiceResolver.isBrowser(pkg)) {
-            metadataResolver.resolveYouTubeVideo(metadata, listOfNotNull(rawArtistUrl))
+            metadataResolver.resolveYouTubeVideo(
+                metadata,
+                listOfNotNull(rawArtistUrl),
+                // YouTube Music apps must search YouTube Music so the album/track upload wins.
+                preferYouTubeMusic = MediaServiceResolver.isYouTube(pkg) &&
+                    (pkg.lowercase().contains("music") || pkg.lowercase().contains("ymusic")),
+            )
         } else {
             null
         }

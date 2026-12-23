@@ -1717,7 +1717,7 @@ class MetadataResolver @Inject constructor(
                 val playlistId = YouTubeResolver.extractPlaylistId(mediaId) // Extract playlist ID if present
                 if (playlistId != null) return "https://www.youtube.com/playlist?list=$playlistId" // Return playlist URL
             }
-            val video = resolveYouTubeVideo(metadata) ?: return null // Fallback to YouTube metadata/title lookup
+            val video = resolveYouTubeVideo(metadata, preferYouTubeMusic = prefersYouTubeMusic(packageName)) ?: return null // Fallback to YouTube metadata/title lookup
             return toDirectRpcMediaUrl(video.watchUrl) // Canonicalize resolved video watch URL
         }
 
@@ -1746,7 +1746,7 @@ class MetadataResolver @Inject constructor(
         }
 
         if (MediaServiceResolver.isBrowser(packageName)) {
-            resolveYouTubeVideo(metadata)?.watchUrl?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to YouTube metadata lookup for URL-less browser sessions
+            resolveYouTubeVideo(metadata, preferYouTubeMusic = prefersYouTubeMusic(packageName))?.watchUrl?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to YouTube metadata lookup for URL-less browser sessions
             lookupSoundCloudTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to SoundCloud metadata lookup for URL-less browser sessions
             lookupStreetVoiceTrackUrlByMetadata(metadata)?.let(::toDirectRpcMediaUrl)?.let { return it } // Fallback to StreetVoice metadata lookup for URL-less browser sessions
         }
@@ -1758,6 +1758,7 @@ class MetadataResolver @Inject constructor(
     suspend fun resolveYouTubeVideo(
         metadata: MediaMetadata,
         extraValues: List<String> = emptyList(),
+        preferYouTubeMusic: Boolean = false,
     ): YouTubeResolver.Video? {
         val directVideoId = findVideoIdInMetadata(metadata)
             ?: extraValues.firstNotNullOfOrNull { raw ->
@@ -1790,12 +1791,20 @@ class MetadataResolver @Inject constructor(
         // or bracketed tags). A single exact search often finds nothing, leaving the song
         // with no direct track link; retry with progressively cleaner titles.
         for (variant in searchTitleVariants(title)) {
-            YouTubeResolver.lookupByTitle(variant, artist)?.let { return it }
+            YouTubeResolver.lookupByTitle(variant, artist, preferYouTubeMusic)?.let { return it }
             if (!artist.isNullOrBlank()) {
-                YouTubeResolver.lookupByTitle(variant, null)?.let { return it }
+                YouTubeResolver.lookupByTitle(variant, null, preferYouTubeMusic)?.let { return it }
             }
         }
         return null
+    }
+
+    /** YouTube Music sessions should search YTM, whose top result is the album track. */
+    private fun prefersYouTubeMusic(packageName: String?): Boolean {
+        if (!MediaServiceResolver.isYouTube(packageName)) return false
+        val pkg = packageName?.lowercase().orEmpty()
+        return pkg.contains("music") || pkg.contains("ymusic") ||
+            MediaServiceResolver.isYouTubeWrapper(packageName)
     }
 
     /** Progressive title variants used when an exact YouTube/search query finds no match. */
@@ -2084,7 +2093,7 @@ class MetadataResolver @Inject constructor(
                 ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
         }
 
-        val video = resolveYouTubeVideo(metadata, extraValues) // Resolve YouTube video metadata
+        val video = resolveYouTubeVideo(metadata, extraValues, preferYouTubeMusic = prefersYouTubeMusic(packageName)) // Resolve YouTube video metadata
         // Best practice: derive the video ID independently of the Video lookup. YouTubeResolver
         // negative-caches a transient oEmbed/non-2xx failure for 2 minutes, so a failed Video
         // lookup would otherwise leave the small-image slot empty for the whole window even
@@ -2772,7 +2781,7 @@ class MetadataResolver @Inject constructor(
         if (parsedArtistUrl != null && parsedArtistUrl.isUsableDirectUrl()) return parsedArtistUrl // Return valid artist URL
 
         if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
-            val video = resolveYouTubeVideo(metadata) // Resolve YouTube video for artist/channel fallback
+            val video = resolveYouTubeVideo(metadata, preferYouTubeMusic = prefersYouTubeMusic(packageName)) // Resolve YouTube video for artist/channel fallback
             if (video != null && video.channelUrl.isNotBlank() && video.channelUrl.isUsableDirectUrl()) {
                 return video.channelUrl // Return channel URL from resolved YouTube video
             }

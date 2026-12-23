@@ -20,6 +20,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
@@ -529,10 +530,19 @@ private fun getFileExtension(context: Context, uri: Uri): String? {
     return path.substring(dotIndex + 1).lowercase()
 }
 
-/** Copies content from [uri] into a temporary file inside [Context.getCacheDir]. */
+/**
+ * Copies [uri] into the cache and, for images, pre-processes it for upload:
+ * downscales to at most 1024px, pads to a 1:1 square (transparent letterbox — never crops),
+ * and re-encodes losslessly as PNG. This keeps every bitmap upload path (Manual RPC,
+ * App Detection RPC, Custom RPC, profile/widget images) full-picture and Discord-square safe,
+ * and avoids uploads failing on oversized/odd-extension originals.
+ */
 fun Context.uriToFile(uri: Uri): File? {
     cleanupStaleTempImageFiles()
-    val file = File(cacheDir, getFileName(uri))
+    val isImage = runCatching {
+        contentResolver.getType(uri)?.startsWith("image/", ignoreCase = true) == true
+    }.getOrDefault(false)
+    val file = File(cacheDir, if (isImage) "temp_file.png" else getFileName(uri))
     return runCatching {
         val inputStream = contentResolver.openInputStream(uri) ?: return@runCatching null
         inputStream.use { input ->
@@ -540,12 +550,34 @@ fun Context.uriToFile(uri: Uri): File? {
                 input.copyTo(out)
             }
         }
-        file
+        if (isImage) preprocessImageForUpload(file) ?: file else file
     }.getOrElse {
         file.delete()
         null
     }
 }
+
+/** Pads/scales [file] to a lossless 1024px square PNG, returning the new file. */
+private fun Context.preprocessImageForUpload(file: File): File? {
+    val bitmap = runCatching { file.inputStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        ?: return null
+    val square = bitmap.scaleToMaxDimension(IMAGE_UPLOAD_MAX_DIMENSION)
+    val processed = File(cacheDir, "temp_file.png")
+    val ok = runCatching {
+        FileOutputStream(processed).use { out ->
+            square.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }.getOrDefault(false)
+    if (bitmap !== square) square.recycle()
+    if (!ok) {
+        processed.delete()
+        return null
+    }
+    if (processed.canonicalPath != file.canonicalPath) file.delete()
+    return processed
+}
+
+private const val IMAGE_UPLOAD_MAX_DIMENSION = 1024
 
 private fun Context.cleanupStaleTempImageFiles() {
     val maxAgeMs = System.currentTimeMillis() - MAX_TEMP_FILE_AGE_MS

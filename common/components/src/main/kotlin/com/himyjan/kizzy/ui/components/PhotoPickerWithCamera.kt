@@ -22,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,8 +65,11 @@ class PhotoPickerWithCameraState internal constructor(
     private val galleryLauncher: ManagedActivityResultLauncher<PickVisualMediaRequest, Uri?>,
     private val cameraLauncher: ManagedActivityResultLauncher<Uri, Boolean>,
     private val onImageSelected: (Uri) -> Unit,
+    /** Survives activity recreation during the camera round-trip. */
+    private val savedCameraUri: () -> String?,
+    private val setSavedCameraUri: (String?) -> Unit,
 ) {
-    var pendingCameraUri by mutableStateOf<Uri?>(null)
+    var pendingCameraUri by mutableStateOf<Uri?>(savedCameraUri()?.let(Uri::parse))
         private set
     var pendingCameraFile by mutableStateOf<File?>(null)
         private set
@@ -86,19 +90,39 @@ class PhotoPickerWithCameraState internal constructor(
     fun launchCamera() {
         val storageDir = File(context.cacheDir, "camera_captures").apply { mkdirs() }
         val tempFile = File(storageDir, "capture_${System.currentTimeMillis()}.jpg")
-        val authority = "${context.packageName}.provider"
-        val contentUri = FileProvider.getUriForFile(context, authority, tempFile)
+        // The manifest declares ${applicationId}.fileprovider; using ".provider" here threw
+        // IllegalArgumentException and crashed the app on 拍照. Resolve the authority that is
+        // actually registered so debug/suffix application IDs keep working too.
+        val authority = resolveFileProviderAuthority(context)
+        val contentUri = runCatching {
+            FileProvider.getUriForFile(context, authority, tempFile)
+        }.getOrElse {
+            android.util.Log.w("PhotoPicker", "FileProvider Uri failed for $authority", it)
+            tempFile.delete()
+            return
+        }
 
         pendingCameraFile = tempFile
         pendingCameraUri = contentUri
-        cameraLauncher.launch(contentUri)
+        setSavedCameraUri(contentUri.toString())
+        // No camera app / blocked intent resolution must not crash the settings screen.
+        runCatching {
+            cameraLauncher.launch(contentUri)
+        }.onFailure {
+            android.util.Log.w("PhotoPicker", "Camera launch failed", it)
+            pendingCameraFile = null
+            pendingCameraUri = null
+            setSavedCameraUri(null)
+            tempFile.delete()
+        }
     }
 
     internal fun onCameraResult(success: Boolean) {
         val file = pendingCameraFile
-        val uri = pendingCameraUri
+        val uri = pendingCameraUri ?: savedCameraUri()?.let(Uri::parse)
         pendingCameraFile = null
         pendingCameraUri = null
+        setSavedCameraUri(null)
 
         if (success && uri != null) {
             onImageSelected(uri)
@@ -112,7 +136,19 @@ class PhotoPickerWithCameraState internal constructor(
         pendingCameraFile?.delete()
         pendingCameraFile = null
         pendingCameraUri = null
+        setSavedCameraUri(null)
     }
+}
+
+/** Finds the registered FileProvider authority, preferring the standard `<pkg>.fileprovider`. */
+private fun resolveFileProviderAuthority(context: Context): String {
+    val preferred = "${context.packageName}.fileprovider"
+    val providers = context.packageManager
+        .queryContentProviders(context.packageName, 0, android.content.pm.PackageManager.GET_META_DATA)
+    if (providers.any { it.authority == preferred }) return preferred
+    return providers.firstOrNull { it.name == FileProvider::class.java.name || it.name == "androidx.core.content.FileProvider" }
+        ?.authority
+        ?: preferred
 }
 
 /**
@@ -124,6 +160,7 @@ fun rememberPhotoPickerWithCamera(
 ): PhotoPickerWithCameraState {
     val context = LocalContext.current
     var stateRef by remember { mutableStateOf<PhotoPickerWithCameraState?>(null) }
+    var savedCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -143,6 +180,8 @@ fun rememberPhotoPickerWithCamera(
             galleryLauncher = galleryLauncher,
             cameraLauncher = cameraLauncher,
             onImageSelected = onImageSelected,
+            savedCameraUri = { savedCameraUri },
+            setSavedCameraUri = { savedCameraUri = it },
         ).also { stateRef = it }
     }
 

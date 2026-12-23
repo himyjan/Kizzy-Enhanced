@@ -535,18 +535,22 @@ object YouTubeResolver {
     /**
      * Searches YouTube for [title] and optional [artist], caching positive and negative results.
      */
-    suspend fun lookupByTitle(title: String, artist: String? = null): Video? {
+    suspend fun lookupByTitle(
+        title: String,
+        artist: String? = null,
+        preferYouTubeMusic: Boolean = false,
+    ): Video? {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return null
         val cleanArtist = artist?.trim().orEmpty()
-        val key = "$cleanTitle::$cleanArtist"
+        val key = "$cleanTitle::$cleanArtist::$preferYouTubeMusic"
 
         getCached(videoCache, key, POSITIVE_CACHE_TTL_MS)?.let { return it }
         if (getCached(failedLookups, key, NEGATIVE_CACHE_TTL_MS) == true) return null
 
         return try {
             val query = if (cleanArtist.isEmpty()) cleanTitle else "$cleanTitle $cleanArtist"
-            val videoId = scrapeBestVideoId(query, cleanTitle, cleanArtist)
+            val videoId = scrapeBestVideoId(query, cleanTitle, cleanArtist, preferYouTubeMusic)
             val video = videoId?.let { lookupById(it) }
             if (video != null) {
                 putCached(videoCache, key, video, POSITIVE_CACHE_TTL_MS)
@@ -564,11 +568,24 @@ object YouTubeResolver {
         }
     }
 
-    private suspend fun scrapeBestVideoId(query: String, title: String, artist: String): String? {
+    private suspend fun scrapeBestVideoId(
+        query: String,
+        title: String,
+        artist: String,
+        preferYouTubeMusic: Boolean,
+    ): String? {
         val encoded = withContext(Dispatchers.IO) {
             URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         }
-        val response = client.get("$SEARCH_URL_PREFIX$encoded") {
+        // YouTube Music search returns the album/track upload. Regular youtube.com search
+        // often surfaces live versions, MVs, or re-uploads first (e.g. "Signal" picked a
+        // different video than YT Music's F58QUS4pMSg), so YT Music sessions search YTM.
+        val searchUrl = if (preferYouTubeMusic) {
+            "https://music.youtube.com/search?q=$encoded"
+        } else {
+            "$SEARCH_URL_PREFIX$encoded"
+        }
+        val response = client.get(searchUrl) {
             headers.append("User-Agent", USER_AGENT)
             headers.append("Accept-Language", "en-US,en;q=0.9")
             // Without the consent cookie YouTube can redirect searches through an
@@ -577,7 +594,40 @@ object YouTubeResolver {
             headers.append("Cookie", CONSENT_COOKIE)
         }
         if (response.status.value !in 200..299) return null
-        return selectBestVideoId(response.bodyAsText(), title, artist)
+        val html = response.bodyAsText()
+        return selectBestVideoId(html, title, artist)
+            ?: if (preferYouTubeMusic) selectBestMusicVideoId(html, title, artist) else null
+    }
+
+    /**
+     * Picks the best candidate from YouTube Music markup, whose entries use
+     * `musicResponsiveListItemRenderer` blocks instead of `videoRenderer`.
+     */
+    internal fun selectBestMusicVideoId(html: String, title: String, artist: String?): String? {
+        val cleaned = html.replace("""\/""", "/").replace("""\u0026""", "&").replace("&amp;", "&")
+        val blocks = cleaned.split("\"musicResponsiveListItemRenderer\":").drop(1)
+        if (blocks.isEmpty()) return null
+        val normTitle = normalizeArtistName(title)
+        val normArtist = normalizeArtistName(artist.orEmpty())
+        data class Candidate(val id: String, val text: String)
+        val candidates = blocks.mapNotNull { block ->
+            val id = VIDEO_ID_PATTERN.find(block)?.groupValues?.getOrNull(1)
+                ?.takeIf(::isValidVideoId) ?: return@mapNotNull null
+            val texts = Regex("\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .findAll(block.take(6000))
+                .map { unescapeSearchText(it.groupValues[1]) }
+                .toList()
+            Candidate(id, texts.joinToString(" "))
+        }
+        return candidates.firstOrNull { cand ->
+            val text = normalizeArtistName(cand.text)
+            (normTitle.isEmpty() || text.contains(normTitle)) &&
+                (normArtist.isEmpty() || text.contains(normArtist))
+        }?.id
+            ?: candidates.firstOrNull { cand ->
+                val text = normalizeArtistName(cand.text)
+                normTitle.isNotEmpty() && text.contains(normTitle)
+            }?.id
     }
 
     /**

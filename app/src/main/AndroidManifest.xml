@@ -30,6 +30,15 @@
         <package android:name="com.samsung.android.music" />
         <package android:name="com.discord" />
         <package android:name="com.discordapp.discord" />
+        <!-- Package visibility for the 拍照 (camera capture) activity result. -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <!-- Package visibility for gallery/photo-picker handoff. -->
+        <intent>
+            <action android:name="android.intent.action.PICK" />
+            <data android:mimeType="image/*" />
+        </intent>
     </queries>
 
     <application
