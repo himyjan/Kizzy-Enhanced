@@ -258,7 +258,7 @@ dependencies {
     implementation(libs.mlkit.genai.decision)
 
     // OkHttp client (used directly by OkHttpResumableDownloader for byte-range resumes)
-    implementation(libs.ktor.client.okhttp.android)
+    implementation(libs.ktor.client.okhttp)
 
     // Test dependencies for assistant download + voice pipeline
     testImplementation(libs.junit)

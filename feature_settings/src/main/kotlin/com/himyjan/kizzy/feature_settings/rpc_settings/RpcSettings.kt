@@ -58,6 +58,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import androidx.core.util.size
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.himyjan.kizzy.data.BuildConfig.ENABLE_GATEWAY_RPC
 import com.himyjan.kizzy.data.rpc.Constants
@@ -297,6 +298,14 @@ fun RpcSettings(
     val libreFmLoginFailedText = stringResource(R.string.librefm_login_failed)
     val lastfmGetTokenFailedPattern = stringResource(R.string.lastfm_get_token_failed, "__ERR__")
     val libreFmLoginFailedDetailPattern = stringResource(R.string.librefm_login_failed_detail, "__ERR__")
+    // Resolve AT Protocol login toast strings in composable scope so they stay
+    // configuration-aware (LocalContext.current.getString would return stale locales).
+    val tealfmEnterCredentialsText = stringResource(R.string.tealfm_enter_credentials)
+    val tealfmLoginFailedText = stringResource(R.string.tealfm_login_failed)
+    val tealfmLoggedInText = stringResource(R.string.tealfm_logged_in)
+    val rockskyEnterCredentialsText = stringResource(R.string.rocksky_enter_credentials)
+    val rockskyLoginFailedText = stringResource(R.string.rocksky_login_failed)
+    val rockskyLoggedInText = stringResource(R.string.rocksky_logged_in)
 
     fun launchOAuthSlot(slot: String, onSuccessToast: (() -> Unit)? = null) {
         if (isAuthorizingOAuth) return
@@ -1264,7 +1273,7 @@ fun RpcSettings(
                 confirmButton = {},
                 text = {
                     Column {
-                        (0 until Constants.ACTIVITY_STATUS.size()).forEach { i ->
+                        (0 until Constants.ACTIVITY_STATUS.size).forEach { i ->
                             val resId = Constants.ACTIVITY_STATUS.keyAt(i)
                             val value = Constants.ACTIVITY_STATUS.valueAt(i)
                             SingleChoiceItem(
@@ -2229,12 +2238,11 @@ Toast.makeText(
                                     if (tealfmHandle.isBlank() || tealfmAppPassword.isBlank()) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.tealfm_enter_credentials),
+                                            tealfmEnterCredentialsText,
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     } else {
                                         scope.launch {
-                                            val loginFailedText = context.getString(R.string.tealfm_login_failed)
                                             try {
                                                 val resolved = tealScrobbleClient.resolveHandle(tealfmHandle)
                                                 val session = tealScrobbleClient.createSession(
@@ -2253,13 +2261,13 @@ Toast.makeText(
                                                 tealfmAuthenticated = true
                                                 Toast.makeText(
                                                     context,
-                                                    context.getString(R.string.tealfm_logged_in),
+                                                    tealfmLoggedInText,
                                                     Toast.LENGTH_SHORT,
                                                 ).show()
                                             } catch (e: Exception) {
                                                 Toast.makeText(
                                                     context,
-                                                    "$loginFailedText: ${e.message}",
+                                                    "$tealfmLoginFailedText: ${e.message}",
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             }
@@ -2459,12 +2467,11 @@ Toast.makeText(
                                     if (rockskyHandle.isBlank() || rockskyAppPassword.isBlank()) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.rocksky_enter_credentials),
+                                            rockskyEnterCredentialsText,
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     } else {
                                         scope.launch {
-                                            val loginFailedText = context.getString(R.string.rocksky_login_failed)
                                             try {
                                                 val resolved = rockskyScrobbleClient.resolveHandle(rockskyHandle)
                                                 val session = rockskyScrobbleClient.createSession(
@@ -2483,13 +2490,13 @@ Toast.makeText(
                                                 rockskyAuthenticated = true
                                                 Toast.makeText(
                                                     context,
-                                                    context.getString(R.string.rocksky_logged_in),
+                                                    rockskyLoggedInText,
                                                     Toast.LENGTH_SHORT,
                                                 ).show()
                                             } catch (e: Exception) {
                                                 Toast.makeText(
                                                     context,
-                                                    "$loginFailedText: ${e.message}",
+                                                    "$rockskyLoginFailedText: ${e.message}",
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             }

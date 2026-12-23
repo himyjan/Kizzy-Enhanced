@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -48,15 +47,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun ListenBrainzTokenSetupSection(
     viewModel: ListenBrainzViewModel,
+    // Keep modifier as the first optional parameter for Compose conventions.
+    modifier: Modifier = Modifier,
     authTabLauncher: ActivityResultLauncher<Intent>? = null,
     onTokenSaved: (token: String, username: String) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val resources = LocalResources.current
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
+    val authorizationFailedText = stringResource(R.string.authorization_failed)
 
     val tokenState = rememberTextFieldState(initialText = uiState.tokenInput)
 
@@ -116,9 +116,9 @@ fun ListenBrainzTokenSetupSection(
                 if (!opened) {
                     Toast.makeText(
                         context,
-                        resources.getString(R.string.authorization_failed),
+                        authorizationFailedText,
                         Toast.LENGTH_SHORT,
-                    )
+                    ).show()
                 }
             },
         ) {

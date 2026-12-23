@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.core.util.size
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.preference.SYSTEM_DEFAULT
 import com.himyjan.kizzy.preference.getLanguageConfig
@@ -65,7 +66,7 @@ fun Language(
                     selected = locale == SYSTEM_DEFAULT
                 ) { changeLanguage(SYSTEM_DEFAULT) }
             }
-            for (i in 0 until languages.size()) {
+            for (i in 0 until languages.size) {
                 val key = languages.keyAt(i)
                 item(key = "lang_${key}") {
                     PreferenceSingleChoiceItem(

@@ -269,6 +269,9 @@ suspend fun clearWebViewSessionState(webView: WebView? = null) {
  * Configures a WebView instance for non-persistent login sessions while retaining DOM storage
  * needed by web login SPAs.
  */
+// JavaScript is required for Discord's login SPA and its in-page token bridge;
+// only trusted first-party login URLs are loaded by this ephemeral WebView.
+@SuppressLint("SetJavaScriptEnabled")
 @Suppress("DEPRECATION")
 fun WebView.configureEphemeralLoginSettings() {
     settings.apply {

@@ -31,11 +31,11 @@ dependencies {
     implementation(libs.coil.network.ktor3)
 
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.ktor.client.okhttp.android)
+    implementation(libs.ktor.client.okhttp)
     implementation(libs.androidx.browser)
     implementation(libs.activity.compose)
     // PickVisualMedia contract used by the Profile Widget Board artwork picker.
-    implementation("androidx.activity:activity-ktx:1.14.0-alpha03")
+    implementation(libs.activity.ktx)
 
     implementation(projects.color)
     implementation(projects.theme)

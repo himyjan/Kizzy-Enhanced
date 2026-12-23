@@ -35,7 +35,7 @@ dependencies {
 
     implementation(libs.activity.compose)
     implementation(libs.bundles.network.ktor)
-    implementation(libs.ktor.client.okhttp.android)
+    implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
