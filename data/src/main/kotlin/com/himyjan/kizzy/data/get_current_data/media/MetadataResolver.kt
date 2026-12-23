@@ -1309,7 +1309,7 @@ class MetadataResolver @Inject constructor(
         }
     }
 
-    private fun harvestAvatarFromHtml(
+    internal fun harvestAvatarFromHtml(
         html: String,
         query: String,
         hostHint: String? = null,
@@ -1336,7 +1336,13 @@ class MetadataResolver @Inject constructor(
             }
 
             // Only use un-scored fallback tags if no query-matched artist card was found.
-            if (isEmpty()) {
+            // Never do this for YouTube searches: an unscored first yt3.ggpht.com avatar on
+            // a search page belongs to an arbitrary channel (ad/suggestion/other result),
+            // which previously showed a completely wrong artist icon after a song change.
+            // Omitting the small avatar is always better than showing the wrong face.
+            val isYouTubeSearch = hostHint?.contains("youtube", ignoreCase = true) == true ||
+                hostHint?.contains("ymusic", ignoreCase = true) == true
+            if (isEmpty() && !isYouTubeSearch) {
                 Regex(
                     """<img[^>]+src="([^"]+)"[^>]*>""",
                     RegexOption.IGNORE_CASE,
@@ -1693,6 +1699,15 @@ class MetadataResolver @Inject constructor(
                 getSoundCloudChannelAvatarUrl(metadata, packageName, extraValues)?.let { return it } // Delegate SoundCloud (including browser sessions) to avatar resolver
         }
 
+        val hostHint = detectHostHint(metadata, extraValues) ?: hostFromPackage(packageName)
+        // Real YouTube/YouTube Music app sessions must only use validated channel lookups;
+        // unscored avatars from search pages belong to arbitrary channels. Browser sessions
+        // that merely carry a YouTube URL keep the generic host fallbacks below.
+        val isYouTubeApp = MediaServiceResolver.isYouTube(packageName)
+        val isYouTubeHint = hostHint?.contains("youtube", ignoreCase = true) == true ||
+            hostHint?.contains("ymusic", ignoreCase = true) == true
+        val isYouTubeSession = isYouTubeApp || isYouTubeHint
+
         val profileUrl = extraValues.firstOrNull { it.isUsableDirectUrl() }
             ?: getArtistUrl(metadata, packageName)
             ?: extractCanonicalProfileUrlFromMetadata(metadata, extraValues) // Determine profile/artist URL to scrape
@@ -1705,7 +1720,13 @@ class MetadataResolver @Inject constructor(
                 ?.takeIf { it.isUsableDirectUrl() && !isGenericChannelIcon(it) }?.let { return it }
         }
 
-        if (profileUrl != null && profileUrl.isUsableDirectUrl()) {
+        // For YouTube sessions, a channel URL's page markup can contain unrelated avatars
+        // (recommendation shelves), and the dedicated channel lookups above already ran.
+        // Only scrape profile HTML for non-YouTube hosts.
+        val scrapeProfileHtml = profileUrl != null &&
+            profileUrl.isUsableDirectUrl() &&
+            !(isYouTubeSession && YouTubeResolver.isYoutubeFamilyUrl(profileUrl))
+        if (scrapeProfileHtml) {
             val cacheKey = profileUrl.lowercase() // Normalized profile URL cache key
             if (!isNegativeCached(channelIconCache, cacheKey)) {
                 cacheGet(channelIconCache, cacheKey, AVATAR_CACHE_TTL_MS)?.let {
@@ -1735,11 +1756,14 @@ class MetadataResolver @Inject constructor(
             if (fromProfile != null) return fromProfile // Return profile icon when found
         }
 
-        val hostHint = detectHostHint(metadata, extraValues) ?: hostFromPackage(packageName)
-        if (query.isNotEmpty()) {
+        if (query.isNotEmpty() && !isYouTubeSession) {
             lookupAvatarBySearch(query, hostHint)?.let { return it } // Search avatar using title/artist and detected media host
         }
-        if (hostHint != null) {
+        // A real YouTube/YouTube Music app page exposes unrelated channel avatars in its
+        // markup; using the page's first yt3 image is exactly how a wrong artist icon was
+        // shown for "aruma". Browser sessions with a YouTube URL still use the host page's
+        // own og:image (a page icon, not a specific channel face).
+        if (hostHint != null && !isYouTubeApp) {
             val hostRootUrl = "https://$hostHint" // Root media host URL for browser/38-host icon fallback
             val hostCacheKey = hostRootUrl.lowercase()
             val hostNegCached = isNegativeCached(channelIconCache, hostCacheKey)

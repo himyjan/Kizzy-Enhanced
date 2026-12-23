@@ -50,27 +50,14 @@ class GenericAvatarSearchTest {
     )
 
     @Test
-    fun `youtube avatar harvested from search when no video id or profile url exists`() = runBlocking {
+    fun `youtube never uses unscored search avatar that may belong to another channel`() {
         val avatar = "https://yt3.ggpht.com/a/channel-avatar=s176-c-k-c0x00ffffff-no-rj"
-        val requested = mutableListOf<String>()
-        val res = resolver(MockEngine { request ->
-            requested.add(request.url.toString())
-            // YouTube initial-data JSON embeds avatar URLs rather than <img> tags.
-            htmlResponse("""{"avatarThumbnails":[{"url":"$avatar"}]}""")
-        })
-        val meta = metadata(
-            mapOf(
-                MediaMetadata.METADATA_KEY_TITLE to "Deep down",
-                MediaMetadata.METADATA_KEY_ARTIST to "Aimer",
-            ),
-        )
-
-        assertEquals(avatar, res.getChannelIconUrl(meta, "com.google.android.youtube"))
-        assertTrue("Expected a search request, got $requested", requested.isNotEmpty())
-        // Cached: no repeated search on the next presence tick.
-        val callsAfterFirst = requested.size
-        assertEquals(avatar, res.getChannelIconUrl(meta, "com.google.android.youtube"))
-        assertEquals(callsAfterFirst, requested.size)
+        val res = resolver(MockEngine { htmlResponse("""<html></html>""") })
+        // YouTube search JSON embeds avatar URLs, but the first URL is not tied to the
+        // credited artist. Harvesting it previously showed another channel's face.
+        val html = """{"avatarThumbnails":[{"url":"$avatar"}]}"""
+        assertEquals(null, res.harvestAvatarFromHtml(html, "aruma どこにも", "music.youtube.com"))
+        assertEquals(null, res.harvestAvatarFromHtml(html, "aruma どこにも", "www.youtube.com"))
     }
 
     @Test

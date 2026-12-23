@@ -1156,19 +1156,13 @@ class MediaRpcService : Service(), RpcTargetHost {
         val channelName = playingMedia.state
 
         val rpcActivityName = if (showSongAsTitle) songName else playingMedia.name
-        // When the song title is shown as the activity title, put the app name in details
-        // instead of repeating the song name (which Discord already shows in the header).
-        val rpcSongTitle = if (showSongAsTitle) {
-            appName
-        } else {
-            listOfNotNull(
-                songName,
-                if (showAppNameInDetails) appName else null,
-            )
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
-                .takeIf { it.isNotEmpty() } ?: playingMedia.details
-        }
+        val rpcSongTitle = listOfNotNull(
+            songName,
+            if (showAppNameInDetails) appName else null,
+        )
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+            .takeIf { it.isNotEmpty() } ?: playingMedia.details
         val rpcArtistName = channelName
 
         val songLink = YouTubeResolver.primaryMediaUrl(

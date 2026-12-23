@@ -299,9 +299,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val commonRpc = CommonRpc(
             name = rpcName,
             type = if (isMusic) 2 else 0,
-            // When the song title is shown as the activity name/title, details carries the
-            // app name instead of repeating the song title.
-            details = if (showSongAsTitle) appName else title,
+            details = title,
             state = stateLine,
             detailsUrl = detailsUrl,
             stateUrl = stateUrl,

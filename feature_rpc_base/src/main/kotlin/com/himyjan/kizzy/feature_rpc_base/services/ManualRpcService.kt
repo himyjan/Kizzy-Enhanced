@@ -1157,18 +1157,11 @@ class ManualRpcService : Service(), RpcTargetHost {
         val stabilizedName = rawFinalName?.takeIf { it.isNotBlank() }
             ?: if (nameCacheKey != null) lastFinalNameByKey[nameCacheKey] else null
         if (nameCacheKey != null && !stabilizedName.isNullOrBlank()) lastFinalNameByKey[nameCacheKey] = stabilizedName
-        // With "show song as title" on, the default details template should show the app
-        // name rather than repeating the song title already displayed as the title.
-        val effectiveTemplateDetails = if (showSongAsTitle && currentTemplateDetails == TemplateKeys.MEDIA_TITLE) {
-            TemplateKeys.APP_NAME
-        } else {
-            currentTemplateDetails
-        }
         val (finalName, finalDetails, finalState) = Triple(
             stabilizedName,
             resolveTemplateValue(
-                processor.process(effectiveTemplateDetails.resolveMediaTokens()),
-                if (showSongAsTitle) appNameLabel else richMediaInfo.details,
+                processor.process(currentTemplateDetails.resolveMediaTokens()),
+                richMediaInfo.details,
             ),
             resolveTemplateValue(
                 processor.process(currentTemplateState.resolveMediaTokens()),
@@ -1480,7 +1473,14 @@ class ManualRpcService : Service(), RpcTargetHost {
         val currentStreamUrl = manualPref(Prefs.MANUAL_RPC_STREAM_URL, "", instanceId)
         val currentPartyCurrentSize = manualPref(Prefs.MANUAL_RPC_PARTY_CURRENT_SIZE, "", instanceId)
         val currentPartyMaxSize = manualPref(Prefs.MANUAL_RPC_PARTY_MAX_SIZE, "", instanceId)
-        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, TemplateKeys.APP_NAME, instanceId)
+        // Default the name template to the media title when "show song as title" is on so
+        // the activity name carries the song title; details also keeps the song title.
+        val defaultNameTemplate = if (manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false, instanceId)) {
+            TemplateKeys.MEDIA_TITLE
+        } else {
+            TemplateKeys.APP_NAME
+        }
+        val currentTemplateName = manualPref(Prefs.MANUAL_RPC_TEMPLATE_NAME, defaultNameTemplate, instanceId)
         val currentTemplateDetails = manualPref(Prefs.MANUAL_RPC_TEMPLATE_DETAILS, TemplateKeys.MEDIA_TITLE, instanceId)
         val currentTemplateState = manualPref(Prefs.MANUAL_RPC_TEMPLATE_STATE, TemplateKeys.MEDIA_ARTIST, instanceId)
         val showAppNameInDetails = manualPref(Prefs.MANUAL_RPC_SHOW_APP_NAME_IN_DETAILS, false, instanceId)
