@@ -96,6 +96,16 @@ class YouTubeResolverTest {
     }
 
     @Test
+    fun `youtube music top result card wins over same-title list entries`() {
+        // YT Music "top result" card links the exact track; list rows below are other songs.
+        val html = """
+            {"musicCardShelfRenderer":{"title":{"runs":[{"text":"Liar","navigationEndpoint":{"watchEndpoint":{"videoId":"QHIrxp9BkOA","musicVideoType":"MUSIC_VIDEO_TYPE_ATV"}}}]},"subtitle":{"runs":[{"text":"Song"},{"text":" • "},{"text":"Sezko"}]}}}
+            {"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"YBi1e1751iE"},"musicVideoType":"MUSIC_VIDEO_TYPE_ATV","title":{"runs":[{"text":"Liar"}]},"owner":{"runs":[{"text":"Second Horizon"}]}}}
+        """.trimIndent()
+        assertEquals("QHIrxp9BkOA", YouTubeResolver.selectCardShelfVideoId(html, "Liar", "Sezko"))
+    }
+
+    @Test
     fun `innertube album track wins when an earlier block is a different artist`() {
         // Shape of music.youtube.com/youtubei/v1/search results: an unrelated "Liar" first,
         // the playing album track (ATV) further down.

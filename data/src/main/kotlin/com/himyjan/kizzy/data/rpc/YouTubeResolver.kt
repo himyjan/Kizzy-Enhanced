@@ -608,6 +608,9 @@ object YouTubeResolver {
         // YouTube Music escapes JSON quotes as \x22; without decoding, videoId patterns and
         // renderer splits never match and every YT Music track lost its direct link.
         val html = decodeYouTubeHexEscapes(response.bodyAsText())
+        if (preferYouTubeMusic) {
+            selectCardShelfVideoId(html, title, artist)?.let { return it }
+        }
         return selectBestVideoId(html, title, artist)
             ?: if (preferYouTubeMusic) selectBestMusicVideoId(html, title, artist) else null
     }
@@ -639,7 +642,10 @@ object YouTubeResolver {
             }
             if (response.status.value !in 200..299) return null
             val html = decodeYouTubeHexEscapes(response.bodyAsText())
-            selectBestMusicVideoId(html, title, artist)
+            // The "top result" card (musicCardShelfRenderer) links straight to the exact
+            // playing track; list results below may contain unrelated same-title songs.
+            selectCardShelfVideoId(html, title, artist)
+                ?: selectBestMusicVideoId(html, title, artist)
                 ?: VIDEO_ID_PATTERN.find(html)?.groupValues?.getOrNull(1)?.takeIf(::isValidVideoId)
         } catch (e: CancellationException) {
             throw e
@@ -659,6 +665,28 @@ object YouTubeResolver {
                 else -> append(ch)
             }
         }
+    }
+
+    /**
+     * Picks the video id from YouTube Music's "top result" card
+     * (`musicCardShelfRenderer`), which links the exact track via `watchEndpoint`.
+     */
+    internal fun selectCardShelfVideoId(html: String, title: String, artist: String?): String? {
+        val block = html.substringAfter("\"musicCardShelfRenderer\":", "")
+            .takeIf { it.isNotBlank() } ?: return null
+        val id = Regex("\"videoId\":\"([A-Za-z0-9_-]{10,12})\"")
+            .find(block.take(8000))?.groupValues?.getOrNull(1)
+            ?.takeIf(::isValidVideoId) ?: return null
+        val texts = Regex("\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+            .findAll(block.take(4000))
+            .map { unescapeSearchText(it.groupValues[1]) }
+            .joinToString(" ")
+        val normText = normalizeArtistName(texts)
+        val normTitle = normalizeArtistName(title)
+        val normArtist = normalizeArtistName(artist.orEmpty())
+        val titleOk = normTitle.isEmpty() || normText.contains(normTitle)
+        val artistOk = normArtist.isEmpty() || normText.contains(normArtist)
+        return id.takeIf { titleOk && artistOk }
     }
 
     /**
