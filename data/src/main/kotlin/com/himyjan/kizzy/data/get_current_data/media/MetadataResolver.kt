@@ -32,6 +32,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Resolves media metadata, direct cover/avatar URLs, artist credits, and canonical
@@ -1224,6 +1229,17 @@ class MetadataResolver @Inject constructor(
         if (title.isEmpty() && artist.isEmpty()) return null // Nothing to search when empty
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim() // Build search query
+        // StreetVoice's JSON API is far more reliable than scraping their JS-rendered
+        // search page, and resolves the canonical /<user>/songs/<id>/ direct track link.
+        // Cache positive and negative results (distinct key) so repeated presence ticks do
+        // not re-issue API requests.
+        lookupTrackUrlWithCache(
+            streetVoiceSearchTrackCache,
+            streetVoiceSearchInFlight,
+            "streetvoice-json|$query",
+        ) {
+            lookupStreetVoiceTrackUrlViaJsonApi(artist, title, streetVoiceChannelFromArtwork(metadata))
+        }?.let { return it }
         return lookupTrackUrlWithCache(streetVoiceSearchTrackCache, streetVoiceSearchInFlight, query) {
             val preferredChannel = streetVoiceChannelFromArtwork(metadata) // Real uploader from cover-art path
             // Exact artist+title search can miss when the title carries a translated suffix.
@@ -1248,6 +1264,87 @@ class MetadataResolver @Inject constructor(
             null // No variant matched a song page
         }
     }
+
+    /**
+     * Resolves a StreetVoice track's canonical `/<username>/songs/<id>/` link through their
+     * public JSON API. StreetVoice's search page is JS-rendered and often yields no song
+     * anchors, which left songs with no direct track link; the API returns stable ids.
+     */
+    private suspend fun lookupStreetVoiceTrackUrlViaJsonApi(
+        artist: String,
+        title: String,
+        preferredChannel: String?,
+    ): String? {
+        val targetTitle = normalizeStreetVoiceText(title)
+        if (targetTitle.isEmpty()) return null
+        val channelGuess = preferredChannel?.takeIf { it.isNotBlank() }
+            ?: artist.takeIf { it.isNotBlank() }
+            ?: return null
+        return try {
+            val searchJson = fetchStreetVoiceJson(
+                "https://streetvoice.com/api/v4/search/?type=user&q=${encodeStreetVoiceQuery(channelGuess)}",
+            ) ?: return null
+            val users = searchJson["results"]?.jsonArray ?: return null
+            val channelNorm = normalizeStreetVoiceText(channelGuess)
+            val artistNorm = normalizeStreetVoiceText(artist)
+            val matchedUser = users.mapNotNull { it.jsonObject }.firstOrNull { user ->
+                val username = user.streetVoiceString("username").orEmpty()
+                val nickname = runCatching { user["profile"]?.jsonObject }
+                    .getOrNull()?.streetVoiceString("nickname").orEmpty()
+                val usernameNorm = normalizeStreetVoiceText(username)
+                val nicknameNorm = normalizeStreetVoiceText(nickname)
+                usernameNorm == channelNorm || nicknameNorm == artistNorm ||
+                    (artistNorm.isNotEmpty() && nicknameNorm.contains(artistNorm))
+            } ?: return null
+            val username = matchedUser.streetVoiceString("username")?.takeIf { it.isNotBlank() }
+                ?: return null
+            val userId = matchedUser.streetVoiceString("id")?.takeIf { it.isNotBlank() }
+                ?: return null
+            val songsJson = fetchStreetVoiceJson(
+                "https://streetvoice.com/api/v4/user/$userId/songs/?limit=100",
+            ) ?: return null
+            val songs = songsJson["results"]?.jsonArray ?: return null
+            val songObjects = songs.mapNotNull { runCatching { it.jsonObject }.getOrNull() }
+            val match = songObjects.firstOrNull { song ->
+                normalizeStreetVoiceText(song.streetVoiceString("name").orEmpty()) == targetTitle
+            } ?: songObjects.firstOrNull { song ->
+                val name = normalizeStreetVoiceText(song.streetVoiceString("name").orEmpty())
+                name.isNotEmpty() && (name.contains(targetTitle) || targetTitle.contains(name))
+            } ?: return null
+            val songId = match.streetVoiceString("id")?.takeIf { it.isNotBlank() } ?: return null
+            val url = "https://streetvoice.com/$username/songs/$songId/"
+            logger.d("StreetVoice", "JSON API track link for '$title' -> $url")
+            url
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.d("StreetVoice", "JSON API lookup failed for '$title': ${e.message}")
+            null
+        }
+    }
+
+    private fun kotlinx.serialization.json.JsonObject.streetVoiceString(key: String): String? =
+        runCatching { this[key]?.jsonPrimitive?.contentOrNull }.getOrNull()
+
+    private suspend fun fetchStreetVoiceJson(url: String): kotlinx.serialization.json.JsonObject? {
+        val body = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+            client.get(url) {
+                headers.append("User-Agent", DESKTOP_USER_AGENT)
+                headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7")
+                headers.append("Accept", "application/json")
+            }.bodyAsText()
+        } ?: return null
+        return runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
+    }
+
+    private fun encodeStreetVoiceQuery(value: String): String = try {
+        URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+    } catch (_: Exception) {
+        value
+    }
+
+    private fun normalizeStreetVoiceText(value: String): String =
+        value.lowercase().replace(Regex("[\\s\\-_·・,，.。()（）\\[\\]【】]"), "")
 
     private fun extractStreetVoiceAvatarFromSearchHtml(
         html: String,

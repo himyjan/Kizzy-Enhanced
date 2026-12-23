@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import com.himyjan.kizzy.ui.frosted.components.FrostedAlertDialog
@@ -57,7 +58,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.shape.RoundedCornerShape
+import coil3.compose.AsyncImage
 import androidx.core.net.toUri
 import androidx.core.util.size
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -609,6 +615,7 @@ fun RpcSettings(
                     defaultLargeCoverArt = it
                     Prefs[Prefs.RPC_DEFAULT_COVER_ART_LARGE] = defaultLargeCoverArt
                 }
+                CoverArtPreview(value = defaultLargeCoverArt, testTag = "default_large_cover_preview")
             }
             item(key = "rpc_default_cover_art_small") {
                 var defaultSmallCoverArt by remember { mutableStateOf(Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL, ""]) }
@@ -658,6 +665,7 @@ fun RpcSettings(
                     defaultSmallCoverArt = it
                     Prefs[Prefs.RPC_DEFAULT_COVER_ART_SMALL] = defaultSmallCoverArt
                 }
+                CoverArtPreview(value = defaultSmallCoverArt, testTag = "default_small_cover_preview")
             }
             item(key = "default_button1_label") {
                 RpcField(
@@ -2716,5 +2724,49 @@ Toast.makeText(
                 }
             },
         )
+    }
+}
+
+/**
+ * Renders a preview for a Discord asset key or a plain image URL so large/small cover
+ * settings visibly confirm the chosen image instead of showing only text.
+ *
+ * Supports:
+ * - `http(s)://...` image URLs
+ * - `mp:attachments/<channel>/<attachment>/<file>?signature` -> Discord CDN URL
+ * - `app-assets/<key>` and bare asset ids -> Discord app-assets URL
+ * Signed `mp:external/...` keys cannot be resolved locally, so they are not previewed.
+ */
+@Composable
+private fun CoverArtPreview(value: String, testTag: String) {
+    val previewUrl = remember(value) { coverArtPreviewUrl(value) }
+    AnimatedVisibility(visible = previewUrl != null) {
+        AsyncImage(
+            model = previewUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .testTag(testTag)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .size(200.dp)
+                .clip(RoundedCornerShape(8.dp)),
+            error = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_broken_image)),
+        )
+    }
+}
+
+/** Maps a stored Discord asset key or image URL to a renderable preview URL. */
+private fun coverArtPreviewUrl(raw: String?): String? {
+    val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
+        return value
+    }
+    val asset = value.removePrefix("mp:")
+    return when {
+        asset.startsWith("attachments/", ignoreCase = true) -> {
+            val path = asset.substringAfter("attachments/").substringBefore('?')
+            if (path.isBlank()) null else "https://cdn.discordapp.com/attachments/$path"
+        }
+        asset.startsWith("external/", ignoreCase = true) -> null
+        else -> "https://cdn.discordapp.com/app-assets/$asset"
     }
 }

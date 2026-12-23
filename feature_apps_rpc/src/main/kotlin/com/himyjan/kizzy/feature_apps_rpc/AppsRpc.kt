@@ -89,10 +89,19 @@ private val appDetectionCompletions = listOf(
 /** Preview URL for a Discord asset key or external artwork URL (mirrors Manual RPC). */
 private fun appDetectionCoverArtPreviewUrl(url: String?): String? {
     val value = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    return if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
-        value
-    } else {
-        "https://cdn.discordapp.com/app-assets/$value"
+    if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
+        return value
+    }
+    val asset = value.removePrefix("mp:")
+    return when {
+        // Uploaded images are stored as mp:attachments/<channel>/<attachment>/<file>.
+        asset.startsWith("attachments/", ignoreCase = true) -> {
+            val path = asset.substringAfter("attachments/").substringBefore('?')
+            if (path.isBlank()) null else "https://cdn.discordapp.com/attachments/$path"
+        }
+        // Signed external asset keys cannot be previewed without their CDN signature.
+        asset.startsWith("external/", ignoreCase = true) -> null
+        else -> "https://cdn.discordapp.com/app-assets/$asset"
     }
 }
 

@@ -34,8 +34,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-private const val MAX_COVER_DIMENSION = 512
-private const val MAX_SMALL_IMAGE_DIMENSION = 256
+// Upload the largest practical square so cover art keeps maximum detail; bitmaps are
+// padded to 1:1 (transparent letterbox) rather than cropped by Discord's square container.
+private const val MAX_COVER_DIMENSION = 1024
+private const val MAX_SMALL_IMAGE_DIMENSION = 512
 private const val MAX_ICON_DIMENSION = 256
 private const val JPEG_QUALITY = 85
 private const val MAX_UPLOAD_CACHE_ENTRIES = 128
@@ -290,11 +292,13 @@ sealed class RpcImage {
                     }
                 } ?: return@resolveWithDedupAndCache null
 
+                // Lossless PNG keeps full artwork detail; the bitmap was already padded
+                // to a square by scaleToMaxDimension() so Discord cannot crop it.
                 uploadBitmapTempFile(
                     context = targetContext,
                     bitmap = scaledBitmap,
                     folder = folder,
-                    compressFormat = Bitmap.CompressFormat.JPEG,
+                    compressFormat = Bitmap.CompressFormat.PNG,
                     kizzyRepository = kizzyRepository,
                 )
             }
