@@ -238,6 +238,7 @@ fun RpcSettings(
     var showListenBrainzDialog by remember { mutableStateOf(false) }
     var listenbrainzUserToken by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]) }
     var listenbrainzEnabled by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_ENABLED, false]) }
+    var listenbrainzAuthenticated by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""].isNotBlank()) }
 
     // Teal.fm (AT Protocol) state
     var showTealFmDialog by remember { mutableStateOf(false) }
@@ -881,6 +882,7 @@ fun RpcSettings(
                 ) {
                     listenbrainzUserToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
                     listenbrainzEnabled = Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
+                    listenbrainzAuthenticated = listenbrainzUserToken.isNotBlank()
                     showListenBrainzDialog = true
                 }
             }
@@ -2021,8 +2023,9 @@ Toast.makeText(
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
-                            val listenbrainzToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
-                            val isAuthenticated = listenbrainzToken.isNotBlank()
+                            // Drive status and buttons from Compose state so Log in and Log out
+                            // are always visible and update immediately after either action.
+                            val isAuthenticated = listenbrainzAuthenticated
                             Text(
                                 text = stringResource(
                                     if (isAuthenticated) R.string.lastfm_authenticated else R.string.lastfm_not_authenticated,
@@ -2035,18 +2038,10 @@ Toast.makeText(
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
-                            if (isAuthenticated) {
-                                TextButton(
-                                    onClick = {
-                                        scope.launch {
-                                            Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = ""
-                                            listenbrainzUserToken = ""
-                                        }
-                                    },
-                                ) {
-                                    Text(text = stringResource(R.string.lastfm_logout))
-                                }
-                            } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 TextButton(
                                     onClick = {
                                         if (listenbrainzUserToken.isBlank()) {
@@ -2058,6 +2053,7 @@ Toast.makeText(
                                         } else {
                                             scope.launch {
                                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
+                                                listenbrainzAuthenticated = true
                                                 Toast.makeText(
                                                     context,
                                                     resources.getString(R.string.listenbrainz_token_saved),
@@ -2068,6 +2064,19 @@ Toast.makeText(
                                     },
                                 ) {
                                     Text(text = stringResource(R.string.lastfm_login))
+                                }
+                                TextButton(
+                                    onClick = {
+                                        // Clear the encrypted user token and disable ListenBrainz
+                                        // so the scrobbler stops sending requests.
+                                        Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = ""
+                                        Prefs[Prefs.LISTENBRAINZ_ENABLED] = false
+                                        listenbrainzUserToken = ""
+                                        listenbrainzEnabled = false
+                                        listenbrainzAuthenticated = false
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.lastfm_logout))
                                 }
                             }
                         }
