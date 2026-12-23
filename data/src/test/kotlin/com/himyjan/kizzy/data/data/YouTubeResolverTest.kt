@@ -96,6 +96,17 @@ class YouTubeResolverTest {
     }
 
     @Test
+    fun `youtube music search prefers the official album track upload`() {
+        // YT Music search markup (quotes decoded from \x22) lists an MV before the album
+        // track; MUSIC_VIDEO_TYPE_ATV identifies the track YT Music actually plays.
+        val html = """
+            {"musicResponsiveListItemRenderer":{"watchEndpoint":{"videoId":"VQtonf1fv_s","musicVideoType":"MUSIC_VIDEO_TYPE_OMV"},"title":{"runs":[{"text":"Signal"}]},"owner":{"runs":[{"text":"Reol"}]}}}
+            {"musicResponsiveListItemRenderer":{"watchEndpoint":{"videoId":"F58QUS4pMSg","musicVideoType":"MUSIC_VIDEO_TYPE_ATV"},"title":{"runs":[{"text":"Signal"}]},"owner":{"runs":[{"text":"Reol"}]}}}
+        """.trimIndent()
+        assertEquals("F58QUS4pMSg", YouTubeResolver.selectBestMusicVideoId(html, "Signal", "Reol"))
+    }
+
+    @Test
     fun `bare YouTube homepages are rejected as direct RPC links`() {
         assertNull(YouTubeResolver.primaryMediaUrl("https://music.youtube.com/", null, null))
         assertNull(YouTubeResolver.toRpcUrl("https://music.youtube.com/"))

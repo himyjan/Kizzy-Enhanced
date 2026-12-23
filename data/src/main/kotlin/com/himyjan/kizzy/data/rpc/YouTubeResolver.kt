@@ -594,9 +594,19 @@ object YouTubeResolver {
             headers.append("Cookie", CONSENT_COOKIE)
         }
         if (response.status.value !in 200..299) return null
-        val html = response.bodyAsText()
+        // YouTube Music escapes JSON quotes as \x22; without decoding, videoId patterns and
+        // renderer splits never match and every YT Music track lost its direct link.
+        val html = decodeYouTubeHexEscapes(response.bodyAsText())
         return selectBestVideoId(html, title, artist)
             ?: if (preferYouTubeMusic) selectBestMusicVideoId(html, title, artist) else null
+    }
+
+    /** Decodes `\xNN` JSON escapes used by YouTube/YT Music HTML payloads. */
+    private fun decodeYouTubeHexEscapes(html: String): String {
+        if (!html.contains("\\x")) return html
+        return Regex("""\\x([0-9A-Fa-f]{2})""").replace(html) { match ->
+            match.groupValues[1].toInt(16).toChar().toString()
+        }
     }
 
     /**
@@ -609,7 +619,7 @@ object YouTubeResolver {
         if (blocks.isEmpty()) return null
         val normTitle = normalizeArtistName(title)
         val normArtist = normalizeArtistName(artist.orEmpty())
-        data class Candidate(val id: String, val text: String)
+        data class Candidate(val id: String, val text: String, val albumTrack: Boolean)
         val candidates = blocks.mapNotNull { block ->
             val id = VIDEO_ID_PATTERN.find(block)?.groupValues?.getOrNull(1)
                 ?.takeIf(::isValidVideoId) ?: return@mapNotNull null
@@ -617,8 +627,10 @@ object YouTubeResolver {
                 .findAll(block.take(6000))
                 .map { unescapeSearchText(it.groupValues[1]) }
                 .toList()
-            Candidate(id, texts.joinToString(" "))
-        }
+            // MUSIC_VIDEO_TYPE_ATV marks the official album/track upload YT Music plays.
+            val albumTrack = block.contains("MUSIC_VIDEO_TYPE_ATV")
+            Candidate(id, texts.joinToString(" "), albumTrack)
+        }.sortedByDescending { it.albumTrack }
         return candidates.firstOrNull { cand ->
             val text = normalizeArtistName(cand.text)
             (normTitle.isEmpty() || text.contains(normTitle)) &&
