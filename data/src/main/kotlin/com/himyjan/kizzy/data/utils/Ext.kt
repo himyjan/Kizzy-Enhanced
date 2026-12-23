@@ -372,11 +372,11 @@ fun String.toMaxResolutionUrl(): String {
         decoded.substringBefore("?")
     }
 
-    // Normalize low-resolution YouTube thumbnails to hqdefault.jpg rather than
-    // maxresdefault.jpg: maxres is missing for many uploads (404 -> '?' large image),
-    // while hqdefault exists for virtually every video and always converts to mp://.
+    // Upgrade YouTube video thumbnails to the full-resolution frame. ExternalAssetResolver
+    // walks maxres -> hq -> sd -> mq -> default fallbacks, so a missing maxres upload still
+    // resolves while typical videos get the uncropped full-resolution image.
     if (host.endsWith("ytimg.com")) {
-        return cleanedUrl.replace(Regex("/(default|mqdefault)\\.(jpg|webp)$"), "/hqdefault.$2")
+        return cleanedUrl.replace(Regex("/(default|mqdefault|hqdefault|sddefault)\\.(jpg|webp)$"), "/maxresdefault.$2")
     }
 
     // Handle Google/YouTube CDN avatars and channel banners.

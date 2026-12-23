@@ -449,11 +449,17 @@ class MediaSessionPayloadBuilder @Inject constructor(
             url.isNotEmpty() && (!isSoundCloudSource || !url.contains("sndcdn.com/avatars", ignoreCase = true)) // Avoid avatar-only URLs as SoundCloud large cover art
         }
 
+        // Prefer a direct remote image URL for every supported host so large images resolve
+        // to mp:external links instead of a local bitmap upload. Host-page og:image is the
+        // last remote option before giving up.
+        val providerCoverUrl = metadataResolver.harvestProviderArtworkUrl(metadata, pkg)
+            ?.trim()?.takeIf { it.isNotEmpty() }
         val remoteCoverUrl = soundCloudTrackArt
             ?: directMetadataCoverUrl
             ?: resolvedYouTubeVideo?.thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }
             ?: resolvedYouTubeVideoId?.takeIf(YouTubeResolver::isValidVideoId)
                 ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
+            ?: providerCoverUrl
             ?: rawSoundCloudArt // Reuse already-fetched SoundCloud artwork without a second lookup
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()

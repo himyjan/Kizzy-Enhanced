@@ -417,7 +417,18 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun findPublicArtworkUrlInMetadata(metadata: MediaMetadata): String? {
-        val values = safeTextKeys(metadata).mapNotNull { key ->
+        // Prefer keys that semantically hold artwork so hosts exposing a direct image URL
+        // (instead of a content:// bitmap) resolve to a remote mp:external image rather than
+        // falling back to a local bitmap upload.
+        val prioritizedKeys = safeTextKeys(metadata).sortedByDescending { key ->
+            val k = key.lowercase()
+            when {
+                "art" in k || "cover" in k || "thumb" in k || "image" in k || "picture" in k -> 2
+                "icon" in k -> 1
+                else -> 0
+            }
+        }
+        val values = prioritizedKeys.mapNotNull { key ->
             safeGetString(metadata, key)
                 ?.replace("\\/", "/")
                 ?.replace("&amp;", "&")
@@ -1214,22 +1225,27 @@ class MetadataResolver @Inject constructor(
 
         val query = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").trim() // Build search query
         return lookupTrackUrlWithCache(streetVoiceSearchTrackCache, streetVoiceSearchInFlight, query) {
-            val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
-                client.get("https://streetvoice.com/search/") {
-                    parameter("q", query) // Search query parameter
-                    headers.append("User-Agent", DESKTOP_USER_AGENT) // Desktop User-Agent
-                    headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7") // Traditional Chinese + English accept header
-                }.bodyAsText()
-            } ?: return@lookupTrackUrlWithCache null // Return null on timeout
-
-            val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(
-                html = html,
-                artist = artist,
-                title = title,
-                preferredChannel = streetVoiceChannelFromArtwork(metadata), // Real uploader from cover-art path
-            ) // Rank and select best matching song URL
-            logger.d("StreetVoice", "Metadata lookup for '$query' -> ${resolvedTrack ?: "null"}") // Log lookup outcome
-            resolvedTrack // Return resolved song URL
+            val preferredChannel = streetVoiceChannelFromArtwork(metadata) // Real uploader from cover-art path
+            // Exact artist+title search can miss when the title carries a translated suffix.
+            for (variant in searchTitleVariants(title).ifEmpty { listOf(title) }) {
+                val searchQuery = listOf(artist, variant).filter { it.isNotEmpty() }.joinToString(" ").trim()
+                val html = withTimeoutOrNull(HTML_LOOKUP_TIMEOUT_MS) {
+                    client.get("https://streetvoice.com/search/") {
+                        parameter("q", searchQuery) // Search query parameter
+                        headers.append("User-Agent", DESKTOP_USER_AGENT) // Desktop User-Agent
+                        headers.append("Accept-Language", "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7") // Traditional Chinese + English accept header
+                    }.bodyAsText()
+                } ?: continue // Try the next variant on timeout
+                val resolvedTrack = extractFirstStreetVoiceTrackUrlFromHtml(
+                    html = html,
+                    artist = artist,
+                    title = variant,
+                    preferredChannel = preferredChannel,
+                ) // Rank and select best matching song URL
+                logger.d("StreetVoice", "Metadata lookup for '$searchQuery' -> ${resolvedTrack ?: "null"}") // Log lookup outcome
+                if (resolvedTrack != null) return@lookupTrackUrlWithCache resolvedTrack
+            }
+            null // No variant matched a song page
         }
     }
 
@@ -1673,7 +1689,28 @@ class MetadataResolver @Inject constructor(
         val title = safeGetString(metadata, MediaMetadata.METADATA_KEY_TITLE)?.trim() // Read track/video title
         if (title.isNullOrEmpty()) return null // Title is required for fallback title search
         val artist = getArtistOrAuthor(metadata) // Optional artist/author hint
-        return YouTubeResolver.lookupByTitle(title, artist) // Search YouTube by title and artist
+        // YouTube Music titles frequently append a translated suffix ("曲名 - English title"
+        // or bracketed tags). A single exact search often finds nothing, leaving the song
+        // with no direct track link; retry with progressively cleaner titles.
+        for (variant in searchTitleVariants(title)) {
+            YouTubeResolver.lookupByTitle(variant, artist)?.let { return it }
+            if (!artist.isNullOrBlank()) {
+                YouTubeResolver.lookupByTitle(variant, null)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /** Progressive title variants used when an exact YouTube/search query finds no match. */
+    private fun searchTitleVariants(title: String): List<String> {
+        val cleaned = listOf(
+            title,
+            title.substringBefore(" - ").trim(),
+            title.substringBefore(" | ").trim(),
+            title.replace(Regex("""\s*[\(\[【][^\)\]】]*[\)\]】]\s*"""), " ").trim(),
+            title.substringBefore(" - ").replace(Regex("""\s*[\(\[【][^\)\]】]*[\)\]】]\s*"""), " ").trim(),
+        )
+        return cleaned.filter { it.isNotBlank() }.distinct()
     }
 
     suspend fun getChannelIconUrl(
