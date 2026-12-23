@@ -597,7 +597,6 @@
     <string name="listenbrainz_token_saved">Testimoni de ListenBrainz desat</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Mostra la mida actual del grup</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

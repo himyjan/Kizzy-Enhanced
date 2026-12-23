@@ -601,7 +601,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz 토큰 저장됨</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ಪ್ರಸ್ತುತ ಪಾರ್ಟಿ ಗಾತ್ರ ತೋರಿಸು</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

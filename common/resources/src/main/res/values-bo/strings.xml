@@ -601,7 +601,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz མཆན་རྟགས་ཉེན་ཟིན</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ཚོགས་པའི་ད་ལྟའི་ཚད་མཐོང་དུ་འཇུག་པ།</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

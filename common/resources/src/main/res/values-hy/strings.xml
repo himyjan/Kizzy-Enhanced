@@ -589,7 +589,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz տոկենը պահվեց</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Ցուցադրել ընթացիկ թիմի չափը</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

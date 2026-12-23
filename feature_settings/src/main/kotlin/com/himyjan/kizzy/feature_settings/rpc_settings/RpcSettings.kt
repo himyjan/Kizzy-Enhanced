@@ -225,10 +225,6 @@ fun RpcSettings(
     var lastfmPassword by remember { mutableStateOf(Prefs[Prefs.LASTFM_PASSWORD, ""]) }
     var lastfmPendingToken by remember { mutableStateOf<String?>(null) }
     var lastfmPasswordVisible by remember { mutableStateOf(false) }
-    var lastfmShowTimestamps by remember { mutableStateOf(Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS, true]) }
-    var lastfmShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_COVER_ART, true]) }
-    var lastfmShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT, true]) }
-    var lastfmShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LASTFM_SHOW_PARTY_MAX, false]) }
     var isLastFmEnabled by remember { mutableStateOf(Prefs[Prefs.LASTFM_ENABLED, false]) }
 
     var showLibreFmDialog by remember { mutableStateOf(false) }
@@ -242,10 +238,6 @@ fun RpcSettings(
     var showListenBrainzDialog by remember { mutableStateOf(false) }
     var listenbrainzUserToken by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]) }
     var listenbrainzEnabled by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_ENABLED, false]) }
-    var listenbrainzShowTimestamps by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS, true]) }
-    var listenbrainzShowCoverArt by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]) }
-    var listenbrainzShowPartyCurrent by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]) }
-    var listenbrainzShowPartyMax by remember { mutableStateOf(Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]) }
 
     // Teal.fm (AT Protocol) state
     var showTealFmDialog by remember { mutableStateOf(false) }
@@ -840,10 +832,6 @@ fun RpcSettings(
                 ) {
                     lastfmUsername = Prefs[Prefs.LASTFM_USERNAME, ""]
                     lastfmPassword = Prefs[Prefs.LASTFM_PASSWORD, ""]
-                    lastfmShowTimestamps = Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS, true]
-                    lastfmShowCoverArt = Prefs[Prefs.LASTFM_SHOW_COVER_ART, true]
-                    lastfmShowPartyCurrent = Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT, true]
-                    lastfmShowPartyMax = Prefs[Prefs.LASTFM_SHOW_PARTY_MAX, false]
                     isLastFmEnabled = Prefs[Prefs.LASTFM_ENABLED, false]
                     showLastFmDialog = true
                 }
@@ -892,10 +880,6 @@ fun RpcSettings(
                 ) {
                     listenbrainzUserToken = Prefs[Prefs.LISTENBRAINZ_USER_TOKEN, ""]
                     listenbrainzEnabled = Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
-                    listenbrainzShowTimestamps = Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS, true]
-                    listenbrainzShowCoverArt = Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART, true]
-                    listenbrainzShowPartyCurrent = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT, true]
-                    listenbrainzShowPartyMax = Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX, false]
                     showListenBrainzDialog = true
                 }
             }
@@ -1573,10 +1557,6 @@ fun RpcSettings(
                         Prefs[Prefs.LASTFM_SECRET] = lastfmSecret
                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername
                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword
-                        Prefs[Prefs.LASTFM_ENABLE_TIMESTAMPS] = lastfmShowTimestamps
-                        Prefs[Prefs.LASTFM_SHOW_COVER_ART] = lastfmShowCoverArt
-                        Prefs[Prefs.LASTFM_SHOW_PARTY_CURRENT] = lastfmShowPartyCurrent
-                        Prefs[Prefs.LASTFM_SHOW_PARTY_MAX] = lastfmShowPartyMax
                         Prefs[Prefs.LASTFM_ENABLED] = isLastFmEnabled
                         ScrobblerService.startIfEnabled(context)
                         showLastFmDialog = false
@@ -1822,33 +1802,6 @@ fun RpcSettings(
                             }
                         }
 
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.enable_timestamps),
-                            isChecked = lastfmShowTimestamps,
-                        ) {
-                            lastfmShowTimestamps = !lastfmShowTimestamps
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.show_cover_art),
-                            isChecked = lastfmShowCoverArt,
-                        ) {
-                            lastfmShowCoverArt = !lastfmShowCoverArt
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.scrobble_show_party_current),
-                            isChecked = lastfmShowPartyCurrent,
-                        ) {
-                            lastfmShowPartyCurrent = !lastfmShowPartyCurrent
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.party_max),
-                            isChecked = lastfmShowPartyMax,
-                        ) {
-                            lastfmShowPartyMax = !lastfmShowPartyMax
-                        }
                     }
                 },
             )
@@ -2034,10 +1987,6 @@ Toast.makeText(
                     TextButton(onClick = {
                         Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
                         Prefs[Prefs.LISTENBRAINZ_ENABLED] = listenbrainzEnabled
-                        Prefs[Prefs.LISTENBRAINZ_ENABLE_TIMESTAMPS] = listenbrainzShowTimestamps
-                        Prefs[Prefs.LISTENBRAINZ_SHOW_COVER_ART] = listenbrainzShowCoverArt
-                        Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_CURRENT] = listenbrainzShowPartyCurrent
-                        Prefs[Prefs.LISTENBRAINZ_SHOW_PARTY_MAX] = listenbrainzShowPartyMax
                         ScrobblerService.startIfEnabled(context)
                         showListenBrainzDialog = false
                     }) {
@@ -2129,33 +2078,6 @@ Toast.makeText(
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
 
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.enable_timestamps),
-                            isChecked = listenbrainzShowTimestamps,
-                        ) {
-                            listenbrainzShowTimestamps = !listenbrainzShowTimestamps
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.show_cover_art),
-                            isChecked = listenbrainzShowCoverArt,
-                        ) {
-                            listenbrainzShowCoverArt = !listenbrainzShowCoverArt
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.scrobble_show_party_current),
-                            isChecked = listenbrainzShowPartyCurrent,
-                        ) {
-                            listenbrainzShowPartyCurrent = !listenbrainzShowPartyCurrent
-                        }
-
-                        PreferenceSwitch(
-                            title = stringResource(id = R.string.party_max),
-                            isChecked = listenbrainzShowPartyMax,
-                        ) {
-                            listenbrainzShowPartyMax = !listenbrainzShowPartyMax
-                        }
                     }
                 },
             )

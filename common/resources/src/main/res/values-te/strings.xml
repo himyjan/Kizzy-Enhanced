@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz టోకెన్ సేవ్ చేయబడింది</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ప్రస్తుత పార్టీ పరిమాణం చూపించు</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

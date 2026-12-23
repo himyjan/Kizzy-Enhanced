@@ -655,10 +655,6 @@ object Prefs {
     const val LASTFM_PASSWORD = "lastfm_password"
     const val LASTFM_SESSION_KEY = "lastfm_session_key"
     const val LASTFM_ENABLED = "lastfm_enabled"
-    const val LASTFM_ENABLE_TIMESTAMPS = "lastfm_enable_timestamps"
-    const val LASTFM_SHOW_COVER_ART = "lastfm_show_cover_art"
-    const val LASTFM_SHOW_PARTY_CURRENT = "lastfm_show_party_current"
-    const val LASTFM_SHOW_PARTY_MAX = "lastfm_show_party_max"
     const val LIBREFM_API_KEY = "librefm_api_key"
     const val LIBREFM_SECRET = "librefm_secret"
     const val LIBREFM_USERNAME = "librefm_username"
@@ -702,10 +698,6 @@ object Prefs {
 
     /** Enable Custom Profile Widget updates (Bot Token PATCH to Discord). Default off for rollout safety. */
     const val ENABLE_PROFILE_WIDGETS = "enable_profile_widgets"
-    const val LISTENBRAINZ_ENABLE_TIMESTAMPS = "listenbrainz_enable_timestamps"
-    const val LISTENBRAINZ_SHOW_COVER_ART = "listenbrainz_show_cover_art"
-    const val LISTENBRAINZ_SHOW_PARTY_CURRENT = "listenbrainz_show_party_current"
-    const val LISTENBRAINZ_SHOW_PARTY_MAX = "listenbrainz_show_party_max"
     const val USE_RPC_BUTTONS = "use_saved_rpc_buttons"
     const val RPC_BUTTONS_DATA = "saved_rpc_buttons_data"
     const val RPC_USE_LOW_RES_ICON = "use_low_res_app_icons"

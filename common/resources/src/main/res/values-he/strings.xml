@@ -590,7 +590,6 @@
     <string name="listenbrainz_token_saved">טוקן ListenBrainz נשמר</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">הצג גודל קבוצה נוכחי</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

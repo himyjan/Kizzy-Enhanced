@@ -593,7 +593,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz-token gemt</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Vis aktuel gruppestørrelse</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

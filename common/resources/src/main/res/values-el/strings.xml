@@ -593,7 +593,6 @@
     <string name="listenbrainz_token_saved">Το διακριτικό ListenBrainz αποθηκεύτηκε</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Εμφάνιση τρέχοντος μεγέθους ομάδας</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

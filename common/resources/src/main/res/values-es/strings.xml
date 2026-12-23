@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">Token de ListenBrainz guardado</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Mostrar tamaño actual del grupo</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

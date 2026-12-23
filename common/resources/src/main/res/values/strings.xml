@@ -855,7 +855,6 @@
     <string name="pleroma_not_authenticated">Not authenticated</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Show Party Current Size</string>
 
     <!-- Dedicated scrobbler foreground service (Discord-independent) -->
     <string name="scrobbler_notification_title">Music scrobbling active</string>

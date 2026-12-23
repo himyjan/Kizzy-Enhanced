@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">Token-ka ListenBrainz waa la keydiyay</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Muuji cabbirka kooxda hadda</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

@@ -590,7 +590,6 @@
     <string name="listenbrainz_token_saved">Jeton ListenBrainz enregistré</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Afficher la taille actuelle du groupe</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

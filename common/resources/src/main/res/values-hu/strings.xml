@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">A ListenBrainz token elmentve</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Jelenlegi csapatméret megjelenítése</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

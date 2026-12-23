@@ -591,7 +591,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz टोकन सहेजा गया</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">वर्तमान पार्टी आकार दिखाएँ</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

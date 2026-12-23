@@ -601,7 +601,6 @@
     <string name="listenbrainz_token_saved">បានរក្សាទុកនិមិត្តសញ្ញា ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">បង្ហាញចំនួនសមាជិកបច្ចុប្បន្ន</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

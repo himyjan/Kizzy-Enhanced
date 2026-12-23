@@ -589,7 +589,6 @@
     <string name="listenbrainz_token_saved">ບັນທຶກໂທເກັນ ListenBrainz ແລ້ວ</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ສະແດງຂະໜາດກຸ່ມປັດຈຸບັນ</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

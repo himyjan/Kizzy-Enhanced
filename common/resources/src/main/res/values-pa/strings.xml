@@ -593,7 +593,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz ਟੋਕਨ ਸੇਵ ਕੀਤਾ ਗਿਆ</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ਗਰੁੱਪ ਦਾ ਮੌਜੂਦਾ ਆਕਾਰ ਦਿਖਾਓ</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

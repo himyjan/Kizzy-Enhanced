@@ -592,7 +592,6 @@
     <string name="listenbrainz_token_saved">Đã lưu mã thông báo ListenBrainz</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Hiện quy mô đội hiện tại</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz 權杖已儲存</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">顯示目前隊伍人數</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

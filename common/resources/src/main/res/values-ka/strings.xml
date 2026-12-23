@@ -589,7 +589,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz ტოკენი შენახულია</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">ჯგუფის მიმდინარე ზომის ჩვენება</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

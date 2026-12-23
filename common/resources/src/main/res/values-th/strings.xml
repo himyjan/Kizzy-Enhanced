@@ -601,7 +601,6 @@
     <string name="listenbrainz_token_saved">บันทึกโทเค็น ListenBrainz แล้ว</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">แสดงขนาดปาร์ตี้ปัจจุบัน</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz டோக்கன் சேமிக்கப்பட்டது</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">தற்போதைய குழு அளவைக் காட்டு</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

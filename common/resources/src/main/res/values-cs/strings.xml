@@ -593,7 +593,6 @@
     <string name="listenbrainz_token_saved">Token ListenBrainz uložen</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Zobrazit aktuální velikost skupiny</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

@@ -601,7 +601,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz tokena gorde da</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Erakutsi taldearen uneko tamaina</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

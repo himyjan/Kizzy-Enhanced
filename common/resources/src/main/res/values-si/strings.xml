@@ -602,7 +602,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz ටෝකනය සුරකින ලදී</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">වර්තමාන කණ්ඩායම් ප්‍රමාණය පෙන්වන්න</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

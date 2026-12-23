@@ -590,7 +590,6 @@
     <string name="listenbrainz_token_saved">Token ListenBrainz disimpan</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Tampilkan Jumlah Anggota Saat Ini</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

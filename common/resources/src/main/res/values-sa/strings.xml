@@ -602,7 +602,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz-चिह्नं सुरक्षितम्</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">समूहस्य वर्तमान-संख्या प्रदर्शय</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

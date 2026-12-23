@@ -592,7 +592,6 @@
     <string name="listenbrainz_token_saved">ListenBrainz ટોકન સેવ કર્યું</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">વર્તમાન પાર્ટી કદ બતાવો</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

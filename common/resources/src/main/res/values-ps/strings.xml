@@ -602,7 +602,6 @@
     <string name="listenbrainz_token_saved">د ListenBrainz ټوکن خوندي شو</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">د ډلې اوسنی شمیر ښکاره کړئ</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->

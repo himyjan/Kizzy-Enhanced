@@ -588,7 +588,6 @@
     <string name="listenbrainz_token_saved">Žeton ListenBrainz je shranjen</string>
 
     <!-- Shared scrobbling display labels -->
-    <string name="scrobble_show_party_current">Prikaži trenutno velikost skupine</string>
 
     <!-- ===================================================================== -->
     <!-- Discord Leaderboard                                                   -->
