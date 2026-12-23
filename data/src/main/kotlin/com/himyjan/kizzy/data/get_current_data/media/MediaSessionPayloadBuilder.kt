@@ -189,16 +189,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
             null
         }
 
-        if (MediaServiceResolver.isYouTube(pkg)) {
-            // Diagnostic: YouTube Music omits the video id from standard fields; dump the
-            // actual metadata keys once per track so the exact id source can be identified.
-            val keys = runCatching { metadata.keySet() }.getOrDefault(emptySet())
-            android.util.Log.d(
-                "YTQueue",
-                "metadata keys=$keys values=" + keys.joinToString("; ") { key ->
-                    "$key=" + runCatching { metadata.getString(key) }.getOrNull()
-                },
-            )
+        // YouTube Music publishes the album name but neither the album link nor the video id.
+        // Resolve the album playlist + per-track ids from YT Music's own browse response.
+        val isYouTubeMusicPkg = MediaServiceResolver.isYouTube(pkg) &&
+            (pkg.lowercase().contains("music") || pkg.lowercase().contains("ymusic"))
+        val ytmAlbum = if (isYouTubeMusicPkg && !album.isNullOrBlank()) {
+            metadataResolver.resolveYouTubeAlbum(author, album)
+        } else {
+            null
         }
         // Resolve artist URL first so it can assist YouTube / channel lookups.
         val rawArtistUrl = metadataResolver.getArtistUrl(metadata, pkg)
@@ -225,7 +223,9 @@ class MediaSessionPayloadBuilder @Inject constructor(
         } else {
             null
         }
+        val albumTrackVideoId = ytmAlbum?.trackIdsByTitle?.get(normalizeTrackTitle(title))
         val resolvedVideoId = queueVideoId
+            ?: albumTrackVideoId
             ?: resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
@@ -251,11 +251,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // The active YT Music queue item is authoritative; title search can match a
         // different song ("Liar" by another artist) even when an exact track is playing.
         val mediaUrlForExtras = queueVideoId?.let { "https://youtu.be/$it" }
+            ?: albumTrackVideoId?.let { "https://youtu.be/$it" }
             ?: metadataResolver.getTrackUrl(metadata, pkg)
             ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
             ?: resolvedYouTubeVideo?.watchUrl
             ?: metadataResolver.getMediaUrl(metadata, pkg) // Resolve media URL early for browser/host channel icon lookup
-        val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg) // Resolve album URL for channel/source fallback
+        // Album link: host metadata first, then the YT Music album playlist (OLAK...).
+        val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg)
+            ?: ytmAlbum?.playlistUrl
 
         val channelAvatarUrl = if (showChannelIcon) {
             metadataResolver.getChannelIconUrl(
@@ -285,7 +288,23 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val mediaUrl = mediaUrlForExtras // Reuse resolved media URL across RPC and metadata payloads
         val albumUrl = metadataResolver.getAlbumUrl(metadata, pkg)
+        val playlistName = metadataResolver.getPlaylistName(metadata)
+        val ytmPlaylistUrl = if (isYouTubeMusicPkg && !playlistName.isNullOrBlank()) {
+            metadataResolver.resolveYouTubePlaylistUrl(author, playlistName)
+        } else {
+            null
+        }
         val playlistUrl = metadataResolver.getPlaylistUrl(metadata, pkg)
+            ?: ytmPlaylistUrl
+            ?: ytmAlbum?.playlistUrl
+        // Album/playlist hover text and its click target.
+        val albumText = album?.takeIf { it.isNotBlank() }
+        val largeTextIsPlaylist = !playlistName.isNullOrBlank() && (albumText == null || ytmPlaylistUrl != null)
+        val largeTextValue = when {
+            largeTextIsPlaylist -> playlistName
+            albumText != null -> albumText.takeIf { albumEnabled }
+            else -> playlistName
+        }
         val appStoreOrReleaseUrl = MediaServiceResolver.appDownloadUrl(pkg)
         // Best practice: the service's own homepage is the final direct-link fallback when a
         // session exposes no track/artist URL (artwork-only sessions on hosts without a
@@ -310,17 +329,15 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val detailsUrl = clickLinks.detailsUrl // Link track details text to the resolved media/track URL
         val stateUrl = clickLinks.stateUrl // State/artist text falls back to the track link
         val effectiveAlbumUrl = clickLinks.albumUrl
-        val effectiveLargeUrl = clickLinks.largeUrl
+        // Playlist hover text must open the playlist, not the album.
+        val effectiveLargeUrl = if (largeTextIsPlaylist) {
+            listOfNotNull(ytmPlaylistUrl, playlistUrl, albumUrl)
+                .firstOrNull { MediaClickLinks.isDirectLink(it) } ?: clickLinks.largeUrl
+        } else {
+            clickLinks.largeUrl
+        }
         val smallImageChannelUrl = if (channelAvatarUrl != null) clickLinks.smallUrl else null
         val resolvedSmallUrl = clickLinks.smallUrl
-
-        val albumText = album?.takeIf { it.isNotBlank() }
-        val playlistName = metadataResolver.getPlaylistName(metadata)
-        val largeTextIsPlaylist = albumText == null && !playlistName.isNullOrBlank()
-        val largeTextValue = when {
-            albumText != null -> albumText.takeIf { albumEnabled }
-            else -> playlistName
-        }
 
         val isMusic = album != null || author.isNotBlank()
 
@@ -515,15 +532,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
  * first queue item). YouTube Music exposes the exact track id here even though
  * MediaMetadata omits it, preventing wrong title-search matches for the direct link.
  */
+/** Matches YouTubeResolver's title normalization for album track lookups. */
+private fun normalizeTrackTitle(value: String): String =
+    value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+
 private fun youTubeVideoIdFromQueue(controller: MediaController, title: String): String? {
     val queue = runCatching { controller.queue }.getOrNull() ?: return null
     if (queue.isEmpty()) return null
-    queue.take(3).forEach { item ->
-        android.util.Log.d(
-            "YTQueue",
-            "title=${item.description.title} mediaId=${item.description.mediaId} mediaUri=${item.description.mediaUri}",
-        )
-    }
     val match = queue.firstOrNull { it.description.title?.toString()?.trim() == title }
         ?: queue.firstOrNull { it.description.title != null }
     val mediaId = match?.description?.mediaId?.trim()?.takeIf { it.isNotEmpty() } ?: return null

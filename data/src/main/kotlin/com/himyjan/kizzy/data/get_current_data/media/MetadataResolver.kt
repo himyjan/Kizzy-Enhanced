@@ -1799,6 +1799,43 @@ class MetadataResolver @Inject constructor(
         return null
     }
 
+    private val youTubeAlbumCache = ConcurrentHashMap<String, Pair<Long, YouTubeResolver.AlbumTracks>>()
+
+    /**
+     * Resolves a YouTube Music album playlist URL and its track ids (cached). YT Music
+     * sessions expose the album name but not the album link or video id.
+     */
+    suspend fun resolveYouTubeAlbum(artist: String?, album: String): YouTubeResolver.AlbumTracks? {
+        val cleanAlbum = album.trim()
+        if (cleanAlbum.isEmpty()) return null
+        val key = "${artist.orEmpty().lowercase()}|${cleanAlbum.lowercase()}"
+        val now = System.currentTimeMillis()
+        youTubeAlbumCache[key]?.let { (timestamp, value) ->
+            if (now - timestamp <= TRACK_LOOKUP_CACHE_TTL_MS) return value
+            youTubeAlbumCache.remove(key)
+        }
+        val resolved = YouTubeResolver.lookupAlbumTracks(artist, cleanAlbum) ?: return null
+        youTubeAlbumCache[key] = now to resolved
+        return resolved
+    }
+
+    private val youTubePlaylistCache = ConcurrentHashMap<String, Pair<Long, String>>()
+
+    /** Resolves a YT Music playlist link by name (cached). */
+    suspend fun resolveYouTubePlaylistUrl(artist: String?, playlistName: String): String? {
+        val cleanName = playlistName.trim()
+        if (cleanName.isEmpty()) return null
+        val key = "${artist.orEmpty().lowercase()}|${cleanName.lowercase()}"
+        val now = System.currentTimeMillis()
+        youTubePlaylistCache[key]?.let { (timestamp, value) ->
+            if (now - timestamp <= TRACK_LOOKUP_CACHE_TTL_MS) return value
+            youTubePlaylistCache.remove(key)
+        }
+        val resolved = YouTubeResolver.lookupPlaylistUrl(artist, cleanName) ?: return null
+        youTubePlaylistCache[key] = now to resolved
+        return resolved
+    }
+
     /** YouTube Music sessions should search YTM, whose top result is the album track. */
     private fun prefersYouTubeMusic(packageName: String?): Boolean {
         if (!MediaServiceResolver.isYouTube(packageName)) return false

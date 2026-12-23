@@ -1189,11 +1189,18 @@ class MediaRpcService : Service(), RpcTargetHost {
                 ?: directTrackUrl
             else -> playingMedia.smallUrl?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
         }
-        val finalLargeUrl = YouTubeResolver.largeImageUrl(
-            playingMedia.mediaUrl,
-            playingMedia.albumUrl,
-            playingMedia.playlistUrl,
-        )?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
+        // Playlist hover text must open the playlist; album text keeps album -> playlist -> track.
+        val finalLargeUrl = if (playingMedia.largeTextIsPlaylist) {
+            playingMedia.playlistUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: playingMedia.albumUrl?.takeIf { isDirectMediaUrl(it) }
+                ?: directTrackUrl
+        } else {
+            YouTubeResolver.largeImageUrl(
+                playingMedia.mediaUrl,
+                playingMedia.albumUrl,
+                playingMedia.playlistUrl,
+            )?.takeIf { isDirectMediaUrl(it) } ?: directTrackUrl
+        }
 
         val resolvedStartOffset: Duration? = if (enableTimestamps && !isPaused) {
             playingMedia.startOffset?.coerceAtLeast(Duration.ZERO)

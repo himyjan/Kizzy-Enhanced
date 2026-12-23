@@ -667,6 +667,97 @@ object YouTubeResolver {
         }
     }
 
+    /** Album playlist URL and per-title track ids resolved from YouTube Music. */
+    data class AlbumTracks(val playlistUrl: String?, val trackIdsByTitle: Map<String, String>)
+
+    /**
+     * Resolves a YouTube Music album (by artist + album name) into its playable album
+     * playlist URL and track video ids. Album tracks are often absent from public search
+     * but present in the album's own browse response.
+     */
+    suspend fun lookupAlbumTracks(artist: String?, album: String): AlbumTracks? {
+        val cleanAlbum = album.trim()
+        if (cleanAlbum.isEmpty()) return null
+        return try {
+            val query = listOfNotNull(artist?.trim()?.takeIf { it.isNotEmpty() }, cleanAlbum)
+                .joinToString(" ")
+            val searchHtml = innerTubeSearch(query) ?: return null
+            val playlistId = Regex("(OLAK5uy_[A-Za-z0-9_-]{10,})")
+                .find(searchHtml)?.groupValues?.getOrNull(1)
+            val browseId = Regex("(MPRE[a-zA-Z0-9_-]{6,})")
+                .find(searchHtml)?.groupValues?.getOrNull(1)
+            val playlistUrl = playlistId?.let { "https://music.youtube.com/playlist?list=$it" }
+            val tracks = if (browseId != null) albumTrackIds(browseId) else emptyMap()
+            if (playlistUrl == null && tracks.isEmpty()) return null
+            AlbumTracks(playlistUrl, tracks)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Resolves a YouTube Music playlist URL by name (e.g. when the session exposes a
+     * playlist title but no id). Returns the direct `music.youtube.com/playlist` link.
+     */
+    suspend fun lookupPlaylistUrl(artist: String?, playlistName: String): String? {
+        val cleanName = playlistName.trim()
+        if (cleanName.isEmpty()) return null
+        return try {
+            val query = listOfNotNull(artist?.trim()?.takeIf { it.isNotEmpty() }, cleanName)
+                .joinToString(" ")
+            val html = innerTubeSearch(query) ?: return null
+            val playlistId = Regex("((?:VL|OLAK5uy_|PL|RD)[A-Za-z0-9_-]{10,})")
+                .findAll(html)
+                .map { it.groupValues[1] }
+                .firstOrNull { id -> id.startsWith("OLAK5uy_") || id.startsWith("VLPL") || id.startsWith("VLOLAK") }
+                ?.removePrefix("VL")
+                ?: Regex("(OLAK5uy_[A-Za-z0-9_-]{10,})").find(html)?.groupValues?.getOrNull(1)
+                ?: return null
+            "https://music.youtube.com/playlist?list=$playlistId"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun albumTrackIds(browseId: String): Map<String, String> {
+        val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20241201.01.00","hl":"en","gl":"US"}},"browseId":"${browseId.escapeJson()}"}"""
+        val response = client.post("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false") {
+            contentType(ContentType.Application.Json)
+            headers.append("User-Agent", USER_AGENT)
+            setBody(body)
+        }
+        if (response.status.value !in 200..299) return emptyMap()
+        val html = decodeYouTubeHexEscapes(response.bodyAsText())
+        val result = mutableMapOf<String, String>()
+        for (block in html.split("\"musicResponsiveListItemRenderer\":").drop(1)) {
+            val id = Regex("\"videoId\":\"([A-Za-z0-9_-]{10,12})\"")
+                .find(block.take(6000))?.groupValues?.getOrNull(1)
+                ?.takeIf(::isValidVideoId) ?: continue
+            val title = Regex("\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .find(block.take(4000))?.groupValues?.getOrNull(1)
+                ?.let(::unescapeSearchText) ?: continue
+            val key = normalizeArtistName(title)
+            if (key.isNotEmpty()) result.putIfAbsent(key, id)
+        }
+        return result
+    }
+
+    private suspend fun innerTubeSearch(query: String): String? {
+        val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20241201.01.00","hl":"en","gl":"US"}},"query":"${query.escapeJson()}"}"""
+        val response = client.post("$YT_MUSIC_INNERTUBE_SEARCH?prettyPrint=false") {
+            contentType(ContentType.Application.Json)
+            headers.append("User-Agent", USER_AGENT)
+            headers.append("Accept-Language", "en-US,en;q=0.9")
+            setBody(body)
+        }
+        if (response.status.value !in 200..299) return null
+        return decodeYouTubeHexEscapes(response.bodyAsText())
+    }
+
     /**
      * Picks the video id from YouTube Music's "top result" card
      * (`musicCardShelfRenderer`), which links the exact track via `watchEndpoint`.
