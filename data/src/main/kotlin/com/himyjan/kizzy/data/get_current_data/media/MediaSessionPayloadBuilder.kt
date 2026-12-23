@@ -288,7 +288,9 @@ class MediaSessionPayloadBuilder @Inject constructor(
             }
             val channelAvatarDeferred = async {
                 if (showChannelIcon) {
-                    withTimeoutOrNull(1_500L) {
+                    // Parallel with cover art, so a slightly longer budget still keeps the
+                    // song-change update fast while avoiding a missed avatar on cold cache.
+                    withTimeoutOrNull(2_500L) {
                         metadataResolver.getChannelIconUrl(
                             metadata = metadata,
                             packageName = pkg,
@@ -303,10 +305,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
         }
 
         // Prioritize remote channel avatar > app icon > playback state icon.
+        // When the channel icon is enabled but its lookup timed out (cold cache), fall back
+        // to the app icon so the small badge never disappears for a tick.
+        val channelIconFallback = showChannelIcon
         val smallImageRpc: RpcImage? = when {
             channelAvatarUrl != null -> RpcImage.ExternalImage(channelAvatarUrl)
             showAppIconSmall -> appIcon
             showPlaybackIconSmall -> playbackStateIcon(playbackState)
+            channelIconFallback -> appIcon
             else -> null
         }
 
@@ -315,6 +321,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
             channelAvatarUrl != null -> title.takeIf { it.isNotBlank() }
             showAppIconSmall -> appName
             showPlaybackIconSmall -> playbackStateLabel(playbackState)
+            channelIconFallback -> appName
             else -> null
         }
 
@@ -372,7 +379,14 @@ class MediaSessionPayloadBuilder @Inject constructor(
         } else {
             clickLinks.largeUrl
         }
-        val smallImageChannelUrl = if (channelAvatarUrl != null) clickLinks.smallUrl else null
+        val smallImageChannelUrl = when {
+            channelAvatarUrl != null -> clickLinks.smallUrl
+            // App-icon fallback keeps a valid click target (store page or the track link).
+            smallImageRpc is RpcImage.ApplicationIcon ->
+                MediaServiceResolver.appDownloadUrl(pkg)?.takeIf { MediaClickLinks.isDirectLink(it) }
+                    ?: clickLinks.detailsUrl
+            else -> null
+        }
         val resolvedSmallUrl = clickLinks.smallUrl
 
         val isMusic = album != null || author.isNotBlank()
