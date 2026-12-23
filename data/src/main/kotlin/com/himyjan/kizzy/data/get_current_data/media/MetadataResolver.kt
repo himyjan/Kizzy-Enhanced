@@ -429,7 +429,8 @@ class MetadataResolver @Inject constructor(
             .filter { url ->
                 (url.startsWith("http://", ignoreCase = true) ||
                         url.startsWith("https://", ignoreCase = true)) &&
-                        url.isUsableDirectUrl() // Keep only usable HTTP(S) media URLs
+                        url.isUsableDirectUrl() && // Keep only usable HTTP(S) media URLs
+                        url.isLikelyImageUrl() // Never send a track/channel page URL as cover art ('?' placeholder)
             }
             .firstOrNull() // Return first matching artwork URL
     }
@@ -1565,7 +1566,13 @@ class MetadataResolver @Inject constructor(
         for (key in orderedKeys) {
             val value = safeGetString(metadata, key)?.trim() ?: continue // Read trimmed key value
             if (value.isEmpty()) continue // Skip empty values
-            if (YouTubeResolver.isValidVideoId(value)) return value // Return direct valid video ID
+            val lowerKey = key.lowercase()
+            val isVideoIdKey = ("video" in lowerKey && "id" in lowerKey) ||
+                lowerKey == MediaMetadata.METADATA_KEY_MEDIA_ID.lowercase() ||
+                ("media" in lowerKey && "id" in lowerKey)
+            // Only explicit ID keys may hold a bare video ID. Accepting an 11-character
+            // artist/track name from any metadata field produced bogus youtu.be/<name> links.
+            if (isVideoIdKey && YouTubeResolver.isValidBareVideoId(value)) return value
             if (!value.isUsableDirectUrl()) continue // Skip non-URL strings
             val id = YouTubeResolver.extractVideoId(value) ?: continue // Extract video ID from URL
             if (YouTubeResolver.isValidVideoId(id)) return id // Return validated extracted ID
@@ -1590,11 +1597,6 @@ class MetadataResolver @Inject constructor(
                 YouTubeResolver.extractChannelUrl(mediaId)?.let { return it } // Extract channel URL if present
                 val playlistId = YouTubeResolver.extractPlaylistId(mediaId) // Extract playlist ID if present
                 if (playlistId != null) return "https://www.youtube.com/playlist?list=$playlistId" // Return playlist URL
-                val id = mediaId.substringAfterLast(":").substringAfterLast("/")
-                    .substringBefore('?').substringBefore('&')
-                    .takeIf { it.isNotBlank() && it.length >= 11 }?.take(11) // Extract 11-char candidate ID suffix
-                if (id != null && YouTubeResolver.isValidVideoId(id)) return "https://youtu.be/$id" // Return short URL for valid candidate ID
-                if (YouTubeResolver.isValidVideoId(mediaId)) return "https://youtu.be/$mediaId" // Return short URL for raw video ID
             }
             val video = resolveYouTubeVideo(metadata) ?: return null // Fallback to YouTube metadata/title lookup
             return toDirectRpcMediaUrl(video.watchUrl) // Canonicalize resolved video watch URL
@@ -2419,10 +2421,6 @@ class MetadataResolver @Inject constructor(
         if (!mediaId.isNullOrEmpty() && mediaId.isUsableDirectUrl()) {
             YouTubeResolver.extractChannelId(mediaId)?.let { return "https://www.youtube.com/channel/$it" } // Return channel URL if ID found
             YouTubeResolver.extractPlaylistId(mediaId)?.let { return "https://www.youtube.com/playlist?list=$it" } // Return playlist URL if ID found
-            val id = mediaId.substringAfterLast(":").substringAfterLast("/")
-                .substringBefore('?').substringBefore('&') // Extract trailing identifier token
-            if (YouTubeResolver.isValidVideoId(id)) return "https://youtu.be/$id" // Return short URL if trailing token is valid video ID
-            if (YouTubeResolver.isValidVideoId(mediaId)) return "https://youtu.be/$mediaId" // Return short URL if entire mediaId is valid video ID
         }
 
         val youtubeKeys = listOf(
@@ -2748,6 +2746,27 @@ class MetadataResolver @Inject constructor(
 
     private fun String.isUsableDirectUrl(): Boolean =
         isValidMediaUrl() && !isSearchUrl() && !isNonMediaStaticPageUrl() // Exclude search and static informational URLs
+
+    /**
+     * Guards the coarse "first HTTP(S) URL in metadata" artwork heuristic: YouTube/Google
+     * image CDNs, common art hosts, or explicit image path/query markers are accepted,
+     * while track/channel page URLs (e.g. `https://youtu.be/<id>`) are rejected because
+     * Discord renders them as a broken '?' large-image placeholder.
+     */
+    private fun String.isLikelyImageUrl(): Boolean {
+        val lower = lowercase()
+        val host = runCatching { parseSafeUri(this)?.host?.lowercase()?.removePrefix("www.") }.getOrNull()
+        val imageHosts = listOf(
+            "ytimg.com", "ggpht.com", "googleusercontent.com", "sndcdn.com",
+            "scdn.co", "mzstatic.com", "coverartarchive.org", "fastly.net",
+            "akamaized.net", "cloudfront.net", "imgur.com", "fbcdn.net",
+        )
+        if (host != null && imageHosts.any { host == it || host.endsWith(".$it") }) return true
+        val path = substringBefore('?').substringBefore('#').lowercase()
+        return listOf(".jpg", ".jpeg", ".png", ".webp", ".gif", "/artwork", "/cover", "/thumbnail")
+            .any { path.contains(it) } ||
+            lower.contains("image=") || lower.contains("artwork=") || lower.contains("cover=")
+    }
 
     private fun String.matchesAnyMediaHost(): Boolean {
         val uri = parseSafeUri(decodeUrlIfNeeded(trim())) ?: return false // Decode and parse URI

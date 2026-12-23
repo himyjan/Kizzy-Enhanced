@@ -1,5 +1,7 @@
 package com.himyjan.kizzy.data.get_current_data.media
 
+import com.himyjan.kizzy.data.rpc.YouTubeResolver
+
 /**
  * Resolves the clickable RPC link slots for a media session:
  * details text, state text, large image, small image, and album/large text.
@@ -58,6 +60,12 @@ internal data class MediaClickLinks(
             ) return false
             val lower = trimmed.lowercase()
             if (lower.endsWith("/search")) return false
+            // YouTube family links must canonicalize to a concrete video/channel/playlist.
+            // Reject bare homepages and fabricated youtu.be/<artist-name> links.
+            if (YouTubeResolver.isYoutubeFamilyUrl(trimmed) &&
+                YouTubeResolver.toRpcUrl(trimmed) == null &&
+                !lower.contains("/browse/")
+            ) return false
             return SEARCH_MARKERS.none { lower.contains(it) }
         }
 

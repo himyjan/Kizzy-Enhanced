@@ -124,13 +124,15 @@ object MediaServiceResolver {
     // YouTube Music, YMusic wrappers, or live services) are matched before generic substrings.
     private val entries = listOf(
         // YouTube & YouTube Music family
-        Entry(listOf("youtube.music"), Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://music.youtube.com/")),
-        Entry(listOf("kapp.youtube", "ymusicapp"), Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://music.youtube.com/")),
-        Entry(YOUTUBE_WRAPPER_SIGNATURES, Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://music.youtube.com/")),
-        Entry(listOf("youtube.tv"), Service("YouTube TV", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://tv.youtube.com/")),
-        Entry(listOf("youtube.kids"), Service("YouTube Kids", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://www.youtubekids.com/")),
-        Entry(listOf("youtube.vr"), Service("YouTube VR", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://www.youtube.com/")),
-        Entry(listOf("youtube"), Service("YouTube", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH, "https://www.youtube.com/")),
+        // YouTube homepages are never valid direct click targets: concrete track/channel
+        // URLs are produced by YouTubeResolver/MetadataResolver instead.
+        Entry(listOf("youtube.music"), Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(listOf("kapp.youtube", "ymusicapp"), Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(YOUTUBE_WRAPPER_SIGNATURES, Service("YouTube Music", Kind.MUSIC, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(listOf("youtube.tv"), Service("YouTube TV", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(listOf("youtube.kids"), Service("YouTube Kids", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(listOf("youtube.vr"), Service("YouTube VR", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
+        Entry(listOf("youtube"), Service("YouTube", Kind.VIDEO, YOUTUBE_SEARCH, YOUTUBE_ARTIST_SEARCH)),
 
         // Streaming Video & OTT
         Entry(listOf("disneyplus", "disney.plus", "disney"), Service("Disney+", Kind.VIDEO, DISNEY_PLUS_SEARCH, null, "https://www.disneyplus.com/")),

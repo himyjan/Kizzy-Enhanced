@@ -4,6 +4,7 @@ import com.himyjan.kizzy.data.rpc.YouTubeResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YouTubeResolverTest {
@@ -81,6 +82,35 @@ class YouTubeResolverTest {
         assertEquals(
             "dQw4w9WgXcQ",
             YouTubeResolver.selectBestVideoId(html, "Some Video"),
+        )
+    }
+
+    @Test
+    fun `artist and track names are never mistaken for video ids`() {
+        assertFalse(YouTubeResolver.isValidBareVideoId("Harusaruhi"))
+        assertFalse(YouTubeResolver.isValidBareVideoId("GARASUMIYA"))
+        assertNull(YouTubeResolver.primaryMediaUrl("https://youtu.be/Harusaruhi", null, null))
+        assertNull(YouTubeResolver.primaryMediaUrl("https://youtu.be/GARASUMIYA", null, null))
+        assertTrue(YouTubeResolver.isValidBareVideoId("dQw4w9WgXcQ"))
+        assertTrue(YouTubeResolver.isValidBareVideoId("1E1gmFdGCw"))
+    }
+
+    @Test
+    fun `bare YouTube homepages are rejected as direct RPC links`() {
+        assertNull(YouTubeResolver.primaryMediaUrl("https://music.youtube.com/", null, null))
+        assertNull(YouTubeResolver.toRpcUrl("https://music.youtube.com/"))
+        assertNull(YouTubeResolver.toRpcUrl("https://www.youtube.com/"))
+        assertEquals(
+            "https://youtu.be/dQw4w9WgXcQ",
+            YouTubeResolver.primaryMediaUrl("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123", null, null),
+        )
+        assertEquals(
+            "https://www.youtube.com/@channel",
+            YouTubeResolver.toRpcUrl("https://www.youtube.com/@channel"),
+        )
+        assertEquals(
+            "https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw",
+            YouTubeResolver.toRpcUrl("https://www.youtube.com/channel/UCGs1i0pUKljEuh6tPwILpgw"),
         )
     }
 }

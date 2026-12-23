@@ -72,6 +72,16 @@ class TemplateProcessorTest {
     }
 
     @Test
+    fun `media tokens resolve from metadata even without package name or app name`() {
+        val metadata = io.mockk.mockk<android.media.MediaMetadata>(relaxed = true)
+        io.mockk.every { metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) } returns "Harusaruhi"
+        io.mockk.every { metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) } returns "Artist"
+        val processor = TemplateProcessor(mediaMetadata = metadata)
+        assertEquals("Harusaruhi", processor.process("${TemplateKeys.MEDIA_TITLE}"))
+        assertEquals("Artist", processor.process("${TemplateKeys.MEDIA_ARTIST}"))
+    }
+
+    @Test
     fun `separator-only template result falls back`() {
         assertEquals("fallback", " – ".resolvedPresenceTextOr("fallback"))
         assertEquals("fallback", " • | ".resolvedPresenceTextOr("fallback"))

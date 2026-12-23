@@ -165,7 +165,9 @@ class MediaSessionPayloadBuilderTest {
         val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
 
         assertNotNull(resolved)
-        assertEquals("Live Track", resolved!!.commonRpc.details)
+        // showSongAsTitle=true by default: song title is the activity name, details is app name.
+        assertEquals("Live Track", resolved!!.commonRpc.name)
+        assertEquals("com.active.player", resolved.commonRpc.details)
         assertEquals("Active Artist", resolved.commonRpc.state)
         assertEquals("com.active.player", resolved.commonRpc.appPackage)
     }
@@ -201,7 +203,8 @@ class MediaSessionPayloadBuilderTest {
         val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
 
         assertNotNull(resolved)
-        assertEquals("Valid Song", resolved!!.commonRpc.details)
+        assertEquals("Valid Song", resolved!!.commonRpc.name)
+        assertEquals("com.valid.app", resolved.commonRpc.details)
         assertEquals("com.valid.app", resolved.commonRpc.appPackage)
     }
 
@@ -250,7 +253,7 @@ class MediaSessionPayloadBuilderTest {
 
         assertNotNull(resolved)
         assertEquals("Midnight Echo", resolved!!.commonRpc.name)
-        assertEquals("Midnight Echo", resolved.commonRpc.details)
+        assertEquals("Custom Music", resolved.commonRpc.details)
         assertEquals("Kaze", resolved.commonRpc.state)
         assertEquals("Night Drive", resolved.commonRpc.largeText)
     }

@@ -1140,22 +1140,35 @@ class ManualRpcService : Service(), RpcTargetHost {
         // rendering, even though SET_ACTIVITY was ACKed.
         val nameFallback = if (showSongAsTitle) songTitleFallback else appNameLabel
 
+        // Resolve {{media_*}} tokens from the live rich-media snapshot as well as raw
+        // MediaMetadata, so overridden templates update immediately whenever media data
+        // changes — even if the platform omits raw MediaMetadata or a specific key.
         fun String.resolveMediaTokens(): String = this
-            .replace(TemplateKeys.MEDIA_TITLE, songTitleFallback.orEmpty())
+            .replace(TemplateKeys.MEDIA_TITLE, rawTitle ?: richMediaInfo.title.orEmpty())
             .replace(TemplateKeys.MEDIA_ARTIST, richMediaInfo.artist.orEmpty())
+            .replace(TemplateKeys.MEDIA_AUTHOR, richMediaInfo.artist.orEmpty())
             .replace(TemplateKeys.MEDIA_ALBUM, richMediaInfo.album.orEmpty())
+            .replace(TemplateKeys.APP_NAME, appNameLabel.orEmpty())
 
         val rawFinalName = resolveTemplateValue(processor.process(currentTemplateName.resolveMediaTokens()), nameFallback)
         val nameCacheKey = if (mediaPkg.isNotEmpty()) "$mediaPkg|$currentTemplateName" else null
-        val prevIdentity = if (mediaPkg.isNotEmpty()) lastTrackIdentityByPkg[mediaPkg] else null
-        val sameTrack = prevIdentity != null && (rawTitle == null || rawTitle == prevIdentity.title) && (artistVal == null || artistVal == prevIdentity.artist)
-        val stabilizedName = if (nameCacheKey != null && sameTrack && !rawFinalName.isNullOrBlank()) lastFinalNameByKey[nameCacheKey] ?: rawFinalName else rawFinalName
+        // Only stabilize blank/single-frame metadata gaps. Returning a cached name for a
+        // non-blank resolved value kept {{ }} template overrides stale after media updates.
+        val stabilizedName = rawFinalName?.takeIf { it.isNotBlank() }
+            ?: if (nameCacheKey != null) lastFinalNameByKey[nameCacheKey] else null
         if (nameCacheKey != null && !stabilizedName.isNullOrBlank()) lastFinalNameByKey[nameCacheKey] = stabilizedName
+        // With "show song as title" on, the default details template should show the app
+        // name rather than repeating the song title already displayed as the title.
+        val effectiveTemplateDetails = if (showSongAsTitle && currentTemplateDetails == TemplateKeys.MEDIA_TITLE) {
+            TemplateKeys.APP_NAME
+        } else {
+            currentTemplateDetails
+        }
         val (finalName, finalDetails, finalState) = Triple(
             stabilizedName,
             resolveTemplateValue(
-                processor.process(currentTemplateDetails.resolveMediaTokens()),
-                if (showSongAsTitle) richMediaInfo.appName else richMediaInfo.details,
+                processor.process(effectiveTemplateDetails.resolveMediaTokens()),
+                if (showSongAsTitle) appNameLabel else richMediaInfo.details,
             ),
             resolveTemplateValue(
                 processor.process(currentTemplateState.resolveMediaTokens()),
@@ -1564,7 +1577,9 @@ class ManualRpcService : Service(), RpcTargetHost {
             currentContextIsMedia -> richMediaInfo.appName
             else -> null
         }?.takeIf { it.isNotBlank() }
-        val presenceDetails = if (showAppNameInDetails && detailsAppName != null) {
+        val presenceDetails = if (showAppNameInDetails && detailsAppName != null &&
+            !(manualPref(Prefs.MANUAL_RPC_SHOW_SONG_AS_TITLE, false, instanceId) && finalDetails == detailsAppName)
+        ) {
             listOfNotNull(finalDetails?.takeIf { it.isNotBlank() }, detailsAppName)
                 .joinToString(" • ")
         } else {
@@ -2065,6 +2080,12 @@ class ManualRpcService : Service(), RpcTargetHost {
             !trimmed.startsWith("https://", ignoreCase = true)
         ) return false
         val lower = trimmed.lowercase()
+        // YouTube family links must point to a concrete video/channel/playlist, never a
+        // bare homepage or a fabricated youtu.be/<artist-name> link.
+        if (YouTubeResolver.isYoutubeFamilyUrl(trimmed) &&
+            YouTubeResolver.toRpcUrl(trimmed) == null &&
+            !lower.contains("/browse/")
+        ) return false
         return !(
             lower.contains("/results?") ||
                 lower.contains("/search?") ||

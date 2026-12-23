@@ -156,6 +156,8 @@ fun isValidAttachmentAssetKey(key: String?): Boolean {
     val path = key.substringAfter("mp:attachments/").substringBefore('?')
     val segments = path.split('/').filter { it.isNotEmpty() }
     if (segments.size < 3) return false
+    // The upload endpoint legitimately names files Temp.png / Temp.jpg; only the
+    // worker's placeholder test.png is invalid (see ExternalAssetResolver).
     if (segments.any { it.equals("test.png", ignoreCase = true) }) return false
     return segments[0].all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
             segments[1].all { it.isLetterOrDigit() || it == '-' || it == '_' }
@@ -370,9 +372,11 @@ fun String.toMaxResolutionUrl(): String {
         decoded.substringBefore("?")
     }
 
-    // Upgrade YouTube video thumbnails (e.g., hqdefault.jpg -> maxresdefault.jpg).
+    // Normalize low-resolution YouTube thumbnails to hqdefault.jpg rather than
+    // maxresdefault.jpg: maxres is missing for many uploads (404 -> '?' large image),
+    // while hqdefault exists for virtually every video and always converts to mp://.
     if (host.endsWith("ytimg.com")) {
-        return cleanedUrl.replace(Regex("/(default|mqdefault|hqdefault|sddefault)\\.(jpg|webp)$"), "/maxresdefault.$2")
+        return cleanedUrl.replace(Regex("/(default|mqdefault)\\.(jpg|webp)$"), "/hqdefault.$2")
     }
 
     // Handle Google/YouTube CDN avatars and channel banners.

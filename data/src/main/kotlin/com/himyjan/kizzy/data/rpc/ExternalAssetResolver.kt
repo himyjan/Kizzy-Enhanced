@@ -107,7 +107,7 @@ class ExternalAssetResolver(
     private val json: Json,
     private val cloudflareImageEndpoint: String,
     private val logger: Logger,
-    private val requestTimeoutMs: Long = 3_500L,
+    private val requestTimeoutMs: Long = 6_000L,
     private val defaultRateLimitBackoffMs: Long = 15_000L,
     private val maxRateLimitBackoffMs: Long = 60_000L,
     private val failureCacheTtlMs: Long = 45_000L,
@@ -199,25 +199,32 @@ class ExternalAssetResolver(
         // concurrent callers never issue duplicate endpoint requests before a loser is cancelled.
         val worker = ioScope.async(start = CoroutineStart.LAZY) {
             try {
-                val isYouTubeMaxRes = networkUrl.contains("i.ytimg.com/vi/", ignoreCase = true) &&
-                    networkUrl.endsWith("/maxresdefault.jpg", ignoreCase = true)
-                val primaryUrl = if (isYouTubeMaxRes) {
-                    networkUrl.replace("/maxresdefault.jpg", "/hqdefault.jpg", ignoreCase = true)
+                // YouTube thumbnails vary per upload: maxresdefault is frequently missing,
+                // and a single timed-out CDN request can leave large_image blank right after
+                // a song change. Walk a bounded fallback chain of standard thumbnails so
+                // nearly every video resolves reliably to an mp:external/... key.
+                val isYouTubeThumb = networkUrl.contains("i.ytimg.com/vi/", ignoreCase = true)
+                val youtubeCandidates = if (isYouTubeThumb) {
+                    val base = networkUrl.substringBefore('?').substringBeforeLast('/')
+                    val suffix = networkUrl.substringAfter('?', "").let { if (it.isEmpty()) "" else "?$it" }
+                    listOf("hqdefault", "sddefault", "mqdefault", "default", "maxresdefault")
+                        .map { "$base/$it.jpg$suffix" }
+                        .distinct()
                 } else {
-                    networkUrl
+                    emptyList()
                 }
 
-                var attempt = resolveAcrossCredentials(
-                    imageUrl = primaryUrl,
-                    credentials = credentials,
-                )
-                // A YouTube max-res thumbnail retries with hqdefault; a transient timeout on
-                // the first attempt still allows the fallback (it is a different URL).
-                if (attempt is AssetAttempt.Failed && isYouTubeMaxRes) {
-                    logger.d("ExternalAssetResolver", "hqdefault failed for url=$primaryUrl; trying fallback $networkUrl")
+                var attempt: AssetAttempt = AssetAttempt.Transient
+                val candidates = youtubeCandidates.ifEmpty { listOf(networkUrl) }
+                for (candidate in candidates) {
                     attempt = resolveAcrossCredentials(
-                        imageUrl = networkUrl,
+                        imageUrl = candidate,
                         credentials = credentials,
+                    )
+                    if (attempt is AssetAttempt.Success) break
+                    logger.d(
+                        "ExternalAssetResolver",
+                        "YouTube thumbnail candidate failed ($attempt): $candidate; trying next",
                     )
                 }
                 val resolved = when (attempt) {

@@ -271,6 +271,17 @@ object YouTubeResolver {
     }
 
     /**
+     * Stricter check for *unstructured* video IDs (bare metadata values, `youtu.be/<id>`
+     * links, manual overrides). YouTube IDs are random base64url strings and essentially
+     * always include a digit, `_`, or `-`; requiring that rejects plain alphabetic artist
+     * or track names (e.g. "Harusaruhi", "GARASUMIYA") that previously produced bogus
+     * `https://youtu.be/<name>` links and 404 `i.ytimg.com/vi/<name>/...` thumbnails.
+     * Structured sources (`?v=`, `/shorts/`, JSON `videoId`) still use [isValidVideoId].
+     */
+    fun isValidBareVideoId(id: String?): Boolean =
+        isValidVideoId(id) && id!!.trim().any { it.isDigit() || it == '_' || it == '-' }
+
+    /**
      * Returns `true` when [url] points to YouTube, `youtu.be`, or YMusic (including subdomains).
      */
     fun isYoutubeFamilyUrl(url: String?): Boolean {
@@ -340,7 +351,7 @@ object YouTubeResolver {
         if (url.isNullOrBlank()) return null
         val trimmed = url.trim()
         if (isBareChannelId(trimmed)) return channelUrl(trimmed)
-        if (isValidVideoId(trimmed)) return "$SHORT_URL_PREFIX$trimmed"
+        if (isValidBareVideoId(trimmed)) return "$SHORT_URL_PREFIX$trimmed"
 
         if (trimmed.startsWith("@")) {
             val handle = trimmed.removePrefix("@")
@@ -348,6 +359,13 @@ object YouTubeResolver {
         }
 
         if (isMalformedShortUrl(trimmed)) return null
+
+        // YouTube family URLs must always resolve to a concrete video, channel, or playlist
+        // link. Never pass a bare homepage (e.g. https://music.youtube.com/) through as a
+        // "direct" media URL — clickable RPC slots must point at the actual track/channel.
+        if (isYoutubeFamilyUrl(trimmed)) {
+            return toRpcUrl(trimmed)?.let(::sanitizeHttpsUrl)
+        }
 
         toRpcUrl(trimmed)?.let { return sanitizeHttpsUrl(it) }
 
@@ -393,7 +411,7 @@ object YouTubeResolver {
             .substringBefore('#')
             .trim()
         val idSegment = candidate.substringBefore('/')
-        return idSegment.takeIf(::isValidVideoId)
+        return idSegment.takeIf(::isValidBareVideoId)
     }
 
     /**
@@ -403,7 +421,7 @@ object YouTubeResolver {
     fun extractVideoId(url: String): String? {
         val trimmed = url.trim()
         if (trimmed.isEmpty()) return null
-        if (isValidVideoId(trimmed)) return trimmed
+        if (isValidBareVideoId(trimmed)) return trimmed
 
         val unwrapped = unwrapYmusicUrl(trimmed)
         val lower = unwrapped.lowercase()

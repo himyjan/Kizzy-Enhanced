@@ -64,7 +64,9 @@ class TemplateProcessor(
         val metadata = mediaMetadata
         val appName = mediaPlayerAppName
 
-        if (metadata != null && appName != null && !mediaPlayerPackageName.isNullOrEmpty()) {
+        // Resolve media tokens whenever metadata exists — an overridden {{media_*}} template
+        // must track live media data even when the platform omits packageName/appName.
+        if (metadata != null) {
             result = result
                 .replace(TemplateKeys.MEDIA_TITLE, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_TITLE).orEmpty())
                 .replace(TemplateKeys.MEDIA_ARTIST, MediaMetadataReader.safeText(metadata, MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
@@ -83,7 +85,9 @@ class TemplateProcessor(
                     TemplateKeys.MEDIA_DURATION,
                     formatDuration(safeGetDuration(metadata)),
                 )
-                .replace(TemplateKeys.APP_NAME, appName)
+        }
+        if (appName != null) {
+            result = result.replace(TemplateKeys.APP_NAME, appName)
         } else if (detectedAppInfo != null) {
             // App-detection context has no media session. Media tokens are intentionally
             // left for the generic strip below instead of being mapped to app fields:
