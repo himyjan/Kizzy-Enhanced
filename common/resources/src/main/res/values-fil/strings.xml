@@ -862,4 +862,5 @@
     <string name="pleroma_experimental">Pang-eksperimento / hindi na ginagamit na endpoint</string>
     <string name="pleroma_authenticated">Napatotohanan</string>
     <string name="pleroma_not_authenticated">Hindi napatotohanan</string>
+    <string name="scrobbler_enter_credentials">Ilagay muna ang mga kinakailangang kredensyal</string>
 </resources>

@@ -860,4 +860,5 @@
     <string name="pleroma_experimental">Xala dawîn a ceribandinî / tinebûyî</string>
     <string name="pleroma_authenticated">Hatiye pejirandin</string>
     <string name="pleroma_not_authenticated">Nayê piştrastkirin</string>
+    <string name="scrobbler_enter_credentials">Pêşî agahiyên têketinê yên pêwîst binivîsin</string>
 </resources>

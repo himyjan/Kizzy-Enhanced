@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">Endpoint sperimentale/obsoleto</string>
     <string name="pleroma_authenticated">Autenticato</string>
     <string name="pleroma_not_authenticated">Non autenticato</string>
+    <string name="scrobbler_enter_credentials">Inserisci prima le credenziali richieste</string>
 </resources>

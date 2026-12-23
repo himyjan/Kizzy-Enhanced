@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">Нуқтаи таҷрибавӣ / бекоршуда</string>
     <string name="pleroma_authenticated">тасдиқ карда шудааст</string>
     <string name="pleroma_not_authenticated">тасдиқ нашудааст</string>
+    <string name="scrobbler_enter_credentials">Аввал маълумоти зарурии воридшавӣро дохил кунед</string>
 </resources>

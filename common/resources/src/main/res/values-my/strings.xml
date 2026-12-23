@@ -855,4 +855,5 @@
     <string name="pleroma_experimental">စမ်းသပ်/ကန့်ကွက်ထားသော အဆုံးမှတ်</string>
     <string name="pleroma_authenticated">အစစ်အမှန်</string>
     <string name="pleroma_not_authenticated">အစစ်အမှန်မဟုတ်ပေ။</string>
+    <string name="scrobbler_enter_credentials">ပထမဦးစွာ လိုအပ်သော အထောက်အထားများကို ထည့်ပါ</string>
 </resources>

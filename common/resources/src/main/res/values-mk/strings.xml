@@ -852,4 +852,5 @@
     <string name="pleroma_experimental">Експериментална / застарена крајна точка</string>
     <string name="pleroma_authenticated">Потврдено</string>
     <string name="pleroma_not_authenticated">Не е автентицирано</string>
+    <string name="scrobbler_enter_credentials">Прво внесете ги потребните податоци за најава</string>
 </resources>

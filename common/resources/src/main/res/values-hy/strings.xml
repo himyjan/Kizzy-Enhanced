@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">Փորձարարական / հնացած վերջնակետ</string>
     <string name="pleroma_authenticated">Նույնականացված</string>
     <string name="pleroma_not_authenticated">Նույնականացված չէ</string>
+    <string name="scrobbler_enter_credentials">Նախ մուտքագրեք պահանջվող մուտքի տվյալները</string>
 </resources>

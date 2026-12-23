@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">Mwisho wa majaribio / ulioacha kutumika</string>
     <string name="pleroma_authenticated">Imethibitishwa</string>
     <string name="pleroma_not_authenticated">Haijathibitishwa</string>
+    <string name="scrobbler_enter_credentials">Weka kwanza vitambulisho vinavyohitajika</string>
 </resources>

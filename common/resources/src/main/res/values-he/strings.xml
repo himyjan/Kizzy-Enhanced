@@ -850,4 +850,5 @@
     <string name="pleroma_experimental">נקודת קצה ניסיונית / הוצאה משימוש</string>
     <string name="pleroma_authenticated">מאומת</string>
     <string name="pleroma_not_authenticated">לא מאומת</string>
+    <string name="scrobbler_enter_credentials">הזינו תחילה את פרטי ההתחברות הנדרשים</string>
 </resources>

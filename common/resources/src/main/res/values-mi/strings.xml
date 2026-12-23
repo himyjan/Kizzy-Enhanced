@@ -852,4 +852,5 @@
     <string name="pleroma_experimental">Whakamātautau / waahi mutunga kore</string>
     <string name="pleroma_authenticated">Motuhēhēhia</string>
     <string name="pleroma_not_authenticated">Kaore i whakamotuhēhēhia</string>
+    <string name="scrobbler_enter_credentials">Whakauruhia tuatahitia ngā taipitopito takiuru e hiahiatia ana</string>
 </resources>

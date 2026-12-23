@@ -853,4 +853,5 @@
     <string name="pleroma_experimental">प्रयोगात्मक / बहिष्कृत अन्तिम बिन्दु</string>
     <string name="pleroma_authenticated">प्रमाणिकरण</string>
     <string name="pleroma_not_authenticated">प्रमाणीकरण गरिएको छैन</string>
+    <string name="scrobbler_enter_credentials">पहिले आवश्यक लगिन विवरण प्रविष्ट गर्नुहोस्</string>
 </resources>

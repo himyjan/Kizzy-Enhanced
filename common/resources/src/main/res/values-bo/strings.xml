@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">ཚོད་ལྟའི་/བཀོལ་སྤྱོད་མེད་པའི་མཐའ་སྣེ།</string>
     <string name="pleroma_authenticated">བདེན་དཔང་བྱས་ཟིན།</string>
     <string name="pleroma_not_authenticated">བདེན་དཔང་བྱས་མེད།</string>
+    <string name="scrobbler_enter_credentials">ཐོག་མར་དགོས་པའི་རང་འགེལ་གནས་ཚུལ་འཇུག་རོགས།</string>
 </resources>

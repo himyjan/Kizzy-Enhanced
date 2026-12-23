@@ -884,4 +884,5 @@
     <string name="pleroma_experimental">Indawo yokugcina yokuhlola / eyehlisiwe</string>
     <string name="pleroma_authenticated">Kuqinisekisiwe</string>
     <string name="pleroma_not_authenticated">Akuqinisekisiwe</string>
+    <string name="scrobbler_enter_credentials">Faka kuqala imininingwane edingekayo yokungena</string>
 </resources>

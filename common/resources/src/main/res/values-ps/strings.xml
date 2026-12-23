@@ -862,4 +862,5 @@
     <string name="pleroma_experimental">تجربه لرونکی / تخریب شوی پای ټکی</string>
     <string name="pleroma_authenticated">مستند شوی</string>
     <string name="pleroma_not_authenticated">مستند نه دی</string>
+    <string name="scrobbler_enter_credentials">لومړی اړین د ننوتلو معلومات ولیکئ</string>
 </resources>

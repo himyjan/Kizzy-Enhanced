@@ -853,4 +853,5 @@
     <string name="pleroma_experimental">Eksperimentelt / forældet slutpunkt</string>
     <string name="pleroma_authenticated">Autentificeret</string>
     <string name="pleroma_not_authenticated">Ikke godkendt</string>
+    <string name="scrobbler_enter_credentials">Indtast først de påkrævede loginoplysninger</string>
 </resources>

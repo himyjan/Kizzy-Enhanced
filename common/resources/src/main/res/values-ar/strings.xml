@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">نقطة النهاية التجريبية/المهملة</string>
     <string name="pleroma_authenticated">مصادقة</string>
     <string name="pleroma_not_authenticated">لم تتم المصادقة عليها</string>
+    <string name="scrobbler_enter_credentials">أدخل بيانات الاعتماد المطلوبة أولاً</string>
 </resources>

@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">Pika përfundimtare eksperimentale / e vjetëruar</string>
     <string name="pleroma_authenticated">I vërtetuar</string>
     <string name="pleroma_not_authenticated">Nuk është vërtetuar</string>
+    <string name="scrobbler_enter_credentials">Së pari futni kredencialet e kërkuara</string>
 </resources>

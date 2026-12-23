@@ -863,4 +863,5 @@
     <string name="pleroma_experimental">Eksperimentalna/zastarjela krajnja točka</string>
     <string name="pleroma_authenticated">Ovjerena</string>
     <string name="pleroma_not_authenticated">Nije ovjereno</string>
+    <string name="scrobbler_enter_credentials">Prvo unesite potrebne podatke za prijavu</string>
 </resources>

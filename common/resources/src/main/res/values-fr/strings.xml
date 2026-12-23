@@ -850,4 +850,5 @@
     <string name="pleroma_experimental">Point de terminaison expérimental/obsolète</string>
     <string name="pleroma_authenticated">Authentifié</string>
     <string name="pleroma_not_authenticated">Non authentifié</string>
+    <string name="scrobbler_enter_credentials">Saisissez d\'abord les identifiants requis</string>
 </resources>

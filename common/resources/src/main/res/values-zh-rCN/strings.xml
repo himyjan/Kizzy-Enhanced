@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">实验性/已弃用的端点</string>
     <string name="pleroma_authenticated">已认证</string>
     <string name="pleroma_not_authenticated">未经过验证</string>
+    <string name="scrobbler_enter_credentials">请先填写所需的登录信息</string>
 </resources>

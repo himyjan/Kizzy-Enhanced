@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">تجرباتی / فرسودہ اختتامی نقطہ</string>
     <string name="pleroma_authenticated">تصدیق شدہ</string>
     <string name="pleroma_not_authenticated">تصدیق شدہ نہیں۔</string>
+    <string name="scrobbler_enter_credentials">پہلے مطلوبہ لاگ ان معلومات درج کریں</string>
 </resources>

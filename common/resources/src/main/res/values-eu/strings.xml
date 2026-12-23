@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">Amaiera-puntu esperimentala / zaharkitua</string>
     <string name="pleroma_authenticated">Autentifikatua</string>
     <string name="pleroma_not_authenticated">Ez autentifikatu</string>
+    <string name="scrobbler_enter_credentials">Sartu lehenik beharrezko kredentzialak</string>
 </resources>

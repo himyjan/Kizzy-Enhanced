@@ -301,6 +301,7 @@ fun RpcSettings(
     val rockskyEnterCredentialsText = stringResource(R.string.rocksky_enter_credentials)
     val rockskyLoginFailedText = stringResource(R.string.rocksky_login_failed)
     val rockskyLoggedInText = stringResource(R.string.rocksky_logged_in)
+    val scrobblerEnterCredentialsText = stringResource(R.string.scrobbler_enter_credentials)
 
     fun launchOAuthSlot(slot: String, onSuccessToast: (() -> Unit)? = null) {
         if (isAuthorizingOAuth) return
@@ -2210,7 +2211,6 @@ Toast.makeText(
                                     tealfmEnabled = false
                                     tealfmAuthenticated = false
                                 },
-                                enabled = isAuthenticated,
                             ) {
                                 Text(text = stringResource(R.string.tealfm_logout))
                             }
@@ -2295,14 +2295,21 @@ Toast.makeText(
                         ) {
                             TextButton(
                                 onClick = {
-                                    // Store the encrypted API key and enable Koito scrobbling.
-                                    Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl.trim()
-                                    Prefs[Prefs.KOITO_API_KEY] = koitoApiKey.trim()
-                                    Prefs[Prefs.KOITO_ENABLED] = true
-                                    koitoEnabled = true
-                                    koitoAuthenticated = true
+                                    if (koitoBaseUrl.isBlank() || koitoApiKey.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            scrobblerEnterCredentialsText,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        // Store the encrypted API key and enable Koito scrobbling.
+                                        Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl.trim()
+                                        Prefs[Prefs.KOITO_API_KEY] = koitoApiKey.trim()
+                                        Prefs[Prefs.KOITO_ENABLED] = true
+                                        koitoEnabled = true
+                                        koitoAuthenticated = true
+                                    }
                                 },
-                                enabled = koitoBaseUrl.isNotBlank() && koitoApiKey.isNotBlank(),
                             ) {
                                 Text(text = stringResource(R.string.lastfm_login))
                             }
@@ -2316,9 +2323,8 @@ Toast.makeText(
                                     koitoEnabled = false
                                     koitoAuthenticated = false
                                 },
-                                enabled = isAuthenticated,
                             ) {
-                                Text(text = stringResource(R.string.logout))
+                                Text(text = stringResource(R.string.lastfm_logout))
                             }
                         }
                         if (!isAuthenticated) {
@@ -2461,7 +2467,6 @@ Toast.makeText(
                                     rockskyEnabled = false
                                     rockskyAuthenticated = false
                                 },
-                                enabled = isAuthenticated,
                             ) {
                                 Text(text = stringResource(R.string.rocksky_logout))
                             }
@@ -2546,14 +2551,21 @@ Toast.makeText(
                         ) {
                             TextButton(
                                 onClick = {
-                                    // Store the encrypted API key and enable Maloja scrobbling.
-                                    Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl.trim()
-                                    Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey.trim()
-                                    Prefs[Prefs.MALOJA_ENABLED] = true
-                                    malojaEnabled = true
-                                    malojaAuthenticated = true
+                                    if (malojaBaseUrl.isBlank() || malojaApiKey.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            scrobblerEnterCredentialsText,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        // Store the encrypted API key and enable Maloja scrobbling.
+                                        Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl.trim()
+                                        Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey.trim()
+                                        Prefs[Prefs.MALOJA_ENABLED] = true
+                                        malojaEnabled = true
+                                        malojaAuthenticated = true
+                                    }
                                 },
-                                enabled = malojaBaseUrl.isNotBlank() && malojaApiKey.isNotBlank(),
                             ) {
                                 Text(text = stringResource(R.string.lastfm_login))
                             }
@@ -2567,9 +2579,8 @@ Toast.makeText(
                                     malojaEnabled = false
                                     malojaAuthenticated = false
                                 },
-                                enabled = isAuthenticated,
                             ) {
-                                Text(text = stringResource(R.string.logout))
+                                Text(text = stringResource(R.string.lastfm_logout))
                             }
                         }
                         if (!isAuthenticated) {
@@ -2660,14 +2671,21 @@ Toast.makeText(
                         ) {
                             TextButton(
                                 onClick = {
-                                    // Store the encrypted OAuth token and enable Pleroma scrobbling.
-                                    Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl.trim()
-                                    Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken.trim()
-                                    Prefs[Prefs.PLEROMA_ENABLED] = true
-                                    pleromaEnabled = true
-                                    pleromaAuthenticated = true
+                                    if (pleromaBaseUrl.isBlank() || pleromaOAuthToken.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            scrobblerEnterCredentialsText,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        // Store the encrypted OAuth token and enable Pleroma scrobbling.
+                                        Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl.trim()
+                                        Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken.trim()
+                                        Prefs[Prefs.PLEROMA_ENABLED] = true
+                                        pleromaEnabled = true
+                                        pleromaAuthenticated = true
+                                    }
                                 },
-                                enabled = pleromaBaseUrl.isNotBlank() && pleromaOAuthToken.isNotBlank(),
                             ) {
                                 Text(text = stringResource(R.string.lastfm_login))
                             }
@@ -2681,9 +2699,8 @@ Toast.makeText(
                                     pleromaEnabled = false
                                     pleromaAuthenticated = false
                                 },
-                                enabled = isAuthenticated,
                             ) {
-                                Text(text = stringResource(R.string.logout))
+                                Text(text = stringResource(R.string.lastfm_logout))
                             }
                         }
                     }

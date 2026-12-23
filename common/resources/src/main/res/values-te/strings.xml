@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">ప్రయోగాత్మక / నిలిపివేయబడిన ముగింపు స్థానం</string>
     <string name="pleroma_authenticated">ప్రామాణీకరించబడింది</string>
     <string name="pleroma_not_authenticated">ప్రమాణీకరించబడలేదు</string>
+    <string name="scrobbler_enter_credentials">మొదట అవసరమైన లాగిన్ వివరాలను నమోదు చేయండి</string>
 </resources>

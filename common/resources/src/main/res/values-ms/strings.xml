@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">Titik akhir percubaan / ditamatkan</string>
     <string name="pleroma_authenticated">Disahkan</string>
     <string name="pleroma_not_authenticated">Tidak disahkan</string>
+    <string name="scrobbler_enter_credentials">Masukkan kelayakan yang diperlukan terlebih dahulu</string>
 </resources>

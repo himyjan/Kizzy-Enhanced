@@ -853,4 +853,5 @@
     <string name="pleroma_experimental">Kokeellinen / vanhentunut päätepiste</string>
     <string name="pleroma_authenticated">Todennettu</string>
     <string name="pleroma_not_authenticated">Ei todennettu</string>
+    <string name="scrobbler_enter_credentials">Syötä ensin vaaditut kirjautumistiedot</string>
 </resources>

@@ -850,4 +850,5 @@
     <string name="pleroma_experimental">실험적/지원 중단된 엔드포인트</string>
     <string name="pleroma_authenticated">인증됨</string>
     <string name="pleroma_not_authenticated">인증되지 않음</string>
+    <string name="scrobbler_enter_credentials">먼저 필요한 로그인 정보를 입력하세요</string>
 </resources>

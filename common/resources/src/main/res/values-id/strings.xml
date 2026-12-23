@@ -850,4 +850,5 @@
     <string name="pleroma_experimental">Titik akhir eksperimental/tidak digunakan lagi</string>
     <string name="pleroma_authenticated">Diautentikasi</string>
     <string name="pleroma_not_authenticated">Tidak diautentikasi</string>
+    <string name="scrobbler_enter_credentials">Masukkan terlebih dahulu kredensial yang diperlukan</string>
 </resources>

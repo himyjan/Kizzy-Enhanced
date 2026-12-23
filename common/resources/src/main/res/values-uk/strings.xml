@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">Експериментальна/застаріла кінцева точка</string>
     <string name="pleroma_authenticated">Автентифіковано</string>
     <string name="pleroma_not_authenticated">Не автентифіковано</string>
+    <string name="scrobbler_enter_credentials">Спочатку введіть необхідні дані для входу</string>
 </resources>

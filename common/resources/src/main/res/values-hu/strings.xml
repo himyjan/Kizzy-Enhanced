@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">Kísérleti/elavult végpont</string>
     <string name="pleroma_authenticated">Hitelesítve</string>
     <string name="pleroma_not_authenticated">Nem hitelesített</string>
+    <string name="scrobbler_enter_credentials">Először adja meg a szükséges bejelentkezési adatokat</string>
 </resources>

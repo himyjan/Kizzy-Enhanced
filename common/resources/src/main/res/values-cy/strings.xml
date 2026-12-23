@@ -858,4 +858,5 @@
     <string name="pleroma_experimental">Diweddbwynt arbrofol / anghymeradwy</string>
     <string name="pleroma_authenticated">Wedi\'i ddilysu</string>
     <string name="pleroma_not_authenticated">Heb ei ddilysu</string>
+    <string name="scrobbler_enter_credentials">Rhowch y manylion angenrheidiol yn gyntaf</string>
 </resources>

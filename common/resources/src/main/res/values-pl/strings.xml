@@ -853,4 +853,5 @@
     <string name="pleroma_experimental">Eksperymentalny/przestarzały punkt końcowy</string>
     <string name="pleroma_authenticated">Uwierzytelnione</string>
     <string name="pleroma_not_authenticated">Nieuwierzytelnione</string>
+    <string name="scrobbler_enter_credentials">Najpierw wpisz wymagane dane logowania</string>
 </resources>

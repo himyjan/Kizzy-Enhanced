@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">Experimentálny/zastaraný koncový bod</string>
     <string name="pleroma_authenticated">Overené</string>
     <string name="pleroma_not_authenticated">Neoverené</string>
+    <string name="scrobbler_enter_credentials">Najprv zadajte požadované prihlasovacie údaje</string>
 </resources>

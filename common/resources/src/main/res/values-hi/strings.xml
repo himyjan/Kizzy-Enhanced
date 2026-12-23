@@ -851,4 +851,5 @@
     <string name="pleroma_experimental">प्रायोगिक / बहिष्कृत समापन बिंदु</string>
     <string name="pleroma_authenticated">प्रमाणित</string>
     <string name="pleroma_not_authenticated">प्रमाणित नहीं</string>
+    <string name="scrobbler_enter_credentials">पहले आवश्यक लॉगिन विवरण दर्ज करें</string>
 </resources>

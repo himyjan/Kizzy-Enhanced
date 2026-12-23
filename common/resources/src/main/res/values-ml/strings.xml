@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">പരീക്ഷണാത്മക / ഒഴിവാക്കിയ അവസാന പോയിൻ്റ്</string>
     <string name="pleroma_authenticated">ആധികാരികമായി</string>
     <string name="pleroma_not_authenticated">ആധികാരികതയില്ല</string>
+    <string name="scrobbler_enter_credentials">ആദ്യം ആവശ്യമായ ലോഗിൻ വിവരങ്ങൾ നൽകുക</string>
 </resources>

@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">ຈຸດສິ້ນສຸດຂອງການທົດລອງ / ປະຕິເສດ</string>
     <string name="pleroma_authenticated">ພິສູດຢືນຢັນແລ້ວ</string>
     <string name="pleroma_not_authenticated">ບໍ່ໄດ້ຜ່ານການພິສູດຢືນຢັນ</string>
+    <string name="scrobbler_enter_credentials">ກະລຸນາປ້ອນຂໍ້ມູນຢັ້ງຢືນທີ່ຈຳເປັນກ່ອນ</string>
 </resources>

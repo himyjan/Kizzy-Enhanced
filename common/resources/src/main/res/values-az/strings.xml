@@ -860,4 +860,5 @@
     <string name="pleroma_experimental">Eksperimental / köhnəlmiş son nöqtə</string>
     <string name="pleroma_authenticated">Doğrulanmış</string>
     <string name="pleroma_not_authenticated">Doğrulanmadı</string>
+    <string name="scrobbler_enter_credentials">Əvvəlcə tələb olunan giriş məlumatlarını daxil edin</string>
 </resources>

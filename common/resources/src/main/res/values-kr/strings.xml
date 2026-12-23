@@ -861,4 +861,5 @@
     <string name="pleroma_experimental">Jaraptǝ / dareram dareram</string>
     <string name="pleroma_authenticated">Tawattǝgǝna</string>
     <string name="pleroma_not_authenticated">Tawattəgənyi</string>
+    <string name="scrobbler_enter_credentials">Tulo muna suro credencial buaɗa</string>
 </resources>

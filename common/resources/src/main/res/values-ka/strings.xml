@@ -849,4 +849,5 @@
     <string name="pleroma_experimental">ექსპერიმენტული / მოძველებული საბოლოო წერტილი</string>
     <string name="pleroma_authenticated">ავთენტიფიცირებული</string>
     <string name="pleroma_not_authenticated">არ არის დამოწმებული</string>
+    <string name="scrobbler_enter_credentials">ჯერ შეიყვანეთ საჭირო ავტორიზაციის მონაცემები</string>
 </resources>

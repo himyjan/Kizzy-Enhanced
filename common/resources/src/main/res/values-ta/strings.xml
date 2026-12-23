@@ -848,4 +848,5 @@
     <string name="pleroma_experimental">பரிசோதனை / நிராகரிக்கப்பட்ட இறுதிப்புள்ளி</string>
     <string name="pleroma_authenticated">அங்கீகரிக்கப்பட்டது</string>
     <string name="pleroma_not_authenticated">அங்கீகரிக்கப்படவில்லை</string>
+    <string name="scrobbler_enter_credentials">முதலில் தேவையான உள்நுழைவுத் தகவல்களை உள்ளிடவும்</string>
 </resources>
