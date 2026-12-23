@@ -1629,9 +1629,11 @@ class ManualRpcService : Service(), RpcTargetHost {
             richMediaInfo?.artistUrl,
             serviceUrl,
         ).map { it.trim() }.firstOrNull { isDirectUrl(it) }
+        // The details line is the song title, so its click target must be the track itself.
+        // Album/playlist/channel/service links belong to the state/large-image slots.
         val detailsUrl = songLink?.takeIf { isDirectUrl(it) }
+            ?: mediaUrl?.takeIf { isDirectUrl(it) }
             ?: richMediaInfo?.detailsUrl?.takeIf { isDirectUrl(it) }
-            ?: fallbackClickUrl
 
         // State text links to the direct channel URL — the same target as the channel icon.
         // Artist URL is only a fallback when no channel URL exists.

@@ -92,7 +92,9 @@ internal data class MediaClickLinks(
             // a reachable homepage beats a fabricated search URL or an empty click target.
             // Concrete URLs always win, so hosts with a dedicated resolver keep real links.
             val fallback = firstDirect(mediaUrl, albumUrl, playlistUrl, artistUrl, serviceUrl)
-            val details = firstDirect(mediaUrl) ?: fallback
+            // The song-title line must open the track itself. Never fall back to artist,
+            // album, playlist, or service homepages here — those belong to state/icon slots.
+            val details = firstDirect(mediaUrl)
             val state = firstDirect(artistUrl) ?: fallback
             val album = firstDirect(albumUrl, playlistUrl) ?: fallback
             val large = firstDirect(albumUrl, playlistUrl, mediaUrl, artistUrl, serviceUrl)

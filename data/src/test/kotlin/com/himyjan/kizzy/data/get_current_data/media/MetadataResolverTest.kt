@@ -814,12 +814,14 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
             channelAvatarUrl = "https://akstatic.streetvoice.com/profile_images/goodband/avatar.jpg",
             serviceUrl = "https://streetvoice.com/",
         )
-        assertEquals("https://streetvoice.com/", links.detailsUrl)
+        // Details is the song-title line: it must open the track itself, so it stays null
+        // when no track URL exists instead of opening the service homepage.
+        assertNull(links.detailsUrl)
         assertEquals("https://streetvoice.com/", links.stateUrl)
         assertEquals("https://streetvoice.com/", links.largeUrl)
         assertEquals("https://streetvoice.com/", links.albumUrl)
         assertEquals("https://streetvoice.com/", links.smallUrl)
-        for (value in listOf(links.detailsUrl, links.stateUrl, links.largeUrl, links.albumUrl, links.smallUrl)) {
+        for (value in listOf(links.stateUrl, links.largeUrl, links.albumUrl, links.smallUrl)) {
             assertTrue(MediaClickLinks.isDirectLink(value))
             assertFalse(value!!.lowercase().contains("search"))
         }
@@ -890,6 +892,76 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
             assertFalse(
                 "Expected a non-search channel icon for $url, got $icon",
                 icon.lowercase().contains("search_query="),
+            )
+        }
+    }
+
+    @Test
+    fun `all 40 media hosts use the track URL for the details click link`() {
+        val hostTrackUrls = listOf(
+            "https://music.apple.com/us/album/a/123?i=456",
+            "https://itunes.apple.com/us/album/a/123?i=456",
+            "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            "https://play.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://www.deezer.com/track/987654321",
+            "https://soundcloud.com/creator/track-slug",
+            "https://on.soundcloud.com/AbCdEf123",
+            "https://music.amazon.com/track/B09ABC1234",
+            "https://music.amazon.co.jp/track/B09ABC1234",
+            "https://music.amazon.com/track/B09ABC1234",
+            "https://tidal.com/browse/track/987654",
+            "https://artist.bandcamp.com/track/song-slug",
+            "https://qobuz.com/us-en/track/sample-track/12345",
+            "https://play.qobuz.com/us-en/track/sample-track/12345",
+            "https://www.nicovideo.jp/watch/sm9",
+            "https://www.nicovideo.jp/watch/sm9",
+            "https://www.bilibili.com/video/BV1xx411c7mD",
+            "https://www.bilibili.com/video/BV1xx411c7mD",
+            "https://www.twitch.tv/videos/123456789",
+            "https://www.netflix.com/title/80057281",
+            "https://www.disneyplus.com/movies/sample-movie/123456789012",
+            "https://music.163.com/song?id=123456",
+            "https://y.qq.com/n/ryqq/songDetail/001",
+            "https://streetvoice.com/creator/songs/123456/",
+            "https://www.kkbox.com/tw/tc/song/123456",
+            "https://music.line.me/launch?target=track&item=123",
+            "https://music-tw.line.me/launch?target=track&item=123",
+            "https://www.joox.com/hk/single/123456",
+            "https://music.bugs.co.kr/track/123456",
+            "https://www.melon.com/song/detail.htm?songId=123456",
+            "https://www.genie.co.kr/detail/songInfo?xgnm=123456",
+            "https://www.flo-music.co.kr/detail/track/123456",
+            "https://vibe.naver.com/track/123456",
+            "https://archive.org/details/sample_item",
+            "https://chzzk.naver.com/live/123456",
+            "https://play.sooplive.co.kr/bj_id/123456",
+        )
+        assertEquals(40, hostTrackUrls.size)
+        for (url in hostTrackUrls) {
+            val meta = mockMetadata(
+                entries = mapOf(
+                    MediaMetadata.METADATA_KEY_TITLE to "Test Track",
+                    MediaMetadata.METADATA_KEY_ARTIST to "Test Artist",
+                    MediaMetadata.METADATA_KEY_MEDIA_URI to url,
+                ),
+            )
+            val trackUrl = resolver.getTrackUrl(meta, packageName = null)
+            assertNotNull("Expected a track URL for $url", trackUrl)
+            val links = MediaClickLinks.resolve(
+                mediaUrl = trackUrl,
+                artistUrl = null,
+                albumUrl = null,
+                playlistUrl = null,
+                serviceUrl = "https://example.com/",
+            )
+            assertEquals("Details link must be the track URL for $url", trackUrl, links.detailsUrl)
+            assertFalse(
+                "Details link must not be a search URL for $url: ${links.detailsUrl}",
+                links.detailsUrl!!.lowercase().contains("search"),
             )
         }
     }

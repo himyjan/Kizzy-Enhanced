@@ -223,12 +223,13 @@ class MediaSessionPayloadBuilderTest {
         val resolved = builder.resolveTopSession(instanceId = "main", allowExperimentalApps = false)
         assertNotNull(resolved)
         val rpc = resolved!!.commonRpc
-        assertEquals("https://streetvoice.com/", rpc.detailsUrl)
+        // Details is the song title and has no track URL here, so it deliberately has no
+        // click target (never the service homepage). Icon/state slots keep the service link.
+        assertNull(rpc.detailsUrl)
         assertEquals("https://streetvoice.com/", rpc.stateUrl)
         assertEquals("https://streetvoice.com/", rpc.largeUrl)
         assertEquals("https://streetvoice.com/", rpc.albumUrl)
         assertEquals("https://streetvoice.com/", rpc.channelUrl)
-        assertFalse(rpc.detailsUrl!!.contains("search"))
         assertFalse(rpc.stateUrl!!.contains("search_query"))
     }
 
