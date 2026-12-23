@@ -19,6 +19,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -249,7 +250,7 @@ fun RpcSettings(
     // Teal.fm (AT Protocol) state
     var showTealFmDialog by remember { mutableStateOf(false) }
     var tealfmHandle by remember { mutableStateOf(Prefs[Prefs.TEALFM_HANDLE, ""]) }
-    var tealfmAppPassword by remember { mutableStateOf(Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]) }
+    var tealfmAppPassword by remember { mutableStateOf("") }
     var tealfmEnabled by remember { mutableStateOf(Prefs[Prefs.TEALFM_ENABLED, false]) }
     var tealfmAuthenticated by remember { mutableStateOf(Prefs[Prefs.TEALFM_DID, ""].isNotBlank() && Prefs[Prefs.TEALFM_SESSION_TOKEN, ""].isNotBlank()) }
 
@@ -258,11 +259,12 @@ fun RpcSettings(
     var koitoBaseUrl by remember { mutableStateOf(Prefs[Prefs.KOITO_BASE_URL, ""]) }
     var koitoApiKey by remember { mutableStateOf(Prefs[Prefs.KOITO_API_KEY, ""]) }
     var koitoEnabled by remember { mutableStateOf(Prefs[Prefs.KOITO_ENABLED, false]) }
+    var koitoAuthenticated by remember { mutableStateOf(Prefs[Prefs.KOITO_API_KEY, ""].isNotBlank()) }
 
     // Rocksky state
     var showRockskyDialog by remember { mutableStateOf(false) }
     var rockskyHandle by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_HANDLE, ""]) }
-    var rockskyAppPassword by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]) }
+    var rockskyAppPassword by remember { mutableStateOf("") }
     var rockskyEnabled by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_ENABLED, false]) }
     var rockskyAuthenticated by remember { mutableStateOf(Prefs[Prefs.ROCKSKY_DID, ""].isNotBlank() && Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""].isNotBlank()) }
 
@@ -271,6 +273,7 @@ fun RpcSettings(
     var malojaBaseUrl by remember { mutableStateOf(Prefs[Prefs.MALOJA_BASE_URL, ""]) }
     var malojaApiKey by remember { mutableStateOf(Prefs[Prefs.MALOJA_API_KEY, ""]) }
     var malojaEnabled by remember { mutableStateOf(Prefs[Prefs.MALOJA_ENABLED, false]) }
+    var malojaAuthenticated by remember { mutableStateOf(Prefs[Prefs.MALOJA_API_KEY, ""].isNotBlank()) }
 
     // Pleroma state
     var showPleromaDialog by remember { mutableStateOf(false) }
@@ -914,8 +917,10 @@ fun RpcSettings(
                     icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                 ) {
                     tealfmHandle = Prefs[Prefs.TEALFM_HANDLE, ""]
-                    tealfmAppPassword = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]
+                    // Never prefill the app-password field with the stored session JWT.
+                    tealfmAppPassword = ""
                     tealfmEnabled = Prefs[Prefs.TEALFM_ENABLED, false]
+                    tealfmAuthenticated = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""].isNotBlank()
                     showTealFmDialog = true
                 }
             }
@@ -939,6 +944,7 @@ fun RpcSettings(
                     koitoBaseUrl = Prefs[Prefs.KOITO_BASE_URL, ""]
                     koitoApiKey = Prefs[Prefs.KOITO_API_KEY, ""]
                     koitoEnabled = Prefs[Prefs.KOITO_ENABLED, false]
+                    koitoAuthenticated = koitoApiKey.isNotBlank()
                     showKoitoDialog = true
                 }
             }
@@ -960,8 +966,10 @@ fun RpcSettings(
                     icon = ImageVector.vectorResource(R.drawable.ic_audiotrack),
                 ) {
                     rockskyHandle = Prefs[Prefs.ROCKSKY_HANDLE, ""]
-                    rockskyAppPassword = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]
+                    // Never prefill the app-password field with the stored session JWT.
+                    rockskyAppPassword = ""
                     rockskyEnabled = Prefs[Prefs.ROCKSKY_ENABLED, false]
+                    rockskyAuthenticated = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""].isNotBlank()
                     showRockskyDialog = true
                 }
             }
@@ -985,6 +993,7 @@ fun RpcSettings(
                     malojaBaseUrl = Prefs[Prefs.MALOJA_BASE_URL, ""]
                     malojaApiKey = Prefs[Prefs.MALOJA_API_KEY, ""]
                     malojaEnabled = Prefs[Prefs.MALOJA_ENABLED, false]
+                    malojaAuthenticated = malojaApiKey.isNotBlank()
                     showMalojaDialog = true
                 }
             }
@@ -1008,6 +1017,7 @@ fun RpcSettings(
                     pleromaBaseUrl = Prefs[Prefs.PLEROMA_BASE_URL, ""]
                     pleromaOAuthToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]
                     pleromaEnabled = Prefs[Prefs.PLEROMA_ENABLED, false]
+                    pleromaAuthenticated = pleromaOAuthToken.isNotBlank()
                     showPleromaDialog = true
                 }
             }
@@ -2158,8 +2168,9 @@ Toast.makeText(
             onDismissRequest = { showTealFmDialog = false },
             confirmButton = {
                 TextButton(onClick = {
+                    // Session token is written only by the AT Protocol login flow;
+                    // never overwrite it with the raw app-password field on Save.
                     Prefs[Prefs.TEALFM_HANDLE] = tealfmHandle
-                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = tealfmAppPassword
                     Prefs[Prefs.TEALFM_ENABLED] = tealfmEnabled
                     ScrobblerService.startIfEnabled(context)
                     showTealFmDialog = false
@@ -2200,8 +2211,9 @@ Toast.makeText(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        val tealfmToken = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""]
-                        val isAuthenticated = tealfmToken.isNotBlank()
+                        // Drive status and button availability from Compose state so login and
+                        // logout both stay visible and update immediately after either action.
+                        val isAuthenticated = tealfmAuthenticated
                         Text(
                             text = stringResource(
                                 if (isAuthenticated) R.string.tealfm_authenticated else R.string.tealfm_not_authenticated,
@@ -2214,25 +2226,10 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
-                        if (isAuthenticated) {
-                            TextButton(
-                                onClick = {
-                                    // Clear all AT Protocol session state and disable the provider
-                                    // so ScrobblerController stops dispatching until re-login.
-                                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
-                                    Prefs[Prefs.TEALFM_HANDLE] = ""
-                                    Prefs[Prefs.TEALFM_DID] = ""
-                                    Prefs[Prefs.TEALFM_PDS_URL] = ""
-                                    Prefs[Prefs.TEALFM_ENABLED] = false
-                                    tealfmAppPassword = ""
-                                    tealfmHandle = ""
-                                    tealfmEnabled = false
-                                    tealfmAuthenticated = false
-                                },
-                            ) {
-                                Text(text = stringResource(R.string.tealfm_logout))
-                            }
-                        } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             TextButton(
                                 onClick = {
                                     if (tealfmHandle.isBlank() || tealfmAppPassword.isBlank()) {
@@ -2276,6 +2273,24 @@ Toast.makeText(
                                 },
                             ) {
                                 Text(text = stringResource(R.string.tealfm_login))
+                            }
+                            TextButton(
+                                onClick = {
+                                    // Clear all AT Protocol session state and disable the provider
+                                    // so ScrobblerController stops dispatching until re-login.
+                                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.TEALFM_HANDLE] = ""
+                                    Prefs[Prefs.TEALFM_DID] = ""
+                                    Prefs[Prefs.TEALFM_PDS_URL] = ""
+                                    Prefs[Prefs.TEALFM_ENABLED] = false
+                                    tealfmAppPassword = ""
+                                    tealfmHandle = ""
+                                    tealfmEnabled = false
+                                    tealfmAuthenticated = false
+                                },
+                                enabled = isAuthenticated,
+                            ) {
+                                Text(text = stringResource(R.string.tealfm_logout))
                             }
                         }
                     }
@@ -2339,8 +2354,7 @@ Toast.makeText(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        val koitoKey = Prefs[Prefs.KOITO_API_KEY, ""]
-                        val isAuthenticated = koitoKey.isNotBlank()
+                        val isAuthenticated = koitoAuthenticated
                         Text(
                             text = stringResource(
                                 if (isAuthenticated) R.string.koito_authenticated else R.string.koito_not_authenticated,
@@ -2353,7 +2367,23 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
-                        if (isAuthenticated) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    // Store the encrypted API key and enable Koito scrobbling.
+                                    Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl.trim()
+                                    Prefs[Prefs.KOITO_API_KEY] = koitoApiKey.trim()
+                                    Prefs[Prefs.KOITO_ENABLED] = true
+                                    koitoEnabled = true
+                                    koitoAuthenticated = true
+                                },
+                                enabled = koitoBaseUrl.isNotBlank() && koitoApiKey.isNotBlank(),
+                            ) {
+                                Text(text = stringResource(R.string.lastfm_login))
+                            }
                             TextButton(
                                 onClick = {
                                     // Remove the encrypted API key and disable Koito so the
@@ -2362,7 +2392,9 @@ Toast.makeText(
                                     Prefs[Prefs.KOITO_ENABLED] = false
                                     koitoApiKey = ""
                                     koitoEnabled = false
+                                    koitoAuthenticated = false
                                 },
+                                enabled = isAuthenticated,
                             ) {
                                 Text(text = stringResource(R.string.logout))
                             }
@@ -2387,8 +2419,9 @@ Toast.makeText(
             onDismissRequest = { showRockskyDialog = false },
             confirmButton = {
                 TextButton(onClick = {
+                    // Session token is written only by the AT Protocol login flow;
+                    // never overwrite it with the raw app-password field on Save.
                     Prefs[Prefs.ROCKSKY_HANDLE] = rockskyHandle
-                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = rockskyAppPassword
                     Prefs[Prefs.ROCKSKY_ENABLED] = rockskyEnabled
                     ScrobblerService.startIfEnabled(context)
                     showRockskyDialog = false
@@ -2429,8 +2462,9 @@ Toast.makeText(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        val rockskyToken = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""]
-                        val isAuthenticated = rockskyToken.isNotBlank()
+                        // Drive status and button availability from Compose state so login and
+                        // logout both stay visible and update immediately after either action.
+                        val isAuthenticated = rockskyAuthenticated
                         Text(
                             text = stringResource(
                                 if (isAuthenticated) R.string.rocksky_authenticated else R.string.rocksky_not_authenticated,
@@ -2443,25 +2477,10 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
-                        if (isAuthenticated) {
-                            TextButton(
-                                onClick = {
-                                    // Clear all AT Protocol session state and disable the provider
-                                    // so ScrobblerController stops dispatching until re-login.
-                                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
-                                    Prefs[Prefs.ROCKSKY_HANDLE] = ""
-                                    Prefs[Prefs.ROCKSKY_DID] = ""
-                                    Prefs[Prefs.ROCKSKY_PDS_URL] = ""
-                                    Prefs[Prefs.ROCKSKY_ENABLED] = false
-                                    rockskyAppPassword = ""
-                                    rockskyHandle = ""
-                                    rockskyEnabled = false
-                                    rockskyAuthenticated = false
-                                },
-                            ) {
-                                Text(text = stringResource(R.string.rocksky_logout))
-                            }
-                        } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             TextButton(
                                 onClick = {
                                     if (rockskyHandle.isBlank() || rockskyAppPassword.isBlank()) {
@@ -2505,6 +2524,24 @@ Toast.makeText(
                                 },
                             ) {
                                 Text(text = stringResource(R.string.rocksky_login))
+                            }
+                            TextButton(
+                                onClick = {
+                                    // Clear all AT Protocol session state and disable the provider
+                                    // so ScrobblerController stops dispatching until re-login.
+                                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.ROCKSKY_HANDLE] = ""
+                                    Prefs[Prefs.ROCKSKY_DID] = ""
+                                    Prefs[Prefs.ROCKSKY_PDS_URL] = ""
+                                    Prefs[Prefs.ROCKSKY_ENABLED] = false
+                                    rockskyAppPassword = ""
+                                    rockskyHandle = ""
+                                    rockskyEnabled = false
+                                    rockskyAuthenticated = false
+                                },
+                                enabled = isAuthenticated,
+                            ) {
+                                Text(text = stringResource(R.string.rocksky_logout))
                             }
                         }
                     }
@@ -2568,8 +2605,7 @@ Toast.makeText(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        val malojaKey = Prefs[Prefs.MALOJA_API_KEY, ""]
-                        val isAuthenticated = malojaKey.isNotBlank()
+                        val isAuthenticated = malojaAuthenticated
                         Text(
                             text = stringResource(
                                 if (isAuthenticated) R.string.maloja_authenticated else R.string.maloja_not_authenticated,
@@ -2582,7 +2618,23 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
-                        if (isAuthenticated) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    // Store the encrypted API key and enable Maloja scrobbling.
+                                    Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl.trim()
+                                    Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey.trim()
+                                    Prefs[Prefs.MALOJA_ENABLED] = true
+                                    malojaEnabled = true
+                                    malojaAuthenticated = true
+                                },
+                                enabled = malojaBaseUrl.isNotBlank() && malojaApiKey.isNotBlank(),
+                            ) {
+                                Text(text = stringResource(R.string.lastfm_login))
+                            }
                             TextButton(
                                 onClick = {
                                     // Remove the encrypted API key and disable Maloja so the
@@ -2591,7 +2643,9 @@ Toast.makeText(
                                     Prefs[Prefs.MALOJA_ENABLED] = false
                                     malojaApiKey = ""
                                     malojaEnabled = false
+                                    malojaAuthenticated = false
                                 },
+                                enabled = isAuthenticated,
                             ) {
                                 Text(text = stringResource(R.string.logout))
                             }
@@ -2665,8 +2719,7 @@ Toast.makeText(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        val pleromaToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""]
-                        val isAuthenticated = pleromaToken.isNotBlank()
+                        val isAuthenticated = pleromaAuthenticated
                         Text(
                             text = stringResource(
                                 if (isAuthenticated) R.string.pleroma_authenticated else R.string.pleroma_not_authenticated,
@@ -2679,7 +2732,23 @@ Toast.makeText(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         )
-                        if (isAuthenticated) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    // Store the encrypted OAuth token and enable Pleroma scrobbling.
+                                    Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl.trim()
+                                    Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken.trim()
+                                    Prefs[Prefs.PLEROMA_ENABLED] = true
+                                    pleromaEnabled = true
+                                    pleromaAuthenticated = true
+                                },
+                                enabled = pleromaBaseUrl.isNotBlank() && pleromaOAuthToken.isNotBlank(),
+                            ) {
+                                Text(text = stringResource(R.string.lastfm_login))
+                            }
                             TextButton(
                                 onClick = {
                                     // Remove the encrypted OAuth token and disable Pleroma so
@@ -2690,6 +2759,7 @@ Toast.makeText(
                                     pleromaEnabled = false
                                     pleromaAuthenticated = false
                                 },
+                                enabled = isAuthenticated,
                             ) {
                                 Text(text = stringResource(R.string.logout))
                             }
