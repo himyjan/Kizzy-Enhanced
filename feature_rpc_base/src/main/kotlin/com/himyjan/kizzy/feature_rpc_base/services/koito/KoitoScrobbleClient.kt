@@ -111,7 +111,7 @@ class KoitoScrobbleClient @Inject constructor(
                     put("track_name", cleanTrack)
                     album?.takeIf { it.isNotBlank() }?.let { put("release_name", it) }
                     put("additional_info", buildJsonObject {
-                        durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it / 1000) }
+                        durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it) }
                         put("submission_client", SUBMISSION_CLIENT_AGENT)
                         put("submission_client_version", SUBMISSION_CLIENT_VERSION)
                     })
@@ -132,7 +132,7 @@ class KoitoScrobbleClient @Inject constructor(
         return@withContext try {
             response.use { resp ->
                 when (resp.code) {
-                    200 -> SubmitKoitoResult.Success
+                    200, 201, 204 -> SubmitKoitoResult.Success
                     401 -> SubmitKoitoResult.AuthFailure(
                         message = resp.body.string().ifBlank { null } ?: "Invalid Koito API key"
                     )
@@ -193,7 +193,7 @@ class KoitoScrobbleClient @Inject constructor(
                     put("track_name", cleanTrack)
                     album?.takeIf { it.isNotBlank() }?.let { put("release_name", it) }
                     put("additional_info", buildJsonObject {
-                        durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it / 1000) }
+                        durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it) }
                         put("submission_client", SUBMISSION_CLIENT_AGENT)
                         put("submission_client_version", SUBMISSION_CLIENT_VERSION)
                     })
@@ -214,7 +214,7 @@ class KoitoScrobbleClient @Inject constructor(
         return@withContext try {
             response.use { resp ->
                 when (resp.code) {
-                    200 -> SubmitKoitoResult.Success
+                    200, 201, 204 -> SubmitKoitoResult.Success
                     401 -> SubmitKoitoResult.AuthFailure(
                         message = resp.body.string().ifBlank { null } ?: "Invalid Koito API key"
                     )

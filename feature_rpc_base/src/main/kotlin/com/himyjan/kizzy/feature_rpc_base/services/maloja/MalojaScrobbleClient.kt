@@ -112,8 +112,8 @@ class MalojaScrobbleClient @Inject constructor(
             })
             put("title", cleanTrack)
             album?.takeIf { it.isNotBlank() }?.let { put("album", it) }
-            durationMs?.takeIf { it > 0 }?.let { put("duration", durationMs) }
-            durationMs?.takeIf { it > 0 }?.let { put("length", durationMs) }
+            // Maloja's native API expects duration in seconds, matching `time`.
+            durationMs?.takeIf { it > 0 }?.let { put("duration", it / 1_000L) }
             put("submission_client", SUBMISSION_CLIENT_AGENT)
             put("submission_client_version", SUBMISSION_CLIENT_VERSION)
         }.toString()

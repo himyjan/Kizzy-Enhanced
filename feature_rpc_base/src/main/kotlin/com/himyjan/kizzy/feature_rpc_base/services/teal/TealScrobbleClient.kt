@@ -64,6 +64,7 @@ class TealScrobbleClient @Inject constructor(
      * @param timestampMs listen start time in epoch milliseconds
      * @param appId optional app/package ID used for stable record-key derivation
      * @param mbids optional MusicBrainz identifiers
+     * @param onSessionRefreshed called with rotated tokens after an automatic session refresh
      * @return [SubmitTealResult.Success] with the record URI, or an error result
      */
     suspend fun submitPlay(
@@ -75,6 +76,7 @@ class TealScrobbleClient @Inject constructor(
         timestampMs: Long,
         appId: String?,
         mbids: TealMbids = TealMbids(),
+        onSessionRefreshed: (TealSession) -> Unit = {},
     ): SubmitTealResult = withContext(Dispatchers.IO) {
         val cleanArtist = artist.trim()
         val cleanTrack = track.trim()
@@ -84,7 +86,11 @@ class TealScrobbleClient @Inject constructor(
                 message = "Artist name and track name must not be blank",
             )
         }
-        val rkey = tealRecordKey(cleanArtist, cleanTrack, appId, timestampMs)
+        val rkey = try {
+            tealRecordKey(cleanArtist, cleanTrack, appId, timestampMs)
+        } catch (e: IllegalArgumentException) {
+            return@withContext SubmitTealResult.Error(code = null, message = e.message ?: "Invalid listen timestamp")
+        }
         val record = buildTealPlayRecord(
             artist = cleanArtist,
             track = cleanTrack,
@@ -94,59 +100,21 @@ class TealScrobbleClient @Inject constructor(
             submissionClientAgent = userAgent,
             mbids = mbids,
         )
-        submitRecord(session, rkey, record)
-    }
-
-    private suspend fun submitRecord(
-        session: TealSession,
-        rkey: String,
-        record: JsonObject,
-    ): SubmitTealResult {
-        val bodyJson = json.encodeToString(record)
-        val request = Request.Builder()
-            .url("${session.pds}/xrpc/com.atproto.repo.putRecord")
-            .header("Authorization", "Bearer ${session.accessJwt}")
-            .header("User-Agent", userAgent)
-            .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
-            .build()
-
-        val call = okHttpClient.newCall(request)
-        val response = call.execute()
-        return try {
-            response.use { resp ->
-                when (resp.code) {
-                    200 -> {
-                        val body = resp.body.string()
-                        val obj = json.parseToJsonElement(body) as? JsonObject
-                        val uri = obj?.get("uri")?.strContent()
-                            ?: "putRecord accepted"
-                        SubmitTealResult.Success(uri)
-                    }
-                    401, 400 -> {
-                        val error = resp.body.string().ifBlank { null }
-                        SubmitTealResult.SessionExpired(
-                            message = error ?: "Session expired or invalid",
-                        )
-                    }
-                    429 -> {
-                        val retrySeconds = resp.header("Retry-After")
-                            ?.toLongOrNull()?.coerceAtLeast(0L)
-                        SubmitTealResult.RateLimited(retrySeconds)
-                    }
-                    else -> SubmitTealResult.Error(
-                        code = resp.code,
-                        message = resp.body.string().ifBlank { null }
-                            ?: "HTTP ${resp.code}",
-                    )
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (throwable: Exception) {
-            SubmitTealResult.Error(
-                code = null,
-                message = throwable.message ?: "Network error submitting play",
-            )
+        when (val result = putAtprotoRecord(
+            httpClient = okHttpClient,
+            json = json,
+            userAgent = userAgent,
+            session = session,
+            collection = TEAL_PLAY,
+            rkey = rkey,
+            record = record,
+            refreshSession = { refreshSession(it) },
+            onSessionRefreshed = onSessionRefreshed,
+        )) {
+            is AtprotoPutResult.Success -> SubmitTealResult.Success(result.uri)
+            is AtprotoPutResult.RateLimited -> SubmitTealResult.RateLimited(result.retryAfterSeconds)
+            is AtprotoPutResult.SessionExpired -> SubmitTealResult.SessionExpired(result.message)
+            is AtprotoPutResult.Error -> SubmitTealResult.Error(result.code, result.message)
         }
     }
 

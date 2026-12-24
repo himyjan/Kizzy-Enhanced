@@ -180,17 +180,17 @@ open class LastFMandLibreFMApiClient(
         }
     }
 
-    private fun validateResponse(responseCode: Int, responseBody: String) {
+    private fun validateResponse(responseCode: Int, responseBody: String, retryAfterSeconds: Long? = null) {
         if (responseCode !in 200..299) {
             val parsedError = tryParseLastFmError(responseBody)
             if (parsedError != null) {
-                throw LastFmException(parsedError.error, parsedError.message)
+                throw LastFmException(parsedError.error, parsedError.message, retryAfterSeconds)
             }
-            throw LastFmException(responseCode, responseBody)
+            throw LastFmException(responseCode, responseBody, retryAfterSeconds)
         }
         val parsedError = tryParseLastFmError(responseBody)
         if (parsedError != null) {
-            throw LastFmException(parsedError.error, parsedError.message)
+            throw LastFmException(parsedError.error, parsedError.message, retryAfterSeconds)
         }
     }
 
@@ -230,20 +230,23 @@ open class LastFMandLibreFMApiClient(
         }
     }
 
-    private suspend fun postForm(body: String): String = withContext(Dispatchers.IO) {
+    private data class FormResponse(val body: String, val retryAfterSeconds: Long?)
+
+    private suspend fun postForm(body: String): FormResponse = withContext(Dispatchers.IO) {
         val response = getOrCreateHttpClient().post {
             url(apiBaseUrl)
             header(HttpHeaders.ContentType, ContentType.Application.FormUrlEncoded.toString())
             setBody(body)
         }
         val responseBody = response.bodyAsText()
-        validateResponse(response.status.value, responseBody)
-        responseBody
+        val retryAfter = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull()?.coerceAtLeast(0L)
+        validateResponse(response.status.value, responseBody, retryAfter)
+        FormResponse(responseBody, retryAfter)
     }
 
     /** Requests an authentication token (step 1 of web/desktop auth). */
     suspend fun getToken(): LastFmTokenResponse? = apiCallWithRetry {
-        val body = postForm(buildPostData("auth.getToken"))
+        val body = postForm(buildPostData("auth.getToken")).body
         json.decodeFromString<LastFmTokenResponse>(body)
     }
 
@@ -254,7 +257,7 @@ open class LastFMandLibreFMApiClient(
                 method = "auth.getSession",
                 extra = mapOf("token" to token),
             ),
-        )
+        ).body
         decodeSessionResponse(body)
     }
 
@@ -265,7 +268,7 @@ open class LastFMandLibreFMApiClient(
                 method = "auth.getMobileSession",
                 extra = mapOf("username" to username, "password" to password),
             ),
-        )
+        ).body
         decodeSessionResponse(body)
     }
 
@@ -364,5 +367,8 @@ object LibreFMandLibreFM : LastFMandLibreFMApiClient(LIBREFM_API_BASE_URL, "Libr
 }
 
 /** Exception thrown when a Last.fm-compatible API returns an error code or non-2xx status. */
-class LastFmException(val code: Int, val errorMessage: String) :
-    Exception("Scrobbling API error $code: $errorMessage")
+class LastFmException(
+    val code: Int,
+    val errorMessage: String,
+    val retryAfterSeconds: Long? = null,
+) : Exception("Scrobbling API error $code: $errorMessage")

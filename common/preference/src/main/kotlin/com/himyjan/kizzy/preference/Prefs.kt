@@ -142,12 +142,14 @@ object Prefs {
         TEALFM_DID,
         TEALFM_PDS_URL,
         TEALFM_SESSION_TOKEN,
+        TEALFM_REFRESH_TOKEN,
         KOITO_BASE_URL,
         KOITO_API_KEY,
         ROCKSKY_HANDLE,
         ROCKSKY_DID,
         ROCKSKY_PDS_URL,
         ROCKSKY_SESSION_TOKEN,
+        ROCKSKY_REFRESH_TOKEN,
         MALOJA_BASE_URL,
         MALOJA_API_KEY,
         PLEROMA_BASE_URL,
@@ -669,6 +671,7 @@ object Prefs {
     const val TEALFM_DID = "tealfm_did"
     const val TEALFM_PDS_URL = "tealfm_pds_url"
     const val TEALFM_SESSION_TOKEN = "tealfm_session_token"
+    const val TEALFM_REFRESH_TOKEN = "tealfm_refresh_token"
     const val TEALFM_ENABLED = "tealfm_enabled"
 
     /** Koito (ListenBrainz-compatible self-hosted) */
@@ -681,6 +684,7 @@ object Prefs {
     const val ROCKSKY_DID = "rocksky_did"
     const val ROCKSKY_PDS_URL = "rocksky_pds_url"
     const val ROCKSKY_SESSION_TOKEN = "rocksky_session_token"
+    const val ROCKSKY_REFRESH_TOKEN = "rocksky_refresh_token"
     const val ROCKSKY_ENABLED = "rocksky_enabled"
 
     /** Maloja (self-hosted, native / ListenBrainz compatible) */

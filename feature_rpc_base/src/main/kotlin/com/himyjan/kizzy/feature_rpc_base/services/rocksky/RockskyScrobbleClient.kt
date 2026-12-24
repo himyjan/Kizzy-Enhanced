@@ -1,29 +1,24 @@
 package com.himyjan.kizzy.feature_rpc_base.services.rocksky
 
+import com.himyjan.kizzy.feature_rpc_base.services.teal.AtprotoPutResult
 import com.himyjan.kizzy.feature_rpc_base.services.teal.TealApiClient
 import com.himyjan.kizzy.feature_rpc_base.services.teal.TealScrobbleClient
 import com.himyjan.kizzy.feature_rpc_base.services.teal.TealSession
-import com.himyjan.kizzy.feature_rpc_base.services.teal.buildTealPlayRecord
+import com.himyjan.kizzy.feature_rpc_base.services.teal.putAtprotoRecord
 import com.himyjan.kizzy.feature_rpc_base.services.teal.tealRecordKey
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val SUBMISSION_CLIENT_AGENT = "Kizzy-Enhanced"
 private const val SUBMISSION_CLIENT_VERSION = "1.0"
-private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
 /**
  * Rocksky record collection NSID.
@@ -38,7 +33,7 @@ internal const val ROCKSKY_SCRABBLE = "app.rocksky.scrobble"
  * (`app.rocksky.scrobble`) with different field names and types.
  *
  * Key differences from teal.fm:
- * - Record key field is `tid` instead of a custom base32 key
+ * - Uses a deterministic 13-char base32 TID record key (AT Protocol valid, ASCII-only)
  * - Duration is in milliseconds (not seconds)
  * - Multiple artists supported as an array
  * - External streaming links (Spotify, Apple Music, etc.)
@@ -68,6 +63,7 @@ class RockskyScrobbleClient @Inject constructor(
      * @param externalUrl external streaming URL (Spotify, Apple Music, YouTube, etc.)
      * @param isrc International Standard Recording Code (optional)
      * @param mbid MusicBrainz recording ID (optional)
+     * @param onSessionRefreshed called with rotated tokens after an automatic session refresh
      * @return [SubmitRockskyResult] indicating success or error
      */
     suspend fun scrobble(
@@ -81,6 +77,7 @@ class RockskyScrobbleClient @Inject constructor(
         externalUrl: String? = null,
         isrc: String? = null,
         mbid: String? = null,
+        onSessionRefreshed: (TealSession) -> Unit = {},
     ): SubmitRockskyResult = withContext(Dispatchers.IO) {
         val cleanArtist = artist.trim()
         val cleanTrack = track.trim()
@@ -91,8 +88,14 @@ class RockskyScrobbleClient @Inject constructor(
             )
         }
 
-        // Rocksky uses a simple timestamp-based record key
-        val rkey = "$timestampMs-${cleanArtist.take(10).filter { !it.isWhitespace() }}-${cleanTrack.take(10).filter { !it.isWhitespace() }}"
+        // AT Protocol rkeys must be 1-15 ASCII [A-Za-z0-9_-] chars. A deterministic TID
+        // derived from the listen identity keeps retries idempotent without invalid Unicode
+        // or over-long keys, and works for CJK/Japanese/Korean track titles.
+        val rkey = try {
+            tealRecordKey(cleanArtist, cleanTrack, appId, timestampMs)
+        } catch (e: IllegalArgumentException) {
+            return@withContext SubmitRockskyResult.Error(code = null, message = e.message ?: "Invalid listen timestamp")
+        }
         val record = buildRockskyScrobbleRecord(
             artist = cleanArtist,
             track = cleanTrack,
@@ -104,53 +107,21 @@ class RockskyScrobbleClient @Inject constructor(
             isrc = isrc,
             mbid = mbid,
         )
-        submitRecord(session, rkey, record)
-    }
-
-    private suspend fun submitRecord(
-        session: TealSession,
-        rkey: String,
-        record: JsonObject,
-    ): SubmitRockskyResult {
-        val bodyJson = json.encodeToString(record)
-        val request = Request.Builder()
-            .url("${session.pds}/xrpc/com.atproto.repo.putRecord")
-            .header("Authorization", "Bearer ${session.accessJwt}")
-            .header("User-Agent", userAgent)
-            .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
-            .build()
-
-        val call = okHttpClient.newCall(request)
-        val response = call.execute()
-        return try {
-            response.use { resp ->
-                when (resp.code) {
-                    200 -> SubmitRockskyResult.Success
-                    401, 400 -> {
-                        val error = resp.body.string().ifBlank { null }
-                        SubmitRockskyResult.SessionExpired(
-                            message = error ?: "Session expired or invalid"
-                        )
-                    }
-                    429 -> {
-                        val retrySeconds = resp.header("Retry-After")
-                            ?.toLongOrNull()?.coerceAtLeast(0L)
-                        SubmitRockskyResult.RateLimited(retrySeconds)
-                    }
-                    else -> SubmitRockskyResult.Error(
-                        code = resp.code,
-                        message = resp.body.string().ifBlank { null }
-                            ?: "HTTP ${resp.code}",
-                    )
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (throwable: Exception) {
-            SubmitRockskyResult.Error(
-                code = null,
-                message = throwable.message ?: "Network error submitting to Rocksky",
-            )
+        when (val result = putAtprotoRecord(
+            httpClient = okHttpClient,
+            json = json,
+            userAgent = userAgent,
+            session = session,
+            collection = ROCKSKY_SCRABBLE,
+            rkey = rkey,
+            record = record,
+            refreshSession = { tealScrobbleClient.refreshSession(it) },
+            onSessionRefreshed = onSessionRefreshed,
+        )) {
+            is AtprotoPutResult.Success -> SubmitRockskyResult.Success
+            is AtprotoPutResult.RateLimited -> SubmitRockskyResult.RateLimited(result.retryAfterSeconds)
+            is AtprotoPutResult.SessionExpired -> SubmitRockskyResult.SessionExpired(result.message)
+            is AtprotoPutResult.Error -> SubmitRockskyResult.Error(result.code, result.message)
         }
     }
 

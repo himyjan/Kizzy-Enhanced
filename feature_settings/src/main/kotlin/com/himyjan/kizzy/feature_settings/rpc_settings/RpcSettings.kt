@@ -2191,6 +2191,7 @@ Toast.makeText(
                                                 Prefs[Prefs.TEALFM_DID] = resolved.did
                                                 Prefs[Prefs.TEALFM_PDS_URL] = resolved.pdsUrl
                                                 Prefs[Prefs.TEALFM_SESSION_TOKEN] = session.accessJwt
+                                                Prefs[Prefs.TEALFM_REFRESH_TOKEN] = session.refreshJwt
                                                 Prefs[Prefs.TEALFM_ENABLED] = true
                                                 tealfmHandle = resolved.handle
                                                 tealfmAppPassword = ""
@@ -2219,6 +2220,7 @@ Toast.makeText(
                                     // Clear all AT Protocol session state and disable the provider
                                     // so ScrobblerController stops dispatching until re-login.
                                     Prefs[Prefs.TEALFM_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.TEALFM_REFRESH_TOKEN] = ""
                                     Prefs[Prefs.TEALFM_HANDLE] = ""
                                     Prefs[Prefs.TEALFM_DID] = ""
                                     Prefs[Prefs.TEALFM_PDS_URL] = ""
@@ -2447,6 +2449,7 @@ Toast.makeText(
                                                 Prefs[Prefs.ROCKSKY_DID] = resolved.did
                                                 Prefs[Prefs.ROCKSKY_PDS_URL] = resolved.pdsUrl
                                                 Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = session.accessJwt
+                                                Prefs[Prefs.ROCKSKY_REFRESH_TOKEN] = session.refreshJwt
                                                 Prefs[Prefs.ROCKSKY_ENABLED] = true
                                                 rockskyHandle = resolved.handle
                                                 rockskyAppPassword = ""
@@ -2475,6 +2478,7 @@ Toast.makeText(
                                     // Clear all AT Protocol session state and disable the provider
                                     // so ScrobblerController stops dispatching until re-login.
                                     Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = ""
+                                    Prefs[Prefs.ROCKSKY_REFRESH_TOKEN] = ""
                                     Prefs[Prefs.ROCKSKY_HANDLE] = ""
                                     Prefs[Prefs.ROCKSKY_DID] = ""
                                     Prefs[Prefs.ROCKSKY_PDS_URL] = ""

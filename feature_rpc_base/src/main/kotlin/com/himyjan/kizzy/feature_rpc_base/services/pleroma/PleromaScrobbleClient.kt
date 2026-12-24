@@ -118,11 +118,8 @@ class PleromaScrobbleClient @Inject constructor(
                     401 -> SubmitPleromaResult.AuthFailure(
                         message = resp.body.string().ifBlank { null } ?: "Invalid Pleroma OAuth token"
                     )
-                    403 -> SubmitPleromaResult.AuthFailure(
-                        message = "Pleroma scrobbling is forbidden on this instance"
-                    )
-                    404, 405, 501 -> SubmitPleromaResult.InstanceUnsupported(
-                        message = "Pleroma scrobble endpoint not available on this instance"
+                    403, 404, 405, 501 -> SubmitPleromaResult.InstanceUnsupported(
+                        message = "Pleroma scrobble endpoint is disabled or unsupported on this instance"
                     )
                     429 -> {
                         val retrySeconds = resp.header("Retry-After")

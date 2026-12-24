@@ -138,7 +138,8 @@ object ListenBrainz {
     private suspend fun validateResponse(response: HttpResponse): String {
         val body = response.bodyAsText()
         if (response.status.value !in 200..299) {
-            throw ListenBrainzException(response.status.value, body)
+            val retryAfter = response.headers["Retry-After"]?.toLongOrNull()?.coerceAtLeast(0L)
+            throw ListenBrainzException(response.status.value, body, retryAfter)
         }
         return body
     }
@@ -241,9 +242,7 @@ object ListenBrainz {
             )
 
             val response = getOrCreateClient().post {
-                url("submit-listens") {
-                    url.parameters.append("return_msid", "true")
-                }
+                url("submit-listens")
                 header(HttpHeaders.Authorization, "Token $currentToken")
                 header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 setBody(json.encodeToString(requestPayload))
@@ -263,8 +262,11 @@ object ListenBrainz {
 }
 
 /** Exception thrown when ListenBrainz API returns an error response. */
-class ListenBrainzException(val code: Int, val errorMessage: String) :
-    Exception("ListenBrainz error $code: $errorMessage")
+class ListenBrainzException(
+    val code: Int,
+    val errorMessage: String,
+    val retryAfterSeconds: Long? = null,
+) : Exception("ListenBrainz error $code: $errorMessage")
 
 @Serializable
 private data class ValidateTokenResponse(

@@ -741,7 +741,10 @@ class MediaRpcService : Service(), RpcTargetHost {
                 .firstOrNull { it.isNotBlank() && it != playingMedia.appName }
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
-        val artist = metadata?.let { metadataResolver.getArtistOrAuthor(it) }
+        // Use the same normalized artist formatting as RichMediaMetadata.artist so the
+        // ScrobblerController sees one stable identity even when both this service and
+        // ScrobblerService feed snapshots for the same track.
+        val artist = metadata?.let { metadataResolver.formatArtists(it) }
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?: playingMedia.state?.trim()?.takeIf { it.isNotEmpty() }

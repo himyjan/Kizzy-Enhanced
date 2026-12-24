@@ -11,6 +11,7 @@ import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFMandLibreFMApiCli
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LastFmException
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.LibreFMandLibreFM
 import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainz
+import com.himyjan.kizzy.feature_rpc_base.services.listenbrainz.ListenBrainzException
 import com.himyjan.kizzy.preference.Prefs
 import com.himyjan.kizzy.feature_rpc_base.services.koito.KoitoScrobbleClient
 import com.himyjan.kizzy.feature_rpc_base.services.koito.SubmitKoitoResult
@@ -34,12 +35,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val SCROBBLE_RETRY_BACKOFF: Duration = 60.seconds
 // Now-playing state is ephemeral: retry quickly after a transient failure so a single
 // dropped request cannot cost the user the whole song's "scrobbling now" state.
 private val NOW_PLAYING_RETRY_BACKOFF: Duration = 10.seconds
+private val UNSUPPORTED_INSTANCE_BACKOFF: Duration = 60.minutes
 private val MIN_SCROBBLE_TRACK_DURATION: Duration = 30.seconds
 private val MAX_SCROBBLE_THRESHOLD: Duration = 240.seconds
 
@@ -135,11 +138,8 @@ class ScrobblerController @Inject constructor(
 
     // teal.fm (AT Protocol) state — identity is handle/DID/PDS, credentials are session JWTs.
     private var tealFmScrobbledIdentity: String? = null
-    private var tealFmNowPlayingIdentity: String? = null
     private var tealFmScrobbleInFlight: String? = null
-    private var tealFmNowPlayingInFlight: String? = null
     private var tealFmScrobbleRetryAfter: Long = 0L
-    private var tealFmNowPlayingRetryAfter: Long = 0L
     private var tealFmMissingConfigLogged = false
     private val tealFmMutex = Mutex()
 
@@ -154,30 +154,21 @@ class ScrobblerController @Inject constructor(
 
     // Rocksky (AT Protocol) state.
     private var rockskyScrobbledIdentity: String? = null
-    private var rockskyNowPlayingIdentity: String? = null
     private var rockskyScrobbleInFlight: String? = null
-    private var rockskyNowPlayingInFlight: String? = null
     private var rockskyScrobbleRetryAfter: Long = 0L
-    private var rockskyNowPlayingRetryAfter: Long = 0L
     private var rockskyMissingConfigLogged = false
     private val rockskyMutex = Mutex()
 
     // Maloja (self-hosted) state.
     private var malojaScrobbledIdentity: String? = null
-    private var malojaNowPlayingIdentity: String? = null
     private var malojaScrobbleInFlight: String? = null
-    private var malojaNowPlayingInFlight: String? = null
     private var malojaScrobbleRetryAfter: Long = 0L
-    private var malojaNowPlayingRetryAfter: Long = 0L
     private var malojaMissingConfigLogged = false
 
     // Pleroma (federated, experimental) state.
     private var pleromaScrobbledIdentity: String? = null
-    private var pleromaNowPlayingIdentity: String? = null
     private var pleromaScrobbleInFlight: String? = null
-    private var pleromaNowPlayingInFlight: String? = null
     private var pleromaScrobbleRetryAfter: Long = 0L
-    private var pleromaNowPlayingRetryAfter: Long = 0L
     private var pleromaMissingConfigLogged = false
 
     private val lastFmAuth = LastFmAuthState(
@@ -280,11 +271,7 @@ class ScrobblerController @Inject constructor(
         lastFmNowPlayingIdentity = null
         libreFmNowPlayingIdentity = null
         listenBrainzNowPlayingIdentity = null
-        tealFmNowPlayingIdentity = null
         koitoNowPlayingIdentity = null
-        rockskyNowPlayingIdentity = null
-        malojaNowPlayingIdentity = null
-        pleromaNowPlayingIdentity = null
     }
 
     /** Resets all per-track dedup/backoff markers when a different track becomes active. */
@@ -296,15 +283,11 @@ class ScrobblerController @Inject constructor(
         libreFmNowPlayingIdentity = null
         listenBrainzNowPlayingIdentity = null
         tealFmScrobbledIdentity = null
-        tealFmNowPlayingIdentity = null
         koitoScrobbledIdentity = null
         koitoNowPlayingIdentity = null
         rockskyScrobbledIdentity = null
-        rockskyNowPlayingIdentity = null
         malojaScrobbledIdentity = null
-        malojaNowPlayingIdentity = null
         pleromaScrobbledIdentity = null
-        pleromaNowPlayingIdentity = null
         lastFmScrobbleRetryAfter = 0L
         lastFmNowPlayingRetryAfter = 0L
         libreFmScrobbleRetryAfter = 0L
@@ -312,15 +295,12 @@ class ScrobblerController @Inject constructor(
         listenBrainzScrobbleRetryAfter = 0L
         listenBrainzNowPlayingRetryAfter = 0L
         tealFmScrobbleRetryAfter = 0L
-        tealFmNowPlayingRetryAfter = 0L
         koitoScrobbleRetryAfter = 0L
         koitoNowPlayingRetryAfter = 0L
         rockskyScrobbleRetryAfter = 0L
-        rockskyNowPlayingRetryAfter = 0L
         malojaScrobbleRetryAfter = 0L
-        malojaNowPlayingRetryAfter = 0L
-        pleromaScrobbleRetryAfter = 0L
-        pleromaNowPlayingRetryAfter = 0L
+        // Keep an instance-unsupported cooldown across track changes so a Pleroma instance
+        // without the scrobble endpoint is not probed on every song.
     }
 
     private fun dispatchNowPlayingLocked(
@@ -363,7 +343,7 @@ class ScrobblerController @Inject constructor(
                     stateMutex.withLock {
                         lastFmNowPlayingIdentity = null
                         lastFmNowPlayingRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else retryAfterMs(e, NOW_PLAYING_RETRY_BACKOFF)
                     }
                 } finally {
                     stateMutex.withLock {
@@ -404,7 +384,7 @@ class ScrobblerController @Inject constructor(
                     stateMutex.withLock {
                         libreFmNowPlayingIdentity = null
                         libreFmNowPlayingRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else retryAfterMs(e, NOW_PLAYING_RETRY_BACKOFF)
                     }
                 } finally {
                     stateMutex.withLock {
@@ -444,7 +424,7 @@ class ScrobblerController @Inject constructor(
                         logger.e(TAG_LISTENBRAINZ, "Now-playing update failed: ${e.message}")
                         stateMutex.withLock {
                             listenBrainzNowPlayingIdentity = null
-                            listenBrainzNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
+                            listenBrainzNowPlayingRetryAfter = retryAfterMs(e, NOW_PLAYING_RETRY_BACKOFF)
                         }
                     } finally {
                         stateMutex.withLock {
@@ -455,306 +435,10 @@ class ScrobblerController @Inject constructor(
             }
         }
 
-        if (Prefs[Prefs.TEALFM_ENABLED, false] && tealFmNowPlayingIdentity != identity &&
-            tealFmNowPlayingInFlight != identity && nowMs >= tealFmNowPlayingRetryAfter
-        ) {
-            val tealSession = resolveTealSessionLocked()
-            if (tealSession == null) {
-                if (!tealFmMissingConfigLogged) {
-                    logger.w(TAG_TEALFM, "teal.fm scrobbling is enabled, but no session is configured")
-                    tealFmMissingConfigLogged = true
-                }
-                tealFmNowPlayingIdentity = null
-            } else {
-                tealFmMissingConfigLogged = false
-                tealFmNowPlayingInFlight = identity
-                tealFmNowPlayingIdentity = identity
-                launchProvider {
-                    try {
-                        val result = withContext(Dispatchers.IO) {
-                            tealScrobbleClient.submitPlay(
-                                session = tealSession,
-                                artist = track.artist,
-                                track = track.title,
-                                album = track.album,
-                                durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                                timestampMs = track.trackStartTimestamp,
-                                appId = null,
-                            )
-                        }
-                        when (result) {
-                            is SubmitTealResult.Success -> {
-                                logger.d(TAG_TEALFM, "teal.fm now-playing updated for ${track.artist} - ${track.title}")
-                            }
-                            is SubmitTealResult.SessionExpired -> {
-                                logger.w(TAG_TEALFM, "teal.fm session expired: ${result.message}")
-                                clearTealSessionLocked()
-                            }
-                            is SubmitTealResult.RateLimited -> {
-                                logger.w(TAG_TEALFM, "teal.fm rate-limited, retry after ${result.retryAfterSeconds}s")
-                            }
-                            is SubmitTealResult.Error -> {
-                                logger.e(TAG_TEALFM, "teal.fm now-playing failed: ${result.message}")
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.e(TAG_TEALFM, "teal.fm now-playing failed: ${e.message}")
-                        stateMutex.withLock {
-                            tealFmNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
-                        }
-                    } finally {
-                        stateMutex.withLock {
-                            if (tealFmNowPlayingInFlight == identity) tealFmNowPlayingInFlight = null
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Koito now-playing ─────────────────────────────────────────────
-        if (Prefs[Prefs.KOITO_ENABLED, false] && koitoNowPlayingIdentity != identity &&
-            koitoNowPlayingInFlight != identity && nowMs >= koitoNowPlayingRetryAfter
-        ) {
-            val koitoClient = resolveKoitoSessionLocked() ?: run {
-                if (!koitoMissingConfigLogged) {
-                    logger.w(TAG_KOITO, "Koito scrobbling is enabled, but base URL or API key is not configured")
-                    koitoMissingConfigLogged = true
-                }
-                koitoNowPlayingIdentity = null
-                null
-            }
-            if (koitoClient != null) {
-                koitoMissingConfigLogged = false
-                koitoNowPlayingInFlight = identity
-                koitoNowPlayingIdentity = identity
-                launchProvider {
-                    try {
-                        val result: SubmitKoitoResult = withContext(Dispatchers.IO) {
-                            koitoClient.updateNowPlaying(
-                                baseUrl = Prefs[Prefs.KOITO_BASE_URL, ""].trim(),
-                                apiKey = Prefs[Prefs.KOITO_API_KEY, ""].trim(),
-                                artist = track.artist,
-                                track = track.title,
-                                album = track.album,
-                                durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                            )
-                        }
-                        when (result) {
-                            is SubmitKoitoResult.Success -> {
-                                logger.d(TAG_KOITO, "Koito now-playing updated for ${track.artist} - ${track.title}")
-                            }
-                            is SubmitKoitoResult.AuthFailure -> {
-                                logger.w(TAG_KOITO, "Koito auth failure: ${result.message}")
-                                clearKoitoSessionLocked()
-                            }
-                            is SubmitKoitoResult.RateLimited -> {
-                                logger.w(TAG_KOITO, "Koito rate-limited, retry after ${result.retryAfterSeconds}s")
-                            }
-                            is SubmitKoitoResult.Error -> {
-                                logger.e(TAG_KOITO, "Koito now-playing failed: ${result.message}")
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.e(TAG_KOITO, "Koito now-playing failed: ${e.message}")
-                        stateMutex.withLock {
-                            koitoNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
-                        }
-                    } finally {
-                        stateMutex.withLock {
-                            if (koitoNowPlayingInFlight == identity) koitoNowPlayingInFlight = null
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Rocksky now-playing ───────────────────────────────────────────
-        if (Prefs[Prefs.ROCKSKY_ENABLED, false] && rockskyNowPlayingIdentity != identity &&
-            rockskyNowPlayingInFlight != identity && nowMs >= rockskyNowPlayingRetryAfter
-        ) {
-            val rockskySession = resolveRockskySessionLocked() ?: run {
-                if (!rockskyMissingConfigLogged) {
-                    logger.w(TAG_ROCKSKY, "Rocksky scrobbling is enabled, but session is not configured")
-                    rockskyMissingConfigLogged = true
-                }
-                rockskyNowPlayingIdentity = null
-                null
-            }
-            if (rockskySession != null) {
-                rockskyMissingConfigLogged = false
-                rockskyNowPlayingInFlight = identity
-                rockskyNowPlayingIdentity = identity
-                launchProvider {
-                    try {
-                        val result = withContext(Dispatchers.IO) {
-                            rockskyScrobbleClient.scrobble(
-                                session = rockskySession,
-                                artist = track.artist,
-                                track = track.title,
-                                album = track.album,
-                                durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                                timestampMs = track.trackStartTimestamp,
-                                appId = null,
-                            )
-                        }
-                        when (result) {
-                            is SubmitRockskyResult.Success -> {
-                                logger.d(TAG_ROCKSKY, "Rocksky now-playing updated for ${track.artist} - ${track.title}")
-                            }
-                            is SubmitRockskyResult.SessionExpired -> {
-                                logger.w(TAG_ROCKSKY, "Rocksky session expired: ${result.message}")
-                                clearRockskySessionLocked()
-                            }
-                            is SubmitRockskyResult.RateLimited -> {
-                                logger.w(TAG_ROCKSKY, "Rocksky rate-limited, retry after ${result.retryAfterSeconds}s")
-                            }
-                            is SubmitRockskyResult.Error -> {
-                                logger.e(TAG_ROCKSKY, "Rocksky now-playing failed: ${result.message}")
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.e(TAG_ROCKSKY, "Rocksky now-playing failed: ${e.message}")
-                        stateMutex.withLock {
-                            rockskyNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
-                        }
-                    } finally {
-                        stateMutex.withLock {
-                            if (rockskyNowPlayingInFlight == identity) rockskyNowPlayingInFlight = null
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Maloja now-playing ────────────────────────────────────────────
-        if (Prefs[Prefs.MALOJA_ENABLED, false] && malojaNowPlayingIdentity != identity &&
-            malojaNowPlayingInFlight != identity && nowMs >= malojaNowPlayingRetryAfter
-        ) {
-            val malojaClient = resolveMalojaSessionLocked() ?: run {
-                if (!malojaMissingConfigLogged) {
-                    logger.w(TAG_MALOJA, "Maloja scrobbling is enabled, but base URL or API key is not configured")
-                    malojaMissingConfigLogged = true
-                }
-                malojaNowPlayingIdentity = null
-                null
-            }
-            if (malojaClient != null) {
-                malojaMissingConfigLogged = false
-                malojaNowPlayingInFlight = identity
-                malojaNowPlayingIdentity = identity
-                launchProvider {
-                    try {
-                        val result: SubmitMalojaResult = withContext(Dispatchers.IO) {
-                            malojaClient.scrobble(
-                                baseUrl = Prefs[Prefs.MALOJA_BASE_URL, ""].trim(),
-                                apiKey = Prefs[Prefs.MALOJA_API_KEY, ""].trim(),
-                                artist = track.artist,
-                                track = track.title,
-                                timestamp = track.trackStartTimestamp,
-                                album = track.album,
-                                durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                            )
-                        }
-                        when (result) {
-                            is SubmitMalojaResult.Success -> {
-                                logger.d(TAG_MALOJA, "Maloja now-playing updated for ${track.artist} - ${track.title}")
-                            }
-                            is SubmitMalojaResult.AuthFailure -> {
-                                logger.w(TAG_MALOJA, "Maloja auth failure: ${result.message}")
-                                clearMalojaSessionLocked()
-                            }
-                            is SubmitMalojaResult.RateLimited -> {
-                                logger.w(TAG_MALOJA, "Maloja rate-limited, retry after ${result.retryAfterSeconds}s")
-                            }
-                            is SubmitMalojaResult.Error -> {
-                                logger.e(TAG_MALOJA, "Maloja now-playing failed: ${result.message}")
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.e(TAG_MALOJA, "Maloja now-playing failed: ${e.message}")
-                        stateMutex.withLock {
-                            malojaNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
-                        }
-                    } finally {
-                        stateMutex.withLock {
-                            if (malojaNowPlayingInFlight == identity) malojaNowPlayingInFlight = null
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Pleroma now-playing ───────────────────────────────────────────
-        if (Prefs[Prefs.PLEROMA_ENABLED, false] && pleromaNowPlayingIdentity != identity &&
-            pleromaNowPlayingInFlight != identity && nowMs >= pleromaNowPlayingRetryAfter
-        ) {
-            val pleromaClient = resolvePleromaSessionLocked() ?: run {
-                if (!pleromaMissingConfigLogged) {
-                    logger.w(TAG_PLEROMA, "Pleroma scrobbling is enabled, but base URL or OAuth token is not configured")
-                    pleromaMissingConfigLogged = true
-                }
-                pleromaNowPlayingIdentity = null
-                null
-            }
-            if (pleromaClient != null) {
-                pleromaMissingConfigLogged = false
-                pleromaNowPlayingInFlight = identity
-                pleromaNowPlayingIdentity = identity
-                launchProvider {
-                    try {
-                        val result = withContext(Dispatchers.IO) {
-                            pleromaScrobbleClient.scrobble(
-                                baseUrl = Prefs[Prefs.PLEROMA_BASE_URL, ""].trim(),
-                                oauthToken = Prefs[Prefs.PLEROMA_OAUTH_TOKEN, ""].trim(),
-                                artist = track.artist,
-                                track = track.title,
-                                timestamp = track.trackStartTimestamp,
-                                album = track.album,
-                                durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                            )
-                        }
-                        when (result) {
-                            is SubmitPleromaResult.Success -> {
-                                logger.d(TAG_PLEROMA, "Pleroma now-playing updated for ${track.artist} - ${track.title}")
-                            }
-                            is SubmitPleromaResult.AuthFailure -> {
-                                logger.w(TAG_PLEROMA, "Pleroma auth failure: ${result.message}")
-                                clearPleromaSessionLocked()
-                            }
-                            is SubmitPleromaResult.InstanceUnsupported -> {
-                                logger.w(TAG_PLEROMA, "Pleroma scrobble not supported: ${result.message}")
-                                clearPleromaSessionLocked()
-                            }
-                            is SubmitPleromaResult.RateLimited -> {
-                                logger.w(TAG_PLEROMA, "Pleroma rate-limited, retry after ${result.retryAfterSeconds}s")
-                            }
-                            is SubmitPleromaResult.Error -> {
-                                logger.e(TAG_PLEROMA, "Pleroma now-playing failed: ${result.message}")
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.e(TAG_PLEROMA, "Pleroma now-playing failed: ${e.message}")
-                        stateMutex.withLock {
-                            pleromaNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
-                        }
-                    } finally {
-                        stateMutex.withLock {
-                            if (pleromaNowPlayingInFlight == identity) pleromaNowPlayingInFlight = null
-                        }
-                    }
-                }
-            }
-        }
+        // teal.fm, Rocksky, Maloja and Pleroma have no "playing_now" endpoint: their
+        // scrobble APIs write a completed play, so they are dispatched only from
+        // dispatchScrobbleLocked once the listener threshold is reached. Sending them
+        // here would create premature or duplicate scrobbles for every track.
     }
 
     private fun dispatchScrobbleLocked(
@@ -803,7 +487,7 @@ class ScrobblerController @Inject constructor(
                     val sessionRejected = invalidateSessionIfRejected(lastFmAuth, e)
                     stateMutex.withLock {
                         lastFmScrobbleRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else retryAfterMs(e, SCROBBLE_RETRY_BACKOFF)
                     }
                     logger.e(TAG_LASTFM, "Scrobble failed: ${e.message}")
                 } finally {
@@ -851,7 +535,7 @@ class ScrobblerController @Inject constructor(
                     val sessionRejected = invalidateSessionIfRejected(libreFmAuth, e)
                     stateMutex.withLock {
                         libreFmScrobbleRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else retryAfterMs(e, SCROBBLE_RETRY_BACKOFF)
                     }
                     logger.e(TAG_LIBREFM, "Scrobble failed: ${e.message}")
                 } finally {
@@ -893,7 +577,7 @@ class ScrobblerController @Inject constructor(
                     throw e
                 } catch (e: Exception) {
                     stateMutex.withLock {
-                        listenBrainzScrobbleRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                        listenBrainzScrobbleRetryAfter = retryAfterMs(e, SCROBBLE_RETRY_BACKOFF)
                     }
                     logger.e(TAG_LISTENBRAINZ, "Scrobble failed: ${e.message}")
                 } finally {
@@ -926,8 +610,14 @@ class ScrobblerController @Inject constructor(
                                 track = track.title,
                                 album = track.album,
                                 durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                                timestampMs = trackStartTimestamp,
+                                // ScrobbleTrack.start is epoch seconds; AT Protocol ISO-8601
+                                // playedTime and TID generation require epoch milliseconds.
+                                timestampMs = trackStartTimestamp * 1_000L,
                                 appId = null,
+                                onSessionRefreshed = { refreshed ->
+                                    Prefs[Prefs.TEALFM_SESSION_TOKEN] = refreshed.accessJwt
+                                    Prefs[Prefs.TEALFM_REFRESH_TOKEN] = refreshed.refreshJwt
+                                },
                             )
                         }
                         when (result) {
@@ -1046,8 +736,14 @@ class ScrobblerController @Inject constructor(
                                 track = track.title,
                                 album = track.album,
                                 durationMs = durationSec.takeIf { it > 0 }?.toLong(),
-                                timestampMs = trackStartTimestamp,
+                                // ScrobbleTrack.start is epoch seconds; Rocksky's createdAt
+                                // and TID record key require epoch milliseconds.
+                                timestampMs = trackStartTimestamp * 1_000L,
                                 appId = null,
+                                onSessionRefreshed = { refreshed ->
+                                    Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = refreshed.accessJwt
+                                    Prefs[Prefs.ROCKSKY_REFRESH_TOKEN] = refreshed.refreshJwt
+                                },
                             )
                         }
                         when (result) {
@@ -1181,7 +877,12 @@ class ScrobblerController @Inject constructor(
                             }
                             is SubmitPleromaResult.InstanceUnsupported -> {
                                 logger.w(TAG_PLEROMA, "Pleroma scrobble not supported: ${result.message}")
-                                clearPleromaSessionLocked()
+                                // The OAuth token is still valid; the instance simply lacks
+                                // the endpoint. Back off instead of deleting the user's token.
+                                stateMutex.withLock {
+                                    pleromaScrobbleRetryAfter =
+                                        System.currentTimeMillis() + UNSUPPORTED_INSTANCE_BACKOFF.inWholeMilliseconds
+                                }
                             }
                             is SubmitPleromaResult.RateLimited -> {
                                 logger.w(TAG_PLEROMA, "Pleroma rate-limited, retry after ${result.retryAfterSeconds}s")
@@ -1205,6 +906,14 @@ class ScrobblerController @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Honors a server-provided Retry-After before falling back to [defaultBackoff]. */
+    private fun retryAfterMs(error: Exception, defaultBackoff: Duration): Long {
+        val retryAfterSeconds = (error as? LastFmException)?.retryAfterSeconds
+            ?: (error as? ListenBrainzException)?.retryAfterSeconds
+        return System.currentTimeMillis() +
+            (retryAfterSeconds?.times(1_000L) ?: defaultBackoff.inWholeMilliseconds)
     }
 
     /** Launches one provider operation on the application scope (parallel across providers). */
@@ -1298,6 +1007,7 @@ class ScrobblerController @Inject constructor(
         val did = Prefs[Prefs.TEALFM_DID, ""].trim()
         val pdsUrl = Prefs[Prefs.TEALFM_PDS_URL, ""].trim()
         val accessToken = Prefs[Prefs.TEALFM_SESSION_TOKEN, ""].trim()
+        val refreshToken = Prefs[Prefs.TEALFM_REFRESH_TOKEN, ""].trim()
         if (handle.isBlank() || did.isBlank() || pdsUrl.isBlank() || accessToken.isBlank()) {
             return null
         }
@@ -1306,7 +1016,7 @@ class ScrobblerController @Inject constructor(
             handle = handle,
             pds = pdsUrl,
             accessJwt = accessToken,
-            refreshJwt = "", // refresh JWT not persisted; session must be re-created on expiry
+            refreshJwt = refreshToken,
         )
     }
 
@@ -1337,6 +1047,7 @@ class ScrobblerController @Inject constructor(
         val did = Prefs[Prefs.ROCKSKY_DID, ""].trim()
         val pdsUrl = Prefs[Prefs.ROCKSKY_PDS_URL, ""].trim()
         val accessToken = Prefs[Prefs.ROCKSKY_SESSION_TOKEN, ""].trim()
+        val refreshToken = Prefs[Prefs.ROCKSKY_REFRESH_TOKEN, ""].trim()
         if (handle.isBlank() || did.isBlank() || pdsUrl.isBlank() || accessToken.isBlank()) {
             return null
         }
@@ -1345,7 +1056,7 @@ class ScrobblerController @Inject constructor(
             handle = handle,
             pds = pdsUrl,
             accessJwt = accessToken,
-            refreshJwt = "",
+            refreshJwt = refreshToken,
         )
     }
 
