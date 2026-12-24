@@ -115,13 +115,17 @@ class LocalDiscordWebSocket(
             }
         }
 
-        // Discord's local client can delay registering an initial activity until a follow-up
-        // frame arrives; push a single delayed duplicate on the first non-null activity.
+        // Discord's local client can ACK SET_ACTIVITY yet keep rendering a cached card until
+        // a follow-up frame arrives. Push a single delayed duplicate when registering a fresh
+        // activity — both on initial connect and after an explicit clear (track/app-id change).
         // A rapid second update (media sources re-emit within ~500ms with only timestamp
         // changes) must not cancel that boost, so track the latest payload instead of keying
         // off a raw dispatch sequence. A clear (activity == null) nulls the slot so a pending
         // boost can never resurrect presence after teardown.
         latestActivity = activity
+        if (sent && activity == null) {
+            firstActivityPushed = false
+        }
         if (sent && activity != null && !firstActivityPushed) {
             firstActivityPushed = true
             scope.launch {

@@ -58,6 +58,7 @@ class ScrobblerService : Service() {
     private var currentMediaController: MediaController? = null
     private val callbacks = mutableMapOf<String, BoundCallback>()
     private var debounceJob: Job? = null
+    private var pollJob: Job? = null
 
     private data class BoundCallback(
         val controller: MediaController,
@@ -75,6 +76,15 @@ class ScrobblerService : Service() {
         startAsForeground()
         mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
         registerSessionListener()
+        // Some players emit only sparse media callbacks. A light periodic re-resolution lets
+        // ScrobblerController retry a transient now-playing failure within the same song
+        // (its identity dedup prevents duplicate submits once a provider has succeeded).
+        pollJob = serviceScope.launch {
+            while (isActive) {
+                delay(MEDIA_POLL_INTERVAL_MS)
+                if (isActive && anyScrobblerEnabled()) onMediaChanged()
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -107,6 +117,7 @@ class ScrobblerService : Service() {
         }
         clearCallbacks()
         debounceJob?.cancel()
+        pollJob?.cancel()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -281,11 +292,18 @@ class ScrobblerService : Service() {
 
     companion object {
         private const val MEDIA_CALLBACK_DEBOUNCE_MS = 400L
+        private const val MEDIA_POLL_INTERVAL_MS = 10_000L
 
+        /** True when any of the 8 supported scrobblers is enabled. */
         fun anyScrobblerEnabled(): Boolean =
             Prefs[Prefs.LASTFM_ENABLED, false] ||
                 Prefs[Prefs.LIBREFM_ENABLED, false] ||
-                Prefs[Prefs.LISTENBRAINZ_ENABLED, false]
+                Prefs[Prefs.LISTENBRAINZ_ENABLED, false] ||
+                Prefs[Prefs.TEALFM_ENABLED, false] ||
+                Prefs[Prefs.KOITO_ENABLED, false] ||
+                Prefs[Prefs.ROCKSKY_ENABLED, false] ||
+                Prefs[Prefs.MALOJA_ENABLED, false] ||
+                Prefs[Prefs.PLEROMA_ENABLED, false]
 
         /** Starts the scrobbler service when at least one scrobbler is enabled. */
         fun startIfEnabled(context: Context) {

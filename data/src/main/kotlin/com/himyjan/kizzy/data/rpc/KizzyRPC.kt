@@ -172,6 +172,12 @@ class KizzyRPC @Inject constructor(
     @Volatile private var lastSuccessfulSendTimeMs: Long = 0L
     @Volatile private var lastKnownConnected: Boolean = false
 
+    // Discord's local IPC client can ACK SET_ACTIVITY yet keep rendering the previous
+    // activity when the application id or activity name changes. Clearing once on that
+    // boundary forces the client to invalidate its cached presence card.
+    private var lastSentActivityName: String? = null
+    private var lastSentApplicationId: String? = null
+
     private var lastPresenceTimeMs: Long = 0L
     private var lastPresenceHash: Int = -1
     private var lastReapplyTimeMs: Long = 0L
@@ -440,6 +446,8 @@ class KizzyRPC @Inject constructor(
                 lastPresenceEndOffset = null
                 lastResolvedLargeImage = null
                 lastResolvedSmallImage = null
+                lastSentActivityName = null
+                lastSentApplicationId = null
                 activeRpcPriority = null
             }
             sent
@@ -997,7 +1005,23 @@ class KizzyRPC @Inject constructor(
             )
 
             val sentResult = presenceSendMutex.withLock {
+                val currentName = builtPresence.activities?.firstOrNull()?.name
+                val currentAppId = builtPresence.activities?.firstOrNull()?.applicationId
+                val identityChanged = lastSentActivityName != null &&
+                    (lastSentActivityName != currentName || lastSentApplicationId != currentAppId)
+                if (identityChanged) {
+                    // Clear the cached activity before publishing the new track so Discord
+                    // cannot keep displaying the previous song's card.
+                    discordWebSocket.sendActivity(
+                        Presence(activities = emptyList(), afk = false, since = null, status = effectiveStatus(status)),
+                    )
+                    delay(120L)
+                }
                 val sent = discordWebSocket.sendActivity(builtPresence)
+                if (sent) {
+                    lastSentActivityName = currentName
+                    lastSentApplicationId = currentAppId
+                }
                 val sendTimestampMs = System.currentTimeMillis()
                 presence = builtPresence
                 lastPresence = builtPresence

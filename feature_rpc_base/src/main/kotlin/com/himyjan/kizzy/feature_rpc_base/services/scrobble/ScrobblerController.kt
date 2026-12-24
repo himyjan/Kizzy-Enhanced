@@ -37,6 +37,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private val SCROBBLE_RETRY_BACKOFF: Duration = 60.seconds
+// Now-playing state is ephemeral: retry quickly after a transient failure so a single
+// dropped request cannot cost the user the whole song's "scrobbling now" state.
+private val NOW_PLAYING_RETRY_BACKOFF: Duration = 10.seconds
 private val MIN_SCROBBLE_TRACK_DURATION: Duration = 30.seconds
 private val MAX_SCROBBLE_THRESHOLD: Duration = 240.seconds
 
@@ -349,7 +352,7 @@ class ScrobblerController @Inject constructor(
                     } else {
                         stateMutex.withLock {
                             lastFmNowPlayingIdentity = null
-                            lastFmNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            lastFmNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     }
                 } catch (e: CancellationException) {
@@ -360,7 +363,7 @@ class ScrobblerController @Inject constructor(
                     stateMutex.withLock {
                         lastFmNowPlayingIdentity = null
                         lastFmNowPlayingRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                     }
                 } finally {
                     stateMutex.withLock {
@@ -390,7 +393,7 @@ class ScrobblerController @Inject constructor(
                     } else {
                         stateMutex.withLock {
                             libreFmNowPlayingIdentity = null
-                            libreFmNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            libreFmNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     }
                 } catch (e: CancellationException) {
@@ -401,7 +404,7 @@ class ScrobblerController @Inject constructor(
                     stateMutex.withLock {
                         libreFmNowPlayingIdentity = null
                         libreFmNowPlayingRetryAfter =
-                            if (sessionRejected) 0L else System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            if (sessionRejected) 0L else System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                     }
                 } finally {
                     stateMutex.withLock {
@@ -441,7 +444,7 @@ class ScrobblerController @Inject constructor(
                         logger.e(TAG_LISTENBRAINZ, "Now-playing update failed: ${e.message}")
                         stateMutex.withLock {
                             listenBrainzNowPlayingIdentity = null
-                            listenBrainzNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            listenBrainzNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
@@ -499,7 +502,7 @@ class ScrobblerController @Inject constructor(
                     } catch (e: Exception) {
                         logger.e(TAG_TEALFM, "teal.fm now-playing failed: ${e.message}")
                         stateMutex.withLock {
-                            tealFmNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            tealFmNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
@@ -558,7 +561,7 @@ class ScrobblerController @Inject constructor(
                     } catch (e: Exception) {
                         logger.e(TAG_KOITO, "Koito now-playing failed: ${e.message}")
                         stateMutex.withLock {
-                            koitoNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            koitoNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
@@ -618,7 +621,7 @@ class ScrobblerController @Inject constructor(
                     } catch (e: Exception) {
                         logger.e(TAG_ROCKSKY, "Rocksky now-playing failed: ${e.message}")
                         stateMutex.withLock {
-                            rockskyNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            rockskyNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
@@ -678,7 +681,7 @@ class ScrobblerController @Inject constructor(
                     } catch (e: Exception) {
                         logger.e(TAG_MALOJA, "Maloja now-playing failed: ${e.message}")
                         stateMutex.withLock {
-                            malojaNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            malojaNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
@@ -742,7 +745,7 @@ class ScrobblerController @Inject constructor(
                     } catch (e: Exception) {
                         logger.e(TAG_PLEROMA, "Pleroma now-playing failed: ${e.message}")
                         stateMutex.withLock {
-                            pleromaNowPlayingRetryAfter = System.currentTimeMillis() + SCROBBLE_RETRY_BACKOFF.inWholeMilliseconds
+                            pleromaNowPlayingRetryAfter = System.currentTimeMillis() + NOW_PLAYING_RETRY_BACKOFF.inWholeMilliseconds
                         }
                     } finally {
                         stateMutex.withLock {
