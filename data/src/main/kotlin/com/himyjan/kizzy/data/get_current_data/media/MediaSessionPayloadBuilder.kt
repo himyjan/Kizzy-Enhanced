@@ -234,8 +234,13 @@ class MediaSessionPayloadBuilder @Inject constructor(
         } else {
             null
         }
+        // Auto-generated "Artist - Topic" uploaders belong to labels, not the credited
+        // artist. Never use them as the channel/artist click link or small-icon source;
+        // let the artist-channel lookup supply the real @handle / channel link instead.
         val artistUrl = rawArtistUrl?.trim()?.takeIf { it.isNotEmpty() }
-            ?: resolvedYouTubeVideo?.channelUrl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: resolvedYouTubeVideo?.channelUrl?.trim()?.takeIf {
+                it.isNotEmpty() && resolvedYouTubeVideo?.isTopicChannel != true
+            }
         // YouTube Music does not publish the video id in MediaMetadata; the active queue
         // item's mediaId is the exact track, which avoids wrong title-search matches.
         val queueVideoId = if (MediaServiceResolver.isYouTube(pkg)) {
@@ -262,12 +267,20 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         // The active YT Music queue item is authoritative; title search can match a
         // different song ("Liar" by another artist) even when an exact track is playing.
-        val mediaUrlForExtras = queueVideoId?.let { "https://youtu.be/$it" }
-            ?: albumTrackVideoId?.let { "https://youtu.be/$it" }
-            ?: metadataResolver.getTrackUrl(metadata, pkg)
-            ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
-            ?: resolvedYouTubeVideo?.watchUrl
-            ?: metadataResolver.getMediaUrl(metadata, pkg) // Resolve media URL early for browser/host channel icon lookup
+        // For the YouTube app, the ID resolved from this session (queue / album track /
+        // video metadata) is authoritative. Prefer it over a separate title-based track
+        // lookup that can return a different upload (e.g. a label's "Artist - Topic"
+        // video), which would desync the track link, cover art, and channel avatar.
+        val mediaUrlForExtras = when {
+            MediaServiceResolver.isYouTube(pkg) && resolvedVideoId != null ->
+                "https://youtu.be/$resolvedVideoId"
+            else -> queueVideoId?.let { "https://youtu.be/$it" }
+                ?: albumTrackVideoId?.let { "https://youtu.be/$it" }
+                ?: metadataResolver.getTrackUrl(metadata, pkg)
+                ?: metadataResolver.getDirectMediaUrl(metadata, pkg)
+                ?: resolvedYouTubeVideo?.watchUrl
+                ?: metadataResolver.getMediaUrl(metadata, pkg)
+        }
         // Album link: host metadata first, then the YT Music album playlist (OLAK...).
         val albumUrlForExtras = metadataResolver.getAlbumUrl(metadata, pkg)
             ?: ytmAlbum?.playlistUrl

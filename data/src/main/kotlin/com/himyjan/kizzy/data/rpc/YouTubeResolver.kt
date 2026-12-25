@@ -59,6 +59,8 @@ object YouTubeResolver {
         val avatarUrl: String = "",
         /** True when the uploader appears to be a single channel rather than a multi-artist credit. */
         val isSingleChannel: Boolean = false,
+        /** True for auto-generated "Artist - Topic" label uploaders, not the artist's own channel. */
+        val isTopicChannel: Boolean = false,
     )
 
     /**
@@ -819,7 +821,10 @@ object YouTubeResolver {
      */
     internal fun selectBestVideoId(html: String, title: String, artist: String? = null): String? {
         val cleaned = html.replace("""\/""", "/").replace("""\u0026""", "&").replace("&amp;", "&")
-        val candidates = parseVideoCandidates(cleaned)
+        val allCandidates = parseVideoCandidates(cleaned)
+        // Prefer the artist's own channel over auto-generated "Label - Topic" uploads.
+        val nonTopic = allCandidates.filterNot { isTopicChannelName(it.owner) }
+        val candidates = nonTopic.ifEmpty { allCandidates }
         val normTitle = normalizeArtistName(title)
         val normArtist = normalizeArtistName(artist.orEmpty())
         val minScore = when {
@@ -889,6 +894,7 @@ object YouTubeResolver {
             }
             score += searchTokens(artist).count { candOwner.contains(it) } * 10
         }
+        if (isTopicChannelName(candidate.owner)) score -= 120
         return score
     }
 
@@ -1036,6 +1042,7 @@ object YouTubeResolver {
                 ?: lookupChannelId(videoId)?.let(::channelUrl)
             val singleChannel = authorName.isNotBlank() &&
                 !COLLAB_SEPARATOR_REGEX.containsMatchIn(authorName)
+            val isTopicChannel = isTopicChannelName(authorName)
 
             Video(
                 watchUrl = target,
@@ -1043,6 +1050,7 @@ object YouTubeResolver {
                 title = title.orEmpty(),
                 thumbnailUrl = thumbnail.orEmpty(),
                 isSingleChannel = singleChannel,
+                isTopicChannel = isTopicChannel,
             ).also { putCached(videoCache, videoId, it, POSITIVE_CACHE_TTL_MS) }
         } catch (e: CancellationException) {
             throw e
@@ -1051,6 +1059,14 @@ object YouTubeResolver {
             null
         }
     }
+
+    /** True for YouTube's auto-generated label uploaders such as "The Hit House - Topic". */
+    internal fun isTopicChannelName(name: String?): Boolean =
+        name?.trim()?.let { trimmed ->
+            trimmed.endsWith(" - Topic", ignoreCase = true) ||
+                trimmed.endsWith(" - Topics", ignoreCase = true) ||
+                trimmed.equals("Topic", ignoreCase = true)
+        } ?: false
 
     private suspend fun lookupChannelId(videoId: String): String? =
         try {

@@ -628,7 +628,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         mockkObject(YouTubeResolver)
         coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
         coEvery { YouTubeResolver.lookup(any()) } returns null // oEmbed video lookup failed
-        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookupByTitle(any(), any(), any()) } returns null
         every { YouTubeResolver.isValidVideoId("jSZRKgRmF1A") } returns true
 
         val avatar = "https://yt3.ggpht.com/billboardca-avatar=s0"
@@ -661,7 +661,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         mockkObject(YouTubeResolver)
         coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
         coEvery { YouTubeResolver.lookup(any()) } returns null
-        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookupByTitle(any(), any(), any()) } returns null
         coEvery { YouTubeResolver.lookupChannelAvatarByChannelUrl(any()) } returns null
 
         val preview = "https://music.youtube.com/img/youtube_music_preview.png"
@@ -832,7 +832,7 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
         mockkObject(YouTubeResolver) // Prevent YouTube network calls; unstubbed helpers delegate to originals
         coEvery { YouTubeResolver.lookupArtistChannel(any(), any()) } returns null
         coEvery { YouTubeResolver.lookup(any()) } returns null
-        coEvery { YouTubeResolver.lookupByTitle(any(), any()) } returns null
+        coEvery { YouTubeResolver.lookupByTitle(any(), any(), any()) } returns null
         coEvery { YouTubeResolver.lookupChannelAvatarByChannelUrl(any()) } returns null
 
         val hostUrls = listOf(
@@ -1063,5 +1063,27 @@ class MetadataResolverTest { // Unit tests for MetadataResolver URL canonicaliza
             "https://streetvoice.com/Ken_ny_lin/songs/892584",
             testResolver.getDirectMediaUrl(meta, "com.streetvoice.streetvoice"),
         )
+    }
+
+    @Test
+    fun `YouTube thumbnail URL in metadata identifies the exact playing video`() = runTest {
+        val meta = mockMetadata(
+            entries = mapOf(
+                MediaMetadata.METADATA_KEY_TITLE to "Mountain ( yama versus the night 3.0 )",
+                MediaMetadata.METADATA_KEY_ARTIST to "yama",
+                MediaMetadata.METADATA_KEY_ALBUM_ART_URI to "https://i.ytimg.com/vi/1QnkSkQJrxE/maxresdefault.jpg",
+            ),
+        )
+        assertEquals(
+            "https://youtu.be/1QnkSkQJrxE",
+            resolver.getDirectMediaUrl(meta, "app.morphe.android.youtube"),
+        )
+    }
+
+    @Test
+    fun `YouTube topic channel names are identified as label uploaders`() {
+        assertTrue(YouTubeResolver.isTopicChannelName("The Hit House - Topic"))
+        assertTrue(YouTubeResolver.isTopicChannelName("yama - Topics"))
+        assertFalse(YouTubeResolver.isTopicChannelName("yama"))
     }
 }

@@ -39,6 +39,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/** Matches the exact playing video id in YouTube thumbnail URLs exposed in MediaMetadata. */
+private val YOUTUBE_THUMBNAIL_VIDEO_ID_REGEX =
+    Regex("""(?:i\.ytimg\.com|img\.youtube\.com)/vi/([A-Za-z0-9_-]{11})/""")
+
 /**
  * Resolves media metadata, direct cover/avatar URLs, artist credits, and canonical
  * direct media/artist/album/playlist URLs without uploading image bytes.
@@ -415,7 +419,7 @@ class MetadataResolver @Inject constructor(
         if (MediaServiceResolver.isYouTube(packageName) || MediaServiceResolver.isBrowser(packageName)) {
             val videoId = resolvedVideoId?.takeIf(YouTubeResolver::isValidVideoId)
                 ?: findVideoIdInMetadata(metadata) // Resolve valid YouTube video ID if available
-            if (videoId != null) {
+        if (videoId != null) {
                 return "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg" // Build YouTube maxres thumbnail URL
             }
         }
@@ -1672,7 +1676,8 @@ class MetadataResolver @Inject constructor(
     }
 
     private fun findVideoIdInMetadata(metadata: MediaMetadata): String? {
-        val orderedKeys = safeTextKeys(metadata).sortedByDescending { key ->
+        val orderedKeys = safeTextKeys(metadata)
+        val rankedKeys = orderedKeys.sortedByDescending { key ->
             val k = key.lowercase() // Lowercase key for priority ranking
             when {
                 ("video" in k && "id" in k) -> 3 // Highest priority for explicit video ID keys
@@ -1684,7 +1689,7 @@ class MetadataResolver @Inject constructor(
         }
 
         for (key in orderedKeys) {
-            val value = safeGetString(metadata, key)?.trim() ?: continue // Read trimmed key value
+            val value = safeGetString(metadata, key)?.trim() ?: continue
             if (value.isEmpty()) continue // Skip empty values
             val lowerKey = key.lowercase()
             val isVideoIdKey = ("video" in lowerKey && "id" in lowerKey) ||
@@ -1693,6 +1698,13 @@ class MetadataResolver @Inject constructor(
             // Only explicit ID keys may hold a bare video ID. Accepting an 11-character
             // artist/track name from any metadata field produced bogus youtu.be/<name> links.
             if (isVideoIdKey && YouTubeResolver.isValidBareVideoId(value)) return value
+            // YouTube's own app publishes the playing video's thumbnail URL in ALBUM_ART
+            // (e.g. https://i.ytimg.com/vi/1QnkSkQJrxE/maxresdefault.jpg). That ID is the
+            // exact playing video and is authoritative over any title-based search result,
+            // which can otherwise pick an unrelated upload (such as a label's Topic channel).
+            val thumbnailId = YOUTUBE_THUMBNAIL_VIDEO_ID_REGEX.find(value)?.groupValues?.get(1)
+                ?.takeIf(YouTubeResolver::isValidVideoId)
+            if (thumbnailId != null) return thumbnailId
             if (!value.isUsableDirectUrl()) continue // Skip non-URL strings
             val id = YouTubeResolver.extractVideoId(value) ?: continue // Extract video ID from URL
             if (YouTubeResolver.isValidVideoId(id)) return id // Return validated extracted ID
@@ -1792,10 +1804,12 @@ class MetadataResolver @Inject constructor(
         // or bracketed tags). A single exact search often finds nothing, leaving the song
         // with no direct track link; retry with progressively cleaner titles.
         for (variant in searchTitleVariants(title)) {
-            YouTubeResolver.lookupByTitle(variant, artist, preferYouTubeMusic)?.let { return it }
-            if (!artist.isNullOrBlank()) {
-                YouTubeResolver.lookupByTitle(variant, null, preferYouTubeMusic)?.let { return it }
-            }
+            val match = YouTubeResolver.lookupByTitle(variant, artist, preferYouTubeMusic)
+            // Auto-generated "Label - Topic" uploads are not the credited artist's video.
+            // Keep trying cleaner title variants, but never drop the artist credit for a
+            // title-only retry: that surfaces the label's Topic upload first and produces
+            // the wrong track link, cover art, channel avatar, and channel link.
+            if (match != null && !match.isTopicChannel) return match
         }
         return null
     }
@@ -2191,7 +2205,7 @@ class MetadataResolver @Inject constructor(
             val avatar = try {
                 avatarResolver.resolveAvatarUrl(
                     videoId = videoId,
-                    fallbackChannelUrl = video?.channelUrl,
+                    fallbackChannelUrl = video?.channelUrl?.takeIf { video.isTopicChannel != true },
                 ) // Resolve channel avatar via YouTubeChannelAvatarResolver
             } catch (e: CancellationException) {
                 throw e // Rethrow coroutine cancellation
@@ -2845,7 +2859,7 @@ class MetadataResolver @Inject constructor(
 
         if ((MediaServiceResolver.isYouTube(packageName) && !isMultiArtist) || MediaServiceResolver.isBrowser(packageName)) {
             val video = resolveYouTubeVideo(metadata, preferYouTubeMusic = prefersYouTubeMusic(packageName)) // Resolve YouTube video for artist/channel fallback
-            if (video != null && video.channelUrl.isNotBlank() && video.channelUrl.isUsableDirectUrl()) {
+            if (video != null && !video.isTopicChannel && video.channelUrl.isNotBlank() && video.channelUrl.isUsableDirectUrl()) {
                 return video.channelUrl // Return channel URL from resolved YouTube video
             }
         }
