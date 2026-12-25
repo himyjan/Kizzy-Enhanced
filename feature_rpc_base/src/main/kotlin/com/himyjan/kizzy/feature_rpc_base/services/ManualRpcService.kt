@@ -141,6 +141,8 @@ class ManualRpcService : Service(), RpcTargetHost {
         var lastResolvedSmallTrackKey: String? = null,
         /** Canonical channel/video identity whose [lastResolvedSmallImage] was resolved. */
         var lastResolvedSmallChannelKey: String? = null,
+        /** Direct channel link locked together with [lastResolvedSmallImage] for this track. */
+        var lastResolvedSmallChannelUrl: String? = null,
     ) {
         fun reset() {
             lastSentPresenceKey = null
@@ -151,6 +153,7 @@ class ManualRpcService : Service(), RpcTargetHost {
             lastResolvedSmallImage = null
             lastResolvedSmallTrackKey = null
             lastResolvedSmallChannelKey = null
+            lastResolvedSmallChannelUrl = null
         }
     }
 
@@ -1216,6 +1219,18 @@ class ManualRpcService : Service(), RpcTargetHost {
             pState.lastResolvedSmallTrackKey = smallTrackKey
             pState.lastResolvedSmallImage = null
             pState.lastResolvedSmallChannelKey = null
+            pState.lastResolvedSmallChannelUrl = null
+            // Restore the locked avatar/channel link after a process or transport restart so
+            // the small icon never flashes an unrelated avatar for the first few ticks.
+            if (Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_TRACK_KEY, ""] == smallTrackKey) {
+                val savedAvatar = Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_AVATAR, ""].trim()
+                val savedChannelUrl = Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_URL, ""].trim()
+                if (savedAvatar.isNotEmpty() && isChannelDirectLink(savedChannelUrl)) {
+                    pState.lastResolvedSmallImage = RpcImage.ExternalImage(savedAvatar)
+                    pState.lastResolvedSmallChannelKey = savedChannelUrl
+                    pState.lastResolvedSmallChannelUrl = savedChannelUrl
+                }
+            }
         }
         var finalSmallImageChannelUrl: String? = null
         val finalSmallImage = when (activeSmallMode) {
@@ -1228,28 +1243,35 @@ class ManualRpcService : Service(), RpcTargetHost {
             }
             "playback" -> richMediaInfo.playbackStateIcon
             "channel" -> {
-                // Lock the avatar to the canonical channel/video identity for this track.
-                // Async YouTubeAvatar / search fallbacks can resolve a different avatar on
-                // later 3-second ticks; without this lock the small image flaps every few
-                // seconds even though the track never changed.
-                val channelKey = richMediaInfo.channelUrl?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: richMediaInfo.mediaUrl?.trim()?.let { YouTubeResolver.extractVideoId(it) }
-                val lockedAvatar = if (channelKey != null &&
-                    pState.lastResolvedSmallChannelKey == channelKey
-                ) {
-                    pState.lastResolvedSmallImage
+                // Lock both the avatar and its channel click link to the *track* identity
+                // for the whole song. Async YouTube avatar / channel lookups can resolve a
+                // different uploader on later ticks; keying the lock by a volatile
+                // channelUrl (or falling back to the video id) invalidates it every tick
+                // and makes the small icon switch in a loop while the song never changed.
+                val lockedAvatar = pState.lastResolvedSmallImage
+                val lockedChannelUrl = pState.lastResolvedSmallChannelUrl
+                if (lockedAvatar != null && isChannelDirectLink(lockedChannelUrl)) {
+                    finalSmallImageChannelUrl = lockedChannelUrl
+                    lockedAvatar
                 } else {
-                    null
+                    val resolved = resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
+                    val channelUrl = listOfNotNull(richMediaInfo.channelUrl, richMediaInfo.artistUrl)
+                        .firstOrNull { isChannelDirectLink(it) }
+                    if (resolved != null && channelUrl != null) {
+                        pState.lastResolvedSmallImage = resolved
+                        pState.lastResolvedSmallChannelKey = channelUrl
+                        pState.lastResolvedSmallChannelUrl = channelUrl
+                        finalSmallImageChannelUrl = channelUrl
+                        Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_TRACK_KEY] = smallTrackKey
+                        Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_AVATAR] = resolved.image
+                        Prefs[Prefs.MANUAL_RPC_LAST_CHANNEL_URL] = channelUrl
+                        resolved
+                    } else {
+                        // Never show an avatar whose channel link could not be verified;
+                        // a later tick usually resolves the channel link and locks the pair.
+                        null
+                    }
                 }
-                val channelAvatar = lockedAvatar
-                    ?: resolveChannelAvatar(richMediaInfo, rawMediaMetadata)
-                    ?: pState.lastResolvedSmallImage
-                if (channelAvatar != null) {
-                    pState.lastResolvedSmallImage = channelAvatar
-                    pState.lastResolvedSmallChannelKey = channelKey
-                    finalSmallImageChannelUrl = richMediaInfo.channelUrl?.takeIf { isDirectUrl(it) }
-                }
-                channelAvatar
             }
             else -> null
         }
@@ -1926,10 +1948,30 @@ class ManualRpcService : Service(), RpcTargetHost {
         )
     }
 
+    /** True for a usable channel/artist direct link (never a video or search URL). */
+    private fun isChannelDirectLink(url: String?): Boolean {
+        val clean = url?.trim() ?: return false
+        if (!isDirectUrl(clean)) return false
+        return if (YouTubeResolver.isYoutubeFamilyUrl(clean)) {
+            YouTubeResolver.extractChannelUrl(clean) != null
+        } else {
+            true
+        }
+    }
+
     private suspend fun resolveChannelAvatar(
         richMediaInfo: RichMediaMetadata,
         rawMediaMetadata: MediaMetadata? = null
     ): RpcImage.ExternalImage? {
+        // Prefer the avatar of the canonical channel direct link so the small icon always
+        // matches its click target, even when the video was uploaded by a different channel.
+        val directChannelUrl = listOfNotNull(richMediaInfo.channelUrl, richMediaInfo.artistUrl)
+            .firstOrNull { isChannelDirectLink(it) }
+        if (directChannelUrl != null) {
+            withContext(Dispatchers.IO) {
+                YouTubeResolver.lookupChannelAvatarByChannelUrl(directChannelUrl)
+            }?.trim()?.takeIf { it.isNotEmpty() }?.let { return RpcImage.ExternalImage(it) }
+        }
         if (rawMediaMetadata != null) {
             val extra = listOfNotNull(richMediaInfo.artistUrl, richMediaInfo.channelUrl, richMediaInfo.mediaUrl)
             val fromResolver = withContext(Dispatchers.IO) {

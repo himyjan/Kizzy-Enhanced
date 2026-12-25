@@ -56,6 +56,27 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val richMetadata: RichMediaMetadata,
     )
 
+    /**
+     * Stable channel/video identity for one playing track. YouTube channel and avatar lookups
+     * use bounded, racing network queries; without locking the first complete result, the small
+     * icon flips between the artist's own channel avatar and an unrelated uploader avatar on
+     * later ticks. Only entries with both a channel direct link and an avatar are cached so a
+     * transient track-link fallback can never freeze the wrong icon for a whole song.
+     */
+    private data class StableTrackIdentity(
+        val resolvedVideoId: String?,
+        val mediaUrl: String?,
+        val artistUrl: String,
+        val channelAvatarUrl: String,
+        val createdAtMs: Long,
+    )
+
+    companion object {
+        private const val IDENTITY_CACHE_TTL_MS = 30L * 60L * 1_000L
+        private const val IDENTITY_CACHE_MAX_ENTRIES = 48
+        private val stableIdentityCache = LinkedHashMap<String, StableTrackIdentity>()
+    }
+
     /** Maps a [PlaybackState] code to its corresponding Discord asset image. */
     fun playbackStateIcon(playbackState: Int?): RpcImage = when (playbackState) {
         PlaybackState.STATE_PLAYING -> RpcImage.DiscordImage(Assets.PLAY)
@@ -157,6 +178,11 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val author = metadataResolver.formatArtists(metadata)
         val album = metadataResolver.getAlbum(metadata)
         val audioChannels = metadataResolver.getAudioChannels(metadata)
+        val identityKey = "${pkg.lowercase()}|${title.lowercase()}|${author.lowercase()}"
+        val cachedIdentity = synchronized(stableIdentityCache) {
+            stableIdentityCache[identityKey]
+                ?.takeIf { System.currentTimeMillis() - it.createdAtMs <= IDENTITY_CACHE_TTL_MS }
+        }
 
         val artistEnabled = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_ARTIST_NAME, instanceId), true]
         val albumEnabled = Prefs[Prefs.scopedKey(Prefs.MEDIA_RPC_ALBUM_NAME, instanceId), true]
@@ -200,7 +226,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // album/artist call cannot delay the song-change presence update.
         val (rawArtistUrl, ytmAlbum) = coroutineScope {
             val artistDeferred = async {
-                withTimeoutOrNull(1_500L) {
+                cachedIdentity?.artistUrl ?: withTimeoutOrNull(1_500L) {
                     metadataResolver.getArtistUrl(metadata, pkg)
                 }
             }
@@ -222,7 +248,9 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         // Resolve YouTube video metadata once per session build so watch URL, ID, and thumbnail are shared.
         // Allow browser sessions (such as Edge) to resolve YouTube video metadata for cover art.
-        val resolvedYouTubeVideo = if (MediaServiceResolver.isYouTube(pkg) || MediaServiceResolver.isBrowser(pkg)) {
+        val resolvedYouTubeVideo = if (cachedIdentity != null) {
+            null // Stable identity already resolved for this track; avoid re-running volatile searches.
+        } else if (MediaServiceResolver.isYouTube(pkg) || MediaServiceResolver.isBrowser(pkg)) {
             withTimeoutOrNull(2_000L) {
                 metadataResolver.resolveYouTubeVideo(
                     metadata,
@@ -252,6 +280,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         val resolvedVideoId = queueVideoId
             ?: albumTrackVideoId
             ?: resolvedYouTubeVideo?.let { YouTubeResolver.extractVideoId(it.watchUrl) }
+            ?: cachedIdentity?.resolvedVideoId
 
         val appIcon = RpcImage.ApplicationIcon(pkg, context)
 
@@ -271,7 +300,7 @@ class MediaSessionPayloadBuilder @Inject constructor(
         // video metadata) is authoritative. Prefer it over a separate title-based track
         // lookup that can return a different upload (e.g. a label's "Artist - Topic"
         // video), which would desync the track link, cover art, and channel avatar.
-        val mediaUrlForExtras = when {
+        val mediaUrlForExtras = cachedIdentity?.mediaUrl ?: when {
             MediaServiceResolver.isYouTube(pkg) && resolvedVideoId != null ->
                 "https://youtu.be/$resolvedVideoId"
             else -> queueVideoId?.let { "https://youtu.be/$it" }
@@ -300,21 +329,42 @@ class MediaSessionPayloadBuilder @Inject constructor(
                 )
             }
             val channelAvatarDeferred = async {
-                if (showChannelIcon) {
-                    // Parallel with cover art, so a slightly longer budget still keeps the
-                    // song-change update fast while avoiding a missed avatar on cold cache.
-                    withTimeoutOrNull(2_500L) {
+                when {
+                    !showChannelIcon -> null
+                    // Reuse the locked avatar for this track so racing channel lookups cannot
+                    // swap the small icon between the artist's avatar and an uploader avatar.
+                    cachedIdentity != null -> cachedIdentity.channelAvatarUrl
+                    else -> withTimeoutOrNull(2_500L) {
                         metadataResolver.getChannelIconUrl(
                             metadata = metadata,
                             packageName = pkg,
                             extraValues = listOfNotNull(artistUrl, resolvedYouTubeVideo?.watchUrl, mediaUrlForExtras, albumUrlForExtras), // Include media/album URLs for browser & 38-host sessions
                         )
                     }
-                } else {
-                    null
                 }
             }
             coverDeferred.await() to channelAvatarDeferred.await()
+        }
+
+        // Lock the first complete (channel link + avatar) resolution for this track. Only a
+        // complete identity is cached, so a transient track-link fallback cannot freeze the
+        // wrong small icon; putIfAbsent guarantees no later tick can overwrite a good lock.
+        if (showChannelIcon && artistUrl != null && channelAvatarUrl != null) {
+            synchronized(stableIdentityCache) {
+                stableIdentityCache.putIfAbsent(
+                    identityKey,
+                    StableTrackIdentity(
+                        resolvedVideoId = resolvedVideoId,
+                        mediaUrl = mediaUrlForExtras,
+                        artistUrl = artistUrl,
+                        channelAvatarUrl = channelAvatarUrl,
+                        createdAtMs = System.currentTimeMillis(),
+                    ),
+                )
+                while (stableIdentityCache.size > IDENTITY_CACHE_MAX_ENTRIES) {
+                    stableIdentityCache.remove(stableIdentityCache.keys.first())
+                }
+            }
         }
 
         // Prioritize remote channel avatar > app icon > playback state icon.

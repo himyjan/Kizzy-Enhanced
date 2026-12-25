@@ -14,6 +14,7 @@ import com.himyjan.kizzy.data.rpc.RpcImage
 import com.himyjan.kizzy.domain.interfaces.Logger
 import com.himyjan.kizzy.preference.Prefs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -379,5 +380,42 @@ class MediaSessionPayloadBuilderTest {
         val largeImage = resolved!!.commonRpc.largeImage
         assertTrue(largeImage is RpcImage.BitmapImage) // BitmapImage is used when remote URL is absent
         assertEquals(false, (largeImage as RpcImage.BitmapImage).isSmallImage)
+    }
+
+    @Test
+    fun `channel avatar and artist link stay locked for the same track across ticks`() = runTest {
+        Prefs[Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON] = true
+        try {
+        val controller = mockController(
+            pkg = "app.morphe.android.youtube",
+            title = "Stable Identity Cache Track",
+            artist = "Stable Identity Artist",
+        )
+        every { sessionManager.getActiveSessions(componentName) } returns listOf(controller)
+        coEvery { metadataResolver.getArtistUrl(any(), any()) } returns "https://www.youtube.com/@stableartist"
+        coEvery { metadataResolver.resolveYouTubeVideo(any(), any(), any()) } returns null
+        coEvery { metadataResolver.getChannelIconUrl(any(), any(), any()) } returnsMany listOf(
+            "https://yt3.ggpht.com/first-avatar=s0",
+            "https://yt3.ggpht.com/second-avatar=s0",
+        )
+
+        val first = builder.resolveTopSession(instanceId = null, allowExperimentalApps = true)
+        val second = builder.resolveTopSession(instanceId = null, allowExperimentalApps = true)
+
+        assertNotNull(first)
+        assertNotNull(second)
+        assertEquals(
+            "https://yt3.ggpht.com/first-avatar=s0",
+            (first!!.richMetadata.smallImage as? RpcImage.ExternalImage)?.image,
+        )
+        assertEquals(
+            "https://yt3.ggpht.com/first-avatar=s0",
+            (second!!.richMetadata.smallImage as? RpcImage.ExternalImage)?.image,
+        )
+        assertEquals("https://www.youtube.com/@stableartist", second.richMetadata.artistUrl)
+        coVerify(exactly = 1) { metadataResolver.getChannelIconUrl(any(), any(), any()) }
+        } finally {
+            Prefs[Prefs.MEDIA_RPC_SHOW_CHANNEL_ICON] = false
+        }
     }
 }
