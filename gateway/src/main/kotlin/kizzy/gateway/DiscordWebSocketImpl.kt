@@ -166,13 +166,13 @@ open class DiscordWebSocketImpl(
         }
 
         private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
-        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
-        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
+        private const val DEFAULT_CLIENT_VERSION = IdentityProfileMatrix.DESKTOP_CLIENT_VERSION
+        private const val DEFAULT_CLIENT_BUILD_NUMBER = IdentityProfileMatrix.DESKTOP_CLIENT_BUILD_NUMBER
 
         // Coherent web-client build for raw user/self-bot account tokens. It is kept for
         // consistency validation only: account-token IDENTIFY and X-Super-Properties emit
         // upstream Kizzy's minimal `{os, browser, device}` block (no version/build spoofing).
-        private const val ACCOUNT_WEB_CLIENT_BUILD_NUMBER = 354120
+        private const val ACCOUNT_WEB_CLIENT_BUILD_NUMBER = IdentityProfileMatrix.ACCOUNT_WEB_CLIENT_BUILD_NUMBER
 
         /**
          * Canonical client identity for raw user/self-bot account tokens obtained from
@@ -186,15 +186,8 @@ open class DiscordWebSocketImpl(
          * name or version/build leak) fixes that while leaving OAuth2 Bearer and local
          * Discord IPC completely untouched.
          */
-        internal val ACCOUNT_TOKEN_IDENTITY_PROFILE = ClientIdentityProfile(
-            os = "Windows",
-            operatingSystem = "windows",
-            systemVersion = "10.0.22631",
-            browser = "Discord Web",
-            device = "Windows",
-            clientVersion = "",
-            clientBuildNumber = ACCOUNT_WEB_CLIENT_BUILD_NUMBER,
-        )
+        internal val ACCOUNT_TOKEN_IDENTITY_PROFILE: ClientIdentityProfile =
+            IdentityProfileMatrix.ACCOUNT_TOKEN
 
         private const val HANDSHAKE_TIMEOUT_MS = 30_000L
         private const val STUCK_CONNECT_MS = 45_000L
@@ -342,6 +335,8 @@ open class DiscordWebSocketImpl(
 
     @Volatile
     private var deliberateClose = false
+    /** Last reported non-retryable profile error; suppressed on subsequent ticks. */
+    private var invalidProfileReported: String? = null
 
     @Volatile
     private var reconnectAttempts = 0
@@ -414,6 +409,22 @@ open class DiscordWebSocketImpl(
     override suspend fun connect() {
         if (isOnlineState?.value == false) {
             logger.w(logTag, "Connect skipped: device is offline")
+            return
+        }
+        // Refuse to open a socket with a credential Discord already rejected (4004/4014).
+        // Only a genuinely different saved token clears this latch.
+        // Fail fast before opening a socket if the selected identity profile is invalid.
+        // Otherwise Discord replies to HELLO with heartbeats only and never sends READY,
+        // leaving a zombie socket that stalls presence for 15s per tick.
+        val connectProfile = effectiveIdentifyProfile()
+        val connectIssue = IdentityProfileMatrix.validate(connectProfile)
+        if (connectIssue != null) {
+            if (invalidProfileReported != connectIssue) {
+                invalidProfileReported = connectIssue
+                logger.e(logTag, "Refusing gateway connect with inconsistent client profile: $connectIssue")
+                emitEvent(RpcEvent.INVALID_CLIENT_PROFILE, "Invalid client identity: $connectIssue")
+            }
+            _connectionState.value = ConnectionState.Disconnected
             return
         }
         // Refuse to open a socket with a credential Discord already rejected (4004/4014).
@@ -826,10 +837,22 @@ open class DiscordWebSocketImpl(
             return
         }
         val profile = effectiveIdentifyProfile()
-        val issue = profile.consistencyCheck()
+        val issue = IdentityProfileMatrix.validate(profile)
         if (issue != null) {
+            // Terminal local config error: close the socket and stop reconnect loops instead
+            // of heartbeating a half-open connection that can never reach READY.
             logger.e(logTag, "Refusing IDENTIFY with inconsistent client profile: $issue")
-            emitEvent(RpcEvent.ERROR, "Invalid client identity: $issue")
+            if (invalidProfileReported != issue) {
+                invalidProfileReported = issue
+                emitEvent(RpcEvent.INVALID_CLIENT_PROFILE, "Invalid client identity: $issue")
+            }
+            deliberateClose = true
+            cancelHeartbeatJob()
+            cancelReconnectJob()
+            closeSocketQuietly(websocket, CLOSE_RECONNECT_CODE, "Invalid client profile")
+            websocket = null
+            connected = false
+            _connectionState.value = ConnectionState.Disconnected
             return
         }
         IdentifyGate.pace(isAccountToken = !tokenShape.hasAuthPrefix) {
@@ -1210,6 +1233,7 @@ open class DiscordWebSocketImpl(
         zeroOldToken(this.token)
         this.token = token
         this.identifyProfile = profile
+        invalidProfileReported = null
     }
 
     // Tear down socket/timers on offline transition without latching authGate so reconnect can resume.
@@ -1250,6 +1274,8 @@ open class DiscordWebSocketImpl(
         RECONNECTING,
         ERROR,
         LOGIN_REJECTED,
+        /** Non-retryable local profile misconfiguration; socket is closed before IDENTIFY. */
+        INVALID_CLIENT_PROFILE,
     }
 
     private fun emitEvent(event: RpcEvent, message: String) {

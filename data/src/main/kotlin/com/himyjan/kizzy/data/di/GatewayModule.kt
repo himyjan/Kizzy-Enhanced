@@ -20,11 +20,10 @@ import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kizzy.gateway.ClientIdentityProfile
+import kizzy.gateway.IdentityProfileMatrix
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 
-private const val DEFAULT_CLIENT_VERSION = "16.3.8"
-private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
 private const val TAG = "GatewayModule"
 
 /**
@@ -71,7 +70,7 @@ object GatewayModule {
         val token = resolveFormattedToken()
         val profile = buildIdentityProfile(connectionMethod)
 
-        val consistencyIssue = profile.consistencyCheck()
+        val consistencyIssue = IdentityProfileMatrix.validate(profile)
         if (consistencyIssue != null) {
             logger.w(TAG, "ClientIdentityProfile inconsistency: $consistencyIssue")
         }
@@ -94,27 +93,14 @@ object GatewayModule {
      */
     private fun buildIdentityProfile(connectionMethod: String): ClientIdentityProfile {
         if (connectionMethod != Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            return ClientIdentityProfile.desktopDefault(
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-            )
+            return IdentityProfileMatrix.DESKTOP
         }
 
         val platform = Prefs[Prefs.MANUAL_RPC_PLATFORM, "android"]
             .trim()
             .ifEmpty { "android" }
-        val (browser, os, device) = PlatformIcons.spoofIdentifyProperties(platform)
-        val isAndroid = os.equals("Android", ignoreCase = true)
-
-        return ClientIdentityProfile(
-            os = os,
-            operatingSystem = if (isAndroid) "android" else "windows",
-            systemVersion = if (isAndroid) "14" else "10.0.19041",
-            browser = browser,
-            device = device,
-            clientVersion = DEFAULT_CLIENT_VERSION,
-            clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-        )
+        val (_, _, device) = PlatformIcons.spoofIdentifyProperties(platform)
+        return IdentityProfileMatrix.forPlatform(platform, device = device)
     }
 
     /**

@@ -1,6 +1,7 @@
 package kizzy.gateway.test
 
 import kizzy.gateway.ClientIdentityProfile
+import kizzy.gateway.IdentityProfileMatrix
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -173,5 +174,34 @@ class ClientIdentityProfileTest {
         assertNull(android.consistencyCheck())
         assertNull(web.consistencyCheck())
         assertNull(desktop.consistencyCheck())
+    }
+
+    @Test
+    fun `every built-in identity matrix preset passes the runtime IDENTIFY validator`() {
+        IdentityProfileMatrix.ALL_PRESETS.forEach { preset ->
+            assertNull(
+                "Preset ${preset.browser}/${preset.os} failed validation",
+                IdentityProfileMatrix.validate(preset),
+            )
+            assertNull(
+                "Preset ${preset.browser}/${preset.os} failed consistencyCheck",
+                preset.validateIdentifyProfile(),
+            )
+        }
+        for (platform in listOf("", null, "desktop", "web", "android", "ios", "samsung", "xbox", "ps5")) {
+            val profile = IdentityProfileMatrix.forPlatform(platform)
+            assertNull(
+                "Platform '$platform' produced invalid profile",
+                IdentityProfileMatrix.validate(profile),
+            )
+        }
+    }
+
+    @Test
+    fun `desktop profile does not use the fabricated 16 3 8 build`() {
+        val desktop = IdentityProfileMatrix.DESKTOP
+        assertTrue(desktop.clientVersion.startsWith("1.0."))
+        assertTrue(desktop.clientBuildNumber >= 100_000)
+        assertEquals("Discord Client", desktop.browser)
     }
 }

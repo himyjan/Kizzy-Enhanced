@@ -89,6 +89,9 @@ data class ClientIdentityProfile(
      * Returns null when consistent, or a human-readable description of the
      * first inconsistency found.
      */
+    /** Alias for the runtime IDENTIFY guard used by [IdentityProfileMatrix.validate]. */
+    fun validateIdentifyProfile(): String? = consistencyCheck()
+
     fun consistencyCheck(): String? {
         val osLower = os.lowercase()
         val browserLower = browser.lowercase()
@@ -125,6 +128,13 @@ data class ClientIdentityProfile(
         // client_version string.
         if (browserLower.contains("discord web") && clientVersion.isNotBlank()) {
             return "Discord Web must omit client_version (got '$clientVersion')"
+        }
+        // Discord iOS uses mobile client versions and modern build numbers.
+        if (browserLower.contains("ios") &&
+            (desktopSemVer.matches(clientVersion) || clientBuildNumber < 100_000)
+        ) {
+            return "Discord iOS requires a mobile client version/build, " +
+                "got version='$clientVersion' build=$clientBuildNumber"
         }
         // Discord Client (desktop) uses "1.0.x" versions with modern desktop build numbers.
         if (browserLower.contains("discord client") &&

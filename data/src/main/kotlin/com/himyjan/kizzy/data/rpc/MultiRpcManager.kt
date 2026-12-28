@@ -35,6 +35,7 @@ import jakarta.inject.Singleton
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kizzy.gateway.ClientIdentityProfile
+import kizzy.gateway.IdentityProfileMatrix
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kotlinx.coroutines.CancellationException
@@ -990,21 +991,12 @@ class MultiRpcManager @Inject constructor(
         val platformValue: String = Prefs[Prefs.MANUAL_RPC_PLATFORM, DEFAULT_PLATFORM].ifBlank { DEFAULT_PLATFORM }
 
         val profile = if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY) {
-            val (browser, os, _) = PlatformIcons.spoofIdentifyProperties(platformValue)
-            ClientIdentityProfile(
-                os = os,
-                operatingSystem = if (os.equals("Android", ignoreCase = true)) "android" else "windows",
-                systemVersion = if (os.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-                browser = browser,
+            IdentityProfileMatrix.forPlatform(
+                platformValue,
                 device = "${credential.appId}-$instanceId",
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
             )
         } else {
-            ClientIdentityProfile.desktopDefault(
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-            )
+            IdentityProfileMatrix.DESKTOP
         }
 
         return DiscordWebSocketImpl(
@@ -1035,8 +1027,6 @@ class MultiRpcManager @Inject constructor(
     }
 
     companion object {
-        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
-        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
         private const val DEFAULT_PLATFORM = "android"
 
         private const val SLOT_MEDIA = "1"

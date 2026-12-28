@@ -26,6 +26,7 @@ import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kizzy.gateway.ClientIdentityProfile
+import kizzy.gateway.IdentityProfileMatrix
 import kizzy.gateway.DiscordWebSocket
 import kizzy.gateway.DiscordWebSocketImpl
 import kizzy.gateway.entities.presence.Activity
@@ -255,19 +256,14 @@ class KizzyRPC @Inject constructor(
 
         // Spoofed identity fields apply only when using the raw Gateway connection method.
         if (connectionMethod == Prefs.RPC_CONNECTION_METHOD_GATEWAY && ws != null) {
-            val (spoofBrowser, spoofOs, spoofDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
-            val profile = ClientIdentityProfile(
-                os = spoofOs,
-                operatingSystem = if (spoofOs.equals("Android", ignoreCase = true)) "android" else "windows",
-                systemVersion = if (spoofOs.equals("Android", ignoreCase = true)) "14" else "10.0.19041",
-                browser = browserOrDefault(spoofBrowser),
+            val (spoofBrowser, _, spoofDevice) = PlatformIcons.spoofIdentifyProperties(platformValue)
+            val profile = IdentityProfileMatrix.forPlatform(
+                platformValue,
                 device = pinnedApplicationId?.takeIf { it.isNotBlank() }
                     ?: applicationId?.takeIf { it.isNotBlank() }
                     ?: spoofDevice,
-                clientVersion = DEFAULT_CLIENT_VERSION,
-                clientBuildNumber = DEFAULT_CLIENT_BUILD_NUMBER,
-            )
-            val issue = profile.consistencyCheck()
+            ).copy(browser = browserOrDefault(spoofBrowser))
+            val issue = IdentityProfileMatrix.validate(profile)
             if (issue != null) {
                 logger.w(logTag, "Ignoring inconsistent spoof profile: $issue")
             } else {
@@ -1115,8 +1111,6 @@ class KizzyRPC @Inject constructor(
         private const val MAX_BUTTONS = 2
         private const val RPC_PRIORITY_DEFAULT = 100
 
-        private const val DEFAULT_CLIENT_VERSION = "16.3.8"
-        private const val DEFAULT_CLIENT_BUILD_NUMBER = 16388
 
         private val FULLWIDTH_BRACKET_REGEX = Regex("[【】]")
 

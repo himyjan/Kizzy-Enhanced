@@ -75,6 +75,8 @@ class MediaSessionPayloadBuilder @Inject constructor(
         private const val IDENTITY_CACHE_TTL_MS = 30L * 60L * 1_000L
         private const val IDENTITY_CACHE_MAX_ENTRIES = 48
         private val stableIdentityCache = LinkedHashMap<String, StableTrackIdentity>()
+        /** Deduplicates repeated VERBOSE cover-art logs for the same (pkg, title, url). */
+        private val lastLoggedCoverUrl = java.util.concurrent.ConcurrentHashMap<String, String>()
     }
 
     /** Maps a [PlaybackState] code to its corresponding Discord asset image. */
@@ -622,9 +624,15 @@ class MediaSessionPayloadBuilder @Inject constructor(
 
         val remoteCover = remoteCoverUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRpcImage()
         if (remoteCover != null) {
-            logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
+            // Log only when the resolved cover actually changes for this track; media
+            // sessions emit callbacks every ~1s even when the cover URL is unchanged.
+            val logKey = "$pkg|$title"
+            if (lastLoggedCoverUrl.put(logKey, remoteCoverUrl) != remoteCoverUrl) {
+                logger.v("MediaImage", "'$title': using remote cover URL $remoteCoverUrl for $pkg")
+            }
             return remoteCover
         }
+        lastLoggedCoverUrl.remove("$pkg|$title")
 
         val bitmap = metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
             ?: metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
