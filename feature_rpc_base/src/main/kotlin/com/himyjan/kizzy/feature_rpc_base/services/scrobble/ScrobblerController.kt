@@ -2,6 +2,7 @@ package com.himyjan.kizzy.feature_rpc_base.services.scrobble
 
 import com.himyjan.kizzy.data.di.ApplicationScope
 import com.himyjan.kizzy.domain.interfaces.Logger
+import com.himyjan.kizzy.feature_rpc_base.services.ScrobblerService
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_API_KEY
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LASTFM_SECRET
 import com.himyjan.kizzy.feature_rpc_base.services.lastfm.DEFAULT_LIBREFM_API_KEY
@@ -30,6 +31,8 @@ import jakarta.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -110,6 +113,14 @@ class ScrobblerController @Inject constructor(
 ) {
 
     private val stateMutex = Mutex()
+
+    /** Set by the notification Exit action; blocks all provider dispatch until re-enabled. */
+    @Volatile
+    private var stoppedByUser = false
+
+    /** Dedicated scope for in-flight provider requests so Exit can cancel them immediately. */
+    @Volatile
+    private var providerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private var activeIdentity: String? = null
     private var trackStartTimestamp: Long = 0L
@@ -213,7 +224,29 @@ class ScrobblerController @Inject constructor(
      * State is updated synchronously under [stateMutex]; the three network dispatches are
      * launched independently so providers never block one another or share a socket.
      */
+    /**
+     * Immediately stops all scrobbling: cancels in-flight provider requests and clears
+     * dedup/now-playing state. Called by the scrobbler notification's Exit action.
+     */
+    fun stopAll() {
+        stoppedByUser = true
+        val oldScope = providerScope
+        providerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        oldScope.cancel()
+        appScope.launch {
+            stateMutex.withLock {
+                clearNowPlayingLocked()
+                resetIdentityLocked()
+                activeIdentity = null
+            }
+        }
+    }
+
     fun onMediaState(track: ScrobbleTrack?) {
+        // Exit disables all scrobbler prefs; also guard here so MediaRpcService and the
+        // standalone scrobbler service can never dispatch a late scrobble after Exit.
+        if (stoppedByUser && !ScrobblerService.anyScrobblerEnabled()) return
+        stoppedByUser = false
         appScope.launch {
             stateMutex.withLock {
                 if (track == null) {
@@ -918,7 +951,7 @@ class ScrobblerController @Inject constructor(
 
     /** Launches one provider operation on the application scope (parallel across providers). */
     private inline fun launchProvider(crossinline block: suspend () -> Unit) {
-        appScope.launch { block() }
+        providerScope.launch { block() }
     }
 
     private suspend fun ensureLastFmCompatibleSession(auth: LastFmAuthState): Boolean =

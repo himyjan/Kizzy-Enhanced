@@ -108,7 +108,9 @@ class NotificationListener : NotificationListenerService() {
      * is stopped, so it is the reliable place to (re)start scrobbling without Discord login.
      */
     private fun checkScrobblerService() {
-        if (!ScrobblerService.anyScrobblerEnabled()) {
+        if (Prefs[Prefs.SCROBBLER_MANUAL_STOP_SUPPRESSED, false] ||
+            !ScrobblerService.anyScrobblerEnabled()
+        ) {
             ScrobblerService.stop(this)
             return
         }

@@ -1569,7 +1569,7 @@ fun RpcSettings(
                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername
                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword
                         Prefs[Prefs.LASTFM_ENABLED] = isLastFmEnabled
-                        ScrobblerService.startIfEnabled(context)
+                        ScrobblerService.enableAndStart(context)
                         showLastFmDialog = false
                     }) {
                         Text(stringResource(R.string.save))
@@ -1735,6 +1735,7 @@ fun RpcSettings(
                                                         LastFMandLibreFM.sessionKey = session.key
                                                         Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
                                                         Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        ScrobblerService.enableAndStart(context)
                                                         isLastFmEnabled = true
                                                         lastfmPendingToken = null
                                                         Toast.makeText(
@@ -1785,6 +1786,7 @@ fun RpcSettings(
                                                     if (session != null && session.key.isNotEmpty()) {
                                                         Prefs[Prefs.LASTFM_SESSION_KEY] = session.key
                                                         Prefs[Prefs.LASTFM_ENABLED] = true
+                                                        ScrobblerService.enableAndStart(context)
                                                         Prefs[Prefs.LASTFM_USERNAME] = lastfmUsername.trim()
                                                         Prefs[Prefs.LASTFM_PASSWORD] = lastfmPassword.trim()
                                                         isLastFmEnabled = true
@@ -1834,7 +1836,7 @@ fun RpcSettings(
                         Prefs[Prefs.LIBREFM_PASSWORD] = librefmPassword
                         Prefs[Prefs.LIBREFM_ENABLED] = isLibreFmEnabled
                         if (credentialsChanged) Prefs[Prefs.LIBREFM_SESSION_KEY] = ""
-                        ScrobblerService.startIfEnabled(context)
+                        ScrobblerService.enableAndStart(context)
                         showLibreFmDialog = false
                     }) {
                         Text(stringResource(R.string.save))
@@ -1956,6 +1958,7 @@ fun RpcSettings(
                                                 if (session != null && session.key.isNotEmpty()) {
                                                     Prefs[Prefs.LIBREFM_SESSION_KEY] = session.key
                                                     Prefs[Prefs.LIBREFM_ENABLED] = true
+                                                    ScrobblerService.enableAndStart(context)
                                                     Prefs[Prefs.LIBREFM_USERNAME] = user
                                                     Prefs[Prefs.LIBREFM_PASSWORD] = pass
                                                     isLibreFmEnabled = true
@@ -1998,7 +2001,7 @@ Toast.makeText(
                     TextButton(onClick = {
                         Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = listenbrainzUserToken
                         Prefs[Prefs.LISTENBRAINZ_ENABLED] = listenbrainzEnabled
-                        ScrobblerService.startIfEnabled(context)
+                        ScrobblerService.enableAndStart(context)
                         showListenBrainzDialog = false
                     }) {
                         Text(stringResource(R.string.save))
@@ -2023,6 +2026,7 @@ Toast.makeText(
                                 listenbrainzUserToken = token
                                 Prefs[Prefs.LISTENBRAINZ_USER_TOKEN] = token
                                 Prefs[Prefs.LISTENBRAINZ_ENABLED] = true
+                                ScrobblerService.enableAndStart(context)
                                 listenbrainzEnabled = true
                                 ListenBrainz.init(token)
                             },
@@ -2112,7 +2116,7 @@ Toast.makeText(
                     // never overwrite it with the raw app-password field on Save.
                     Prefs[Prefs.TEALFM_HANDLE] = tealfmHandle
                     Prefs[Prefs.TEALFM_ENABLED] = tealfmEnabled
-                    ScrobblerService.startIfEnabled(context)
+                    ScrobblerService.enableAndStart(context)
                     showTealFmDialog = false
                 }) {
                     Text(stringResource(R.string.save))
@@ -2193,6 +2197,7 @@ Toast.makeText(
                                                 Prefs[Prefs.TEALFM_SESSION_TOKEN] = session.accessJwt
                                                 Prefs[Prefs.TEALFM_REFRESH_TOKEN] = session.refreshJwt
                                                 Prefs[Prefs.TEALFM_ENABLED] = true
+                                                ScrobblerService.enableAndStart(context)
                                                 tealfmHandle = resolved.handle
                                                 tealfmAppPassword = ""
                                                 tealfmEnabled = true
@@ -2256,7 +2261,7 @@ Toast.makeText(
                     Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl
                     Prefs[Prefs.KOITO_API_KEY] = koitoApiKey
                     Prefs[Prefs.KOITO_ENABLED] = koitoEnabled
-                    ScrobblerService.startIfEnabled(context)
+                    ScrobblerService.enableAndStart(context)
                     showKoitoDialog = false
                 }) {
                     Text(stringResource(R.string.save))
@@ -2325,6 +2330,7 @@ Toast.makeText(
                                         Prefs[Prefs.KOITO_BASE_URL] = koitoBaseUrl.trim()
                                         Prefs[Prefs.KOITO_API_KEY] = koitoApiKey.trim()
                                         Prefs[Prefs.KOITO_ENABLED] = true
+                                        ScrobblerService.enableAndStart(context)
                                         koitoEnabled = true
                                         koitoAuthenticated = true
                                     }
@@ -2370,7 +2376,7 @@ Toast.makeText(
                     // never overwrite it with the raw app-password field on Save.
                     Prefs[Prefs.ROCKSKY_HANDLE] = rockskyHandle
                     Prefs[Prefs.ROCKSKY_ENABLED] = rockskyEnabled
-                    ScrobblerService.startIfEnabled(context)
+                    ScrobblerService.enableAndStart(context)
                     showRockskyDialog = false
                 }) {
                     Text(stringResource(R.string.save))
@@ -2451,6 +2457,7 @@ Toast.makeText(
                                                 Prefs[Prefs.ROCKSKY_SESSION_TOKEN] = session.accessJwt
                                                 Prefs[Prefs.ROCKSKY_REFRESH_TOKEN] = session.refreshJwt
                                                 Prefs[Prefs.ROCKSKY_ENABLED] = true
+                                                ScrobblerService.enableAndStart(context)
                                                 rockskyHandle = resolved.handle
                                                 rockskyAppPassword = ""
                                                 rockskyEnabled = true
@@ -2514,7 +2521,7 @@ Toast.makeText(
                     Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl
                     Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey
                     Prefs[Prefs.MALOJA_ENABLED] = malojaEnabled
-                    ScrobblerService.startIfEnabled(context)
+                    ScrobblerService.enableAndStart(context)
                     showMalojaDialog = false
                 }) {
                     Text(stringResource(R.string.save))
@@ -2583,6 +2590,7 @@ Toast.makeText(
                                         Prefs[Prefs.MALOJA_BASE_URL] = malojaBaseUrl.trim()
                                         Prefs[Prefs.MALOJA_API_KEY] = malojaApiKey.trim()
                                         Prefs[Prefs.MALOJA_ENABLED] = true
+                                        ScrobblerService.enableAndStart(context)
                                         malojaEnabled = true
                                         malojaAuthenticated = true
                                     }
@@ -2627,7 +2635,7 @@ Toast.makeText(
                     Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl
                     Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken
                     Prefs[Prefs.PLEROMA_ENABLED] = pleromaEnabled
-                    ScrobblerService.startIfEnabled(context)
+                    ScrobblerService.enableAndStart(context)
                     showPleromaDialog = false
                 }) {
                     Text(stringResource(R.string.save))
@@ -2703,6 +2711,7 @@ Toast.makeText(
                                         Prefs[Prefs.PLEROMA_BASE_URL] = pleromaBaseUrl.trim()
                                         Prefs[Prefs.PLEROMA_OAUTH_TOKEN] = pleromaOAuthToken.trim()
                                         Prefs[Prefs.PLEROMA_ENABLED] = true
+                                        ScrobblerService.enableAndStart(context)
                                         pleromaEnabled = true
                                         pleromaAuthenticated = true
                                     }

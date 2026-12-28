@@ -696,6 +696,8 @@ object Prefs {
     const val PLEROMA_BASE_URL = "pleroma_base_url"
     const val PLEROMA_OAUTH_TOKEN = "pleroma_oauth_token"
     const val PLEROMA_ENABLED = "pleroma_enabled"
+    /** Durable guard set when the user taps the scrobbler notification "Exit" action. */
+    const val SCROBBLER_MANUAL_STOP_SUPPRESSED = "scrobbler_manual_stop_suppressed"
 
     /** Widget bot token configurations — encrypted at rest via SecurePrefs. */
     const val WIDGET_CONFIGS = "widget_configs"

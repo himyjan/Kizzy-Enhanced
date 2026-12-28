@@ -88,16 +88,24 @@ class ScrobblerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Exit action from the notification "Exit" button: stop this service immediately.
+        // Exit action from the notification "Exit" button: disable every scrobbler target,
+        // cancel in-flight submissions, and suppress watchdog/cold-start restarts until the
+        // user re-enables a scrobbler in settings. Previously this only called stopSelf(),
+        // so the watchdog or MediaRpcService immediately resumed scrobbling.
         if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            logger.d(TAG, "Exit action received; stopping scrobbler service")
+            logger.d(TAG, "Exit action received; disabling all scrobblers and stopping service")
+            disableAllScrobblers()
+            scrobblerController.stopAll()
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        // Stop when no scrobbler is enabled. Re-check on every start so toggling a scrobbler
-        // off (and the watchdog restarting the service) cannot leave a phantom service alive.
-        if (!anyScrobblerEnabled()) {
-            logger.d(TAG, "No scrobbler enabled; stopping")
+        // Stop when no scrobbler is enabled or the user explicitly exited scrobbling.
+        // Re-check on every start so toggling a scrobbler off (and the watchdog restarting
+        // the service) cannot leave a phantom service alive.
+        if (Prefs[Prefs.SCROBBLER_MANUAL_STOP_SUPPRESSED, false] || !anyScrobblerEnabled()) {
+            logger.d(TAG, "Scrobbling stopped or disabled; stopping")
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -294,19 +302,36 @@ class ScrobblerService : Service() {
         private const val MEDIA_CALLBACK_DEBOUNCE_MS = 400L
         private const val MEDIA_POLL_INTERVAL_MS = 10_000L
 
+        private val SCROBBLER_ENABLED_KEYS = listOf(
+            Prefs.LASTFM_ENABLED,
+            Prefs.LIBREFM_ENABLED,
+            Prefs.LISTENBRAINZ_ENABLED,
+            Prefs.TEALFM_ENABLED,
+            Prefs.KOITO_ENABLED,
+            Prefs.ROCKSKY_ENABLED,
+            Prefs.MALOJA_ENABLED,
+            Prefs.PLEROMA_ENABLED,
+        )
+
         /** True when any of the 8 supported scrobblers is enabled. */
         fun anyScrobblerEnabled(): Boolean =
-            Prefs[Prefs.LASTFM_ENABLED, false] ||
-                Prefs[Prefs.LIBREFM_ENABLED, false] ||
-                Prefs[Prefs.LISTENBRAINZ_ENABLED, false] ||
-                Prefs[Prefs.TEALFM_ENABLED, false] ||
-                Prefs[Prefs.KOITO_ENABLED, false] ||
-                Prefs[Prefs.ROCKSKY_ENABLED, false] ||
-                Prefs[Prefs.MALOJA_ENABLED, false] ||
-                Prefs[Prefs.PLEROMA_ENABLED, false]
+            SCROBBLER_ENABLED_KEYS.any { Prefs[it, false] }
 
-        /** Starts the scrobbler service when at least one scrobbler is enabled. */
+        /** Turns off every scrobbler target and latches suppression on explicit user Exit. */
+        fun disableAllScrobblers() {
+            Prefs[Prefs.SCROBBLER_MANUAL_STOP_SUPPRESSED] = true
+            SCROBBLER_ENABLED_KEYS.forEach { Prefs[it] = false }
+        }
+
+        /** Called by settings when the user enables/configures a scrobbler. */
+        fun enableAndStart(context: Context) {
+            Prefs[Prefs.SCROBBLER_MANUAL_STOP_SUPPRESSED] = false
+            startIfEnabled(context)
+        }
+
+        /** Starts the scrobbler service when at least one scrobbler is enabled and not exited. */
         fun startIfEnabled(context: Context) {
+            if (Prefs[Prefs.SCROBBLER_MANUAL_STOP_SUPPRESSED, false]) return
             if (!anyScrobblerEnabled()) return
             val intent = Intent(context, ScrobblerService::class.java)
             try {
